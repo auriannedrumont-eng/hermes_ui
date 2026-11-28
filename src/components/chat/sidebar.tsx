@@ -44,6 +44,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/lib/constants";
 import { ConversationItem, type ConvItemShared } from "@/components/chat/conversation-item";
 import { AttachDiskDialog } from "@/components/chat/attach-disk-dialog";
 import { SidebarDemarrage } from "@/components/chat/sidebar-demarrage";
+import { HermesLogo } from "@/components/chat/hermes-logo";
 import {
   GroupeDossier,
   type CreationSousDossier,
@@ -546,42 +547,21 @@ export function Sidebar({
   return (
     <DndContext collisionDetection={pointerWithin} sensors={sensors} onDragEnd={handleDragEnd}>
       <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-        {/* recherche en haut, créations à sa droite — aucune tuile muette */}
-        <div className="flex shrink-0 items-center gap-1 px-2 pb-1 pt-2">
-          <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border px-2 text-muted-foreground transition-colors focus-within:border-hermes/40 focus-within:text-sidebar-foreground">
-            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <input
-              ref={champRecherche}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setQuery("");
-              }}
-              placeholder="Rechercher…"
-              aria-label="Rechercher dans les dossiers, les conversations et les messages"
-              className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] text-sidebar-foreground outline-none placeholder:text-muted-foreground"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  champRecherche.current?.focus();
-                }}
-                aria-label="Effacer la recherche"
-                title="Effacer"
-                className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            ) : null}
+        {/* en-tête de la sidebar : marque + les deux créations */}
+        <div className="flex items-center gap-2.5 px-3 pb-2 pt-4">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-hermes text-hermes-foreground">
+            <HermesLogo className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-[15px] font-semibold tracking-tight">Hermes</p>
+            <p className="truncate text-[11px] text-muted-foreground">Web · Nous Research</p>
           </div>
           {baseVide ? null : (
             <>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 shrink-0 text-muted-foreground hover:text-sidebar-foreground"
+                className="size-7 shrink-0 text-muted-foreground hover:text-sidebar-foreground"
                 onClick={() => onNew(null)}
                 aria-label="Nouvelle conversation"
                 title="Nouvelle conversation"
@@ -591,7 +571,7 @@ export function Sidebar({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 shrink-0 text-muted-foreground hover:text-sidebar-foreground"
+                className="size-7 shrink-0 text-muted-foreground hover:text-sidebar-foreground"
                 onClick={() => void ajoutDossier()}
                 aria-label="Lier un dossier du disque"
                 title="Lier un dossier du disque"
@@ -602,7 +582,39 @@ export function Sidebar({
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-2">
+        {/* recherche, toujours en haut de la liste */}
+        <div className="px-3 pb-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              ref={champRecherche}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setQuery("");
+              }}
+              placeholder="Rechercher…"
+              aria-label="Rechercher dans les dossiers, les conversations et les messages"
+              className="h-9 w-full rounded-xl border border-transparent bg-sidebar-accent pl-9 pr-8 text-[12.5px] text-sidebar-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-1 focus-visible:ring-ring"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  champRecherche.current?.focus();
+                }}
+                aria-label="Effacer la recherche"
+                title="Effacer"
+                className="absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar hover:text-sidebar-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {baseVide ? (
             <SidebarDemarrage
               projects={actifs}
