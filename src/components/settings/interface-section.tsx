@@ -132,25 +132,13 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
   };
 
   const values = useMemo(() => {
-    let collapsed: string[] = [];
-    try {
-      const arr = JSON.parse(readClientSetting<string>("fork.projects.collapsed"));
-      if (Array.isArray(arr)) collapsed = arr.filter((x): x is string => typeof x === "string");
-    } catch {
-      /* valeur absente ou invalide */
-    }
     return {
       width: readClientSetting<number>("fork.ui.sidebar.width"),
       sort: readClientSetting<string>("fork.projects.sort"),
       gauge: readClientSetting<boolean>("fork.context.gauge"),
       showReasoning: readClientSetting<boolean>("fork.ui.showReasoning"),
-      collapsed,
     };
   }, [rev]);
-
-  const collapsedSet = useMemo(() => new Set(values.collapsed), [values.collapsed]);
-  const allCollapsed =
-    projects.length > 0 && projects.every((p) => collapsedSet.has(p.id));
 
   return (
     <section>
@@ -255,27 +243,6 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
             ))}
           </SelectContent>
         </Select>
-      </SettingRow>
-
-      <SettingRow
-        label="Dossiers repliés"
-        description={
-          projects.length === 0
-            ? "Les dossiers de projets démarrent fermés — aucun projet pour l'instant."
-            : "Les dossiers de projets démarrent fermés."
-        }
-      >
-        <Switch
-          aria-label="Dossiers repliés"
-          checked={allCollapsed}
-          disabled={projects.length === 0}
-          onCheckedChange={(on) =>
-            write(
-              "fork.projects.collapsed",
-              JSON.stringify(on ? projects.map((p) => p.id) : [])
-            )
-          }
-        />
       </SettingRow>
 
       <SettingRow

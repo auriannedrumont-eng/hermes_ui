@@ -68,6 +68,8 @@ export function useHermesChat() {
     setProjects,
     fetchProjects,
     createProject,
+    unlinkProject,
+    retirerProject,
     renameProject,
     deleteProject,
     setProjectArchived,
@@ -714,6 +716,8 @@ export function useHermesChat() {
     transcribeAudio,
     // Projets
     createProject,
+    unlinkProject,
+    retirerProject,
     renameProject,
     deleteProject,
     setProjectArchived,

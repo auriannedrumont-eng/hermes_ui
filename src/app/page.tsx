@@ -29,6 +29,7 @@ import { CommandPalette } from "@/components/chat/command-palette";
 import { DebugBridge } from "@/components/chat/debug-bridge";
 import { ArtifactPanel, ArtifactViewerDialog } from "@/components/chat/artifact-panel";
 import { useHermesChat } from "@/hooks/use-hermes-chat";
+import SidebarLabPage from "./sidebar-lab/page";
 import { streamStore } from "@/lib/stream-store";
 import { exportJson, exportMarkdown, exportPdf } from "@/lib/export";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,12 @@ import { onSettingsChanged, readClientSetting, writeClientSetting } from "@/lib/
 import type { Artifact, ConversationMeta, ChatMessage, ShareView, TurnTools } from "@/lib/chat-types";
 
 const SIDEBAR_WIDTH_KEY = "fork.ui.sidebar.width"; // registre des réglages (FORK.md §6)
+
+// LABO SIDEBAR (éphémère) : ?labo=1 rend les 5 maquettes vivantes sur
+// la page principale — même chemin que l'app, aucun cache en jeu.
+const LABO =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("labo") === "1";
 
 export default function HermesWebPage() {
   // La page orchestre deux hooks : le chat (source de vérité) et les prompts
@@ -472,6 +479,8 @@ export default function HermesWebPage() {
       onTogglePin={chat.togglePin}
       onSearchMessages={chat.searchMessages}
       onCreateProject={chat.createProject}
+      onUnlinkProject={chat.unlinkProject}
+      onRetirerProject={chat.retirerProject}
       onRenameProject={chat.renameProject}
       onDeleteProject={chat.deleteProject}
       onSetProjectArchived={chat.setProjectArchived}
@@ -481,6 +490,8 @@ export default function HermesWebPage() {
       onCopyConversationId={handleCopyConversationId}
     />
   );
+
+  if (LABO) return <SidebarLabPage />;
 
   return (
     // Wrapper à hauteur fixe : ResizablePanelGroup pose un style inline

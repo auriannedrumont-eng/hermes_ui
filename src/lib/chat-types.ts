@@ -22,6 +22,14 @@ export { resolveMode, CONVERSATION_MODES } from "../../mini-services/hermes-chat
 
 // ── État d'écran (front uniquement) ────────────────────────────────────
 
+/** Réponse du service à `projects:unlink` ((112), 28/11) : le projet quitte
+ *  la sidebar, ses conversations repartent « Sans dossier » — rien n'est
+ *  supprimé, ni sur le disque ni en base. */
+export interface ProjectsUnlinkResult {
+  ok: boolean;
+  error?: string;
+}
+
 /** Mode d'autorisation de l'agent (reset sur « ask » à chaque session). */
 export type PermissionsMode = "ask" | "auto";
 

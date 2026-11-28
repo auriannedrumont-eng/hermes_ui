@@ -11,6 +11,14 @@ import { normalizeWebchatModelId } from "./webchat/fiches";
 import type { ModeFlowRow, Artifact, ArtifactKind, Attachment, ChatMessage, ConversationMeta, Project, Role, SearchHit, ToolEvent } from "./types";
 import type { WebSource } from "./web-search";
 
+/** Chemin disque comparable ((111)) : Windows ignore la casse et le
+ *  séparateur final — « F:\workspace\Projet\ » et « f:/workspace/projet »
+ *  désignent le même dossier. Sert au dédoublonnage et à la recherche du
+ *  projet lié (projects:unlink), jamais à ouvrir un fichier. */
+export function normalizeDiskPath(path: string): string {
+  return path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+
 export interface StoreMessagesMethods {
   listProjects(): Project[];
   getProject(id: string): Project | null;

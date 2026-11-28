@@ -305,29 +305,6 @@ export const FORK_SETTINGS: SettingDef[] = [
     category: "Projets",
   },
   {
-    key: "fork.projects.collapsed",
-    type: "string",
-    default: "[]",
-    label: "Dossiers de projet repliés",
-    description:
-      "Replie tous les dossiers de projet dans la sidebar (réglage par dossier " +
-      "conservé en mémoire).",
-    scope: "client",
-    category: "Projets",
-  },
-  {
-    key: "fork.archives.collapsed",
-    legacyKeys: ["fork.bibliotheque.collapsed"],
-    type: "boolean",
-    default: true,
-    label: "Archives repliées",
-    description:
-      "Section « Archives » de la sidebar (dossiers archivés, F-60) : " +
-      "repliée par défaut, le compteur reste visible.",
-    scope: "client",
-    category: "Projets",
-  },
-  {
     key: "fork.context.gauge",
     type: "boolean",
     default: true,

@@ -160,7 +160,7 @@ export function ConversationItem({
       >
         <button
           onClick={() => onOpen(c.id)}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-2 text-left"
+          className="flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 text-left"
           aria-current={isActive ? "page" : undefined}
         >
           {c.pinned ? (
@@ -172,17 +172,17 @@ export function ConversationItem({
               }`}
             />
           )}
-          <span className="truncate text-[14px]">{c.title}</span>
+          <span className="truncate text-[12.5px]">{c.title}</span>
         </button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover/item:opacity-100 data-[state=open]:opacity-100"
+              className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover/item:opacity-100 data-[state=open]:opacity-100"
               aria-label={`Options pour ${c.title}`}
             >
-              <MoreHorizontal className="h-4 w-4" />
+              <MoreHorizontal className="h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">

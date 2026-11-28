@@ -7,7 +7,7 @@
 
 import { useCallback, useState } from "react";
 import { getSocket } from "@/lib/socket";
-import type { Project } from "@/lib/chat-types";
+import type { Project, ProjectsUnlinkResult } from "@/lib/chat-types";
 
 export function useProjects() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -34,6 +34,41 @@ export function useProjects() {
           { name, parentId: parentId ?? null, diskPath: diskPath ?? null },
           (res: { project?: Project; error?: string } = {}) => {
             resolve(res.project ?? null);
+          }
+        );
+      }),
+    []
+  );
+
+  /** ((112), 28/11) : délie un dossier du disque — le projet quitte la
+   *  sidebar, ses conversations repartent « Sans dossier », rien n'est
+   *  supprimé (le pendant doux de la suppression). */
+  const unlinkProject = useCallback(
+    (diskPath: string): Promise<ProjectsUnlinkResult> =>
+      new Promise((resolve) => {
+        getSocket().emit(
+          "projects:unlink",
+          { diskPath },
+          (res: Partial<ProjectsUnlinkResult> & { projects?: Project[] } = {}) => {
+            if (Array.isArray(res.projects)) setProjects(res.projects);
+            resolve({ ok: !!res.ok, error: res.error });
+          }
+        );
+      }),
+    []
+  );
+
+  /** ((113), 28/11) : retire un dossier de la liste — même sémantique douce
+   *  que unlink, ciblée par identifiant (menu de la sidebar). */
+  const retirerProject = useCallback(
+    (id: string): Promise<ProjectsUnlinkResult> =>
+      new Promise((resolve) => {
+        getSocket().emit(
+          "projects:unlink",
+          { id },
+          (res: Partial<ProjectsUnlinkResult> & { projects?: Project[] } = {}) => {
+            if (Array.isArray(res.projects)) setProjects(res.projects);
+            resolve({ ok: !!res.ok, error: res.error });
           }
         );
       }),
@@ -93,5 +128,5 @@ export function useProjects() {
     );
   }, []);
 
-  return { projects, setProjects, fetchProjects, createProject, renameProject, deleteProject, setProjectArchived, reorderProjects };
+  return { projects, setProjects, fetchProjects, createProject, unlinkProject, retirerProject, renameProject, deleteProject, setProjectArchived, reorderProjects };
 }

@@ -4,8 +4,9 @@
 // partagé handlers/context.ts — câblé une fois par index.ts.
 import type { Socket } from "socket.io";
 import { realpathSync, statSync } from "node:fs";
+import { normalizeDiskPath } from "../store-messages";
 import { ctx } from "./context";
-import type { Attachment, TurnSettings } from "../types";
+import type { Attachment, Project, TurnSettings } from "../types";
 import type { ModeConfig } from "../modes";
 
 /** F-59 (J5) : valide un chemin de liaison disque — dossier EXISTANT
@@ -389,6 +390,49 @@ socket.on(
     const project = ctx.store.createProject(name, parentId, diskPath);
     if (typeof cb === "function") cb({ project });
     ctx.io.emit("projects:created", { project });
+  }
+);
+
+
+// ((112), 28/11) : DÉLIER un dossier — le projet quitte la sidebar, RIEN
+// n'est supprimé : les conversations repartent « Sans dossier », les
+// sous-dossiers éventuels deviennent racines (store deleteProject, déjà
+// couvert par son test), le disque et le moteur ne sont pas touchés. C'est
+// le pendant doux de la suppression ((108)), demandé pour les cases à
+// cocher : décocher ne doit jamais perdre une conversation.
+socket.on(
+  "projects:unlink",
+  (payload: { diskPath?: string; id?: string }, cb?: (data: unknown) => void) => {
+    const repondre = (data: unknown) => {
+      if (typeof cb === "function") cb(data);
+    };
+    // Cible par identifiant (menu de la sidebar) ou par chemin (cases de
+    // la modale) — même sémantique douce dans les deux cas.
+    let cible: Project | null | undefined;
+    if (typeof payload?.id === "string" && payload.id) {
+      cible = ctx.store.getProject(payload.id);
+      if (!cible) {
+        repondre({ error: "Dossier introuvable" });
+        return;
+      }
+    } else {
+      const dir = validDiskPath(payload?.diskPath);
+      if (!dir) {
+        repondre({ error: "Chemin de disque invalide (dossier introuvable ?)" });
+        return;
+      }
+      cible = ctx.store
+        .listProjects()
+        .find((p) => p.diskPath && normalizeDiskPath(p.diskPath) === normalizeDiskPath(dir));
+      if (!cible) {
+        repondre({ error: "Aucun dossier lié à ce chemin" });
+        return;
+      }
+    }
+    ctx.store.deleteProject(cible.id);
+    const projects = ctx.store.listProjects();
+    repondre({ ok: true, projects });
+    ctx.io.emit("projects:updated", { projects });
   }
 );
 

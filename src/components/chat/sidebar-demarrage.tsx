@@ -15,12 +15,13 @@ import { useState } from "react";
 import { Folder, FolderDown, Loader2, Sparkles } from "lucide-react";
 import { AttachDiskDialog } from "@/components/chat/attach-disk-dialog";
 import { pickWindowsDirectory } from "@/lib/directory-picker";
-import type { Project } from "@/lib/chat-types";
+import type { Project, ProjectsUnlinkResult } from "@/lib/chat-types";
 
 export function SidebarDemarrage({
   projects,
   onNew,
   onCreateProject,
+  onUnlinkProjects,
 }: {
   /** Dossiers actifs — listés sous l'action (un clic = commencer dedans). */
   projects: Project[];
@@ -32,6 +33,8 @@ export function SidebarDemarrage({
     parentId?: string | null,
     diskPath?: string | null
   ) => Promise<Project | null>;
+  /** ((112), 28/11) : délie un dossier du disque. */
+  onUnlinkProjects: (diskPath: string) => Promise<ProjectsUnlinkResult>;
 }) {
   const [busy, setBusy] = useState(false);
   /** Repli : dialogue maison si le sélecteur natif est indisponible. */
@@ -61,16 +64,17 @@ export function SidebarDemarrage({
     setAttachDiskOpen(true);
   };
 
-  // Repli maison : à la création, la conversation naît rangée.
+  // Repli maison ((111), refonte) : la modale est un panneau de cases —
+  // cocher crée le projet lié, la modale RESTE OUVERTE. La conversation
+  // part au clic sur le dossier dans la liste (verrou satisfait).
   const handleAttach = async (
     name: string,
-    diskPath: string
+    diskPath: string,
+    parentId: string | null
   ): Promise<Project | null> => {
     setBusy(true);
     try {
-      const p = await onCreateProject(name, null, diskPath);
-      if (p) onNew(p.id);
-      return p;
+      return await onCreateProject(name, parentId, diskPath);
     } finally {
       setBusy(false);
     }
@@ -124,14 +128,14 @@ export function SidebarDemarrage({
         </ul>
       ) : null}
 
-      {/* Repli (sélecteur natif indisponible) : le dialogue maison garde
-          son état quand il ferme sans création ; avec création, la
-          conversation naît dans handleAttach. */}
+      {/* Repli (sélecteur natif indisponible) : les cases du dialogue
+          maison — coché = projet, la liste dessous le propose au clic. */}
       <AttachDiskDialog
         open={attachDiskOpen}
         onOpenChange={setAttachDiskOpen}
         projects={projects}
         onAttach={handleAttach}
+        onDelier={onUnlinkProjects}
       />
     </div>
   );
