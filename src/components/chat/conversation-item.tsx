@@ -160,7 +160,7 @@ export function ConversationItem({
       >
         <button
           onClick={() => onOpen(c.id)}
-          className="flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 text-left"
+          className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 text-left"
           aria-current={isActive ? "page" : undefined}
         >
           {c.pinned ? (

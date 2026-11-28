@@ -1,19 +1,26 @@
-// Sidebar « Rail + contenu » ((113), refonte du 28/11 — layout 2 du labo
-// /?labo=1, choisi par l'utilisatrice) : un rail d'icônes à gauche (dossiers
-// racine, « Sans dossier », Archives), le contenu du dossier choisi à droite
-// (ses sous-dossiers en sections, puis ses conversations). Une seule méta
-// par ligne (compteur, seulement si > 0), actions au survol, retrait doux
-// ((113)) dans les menus, suppression destructive confirmée ((108)).
-// Le drag conserve le rangement (glisser une conversation sur un icône du
-// rail) et le réordonnancement des dossiers racine (icône sur icône).
+// Sidebar standard, UNE seule colonne ((115), 28/11 — remplace le « rail +
+// contenu » jugé minable) : la recherche en haut (toujours), les deux actions
+// de création à sa droite (nouvelle conversation, lier un dossier du disque),
+// puis l'arbre des dossiers et les conversations — plus de rail d'icônes
+// muettes. Une action = une icône (F-62) ; un dossier se replie (chevron) ;
+// glisser une conversation sur un dossier la range, glisser une racine sur une
+// autre les réordonne. Le gabarit d'une ligne de dossier et d'un groupe vit
+// dans la feuille ligne-dossier.tsx : cet orchestrateur ne fait que composer.
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import {
   DndContext,
   PointerSensor,
   pointerWithin,
-  useDraggable,
   useDroppable,
   useSensor,
   useSensors,
@@ -22,36 +29,26 @@ import {
 import {
   Archive,
   ArchiveRestore,
-  Check,
   Folder,
-  FolderMinus,
-  FolderPlus,
-  Inbox,
+  FolderDown,
   MessageSquare,
-  MoreHorizontal,
-  Pencil,
   Plus,
   Search,
   Trash2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { ConfirmDestructiveDialog } from "@/components/shared/confirm-destructive-dialog";
 import { SEARCH_DEBOUNCE_MS } from "@/lib/constants";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { HermesLogo } from "@/components/chat/hermes-logo";
 import { ConversationItem, type ConvItemShared } from "@/components/chat/conversation-item";
 import { AttachDiskDialog } from "@/components/chat/attach-disk-dialog";
 import { SidebarDemarrage } from "@/components/chat/sidebar-demarrage";
-import { EnTeteDossier, MenuDossier } from "@/components/chat/en-tete-dossier";
+import {
+  GroupeDossier,
+  type CreationSousDossier,
+  type EditionDossier,
+} from "@/components/chat/ligne-dossier";
 import { subtreeIds } from "@/lib/project-tree";
 import { onSettingsChanged, readClientSetting } from "@/lib/settings";
 import { pickWindowsDirectory } from "@/lib/directory-picker";
@@ -121,8 +118,7 @@ function groupLabel(iso: string): string {
 const foldAccents = (s: string): string =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/** Réordonnancement F-59 : entre FRÈRES uniquement — le rail ne déplace que
- *  les dossiers racine (icône sur icône). */
+/** Réordonnancement F-59 : entre racines uniquement. */
 function reorderRacines(
   projets: Project[],
   draggedId: string,
@@ -155,163 +151,10 @@ function reorderRacines(
   return flat;
 }
 
-/** Item du rail : dossier racine (glisser pour réordonner, déposer une
- *  conversation dessus pour la ranger), « Sans dossier », Archives, ajouts. */
-function RailItem({
-  icon,
-  label,
-  selected,
-  point,
-  draggableId,
-  projectId,
-  onClick,
-}: {
-  icon: ReactNode;
-  label: string;
-  selected: boolean;
-  /** Point orange : le dossier contient au moins une conversation. */
-  point: boolean;
-  /** Identifiant draggable (projet) — absent pour les pseudo-items. */
-  draggableId?: string;
-  /** Cible de dépôt d'une conversation (projectId du dossier). */
-  projectId: string | null;
-  onClick: () => void;
-}) {
-  const drag = useDraggable({
-    id: `proj:${draggableId ?? label}`,
-    data: draggableId ? { type: "project", id: draggableId } : { type: "rail" },
-    disabled: !draggableId,
-  });
-  const drop = useDroppable({
-    id: `zone:${projectId ?? label}`,
-    data: { type: "dropzone", projectId },
-  });
-
+/** Libellé de section : une seule grammaire (11 px, gris, sans majuscules). */
+function EtiquetteSection({ children }: { children: ReactNode }) {
   return (
-    <div
-      ref={drop.setNodeRef}
-      className={cn("relative rounded-lg", drop.isOver && "bg-hermes/5 ring-1 ring-inset ring-hermes/50")}
-    >
-      <button
-        type="button"
-        ref={drag.setNodeRef}
-        style={
-          drag.transform
-            ? { transform: `translate3d(${drag.transform.x}px, ${drag.transform.y}px, 0)` }
-            : undefined
-        }
-        {...(draggableId ? { ...drag.attributes, ...drag.listeners } : {})}
-        onClick={onClick}
-        title={label}
-        aria-label={label}
-        aria-current={selected ? "page" : undefined}
-        className={cn(
-          "relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors",
-          draggableId ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
-          drag.isDragging && "opacity-40",
-          selected
-            ? "bg-hermes text-hermes-foreground"
-            : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-        )}
-      >
-        {icon}
-        {point ? (
-          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-hermes" aria-hidden="true" />
-        ) : null}
-      </button>
-    </div>
-  );
-}
-
-function Rail({
-  conversations,
-  projects,
-  selected,
-  racineActive,
-  cibleNom,
-  onSelect,
-  onNouvelleConv,
-  onAddFolder,
-}: {
-  conversations: ConversationMeta[];
-  projects: Project[];
-  selected: string;
-  /** Racine à mettre en évidence : un sous-dossier éclaire son dossier
-   *  parent, sinon le rail n'aurait aucune tuile active. */
-  racineActive: string;
-  /** Nom de la vue affichée — les infobulles de création le nomment. */
-  cibleNom: string;
-  onSelect: (cible: string) => void;
-  onNouvelleConv: () => void;
-  onAddFolder: () => void;
-}) {
-  const actifs = projects.filter((p) => !p.archived);
-  const racines = actifs.filter((p) => !p.parentId).sort((a, b) => a.position - b.position);
-  const archives = projects.filter((p) => p.archived);
-  const dansDossier = (id: string) => conversations.filter((c) => c.projectId === id).length;
-
-  return (
-    <div className="flex h-full w-14 shrink-0 flex-col items-center gap-1 border-r border-sidebar-border py-2">
-      <span
-        className="mb-1 flex h-8 w-8 items-center justify-center rounded-lg bg-hermes text-hermes-foreground"
-        title="Hermes Web"
-      >
-        <HermesLogo className="h-5 w-5" />
-      </span>
-      <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">
-        {racines.map((r) => (
-          <RailItem
-            key={r.id}
-            icon={<Folder className="h-4 w-4" />}
-            label={r.name}
-            selected={racineActive === r.id}
-            point={dansDossier(r.id) > 0}
-            draggableId={r.id}
-            projectId={r.id}
-            onClick={() => onSelect(r.id)}
-          />
-        ))}
-        <RailItem
-          icon={<Inbox className="h-4 w-4" />}
-          label="Sans dossier"
-          selected={selected === "inbox"}
-          point={conversations.some((c) => !c.projectId)}
-          projectId={null}
-          onClick={() => onSelect("inbox")}
-        />
-        {archives.length > 0 ? (
-          <RailItem
-            icon={<Archive className="h-4 w-4" />}
-            label="Archives"
-            selected={selected === "archives"}
-            point={false}
-            projectId={null}
-            onClick={() => onSelect("archives")}
-          />
-        ) : null}
-      </div>
-      {/* Zone de création, séparée de la navigation : lier un dossier du
-          disque, puis la SEULE action primaire (nouvelle conversation). */}
-      <div className="mt-1 flex w-full flex-col items-center gap-1 border-t border-sidebar-border pt-2">
-        <RailItem
-          icon={<FolderPlus className="h-4 w-4" />}
-          label="Lier un dossier du disque"
-          selected={false}
-          point={false}
-          projectId={null}
-          onClick={onAddFolder}
-        />
-        <button
-          type="button"
-          onClick={onNouvelleConv}
-          aria-label="Nouvelle conversation"
-          title={`Nouvelle conversation dans ${cibleNom}`}
-          className="flex h-9 w-9 items-center justify-center rounded-lg bg-hermes text-hermes-foreground transition-opacity hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
+    <p className="px-2 pb-0.5 pt-3 text-[11px] font-medium text-muted-foreground">{children}</p>
   );
 }
 
@@ -323,7 +166,6 @@ function VueRecherche({
   messageHits,
   searching,
   onOuvrir,
-  onChoisirDossier,
 }: {
   q: string;
   actifs: Project[];
@@ -331,7 +173,6 @@ function VueRecherche({
   messageHits: SearchHit[];
   searching: boolean;
   onOuvrir: (id: string) => void;
-  onChoisirDossier: (id: string) => void;
 }) {
   const qn = foldAccents(q);
   const dossiers = actifs.filter((p) => foldAccents(p.name).includes(qn));
@@ -339,48 +180,43 @@ function VueRecherche({
   const vide = dossiers.length === 0 && convs.length === 0 && messageHits.length === 0 && !searching;
 
   return (
-    <>
+    <div className="pb-2">
       {dossiers.length > 0 ? (
         <>
-          <p className="px-3 pt-2 pb-1 text-[11px] text-muted-foreground">Dossiers</p>
+          <EtiquetteSection>Dossiers</EtiquetteSection>
           {dossiers.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => onChoisirDossier(d.id)}
-              className="flex h-7 w-full items-center gap-2 px-3 text-left hover:bg-sidebar-accent"
-            >
-              <Folder className="h-3.5 w-3.5 shrink-0 text-hermes-text" />
-              <span className="min-w-0 flex-1 truncate text-[12.5px]">{d.name}</span>
-            </button>
+            <div key={d.id} className="flex h-8 items-center gap-2 rounded-md px-2 text-[12.5px]">
+              <Folder className="h-3.5 w-3.5 shrink-0 text-hermes-text" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{d.name}</span>
+            </div>
           ))}
         </>
       ) : null}
       {convs.length > 0 ? (
         <>
-          <p className="px-3 pt-2 pb-1 text-[11px] text-muted-foreground">Conversations</p>
+          <EtiquetteSection>Conversations</EtiquetteSection>
           {convs.map((c) => (
             <button
               key={c.id}
               type="button"
               onClick={() => onOuvrir(c.id)}
-              className="flex h-7 w-full items-center gap-2 px-3 text-left hover:bg-sidebar-accent"
+              className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12.5px] hover:bg-sidebar-accent"
             >
-              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-[12.5px]">{c.title}</span>
+              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{c.title}</span>
             </button>
           ))}
         </>
       ) : null}
       {messageHits.length > 0 ? (
         <>
-          <p className="px-3 pt-2 pb-1 text-[11px] text-muted-foreground">Dans les messages</p>
+          <EtiquetteSection>Dans les messages</EtiquetteSection>
           {messageHits.map((h) => (
             <button
               key={h.messageId}
               type="button"
               onClick={() => onOuvrir(h.conversationId)}
-              className="flex w-full flex-col gap-0.5 px-3 py-1.5 text-left hover:bg-sidebar-accent"
+              className="flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-sidebar-accent"
             >
               <span className="truncate text-[12.5px]">{h.conversationTitle}</span>
               <span className="truncate text-[11px] text-muted-foreground">{h.excerpt}</span>
@@ -388,12 +224,12 @@ function VueRecherche({
           ))}
         </>
       ) : null}
-      {vide ? <p className="px-3 py-3 text-[12px] text-muted-foreground">Aucun résultat.</p> : null}
-    </>
+      {vide ? <p className="px-2 py-3 text-[12px] text-muted-foreground">Aucun résultat.</p> : null}
+    </div>
   );
 }
 
-/** Vue archives : les dossiers archivés, désarchiver ou supprimer. */
+/** Archives : les dossiers archivés, désarchiver ou supprimer. */
 function VueArchives({
   archives,
   conversationsDe,
@@ -405,15 +241,17 @@ function VueArchives({
   onRestaurer: (id: string) => void;
   onSupprimer: (p: Project) => void;
 }) {
-  if (archives.length === 0) {
-    return <p className="px-3 py-3 text-[12px] text-muted-foreground">Vide.</p>;
-  }
+  if (archives.length === 0) return null;
   return (
     <>
+      <EtiquetteSection>Archives</EtiquetteSection>
       {archives.map((p) => {
         const count = conversationsDe(p.id).length;
         return (
-          <div key={p.id} className="group/arch flex h-7 items-center gap-2 px-3 hover:bg-sidebar-accent">
+          <div
+            key={p.id}
+            className="group/a flex h-8 items-center gap-2 rounded-md px-2 hover:bg-sidebar-accent"
+          >
             <Archive className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">{p.name}</span>
             {count > 0 ? (
@@ -422,18 +260,20 @@ function VueArchives({
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover/arch:opacity-100"
+              className="size-6 shrink-0 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/a:opacity-100"
               onClick={() => onRestaurer(p.id)}
               aria-label={`Désarchiver le dossier ${p.name}`}
+              title="Désarchiver"
             >
               <ArchiveRestore className="h-3.5 w-3.5" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover/arch:opacity-100"
+              className="size-6 shrink-0 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/a:opacity-100"
               onClick={() => onSupprimer(p)}
               aria-label={`Supprimer le dossier archivé ${p.name}`}
+              title="Supprimer"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
@@ -444,200 +284,7 @@ function VueArchives({
   );
 }
 
-/** Vue dossier : ses sous-dossiers en sections, puis ses conversations. */
-function VueDossier({
-  projet,
-  sousDossiers,
-  conversationsDeTri,
-  activeId,
-  creatingSub,
-  newSubName,
-  onNewSubName,
-  onCreerSousDossier,
-  onAnnulerSub,
-  onNew,
-  renamingProjectId,
-  projectRenameValue,
-  onProjectRenameValue,
-  onCommitRename,
-  onAnnulerRename,
-  onStartRename,
-  renamingId,
-  renameValue,
-  setRenameValue,
-  setRenamingId,
-  onRetirer,
-  onArchiver,
-  onSupprimer,
-  itemProps,
-}: {
-  projet: Project;
-  sousDossiers: Project[];
-  conversationsDeTri: (id: string) => ConversationMeta[];
-  activeId: string | null;
-  creatingSub: boolean;
-  newSubName: string;
-  onNewSubName: (v: string) => void;
-  onCreerSousDossier: () => void;
-  onAnnulerSub: () => void;
-  onNew: (projectId: string) => void;
-  renamingProjectId: string | null;
-  projectRenameValue: string;
-  onProjectRenameValue: (v: string) => void;
-  onCommitRename: () => void;
-  onAnnulerRename: () => void;
-  onStartRename: (id: string) => void;
-  /** Renommage inline des CONVERSATIONS (pass-through ConversationItem). */
-  renamingId: string | null;
-  renameValue: string;
-  setRenameValue: Dispatch<SetStateAction<string>>;
-  setRenamingId: (id: string | null) => void;
-  onRetirer: (id: string) => void;
-  onArchiver: (id: string) => void;
-  onSupprimer: (p: Project) => void;
-  itemProps: ConvItemShared;
-}) {
-  const directes = conversationsDeTri(projet.id);
-  return (
-    <>
-      {creatingSub ? (
-        <div className="mx-2 my-1 flex items-center gap-1 rounded-lg bg-sidebar-accent px-1.5 py-1">
-          <FolderPlus className="h-3.5 w-3.5 shrink-0 text-hermes-text" />
-          <Input
-            autoFocus
-            value={newSubName}
-            onChange={(e) => onNewSubName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") onCreerSousDossier();
-              else if (e.key === "Escape") onAnnulerSub();
-            }}
-            maxLength={80}
-            placeholder="Nom du nouveau dossier"
-            className="h-7 border-none bg-transparent text-[12.5px] focus-visible:ring-0"
-            aria-label="Nom du nouveau sous-dossier"
-          />
-          <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onCreerSousDossier} aria-label="Créer le dossier">
-            <Check className="h-3 w-3" />
-          </Button>
-          <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onAnnulerSub} aria-label="Annuler">
-            <X className="h-3 w-3" />
-          </Button>
-        </div>
-      ) : null}
-      {sousDossiers.map((s) => {
-        const convs = conversationsDeTri(s.id);
-        const renommage = renamingProjectId === s.id;
-        return (
-          <div key={s.id} className="mb-1">
-            <div className="group/sub flex h-7 items-center gap-2 pl-3 pr-2 hover:bg-sidebar-accent">
-              <Folder className="h-3.5 w-3.5 shrink-0 text-hermes-text" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">{s.name}</span>
-              {convs.length > 0 ? (
-                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{convs.length}</span>
-              ) : null}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover/sub:opacity-100"
-                onClick={() => onNew(s.id)}
-                aria-label={`Nouvelle conversation dans ${s.name}`}
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 shrink-0 opacity-0 transition-opacity group-hover/sub:opacity-100 data-[state=open]:opacity-100"
-                    aria-label={`Options pour ${s.name}`}
-                  >
-                    <MoreHorizontal className="h-3.5 w-3.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  <DropdownMenuItem onClick={() => onStartRename(s.id)}>
-                    <Pencil className="h-3.5 w-3.5" />
-                    Renommer
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => onRetirer(s.id)}>
-                    <FolderMinus className="h-3.5 w-3.5" />
-                    Retirer de la liste
-                  </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" onClick={() => onSupprimer(s)}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Supprimer le dossier
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            {renommage ? (
-              <div className="mx-2 my-1 flex items-center gap-1 rounded-lg bg-sidebar-accent px-1.5 py-1">
-                <Input
-                  autoFocus
-                  value={projectRenameValue}
-                  onChange={(e) => onProjectRenameValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") onCommitRename();
-                    else if (e.key === "Escape") onAnnulerRename();
-                  }}
-                  className="h-7 border-none bg-transparent text-[12.5px] focus-visible:ring-0"
-                  aria-label="Nouveau nom du dossier"
-                />
-                <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onCommitRename} aria-label="Valider le nom du dossier">
-                  <Check className="h-3 w-3" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onAnnulerRename} aria-label="Annuler">
-                  <X className="h-3 w-3" />
-                </Button>
-              </div>
-            ) : null}
-            {convs.length > 0 ? (
-              <ul className="space-y-0.5 pl-6 pr-1">
-                {convs.map((c) => (
-                  <ConversationItem
-                    key={c.id}
-                    c={c}
-                    isActive={c.id === activeId}
-                    renaming={renamingId === c.id}
-                    renameValue={renameValue}
-                    setRenameValue={setRenameValue}
-                    setRenamingId={setRenamingId}
-                    dndEnabled
-                    {...itemProps}
-                  />
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        );
-      })}
-      {directes.length > 0 ? (
-        <ul className="space-y-0.5 px-1 pt-1">
-          {directes.map((c) => (
-            <ConversationItem
-              key={c.id}
-              c={c}
-              isActive={c.id === activeId}
-              renaming={renamingId === c.id}
-              renameValue={renameValue}
-              setRenameValue={setRenameValue}
-              setRenamingId={setRenamingId}
-              dndEnabled
-              {...itemProps}
-            />
-          ))}
-        </ul>
-      ) : null}
-      {sousDossiers.length === 0 && directes.length === 0 && !creatingSub ? (
-        <p className="px-3 py-3 text-[12px] text-muted-foreground">Vide.</p>
-      ) : null}
-    </>
-  );
-}
-
-/** Vue « Sans dossier » : conversations groupées par date. */
+/** « Sans dossier » : conversations groupées par date, zone de dépôt. */
 function VueSansDossier({
   nonRangees,
   activeId,
@@ -655,9 +302,7 @@ function VueSansDossier({
   setRenamingId: (id: string | null) => void;
   itemProps: ConvItemShared;
 }) {
-  if (nonRangees.length === 0) {
-    return <p className="px-3 py-3 text-[12px] text-muted-foreground">Vide.</p>;
-  }
+  const drop = useDroppable({ id: "zone:sans-dossier", data: { type: "dropzone", projectId: null } });
   const groupes = new Map<string, ConversationMeta[]>();
   for (const c of nonRangees) {
     const cle = groupLabel(c.updatedAt);
@@ -666,28 +311,36 @@ function VueSansDossier({
     groupes.set(cle, liste);
   }
   return (
-    <>
-      {[...groupes.entries()].map(([label, items]) => (
-        <div key={label} className="mb-1">
-          <p className="px-3 pt-2 pb-1 text-[11px] text-muted-foreground">{label}</p>
-          <ul className="space-y-0.5">
-            {items.map((c) => (
-              <ConversationItem
-                key={c.id}
-                c={c}
-                isActive={c.id === activeId}
-                renaming={renamingId === c.id}
-                renameValue={renameValue}
-                setRenameValue={setRenameValue}
-                setRenamingId={setRenamingId}
-                dndEnabled
-                {...itemProps}
-              />
-            ))}
-          </ul>
-        </div>
-      ))}
-    </>
+    <div
+      ref={drop.setNodeRef}
+      className={cn("rounded-md", drop.isOver && "bg-hermes/10 ring-1 ring-inset ring-hermes/40")}
+    >
+      <EtiquetteSection>Sans dossier</EtiquetteSection>
+      {nonRangees.length === 0 ? (
+        <p className="px-2 pb-1 text-[11px] text-muted-foreground/70">Déposez ici une conversation.</p>
+      ) : (
+        [...groupes.entries()].map(([label, items]) => (
+          <div key={label}>
+            <p className="px-3 pb-0.5 pt-1.5 text-[11px] text-muted-foreground">{label}</p>
+            <ul className="space-y-px pr-1">
+              {items.map((c) => (
+                <ConversationItem
+                  key={c.id}
+                  c={c}
+                  isActive={c.id === activeId}
+                  renaming={renamingId === c.id}
+                  renameValue={renameValue}
+                  setRenameValue={setRenameValue}
+                  setRenamingId={setRenamingId}
+                  dndEnabled
+                  {...itemProps}
+                />
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </div>
   );
 }
 
@@ -723,21 +376,15 @@ export function Sidebar({
   const [renamingProjectId, setRenamingProjectId] = useState<string | null>(null);
   const [projectRenameValue, setProjectRenameValue] = useState("");
   const [attachDiskOpen, setAttachDiskOpen] = useState(false);
-  const [creatingSub, setCreatingSub] = useState(false);
+  const [creatingSubId, setCreatingSubId] = useState<string | null>(null);
   const [newSubName, setNewSubName] = useState("");
-  const [rev, setRev] = useState(0);
-  // Le dossier affiché : id de projet, « inbox » ou « archives ». Suit la
-  // conversation active (une ouverture ailleurs déplace la vue).
-  const [cible, setCible] = useState<string>("inbox");
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
-  );
+  /** Dossiers repliés — état de session, tout est déplié au départ. */
+  const [fermes, setFermes] = useState<Set<string>>(new Set());
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const actifs = useMemo(() => projects.filter((p) => !p.archived), [projects]);
   const archives = useMemo(() => projects.filter((p) => p.archived), [projects]);
   const conversationsDe = (id: string) => conversations.filter((c) => c.projectId === id);
-  const sousDossiersDe = (id: string) =>
-    actifs.filter((p) => p.parentId === id).sort((a, b) => a.position - b.position);
 
   // Tri des conversations (fork.projects.sort, épinglées d'abord) — le
   // réglage vit dans Paramètres → Interface ; un changement re-trie.
@@ -746,36 +393,15 @@ export function Sidebar({
     if (key === "fork.projects.sort") setSortMode(readClientSetting<string>("fork.projects.sort") || "updated");
   }), []);
 
-  const conversationsDeTri = useMemo(() => {
-    return (id: string) => {
-      const epinglee = (c: ConversationMeta) => (c.pinned ? -1 : 0);
-      return conversationsDe(id)
-        .slice()
-        .sort((a, b) => {
-          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-          if (epinglee(a) !== epinglee(b)) return epinglee(a) - epinglee(b);
-          if (sortMode === "created") return b.createdAt.localeCompare(a.createdAt);
-          if (sortMode === "title") return a.title.localeCompare(b.title, "fr");
-          return b.updatedAt.localeCompare(a.updatedAt);
-        });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversations, sortMode, rev]);
-
-  // Suit la conversation active : la vue montre son dossier.
-  useEffect(() => {
-    if (!activeId) return;
-    const c = conversations.find((x) => x.id === activeId);
-    if (c) setCible(c.projectId ?? "inbox");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId]);
-
-  // Cible invalide (dossier supprimé/archivé) → « Sans dossier ».
-  useEffect(() => {
-    if (cible !== "inbox" && cible !== "archives" && !actifs.some((p) => p.id === cible)) {
-      setCible("inbox");
-    }
-  }, [actifs, cible]);
+  const tri = (liste: ConversationMeta[]) =>
+    liste.slice().sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      if (sortMode === "created") return b.createdAt.localeCompare(a.createdAt);
+      if (sortMode === "title") return a.title.localeCompare(b.title, "fr");
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const conversationsDeTri = useMemo(() => (id: string) => tri(conversationsDe(id)), [conversations, sortMode]);
 
   const q = query.trim();
   const enRecherche = q.length >= 2;
@@ -815,12 +441,28 @@ export function Sidebar({
     projects,
   };
 
-  const projetCible = actifs.find((p) => p.id === cible) ?? null;
-  // Le rail ne contient que les racines : une conversation rangée dans un
-  // sous-dossier doit au moins éclairer son parent (sinon, rien d'actif).
-  const racineActive = projetCible ? (projetCible.parentId ?? projetCible.id) : cible;
-  const sousDossiers = projetCible ? sousDossiersDe(projetCible.id) : [];
+  const racines = actifs
+    .filter((p) => !p.parentId)
+    .sort((a, b) => a.position - b.position);
+  const sousDossiersDe = (id: string) =>
+    actifs.filter((p) => p.parentId === id).sort((a, b) => a.position - b.position);
+  const nonRangees = useMemo(
+    () => conversations.filter((c) => !c.projectId).sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return b.updatedAt.localeCompare(a.updatedAt);
+    }),
+    [conversations]
+  );
   const baseVide = conversations.length === 0 && projects.length === 0;
+
+  const basculer = (id: string) =>
+    setFermes((prev) => {
+      const suivant = new Set(prev);
+      if (suivant.has(id)) suivant.delete(id);
+      else suivant.add(id);
+      return suivant;
+    });
+  const estOuvert = (id: string) => !fermes.has(id);
 
   const startRename = (id: string) => {
     const p = projects.find((x) => x.id === id);
@@ -833,10 +475,37 @@ export function Sidebar({
     setRenamingProjectId(null);
     if (id && name) onRenameProject(id, name);
   };
-  const nouvelleConversation = () => {
-    onNew(projetCible ? projetCible.id : null);
+  const creerSousDossier = async () => {
+    const name = newSubName.trim();
+    const parentId = creatingSubId;
+    setCreatingSubId(null);
+    setNewSubName("");
+    if (!name || !parentId) return;
+    await onCreateProject(name, parentId);
   };
-  const choisir = (c: string) => setCible(c);
+  const editionDe = (id: string): EditionDossier | null =>
+    renamingProjectId === id
+      ? {
+          valeur: projectRenameValue,
+          onChange: setProjectRenameValue,
+          onValider: commitRename,
+          onAnnuler: () => setRenamingProjectId(null),
+        }
+      : null;
+  const creationDe = (id: string): CreationSousDossier | null =>
+    creatingSubId === id
+      ? {
+          parentId: id,
+          nom: newSubName,
+          onChange: setNewSubName,
+          onValider: () => void creerSousDossier(),
+          onAnnuler: () => {
+            setCreatingSubId(null);
+            setNewSubName("");
+          },
+        }
+      : null;
+
   const ajoutDossier = async () => {
     const picked = await pickWindowsDirectory();
     if (picked?.name) {
@@ -844,13 +513,6 @@ export function Sidebar({
       return;
     }
     setAttachDiskOpen(true);
-  };
-  const creerSousDossier = async () => {
-    const name = newSubName.trim();
-    setCreatingSub(false);
-    setNewSubName("");
-    if (!name || !projetCible) return;
-    await onCreateProject(name, projetCible.id);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -869,65 +531,24 @@ export function Sidebar({
     }
   };
 
-  const nonRangees = useMemo(
-    () => conversations.filter((c) => !c.projectId).sort((a, b) => {
-      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-      return b.updatedAt.localeCompare(a.updatedAt);
-    }),
-    [conversations]
-  );
-
-  // L'en-tête nomme ce que la liste montre (et son poids) : le dossier et son
-  // sous-arbre, « Sans dossier », les archives. La recherche est globale, donc
-  // son titre est « Recherche » — jamais le nom du dossier affiché avant.
-  const enTete = (() => {
-    if (cible === "archives") {
-      // Même unité partout : des conversations, jamais des dossiers.
-      const ids = new Set(archives.map((p) => p.id));
-      return {
-        icone: <Archive className="h-4 w-4 shrink-0 text-muted-foreground" />,
-        nom: "Archives",
-        nombre: conversations.filter((c) => c.projectId && ids.has(c.projectId)).length,
-      };
-    }
-    if (projetCible) {
-      const ids = new Set([projetCible.id, ...sousDossiers.map((s) => s.id)]);
-      return {
-        icone: <Folder className="h-4 w-4 shrink-0 text-hermes-text" />,
-        nom: projetCible.name,
-        nombre: conversations.filter((c) => c.projectId && ids.has(c.projectId)).length,
-      };
-    }
-    return {
-      icone: <Inbox className="h-4 w-4 shrink-0 text-muted-foreground" />,
-      nom: "Sans dossier",
-      nombre: nonRangees.length,
-    };
-  })();
+  const actionsDossier = {
+    onNouvelle: (id: string) => onNew(id),
+    onSousDossier: (id: string) => {
+      setCreatingSubId(id);
+      setNewSubName("");
+    },
+    onRenommer: startRename,
+    onArchiver: (id: string) => onSetProjectArchived(id, true),
+    onRetirer: (id: string) => void onRetirerProject(id),
+    onSupprimer: (p: Project) => setDeleteProjectTarget(p),
+  };
 
   return (
-    <DndContext
-      collisionDetection={pointerWithin}
-      sensors={sensors}
-      onDragEnd={handleDragEnd}
-    >
-    <div className="flex h-full w-full bg-sidebar text-sidebar-foreground">
-      {/* rail : dossiers racine, « Sans dossier », Archives, ajouts */}
-      <Rail
-        conversations={conversations}
-        projects={projects}
-        selected={cible}
-        racineActive={racineActive}
-        cibleNom={enTete.nom}
-        onSelect={choisir}
-        onNouvelleConv={nouvelleConversation}
-        onAddFolder={() => void ajoutDossier()}
-      />
-
-      {/* contenu : la RECHERCHE est la première ligne, dans toutes les vues */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-10 shrink-0 items-center border-b border-sidebar-border px-2">
-          <div className="flex h-7 w-full items-center gap-2 rounded-lg border border-border px-2 text-muted-foreground transition-colors focus-within:border-hermes/40 focus-within:text-sidebar-foreground">
+    <DndContext collisionDetection={pointerWithin} sensors={sensors} onDragEnd={handleDragEnd}>
+      <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+        {/* recherche en haut, créations à sa droite — aucune tuile muette */}
+        <div className="flex shrink-0 items-center gap-1 px-2 pb-1 pt-2">
+          <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border px-2 text-muted-foreground transition-colors focus-within:border-hermes/40 focus-within:text-sidebar-foreground">
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <input
               ref={champRecherche}
@@ -949,50 +570,39 @@ export function Sidebar({
                 }}
                 aria-label="Effacer la recherche"
                 title="Effacer"
-                className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
               >
                 <X className="h-3 w-3" />
               </button>
             ) : null}
           </div>
+          {baseVide ? null : (
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 shrink-0 text-muted-foreground hover:text-sidebar-foreground"
+                onClick={() => onNew(null)}
+                aria-label="Nouvelle conversation"
+                title="Nouvelle conversation"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 shrink-0 text-muted-foreground hover:text-sidebar-foreground"
+                onClick={() => void ajoutDossier()}
+                aria-label="Lier un dossier du disque"
+                title="Lier un dossier du disque"
+              >
+                <FolderDown className="h-4 w-4" />
+              </Button>
+            </>
+          )}
         </div>
 
-        {/* le titre nomme la liste : dossier, archives, ou « Recherche » */}
-        <EnTeteDossier
-          icone={
-            enRecherche ? (
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            ) : (
-              enTete.icone
-            )
-          }
-          titre={enRecherche ? "Recherche" : enTete.nom}
-          nombre={enRecherche ? 0 : enTete.nombre}
-          edition={
-            projetCible && renamingProjectId === projetCible.id
-              ? {
-                  valeur: projectRenameValue,
-                  onChange: setProjectRenameValue,
-                  onValider: commitRename,
-                  onAnnuler: () => setRenamingProjectId(null),
-                }
-              : null
-          }
-          menu={
-            projetCible && !enRecherche && renamingProjectId !== projetCible.id ? (
-              <MenuDossier
-                nom={projetCible.name}
-                onNouveauSousDossier={() => setCreatingSub(true)}
-                onRenommer={() => startRename(projetCible.id)}
-                onArchiver={() => onSetProjectArchived(projetCible.id, true)}
-                onRetirer={() => onRetirerProject(projetCible.id)}
-                onSupprimer={() => setDeleteProjectTarget(projetCible)}
-              />
-            ) : null
-          }
-        />
-
-        <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+        <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-2">
           {baseVide ? (
             <SidebarDemarrage
               projects={actifs}
@@ -1008,63 +618,58 @@ export function Sidebar({
               messageHits={messageHits}
               searching={searching}
               onOuvrir={onOpen}
-              onChoisirDossier={(id) => {
-                setCible(id);
-                setQuery("");
-              }}
-            />
-          ) : cible === "archives" ? (
-            <VueArchives
-              archives={archives}
-              conversationsDe={conversationsDe}
-              onRestaurer={(id) => onSetProjectArchived(id, false)}
-              onSupprimer={(p) => setDeleteProjectTarget(p)}
-            />
-          ) : projetCible ? (
-            <VueDossier
-              projet={projetCible}
-              sousDossiers={sousDossiers}
-              conversationsDeTri={conversationsDeTri}
-              activeId={activeId}
-              creatingSub={creatingSub}
-              newSubName={newSubName}
-              onNewSubName={setNewSubName}
-              onCreerSousDossier={() => void creerSousDossier()}
-              onAnnulerSub={() => {
-                setCreatingSub(false);
-                setNewSubName("");
-              }}
-              onNew={(id) => onNew(id)}
-              renamingProjectId={renamingProjectId}
-              projectRenameValue={projectRenameValue}
-              onProjectRenameValue={setProjectRenameValue}
-              onCommitRename={commitRename}
-              onAnnulerRename={() => setRenamingProjectId(null)}
-              onStartRename={startRename}
-              renamingId={renamingId}
-              renameValue={renameValue}
-              setRenameValue={setRenameValue}
-              setRenamingId={setRenamingId}
-              onRetirer={onRetirerProject}
-              onArchiver={(id) => onSetProjectArchived(id, true)}
-              onSupprimer={(p) => setDeleteProjectTarget(p)}
-              itemProps={itemProps}
             />
           ) : (
-            <VueSansDossier
-              nonRangees={nonRangees}
-              activeId={activeId}
-              renamingId={renamingId}
-              renameValue={renameValue}
-              setRenameValue={setRenameValue}
-              setRenamingId={setRenamingId}
-              itemProps={itemProps}
-            />
+            <>
+              {racines.length > 0 ? (
+                <>
+                  <EtiquetteSection>Dossiers</EtiquetteSection>
+                  {racines.map((r) => (
+                    <div key={r.id} className="pb-1">
+                    <GroupeDossier
+                      projet={r}
+                      sousDossiers={sousDossiersDe(r.id)}
+                      conversationsDe={conversationsDeTri}
+                      niveau={0}
+                      estOuvert={estOuvert}
+                      onBasculer={basculer}
+                      edition={editionDe(r.id)}
+                      creation={creationDe(r.id)}
+                      actions={actionsDossier}
+                      conversations={{
+                        activeId,
+                        renamingId,
+                        renameValue,
+                        setRenameValue,
+                        setRenamingId,
+                        itemProps,
+                      }}
+                    />
+                    </div>
+                  ))}
+                </>
+              ) : null}
+              <VueSansDossier
+                nonRangees={nonRangees}
+                activeId={activeId}
+                renamingId={renamingId}
+                renameValue={renameValue}
+                setRenameValue={setRenameValue}
+                setRenamingId={setRenamingId}
+                itemProps={itemProps}
+              />
+              <VueArchives
+                archives={archives}
+                conversationsDe={conversationsDe}
+                onRestaurer={(id) => onSetProjectArchived(id, false)}
+                onSupprimer={(p) => setDeleteProjectTarget(p)}
+              />
+            </>
           )}
         </div>
       </div>
 
-      {/* modale de liaison disque (📁+ du rail) */}
+      {/* modale de liaison disque (📁 du haut) */}
       <AttachDiskDialog
         open={attachDiskOpen}
         onOpenChange={setAttachDiskOpen}
@@ -1117,7 +722,6 @@ export function Sidebar({
           setDeleteProjectTarget(null);
         }}
       />
-    </div>
     </DndContext>
   );
 }
