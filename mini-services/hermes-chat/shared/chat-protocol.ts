@@ -208,6 +208,9 @@ export interface ConversationMeta {
   pinned?: boolean;
   /** Projet de rangement (null = « Sans projet »). */
   projectId?: string | null;
+  /** ((127)) Dossier de la conversation : choisi à la création hors projet,
+   *  hérité du dossier du disque du projet sinon. null = aucun dossier. */
+  diskPath?: string | null;
   // ── Modes du compositeur (F-30) — le service fait foi, relu à chaque envoi ──
   /** Mode de la conversation (chat par défaut — valeur inconnue retombe sur chat). */
   mode?: ConversationMode;

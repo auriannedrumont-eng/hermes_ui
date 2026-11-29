@@ -8,95 +8,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { FolderSymlink } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FILES_PORT, serviceFetchInit, serviceUrl } from "@/lib/service";
-import { AttachBarreChemin, AttachNavigateur } from "@/components/chat/attach-navigateur";
-import { memeDossier } from "@/lib/disk-listing";
-import type { DiskListing, DrivesListing, VueCourante } from "@/lib/disk-listing";
+import {
+  AttachBarreChemin,
+  AttachNavigateur,
+} from "@/components/chat/attach-navigateur";
+import { ChampMkdirDossier } from "@/components/chat/champ-mkdir-dossier";
+import { lireDossier, lireLecteurs, memeDossier } from "@/lib/disk-listing";
+import type { VueCourante } from "@/lib/disk-listing";
 import type { Project, ProjectsUnlinkResult } from "@/lib/chat-types";
-
-/** ((40)) POST /disk/mkdir — crée un dossier RÉEL sous `dossier`. Retourne
- *  l'erreur du service (nom invalide, doublon, service injoignable) ou null
- *  au succès : le composant ne porte que l'état, pas le HTTP. */
-async function mkdirSurDisque(
-  dossier: string,
-  name: string
-): Promise<string | null> {
-  try {
-    const url = serviceUrl("/disk/mkdir", FILES_PORT);
-    const res = await fetch(url, {
-      ...serviceFetchInit(),
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: dossier, name }),
-      cache: "no-store",
-    });
-    const json = (await res.json()) as { error?: string };
-    if (!res.ok || json.error) {
-      return json.error ?? `Service a répondu HTTP ${res.status}`;
-    }
-    return null;
-  } catch (err) {
-    return err instanceof Error ? err.message : "Service injoignable";
-  }
-}
-
-/** ((40)) champ « Nom du nouveau dossier » : Entrée crée sur le disque,
- *  Échap ou clic extérieur annule ; l'erreur du service (nom invalide,
- *  doublon) remonte à la zone d'erreur commune de la modale. */
-function ChampMkdirDossier({
-  dossier,
-  onErreur,
-  onCree,
-  onFerme,
-}: {
-  dossier: string;
-  onErreur: (message: string) => void;
-  onCree: () => Promise<void> | void;
-  onFerme: () => void;
-}) {
-  const [nom, setNom] = useState("");
-  const [occupe, setOccupe] = useState(false);
-
-  const creer = async (): Promise<void> => {
-    if (occupe) return;
-    const nomPropre = nom.trim();
-    if (!nomPropre) return;
-    setOccupe(true);
-    try {
-      const erreur = await mkdirSurDisque(dossier, nomPropre);
-      if (erreur) {
-        onErreur(erreur);
-        return;
-      }
-      await onCree();
-    } finally {
-      setOccupe(false);
-    }
-  };
-
-  return (
-    <Input
-      autoFocus
-      value={nom}
-      onChange={(e) => setNom(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") void creer();
-        else if (e.key === "Escape") onFerme();
-      }}
-      onBlur={onFerme}
-      placeholder="Nom du nouveau dossier"
-      aria-label="Nom du nouveau dossier"
-      className="h-7 rounded-lg text-[12.5px]"
-    />
-  );
-}
 
 export function AttachDiskDialog({
   open,
@@ -137,13 +62,7 @@ export function AttachDiskDialog({
     setLoading(true);
     setError(null);
     try {
-      const url = serviceUrl("/disk/drives", FILES_PORT);
-      const res = await fetch(url, { ...serviceFetchInit(), cache: "no-store" });
-      const json = (await res.json()) as DrivesListing & { error?: string };
-      if (!res.ok || json.error) {
-        setError(json.error ?? `Service a répondu HTTP ${res.status}`);
-        return;
-      }
+      const json = await lireLecteurs();
       setVue({ vue: "drives", drives: json });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Service injoignable");
@@ -156,16 +75,7 @@ export function AttachDiskDialog({
     setLoading(true);
     setError(null);
     try {
-      const url = serviceUrl(
-        path ? `/disk/list?path=${encodeURIComponent(path)}` : "/disk/list",
-        FILES_PORT
-      );
-      const res = await fetch(url, { ...serviceFetchInit(), cache: "no-store" });
-      const json = (await res.json()) as DiskListing & { error?: string };
-      if (!res.ok || json.error) {
-        setError(json.error ?? `Service a répondu HTTP ${res.status}`);
-        return;
-      }
+      const json = await lireDossier(path);
       setVue({ vue: "dossier", listing: json });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Service injoignable");
@@ -177,12 +87,24 @@ export function AttachDiskDialog({
   useEffect(() => {
     // Point d'entrée (31) : la vue « Ce PC » à l'ouverture. Recharge à
     // chaque ouverture : le disque peut avoir changé.
-    if (open) {
-      setVue(null);
-      setError(null);
-      void loadDrives();
-    }
-  }, [open, loadDrives]);
+    // ((127)) Aucun setState dans le corps de l'effet (règle react-hooks) :
+    // l'état ne suit que la réponse du disque ; « Lecture du disque… »
+    // s'affiche tant qu'aucune vue n'est arrivée.
+    if (!open) return;
+    let vivant = true;
+    lireLecteurs()
+      .then((drives) => {
+        if (!vivant) return;
+        setVue({ vue: "drives", drives });
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (vivant) setError(err instanceof Error ? err.message : "Service injoignable");
+      });
+    return () => {
+      vivant = false;
+    };
+  }, [open]);
 
   /** Coche un dossier (le courant, ou un sous-dossier). La modale reste
    *  ouverte : on coche tout ce qu'on veut, une erreur se lit sur place. */

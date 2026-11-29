@@ -532,7 +532,8 @@ export function useHermesChat() {
   /** Ouvre une conversation vierge, dans le projet de la conversation active. */
   const startNewSession = useCallback(async (): Promise<string | null> => {
     const current = conversations.find((c) => c.id === activeIdRef.current);
-    return newConversation(current?.projectId ?? null);
+    // ((127)) La nouvelle session garde le DOSSIER de la conversation en cours.
+    return newConversation(current?.projectId ?? null, current?.diskPath ?? null);
   }, [conversations, newConversation]);
 
   /** Base du contexte du tour courant (le brouillon est ajouté par le composer). */

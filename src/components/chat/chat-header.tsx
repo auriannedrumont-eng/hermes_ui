@@ -9,6 +9,7 @@ import {
   Download,
   FileJson,
   FileText,
+  Folder,
   Link2,
   Moon,
   PanelLeft,
@@ -55,6 +56,22 @@ function ThemeToggle() {
       <Sun className="h-4.5 w-4.5 hidden dark:block" />
       <Moon className="h-4.5 w-4.5 dark:hidden" />
     </Button>
+  );
+}
+
+/** ((127)) Dossier du disque de la conversation : l'objet dit où travaillent
+ *  ses fichiers (survol = chemin complet). Feuille pure : l'en-tête ne gagne
+ *  aucune branche. */
+function DossierConversationIcon({ path }: { path?: string | null }) {
+  if (!path) return null;
+  return (
+    <span
+      title={path}
+      aria-label={`Dossier : ${path}`}
+      className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-sm text-muted-foreground"
+    >
+      <Folder className="size-[12px]" strokeWidth={2} />
+    </span>
   );
 }
 
@@ -198,6 +215,8 @@ export function ChatHeader({
               </span>
             )}
             <span className="truncate font-medium">{activeConversation.title}</span>
+            {/* ((127)) Dossier du disque de la conversation. */}
+            <DossierConversationIcon path={activeConversation.diskPath} />
           </p>
         ) : (
           <p className="truncate text-[14px] font-medium">Hermes</p>

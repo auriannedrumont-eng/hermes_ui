@@ -28,6 +28,7 @@ import { Composer } from "@/components/chat/composer";
 import { CommandPalette } from "@/components/chat/command-palette";
 import { DebugBridge } from "@/components/chat/debug-bridge";
 import { ArtifactPanel, ArtifactViewerDialog } from "@/components/chat/artifact-panel";
+import { DialogDossierConversation } from "@/components/chat/dialog-dossier-conversation";
 import { useHermesChat } from "@/hooks/use-hermes-chat";
 import SidebarLabPage from "./sidebar-lab/page";
 import { streamStore } from "@/lib/stream-store";
@@ -39,6 +40,27 @@ import { onSettingsChanged, readClientSetting, writeClientSetting } from "@/lib/
 import type { Artifact, ConversationMeta, ChatMessage, ShareView, TurnTools } from "@/lib/chat-types";
 
 const SIDEBAR_WIDTH_KEY = "fork.ui.sidebar.width"; // registre des réglages (FORK.md §6)
+
+/** ((127)) Nouvelle conversation : dans un projet elle naît tout de suite
+ *  (dossier du projet) ; hors projet, la modale du dossier s'ouvre d'abord.
+ *  Feuille pure — l'orchestrateur de page ne grossit pas. */
+function nouvelleConversation(
+  projectId: string | null | undefined,
+  actions: { creer: (projectId: string) => void; demanderDossier: () => void }
+): void {
+  if (projectId) actions.creer(projectId);
+  else actions.demanderDossier();
+}
+
+/** ((127)) Création depuis la modale du dossier : elle ne se ferme qu'au
+ *  succès — un échec garde le dossier choisi à l'écran. */
+async function creerAvecDossier(
+  dossier: string,
+  creer: (dossier: string) => Promise<string | null>,
+  fermer: () => void
+): Promise<void> {
+  if (await creer(dossier)) fermer();
+}
 
 // LABO SIDEBAR (éphémère) : ?labo=1 rend les 5 maquettes vivantes sur
 // la page principale — même chemin que l'app, aucun cache en jeu.
@@ -64,6 +86,8 @@ export default function HermesWebPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** Sheet « Prompt système de la conversation » (F-11). */
   const [promptOpen, setPromptOpen] = useState(false);
+  /** ((127)) Modale « Dossier de la conversation » — création hors projet. */
+  const [dossierConversationOpen, setDossierConversationOpen] = useState(false);
   const providersApi = useProviders();
   /** F-09 — une clé Tavily/Exa active rend le toggle « Web » du composer actionnable. */
   const webSearchAvailable = useMemo(
@@ -237,8 +261,13 @@ export default function HermesWebPage() {
   }, []);
 
   const handleNew = useCallback((projectId?: string | null) => {
-    chat.newConversation(projectId);
     setMobileOpen(false);
+    // ((127)) Hors projet, une conversation reçoit SON dossier : la modale
+    // s'ouvre avant la création (« conversations » proposé par défaut).
+    nouvelleConversation(projectId, {
+      creer: (id) => void chat.newConversation(id),
+      demanderDossier: () => setDossierConversationOpen(true),
+    });
   }, [chat]);
 
   const handleOpen = useCallback(
@@ -746,6 +775,18 @@ export default function HermesWebPage() {
       {/* Pont de dépannage (F-31) — visible quand l'URL porte ?debug=1 :
           journal live + « Copier le diagnostic » à coller à l'agent. */}
       <DebugBridge />
+      {/* ((127)) Création hors projet : le dossier de la conversation. */}
+      <DialogDossierConversation
+        open={dossierConversationOpen}
+        onOpenChange={setDossierConversationOpen}
+        onCreer={(dossier) =>
+          creerAvecDossier(
+            dossier,
+            (chemin) => chat.newConversation(null, chemin),
+            () => setDossierConversationOpen(false)
+          )
+        }
+      />
     </div>
   );
 }

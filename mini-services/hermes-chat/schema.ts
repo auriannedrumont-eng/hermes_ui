@@ -69,6 +69,12 @@ export function applySchema(db: ChatDatabase): void {
   // la base locale reste la seule source de vérité (aucune écriture côté
   // moteur dans ce tour de fondation).
   softAlter(db, "conversations", "motor_session_id TEXT");
+  // ((127), 29/11) Dossier de la conversation : choisi à la création quand la
+  // conversation naît HORS projet (modale « Dossier de la conversation ») ;
+  // les conversations d'un projet héritent du dossier du disque du projet.
+  // Sert de dossier de travail au moteur (consigne du tour) et de destination
+  // des fichiers produits (copie des artefacts). null = aucun dossier choisi.
+  softAlter(db, "conversations", "disk_path TEXT");
   // Migration douce (F-30) : étiquette du mode sur la réponse finale
   // (« Verdict · Débat — 3 tours ») et déroulé du tour multi-voix (JSON).
   softAlter(db, "messages", "mode_tag TEXT");

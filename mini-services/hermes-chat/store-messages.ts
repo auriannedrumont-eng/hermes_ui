@@ -2,6 +2,7 @@
 // Interface fusionnée dans Store (declaration merging) + implémentation
 // posée au prototype par store.ts : l'API publique est inchangée.
 import type { Store, ArtifactRow, ProjectRow } from "./store";
+import type { ChatDatabase } from "./db-driver";
 import { parseJsonWire, parseModeConfigWire, parseModeFlowWire, rowToProject } from "./store";
 import { copyFileSync, existsSync } from "node:fs";
 import { copyAttachmentForFork } from "./uploads";
@@ -17,6 +18,18 @@ import type { WebSource } from "./web-search";
  *  projet lié (projects:unlink), jamais à ouvrir un fichier. */
 export function normalizeDiskPath(path: string): string {
   return path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+
+/** ((127)) Dossier d'une conversation tel que stocké : chaîne non vide, sinon
+ *  null. Feuille pure — les lectures gardent une seule forme de retour. */
+function diskPathDeLigne(v: unknown): string | null {
+  return typeof v === "string" && v.trim() ? v : null;
+}
+
+/** ((127)) Lit la colonne disk_path d'une conversation. */
+function lireDiskPathStocke(db: ChatDatabase, id: string): string | null {
+  const r = db.query("SELECT disk_path FROM conversations WHERE id = ?").get(id) as any;
+  return diskPathDeLigne(r?.disk_path);
 }
 
 export interface StoreMessagesMethods {
@@ -43,10 +56,16 @@ export interface StoreMessagesMethods {
     mode?: ConversationMode,
     modeRounds?: number | null,
     modeConfig?: ModeConfig | null,
+    /** ((127)) Dossier de la conversation (chemin réel validé par le handler) :
+     *  dossier choisi hors projet, ou dossier du disque du projet. */
+    diskPath?: string | null,
   ): ConversationMeta;
   deleteConversation(id: string): void;
   renameConversation(id: string, title: string): ConversationMeta | null;
   getConversation(id: string): ConversationMeta | null;
+  /** ((127)) Dossier de la conversation, null si aucun. Lu à chaque tour
+   *  (consigne du moteur) et à chaque clôture (copie des artefacts). */
+  getConversationDiskPath(id: string): string | null;
   getConversationModeState(conversationId: string): {
     mode: ConversationMode;
     rounds: number | null;
@@ -274,7 +293,8 @@ function buildProjectMethods(): Pick<
 function buildConversationMethods(): Pick<
   StoreMessagesMethods,
   "listConversations" | "createConversation" | "deleteConversation" |
-  "renameConversation" | "getConversation" | "getConversationModeState" |
+  "renameConversation" | "getConversation" | "getConversationDiskPath" |
+  "getConversationModeState" |
   "setConversationMode" | "getConversationMotorSession" |
   "setConversationMotorSession" | "setPinned" | "touchConversation"
 > & ThisType<Store> {
@@ -282,7 +302,7 @@ function buildConversationMethods(): Pick<
     listConversations(): ConversationMeta[] {
       const rows = this.db
         .query(
-          `SELECT c.id, c.title, c.created_at, c.updated_at, c.pinned, c.project_id, c.mode, c.mode_rounds, c.mode_config,
+          `SELECT c.id, c.title, c.created_at, c.updated_at, c.pinned, c.project_id, c.mode, c.mode_rounds, c.mode_config, c.disk_path,
                   COUNT(m.id) AS message_count,
                   (SELECT content FROM messages m2 WHERE m2.conversation_id = c.id AND m2.role = 'user' AND (m2.version_active IS NULL OR m2.version_active = 1) ORDER BY m2.created_at DESC LIMIT 1) AS preview
            FROM conversations c
@@ -303,6 +323,7 @@ function buildConversationMethods(): Pick<
         mode: (r.mode as ConversationMeta["mode"]) ?? "chat",
         modeRounds: r.mode_rounds ?? null,
         modeConfig: r.mode_config ? parseModeConfigWire(r.mode_config) : null,
+        diskPath: diskPathDeLigne(r.disk_path),
       }));
     },
 
@@ -312,6 +333,7 @@ function buildConversationMethods(): Pick<
       mode?: ConversationMode,
       modeRounds?: number | null,
       modeConfig?: ModeConfig | null,
+      diskPath?: string | null,
     ): ConversationMeta {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
@@ -319,7 +341,7 @@ function buildConversationMethods(): Pick<
       const project = projectId ? this.getProject(projectId) : null;
       this.db
         .query(
-          "INSERT INTO conversations (id, title, created_at, updated_at, project_id, mode, mode_rounds, mode_config) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+          "INSERT INTO conversations (id, title, created_at, updated_at, project_id, mode, mode_rounds, mode_config, disk_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )
         .run(
           id,
@@ -330,6 +352,7 @@ function buildConversationMethods(): Pick<
           mode ?? null,
           modeRounds ?? null,
           modeConfig && Object.keys(modeConfig).length ? JSON.stringify(modeConfig) : null,
+          diskPathDeLigne(diskPath),
         );
       return {
         id,
@@ -342,7 +365,12 @@ function buildConversationMethods(): Pick<
         mode: mode ?? "chat",
         modeRounds: modeRounds ?? null,
         modeConfig: modeConfig ?? null,
+        diskPath: diskPathDeLigne(diskPath),
       };
+    },
+
+    getConversationDiskPath(id: string): string | null {
+      return lireDiskPathStocke(this.db, id);
     },
 
     deleteConversation(id: string): void {
@@ -378,7 +406,7 @@ function buildConversationMethods(): Pick<
     getConversation(id: string): ConversationMeta | null {
       const r = this.db
         .query(
-          "SELECT id, title, created_at, updated_at, pinned, project_id, mode, mode_rounds, mode_config FROM conversations WHERE id = ?"
+          "SELECT id, title, created_at, updated_at, pinned, project_id, mode, mode_rounds, mode_config, disk_path FROM conversations WHERE id = ?"
         )
         .get(id) as any;
       if (!r) return null;
@@ -412,6 +440,7 @@ function buildConversationMethods(): Pick<
         mode: (r.mode as ConversationMeta["mode"]) ?? "chat",
         modeRounds: r.mode_rounds ?? null,
         modeConfig: r.mode_config ? parseModeConfigWire(r.mode_config) : null,
+        diskPath: diskPathDeLigne((r as any).disk_path),
       };
     },
     // ── Modes du compositeur (F-30) — le service fait foi, relu à chaque envoi ──
@@ -1048,6 +1077,7 @@ function buildForkSearchMethods(): Pick<
         src.mode, // F-30 : la branche hérite du mode de la conversation d'origine
         src.modeRounds ?? null,
         src.modeConfig ?? null,
+        diskPathDeLigne(src.diskPath), // ((127)) la branche travaille dans le même dossier
       );
       // Revue P1-P7 : TOUTE la fork en UNE transaction — l'ancien code
       // créait la conversation et son prompt système HORS de la transaction

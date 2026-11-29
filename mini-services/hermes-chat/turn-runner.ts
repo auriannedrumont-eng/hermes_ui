@@ -38,6 +38,10 @@ import {
 } from "./webchat/engine";
 import { trace } from "./trace";
 import { ArtifactTracker } from "./artifacts";
+import {
+  ecrireArtefactsDansDossier,
+  sectionDossierConversation,
+} from "./conversation-dossier";
 import { buildWrittenFileBlocks, normalizeWrittenPath } from "./file-writes";
 import type {
   Artifact,
@@ -175,7 +179,7 @@ function titleFrom(text: string, attachments?: Attachment[]): string {
 
 /** Instructions complètes du tour (moteur local) : base + F-18 (si active) + F-19 + F-11. */
 function localSystemPrompt(conversationId: string): string {
-  return composeLocalSystemPrompt({
+  const base = composeLocalSystemPrompt({
     base: LOCAL_BASE_PROMPT,
     memoryNotes: store.getSettingBool(MEMORY_ENABLED_KEY, true)
       ? store.getSetting(MEMORY_NOTES_KEY)
@@ -183,6 +187,9 @@ function localSystemPrompt(conversationId: string): string {
     customInstructions: store.getSetting(CUSTOM_INSTRUCTIONS_KEY),
     conversationPrompt: store.getConversationPrompt(conversationId)?.content ?? null,
   });
+  // ((127)) Dossier de la conversation — même consigne que le chemin gateway.
+  const dossier = sectionDossierConversation(store.getConversationDiskPath(conversationId));
+  return dossier ? `${base}\n\n${dossier}` : base;
 }
 
 /** Contexte transmis à l'agent RÉEL (gateway) — tout sauf le prompt de base
@@ -212,6 +219,9 @@ function gatewayContextSection(conversationId: string): string | null {
   if (conv) {
     sections.push(`Prompt système de cette conversation :\n${conv}`);
   }
+  // ((127)) Dossier de la conversation : le moteur y écrit ses fichiers.
+  const dossier = sectionDossierConversation(store.getConversationDiskPath(conversationId));
+  if (dossier) sections.push(dossier);
   return sections.join("\n\n") || null;
 }
 
@@ -695,6 +705,8 @@ function persistDoneTurn({
   // status = "generating" en base (jamais clôturé en error).
   const finalizedRows = tracker.finalize(contentAcc, stopped);
   enforceVersionQuota(conversationId, new Set(finalizedRows.map((r) => r.key)));
+  // ((127)) Les fichiers produits rejoignent le dossier de la conversation.
+  ecrireArtefactsDansDossier(store, conversationId);
 
   // Persiste la réponse assistant (INSERT avec l'id du tour)
   store.appendMessage({
@@ -792,6 +804,8 @@ function persistFailedTurn({
   // Sauvegarde du partiel déjà reçu (quota F-26 appliqué aussi aux tours interrompus)
   const finalizedRows = tracker.finalize(contentAcc, true);
   enforceVersionQuota(conversationId, new Set(finalizedRows.map((r) => r.key)));
+  // ((127)) Tour interrompu : le partiel déjà produit rejoint aussi le dossier.
+  ecrireArtefactsDansDossier(store, conversationId);
   const stopped = controller.signal.aborted;
   let partial: ChatMessage | null = null;
   if (contentAcc || reasoningAcc) {

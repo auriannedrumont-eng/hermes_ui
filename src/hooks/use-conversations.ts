@@ -24,6 +24,33 @@ type StreamApi = ReturnType<typeof useChatStream>;
 type ArtifactsApi = ReturnType<typeof useArtifactsPanel>;
 type ToastFn = ReturnType<typeof useToast>["toast"];
 
+/** ((127)) Verrou « la première conversation doit être rangée » : sans dossier
+ *  choisi ni conversation existante, le réglage impose un dossier de projet ou
+ *  la création est refusée AVANT le service (le message dit où le définir).
+ *  Feuille pure : le callback de création ne gagne aucune branche. */
+async function verrouPremiereConversation({
+  projectId,
+  diskPath,
+  conversations,
+  lireReglage,
+}: {
+  projectId: string | null;
+  diskPath: string | null;
+  conversations: unknown[];
+  lireReglage: () => Promise<{ value?: unknown } | null>;
+}): Promise<{ projectId: string | null } | { erreur: string }> {
+  // ((127)) Une conversation qui porte SON dossier satisfait le verrou.
+  if (projectId || diskPath || conversations.length > 0) return { projectId };
+  const res = await lireReglage();
+  const impose = res && typeof res.value === "string" ? res.value.trim() : "";
+  return impose
+    ? { projectId: impose }
+    : {
+        erreur:
+          "Choisissez d'abord un dossier par défaut dans Paramètres → Interface — la toute première conversation doit être rangée.",
+      };
+}
+
 /** Dépendances du CRUD conversations : tout identifiant du hook principal
  *  utilisé par les callbacks, passé tel quel (identités conservées). */
 export type ConversationsDeps = {
@@ -87,38 +114,38 @@ export function useConversations(deps: ConversationsDeps) {
   } = deps;
 
   const newConversation = useCallback(
-    async (projectId?: string | null): Promise<string | null> => {
+    async (projectId?: string | null, diskPath?: string | null): Promise<string | null> => {
       const socket = getSocket();
       // Lot 3 (audit L3-5) : garde anti double-émission — un double-clic sur
       // « Nouvelle conversation » avant l'ack créait DEUX conversations.
       if (creatingRef.current) return null;
       creatingRef.current = true;
       // ── Verrou « dossier des premières conversations » (2026-11-25) ──
-      // Base vide (aucune conversation) + appel SANS dossier explicite :
-      // la consigne du service est de ranger la première conversation dans
-      // le dossier par défaut. On le lit ICI pour que l'écran ne crée jamais
-      // à l'aveugle : réglage défini → injection ; réglage vide → blocage
-      // LOCAL avec un message qui dit où définir (le service aurait aussi
-      // refusé, mais l'erreur s'affiche mieux en amont).
-      let targetProjectId = projectId ?? null;
-      if (!targetProjectId && conversations.length === 0) {
-        const res = await emitAck<{ value?: unknown }>("settings:get", {
-          key: "hermes.conversations.defaultProject",
+      // Base vide + appel SANS dossier explicite : la première conversation
+      // est rangée dans le dossier par défaut du réglage. On le lit ICI pour
+      // que l'écran ne crée jamais à l'aveugle : réglage défini → injection ;
+      // réglage vide → blocage LOCAL, message qui dit où définir.
+      // ((127)) Une conversation qui porte SON dossier (modale « Dossier de
+      // la conversation ») satisfait le verrou : le dossier EST le rangement.
+      const verrou = await verrouPremiereConversation({
+        projectId: projectId ?? null,
+        diskPath: diskPath ?? null,
+        conversations,
+        lireReglage: () =>
+          emitAck<{ value?: unknown }>("settings:get", {
+            key: "hermes.conversations.defaultProject",
+          }),
+      });
+      if ("erreur" in verrou) {
+        creatingRef.current = false;
+        toast({
+          title: "Première conversation bloquée",
+          description: verrou.erreur,
+          variant: "destructive",
         });
-        const defaultProjectId =
-          res && typeof res.value === "string" ? res.value.trim() : "";
-        if (!defaultProjectId) {
-          creatingRef.current = false;
-          toast({
-            title: "Première conversation bloquée",
-            description:
-              "Choisissez d'abord un dossier par défaut dans Paramètres → Interface — la toute première conversation doit être rangée.",
-            variant: "destructive",
-          });
-          return null;
-        }
-        targetProjectId = defaultProjectId;
+        return null;
       }
+      const targetProjectId = verrou.projectId;
       return new Promise((resolve) => {
         // (audit 2026-11-21) chien de garde : si l'ack n'arrive jamais
         // (service tué net, coupure socket au moment du clic), creatingRef
@@ -144,6 +171,8 @@ export function useConversations(deps: ConversationsDeps) {
           "conversations:create",
           {
             projectId: targetProjectId ?? null,
+            // ((127)) dossier choisi dans la modale (null = aucun)
+            diskPath: diskPath ?? null,
             ...(mode !== "chat" ? { mode, modeConfig: pending?.config } : {}),
           },
           (res: { conversation?: ConversationMeta }) => {

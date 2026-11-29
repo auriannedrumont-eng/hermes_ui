@@ -49,6 +49,37 @@ async function supprimerConversationPartout(
 }
 
 
+/** ((127)) Rangement d'une conversation à la création : dossier choisi dans la
+ *  modale, projet d'accueil, ou verrou « la première conversation doit être
+ *  rangée ». Feuille à part : le handler ne garde que l'émission socket.
+ *  - dossier choisi → il gagne (le dossier EST le rangement) ;
+ *  - projet → la conversation hérite du dossier du disque du projet ;
+ *  - rien et base vide sans réglage → refus, avec le chemin du réglage. */
+function resoudreRangementDeCreation(
+  src: { projectId?: string | null; diskPath?: string | null },
+  store: {
+    getSetting(key: string): string | null;
+    getProject(id: string): { diskPath?: string | null } | null;
+    listConversations(): unknown[];
+  }
+): { projectId: string | null; diskPath: string | null } | { error: string } {
+  const dossierChoisi = validDiskPath(src.diskPath);
+  let projectId = src.projectId ?? null;
+  if (!projectId && !dossierChoisi) {
+    const defaultProjectId = (store.getSetting("hermes.conversations.defaultProject") ?? "").trim();
+    if (defaultProjectId && store.getProject(defaultProjectId)) {
+      projectId = defaultProjectId;
+    } else if (store.listConversations().length === 0) {
+      return {
+        error:
+          "Choisissez d'abord un dossier par défaut dans Paramètres → Interface — la première conversation doit être rangée.",
+      };
+    }
+  }
+  const project = projectId ? store.getProject(projectId) : null;
+  return { projectId, diskPath: dossierChoisi ?? project?.diskPath ?? null };
+}
+
 // ── Découpage interne (audit CRAP 2026-11) ────────────────────────────────
 // registerConversationsHandlers ne pose plus 24 socket.on() dans un seul
 // corps : cinq sous-registres, un par domaine, chacun appelé dans l'ordre
@@ -70,32 +101,25 @@ socket.on(
   "conversations:create",
   (
     payload:
-      | { projectId?: string | null; mode?: string; modeConfig?: unknown }
+      | {
+          projectId?: string | null;
+          mode?: string;
+          modeConfig?: unknown;
+          /** ((127)) dossier de la conversation, choisi dans la modale quand
+           *  la conversation naît HORS projet (chemin réel validé ici). */
+          diskPath?: string | null;
+        }
       | ((data: unknown) => void),
     maybeCb?: (data: unknown) => void
   ) => {
     // Compat : emit("conversations:create", cb) sans payload
     const cb = typeof payload === "function" ? payload : maybeCb;
     const src = payload && typeof payload === "object" ? payload : {};
-    let projectId = src.projectId ?? null;
-    // Verrou « dossier par défaut » (2026-11-25) : la PREMIÈRE conversation
-    // (base vide) ne peut pas naître hors dossier. Réglage serveur
-    // hermes.conversations.defaultProject = id du dossier imposé.
-    // - réglage défini → un appel sans projectId est RANGÉ dedans (le client
-    //   n'a pas à le savoir) ;
-    // - réglage absent → création SANS dossier REFUSÉE avec un message qui
-    //   dit où le définir (Paramètres → Interface).
-    // Les conversations suivantes (base non vide) gardent « Sans dossier ».
-    if (!projectId) {
-      const defaultProjectId = (ctx.store.getSetting("hermes.conversations.defaultProject") ?? "").trim();
-      if (defaultProjectId && ctx.store.getProject(defaultProjectId)) {
-        projectId = defaultProjectId;
-      } else if (ctx.store.listConversations().length === 0) {
-        if (typeof cb === "function") {
-          cb({ error: "Choisissez d'abord un dossier par défaut dans Paramètres → Interface — la première conversation doit être rangée." });
-        }
-        return;
-      }
+    // ((127)) Rangement : dossier choisi (modale hors projet), projet, ou verrou.
+    const rangement = resoudreRangementDeCreation(src, ctx.store);
+    if ("error" in rangement) {
+      if (typeof cb === "function") cb({ error: rangement.error });
+      return;
     }
     // F-30 : le mode des nouvelles conversations part du client (réglage
     // hermes.modes.defaultMode) — résolu et borné ici (valeur inconnue → chat).
@@ -104,10 +128,11 @@ socket.on(
     const rounds = mode === "debate" ? (modeConfig.rounds ?? null) : null;
     const conversation = ctx.store.createConversation(
       "Nouvelle conversation",
-      projectId,
+      rangement.projectId,
       mode === "chat" ? undefined : mode,
       rounds,
       Object.keys(modeConfig).length ? modeConfig : null,
+      rangement.diskPath,
     );
     if (typeof cb === "function") {
       cb({ conversation });
