@@ -1446,8 +1446,16 @@ function Install-AgentIntoHome {
             elseif (Test-Command 'python') { $proofPy2 = 'python' }
         }
         if ($proofPy2) {
+            # ((120)) PowerShell 5.1 transforme le stderr d'un programme natif
+            # redirigé (2>&1) en erreur : avec Stop, la preuve faisait tomber
+            # TOUT le démarrage. On la lit donc en mode Continue, et seul le
+            # code de sortie décide.
+            $eap = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
             & $proofPy2 @pyPre2 -c "import ruamel.yaml, dotenv, anyio, starlette, uvicorn" 2>&1 | Out-Null
-            if ($LASTEXITCODE -ne 0) {
+            $preuveOk = ($LASTEXITCODE -eq 0)
+            $ErrorActionPreference = $eap
+            if (-not $preuveOk) {
                 Log ("• le marqueur des dépendances ment : la chaine de l'ecouteur webapp ne s'importe pas dans le python qui lance l'agent ({0}) — invalidation, réinstallation immédiate." -f $proofPy2)
                 try { Remove-Item $depsOk -Force -ErrorAction SilentlyContinue } catch { }
             } else {
@@ -1613,8 +1621,14 @@ function Install-AgentIntoHome {
             # interrompue laisse des dist-info SANS leurs fichiers (anyio et
             # dotenv absents, starlette/uvicorn en place). On importe donc la
             # chaine dont l'ecouteur webapp a besoin, pas le seul marqueur.
+            # ((120)) En mode Continue : le stderr d'un natif redirige est une
+            # erreur sous Stop, et la preuve faisait tomber le demarrage.
+            $eap = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
             & $proofPy @pyPre -c "import ruamel.yaml, dotenv, anyio, starlette, uvicorn" 2>&1 | Out-Null
-            if ($LASTEXITCODE -ne 0) {
+            $preuveOk = ($LASTEXITCODE -eq 0)
+            $ErrorActionPreference = $eap
+            if (-not $preuveOk) {
                 Log ("• le marqueur des dépendances ment : la chaine de l'écouteur webapp ne s'importe pas dans le python qui lance l'agent ({0}) — invalidation, réinstallation immédiate." -f $proofPy)
                 try { Remove-Item $depsOk -Force -ErrorAction SilentlyContinue } catch { }
             }
@@ -1661,7 +1675,20 @@ function Install-AgentIntoHome {
         }
         # Le job renvoie CODE=<sortie pip> : on ne marque « réussi » que si pip
         # sort vraiment en 0 — sinon nouvelle tentative au prochain démarrage.
-        $pipJob = Start-Job -ScriptBlock { param($p, $pre, $r) & $p @pre -m pip install -r $r 2>&1; "CODE=$LASTEXITCODE" } -ArgumentList $pipCmd, $pipPre, $req
+        # ((120)) Une preuve ratée signifie des dist-info SANS leurs fichiers :
+        # pip les croit satisfaits et ne répare rien. On force donc la
+        # réinstallation dans ce cas, et seulement dans ce cas (un boot normal
+        # ne réinstalle pas 45 paquets).
+        $forcerReinstall = [bool]$Script:DepsAReparer
+        if ($forcerReinstall) { Log "  réparation : réinstallation forcée des paquets (les fichiers manquent, pip les croit installés)." }
+        $pipJob = Start-Job -ScriptBlock {
+            param($p, $pre, $r, $force)
+            $argsPip = @($pre) + @('-m', 'pip', 'install')
+            if ($force) { $argsPip += '--force-reinstall' }
+            $argsPip += @('-r', $r)
+            & $p @argsPip 2>&1
+            "CODE=$LASTEXITCODE"
+        } -ArgumentList $pipCmd, $pipPre, $req, $forcerReinstall
         if (-not (Wait-Job $pipJob -Timeout 600)) {
             # ((83)) Le délai montre SES dernières lignes reçues, et ne
             # verrouille plus : le prochain démarrage retente tout de suite.
@@ -1682,7 +1709,10 @@ function Install-AgentIntoHome {
             # importe vraiment (fichier ._pth, paquet tronqué, cache pip
             # mensonger) — la cause 'ruamel' n'est déclarée réglée que si
             # le module s'importe RÉELLEMENT dans CE python.
-            $proof = (& $pipCmd @pipPre -c "import ruamel.yaml" 2>&1 | Out-String).Trim()
+            $eap2 = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            $proof = (& $pipCmd @pipPre -c "import ruamel.yaml, dotenv, anyio, starlette, uvicorn" 2>&1 | Out-String).Trim()
+            $ErrorActionPreference = $eap2
             if ($LASTEXITCODE -ne 0) {
                 $proofShort = if ($proof) { $proof.Substring(0, [Math]::Min(200, $proof.Length)) } else { 'sans détail' }
                 Log "  ATTENTION : l'installation dit ok mais l'import de ruamel.yaml échoue ($proofShort) — retenté au prochain démarrage."
