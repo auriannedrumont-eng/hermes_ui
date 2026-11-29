@@ -2,10 +2,11 @@
 // + conversation active, clair et sombre — complète qa-projects-dom.ts
 // (assertions calculées) par un contrôle à l'œil (convention qa-*-visual).
 // Sortie : download/qa-f59/*.jpg (hors git, comme les autres QA).
-import { chromium } from "playwright";
+import { lancerNavigateur } from "./qa-navigateur";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { io } from "socket.io-client";
+import { authService } from "./qa-socket";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:81/";
 const SOCKET_URL = process.env.SOCKET_URL ?? "http://localhost:3003";
@@ -20,7 +21,7 @@ function emit(socket: ReturnType<typeof io>, event: string, payload?: unknown): 
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
-  const socket = io(SOCKET_URL, { transports: ["websocket"] });
+  const socket = io(SOCKET_URL, { transports: ["websocket"], ...authService() });
   await new Promise<void>((r) => socket.on("connect", () => void r()));
   const folder = await emit(socket, "projects:create", { name: "Démarches" });
   const sub = await emit(socket, "projects:create", { name: "Logement", parentId: folder.project.id });
@@ -30,7 +31,7 @@ async function main() {
   await emit(socket, "conversations:rename", { id: c2.conversation.id, title: "Devis Caddy" });
   socket.close();
 
-  const browser = await chromium.launch();
+  const browser = await lancerNavigateur();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(BASE, { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
@@ -86,7 +87,7 @@ async function main() {
   await browser.close();
 
   // Nettoyage
-  const socket2 = io(SOCKET_URL, { transports: ["websocket"] });
+  const socket2 = io(SOCKET_URL, { transports: ["websocket"], ...authService() });
   await new Promise<void>((r) => socket2.on("connect", () => void r()));
   await emit(socket2, "conversations:delete", { id: c1.conversation.id });
   await emit(socket2, "conversations:delete", { id: c2.conversation.id });

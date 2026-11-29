@@ -16,7 +16,11 @@
 # OBLIGATOIRE — une adresse avec hôte sans schéma activerait l'HTTPS
 # automatique de Caddy (certificat interne, redirection), et la passerelle
 # doit rester du HTTP simple sur la boucle locale.
-http://127.0.0.1:81 {
+# ((122)) `localhost` est le nom que tapent l'utilisatrice et TOUS les outils
+# (QA, scripts, captures) : sans alias de site, Caddy répond une page VIDE
+# en 200 sur localhost:81 alors que 127.0.0.1:81 sert l'application. Le bind
+# reste 127.0.0.1 : rien n'est exposé au réseau local.
+http://127.0.0.1:81, http://localhost:81 {
 	# bind : l'adresse de site ne limite QUE le routage (Host) — sans cette
 	# directive, Caddy écoute sur toutes les interfaces et sert les clients
 	# du réseau local (vérifié au test Lot 1). Le bind TCP force la boucle.

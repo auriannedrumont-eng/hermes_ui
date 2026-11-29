@@ -1,15 +1,20 @@
-// QA DOM des dossiers de la sidebar (F-59, maquette v6) — première QA DOM
-// de cette zone (plan d'implémentation §7). Préparation des données via
-// socket (comme l'utilisatrice n'aurait que son interface), scénarios
-// maquette sur le rendu réel, nettoyage complet en fin de course.
-// Prérequis : pile complète en marche (service 3003/3004 + interface) et
-// BASE_URL (défaut : http://localhost:81/ — Caddy, cf. qa-v23-dom).
-import { chromium } from "playwright";
+// QA DOM de la sidebar ((121), 29/11 — contrat de la refonte (115)) : l'arbre
+// des dossiers, la recherche, le repli, l'archivage et le masquage se
+// vérifient sur le RENDU RÉEL, avec des données semées par socket (comme le
+// ferait l'utilisatrice) puis supprimées. Prérequis : pile complète en marche
+// (interface 81 via Caddy, mini-service 3003) et jeton de service (qa-socket).
+// Le navigateur est celui déjà installé (qa-navigateur) : aucun téléchargement.
 import { io } from "socket.io-client";
+import { authService } from "./qa-socket";
+import { lancerNavigateur } from "./qa-navigateur";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:81/";
 const SOCKET_URL = process.env.SOCKET_URL ?? "http://localhost:3003";
 const MARK = "qa-f59";
+const DOSSIER = `Contrats ${MARK}`;
+const SOUS = `Signature ${MARK}`;
+const RECHERCHE =
+  'input[aria-label="Rechercher dans les dossiers, les conversations et les messages"]';
 
 let failures = 0;
 function check(label: string, ok: boolean, extra = "") {
@@ -27,206 +32,223 @@ function emit(socket: ReturnType<typeof io>, event: string, payload?: unknown): 
   });
 }
 
-async function main() {
-  // ── 0. Préparation : un dossier avec une conversation dedans ────────
-  const socket = io(SOCKET_URL, { transports: ["websocket"] });
-  const startedAt = Date.now();
-  let folderId = "";
+async function connecter(): Promise<ReturnType<typeof io>> {
+  const socket = io(SOCKET_URL, { transports: ["websocket"], ...authService() });
   await new Promise<void>((resolve, reject) => {
     socket.on("connect", () => void resolve());
     socket.on("connect_error", (e: Error) => reject(e));
     setTimeout(() => reject(new Error("socket timeout")), 15000);
   });
-  const seed = await emit(socket, "projects:create", { name: `Contrats ${MARK}` });
-  folderId = seed.project?.id ?? "";
-  check("préparation : dossier semé", !!folderId, folderId);
-  const seedConv = await emit(socket, "conversations:create", { projectId: folderId });
+  return socket;
+}
+
+/** Supprime tout dossier de QA restant (jamais les données réelles). */
+async function nettoyer() {
+  const socket = await connecter();
+  const liste = (await emit(socket, "projects:list")).projects ?? [];
+  for (const p of liste) {
+    if (typeof p.name === "string" && p.name.includes(MARK)) {
+      await emit(socket, "projects:delete", { id: p.id });
+    }
+  }
+  const restants = ((await emit(socket, "projects:list")).projects ?? []).filter((p: any) =>
+    String(p.name).includes(MARK)
+  ).length;
+  socket.close();
+  check("nettoyage : aucun dossier de QA restant", restants === 0, `${restants} restant(s)`);
+}
+
+async function main() {
+  await nettoyer();
+
+  // ── 0. Préparation : un dossier, une conversation nommée dedans ───────
+  const socket = await connecter();
+  const seme = await emit(socket, "projects:create", { name: DOSSIER });
+  const dossierId: string = seme.project?.id ?? "";
+  check("préparation : dossier semé", !!dossierId, dossierId);
+  const conv = await emit(socket, "conversations:create", {});
+  await emit(socket, "conversations:move", {
+    id: conv.conversation.id,
+    projectId: dossierId,
+  });
   await emit(socket, "conversations:rename", {
-    id: seedConv.conversation.id,
+    id: conv.conversation.id,
     title: `Contrat du bail ${MARK}`,
   });
   socket.close();
 
-  // ── 1. Rendu de la sidebar ─────────────────────────────────────────
-  const browser = await chromium.launch();
+  const browser = await lancerNavigateur();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   try {
     await page.goto(BASE, { waitUntil: "networkidle" });
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(2000);
 
-    const body = await page.locator("body").innerText();
-    check("titre de section « Mes dossiers »", /mes dossiers/i.test(body));
-    check("titre de section « Sans dossier »", /sans dossier/i.test(body));
+    // ── 1. En-tête : marque, recherche en haut, deux actions d'icône ─────
+    const corps = await page.locator("body").innerText();
+    check("en-tête : sous-titre de marque", /Web · Nous Research/.test(corps));
+    const champ = page.locator(RECHERCHE).first();
+    const section = page.getByText("Dossiers", { exact: true }).first();
+    const yChamp = (await champ.boundingBox())?.y ?? 1e6;
+    const ySection = (await section.boundingBox())?.y ?? -1e6;
     check(
-      "📁↓ « dossier du disque » à côté du titre",
-      (await page.locator('button[aria-label="Ajouter un dossier de mon disque"]').first().count()) === 1,
+      "recherche AU-DESSUS de la liste",
+      yChamp < ySection,
+      `${Math.round(yChamp)} < ${Math.round(ySection)}`
     );
-    check(
-      "« + » sur le titre « Sans dossier »",
-      (await page.locator('button[aria-label="Nouvelle conversation sans dossier"]').first().count()) === 1,
-    );
-    check(
-      "F-62 : gros bouton « Nouvelle conversation » retiré",
-      (await page.getByRole("button", { name: "Nouvelle conversation", exact: true }).count()) === 0,
-    );
-    const rootBtn = page.locator('button[aria-label="Replier le dossier Contrats qa-f59"]').first();
-    check("dossier semé visible (déplié par défaut)", (await rootBtn.count()) === 1);
-    check("compteur direct = 1", (await rootBtn.innerText()).trim().endsWith("1"));
 
-    // ── 2. Création d'un sous-dossier via le menu (en tête du menu) ────
-    await page.locator('button[aria-label="Options pour Contrats qa-f59"]').first().click();
-    await page.waitForTimeout(400);
-    const menuItems = await page.getByRole("menuitem").allInnerTexts();
-    check("« Nouveau dossier » en tête du menu", menuItems[0]?.includes("Nouveau dossier"), menuItems.join(" | ").slice(0, 80));
-    await page.getByRole("menuitem", { name: "Nouveau dossier" }).click();
-    await page.waitForTimeout(400);
-    const subInput = page.locator('input[aria-label="Nom du nouveau sous-dossier"]').first();
-    check("champ inline de création", (await subInput.count()) === 1);
-    await subInput.fill("Signature");
-    await subInput.press("Enter");
+    const plus = page.locator('button[aria-label="Nouvelle conversation"]').first();
+    const lier = page.locator('button[aria-label="Lier un dossier du disque"]').first();
+    check("action « nouvelle conversation » dans l'en-tête", (await plus.count()) === 1);
+    check("action « lier un dossier » dans l'en-tête", (await lier.count()) === 1);
+    const largeurPlus = (await plus.boundingBox())?.width ?? 999;
+    check(
+      "F-62 : action en icône, pas en gros bouton",
+      largeurPlus < 40,
+      `${Math.round(largeurPlus)} px`
+    );
+
+    // ── 2. Arbre : dossier semé, déplié, compteur juste ─────────────────
+    const chevron = page.locator(`button[aria-label="Replier ${DOSSIER}"]`).first();
+    check("dossier semé visible et déplié", (await chevron.count()) === 1);
+    const ligne = page.locator(`#dossier-${dossierId}`).first();
+    check("compteur du dossier = 1", (await ligne.innerText()).includes("1"));
+    check(
+      "conversation du dossier visible",
+      /Contrat du bail qa-f59/.test(await page.locator("body").innerText())
+    );
+
+    // ── 3. Menu : 5 entrées, sous-dossier en tête ───────────────────────
+    await page.locator(`button[aria-label="Options pour ${DOSSIER}"]`).first().click();
+    await page.waitForTimeout(300);
+    const items = await page.getByRole("menuitem").allInnerTexts();
+    check("menu : 5 entrées", items.length === 5, items.join(" | ").slice(0, 90));
+    check(
+      "menu : « Nouveau sous-dossier » en tête",
+      /sous-dossier/i.test(items[0] ?? ""),
+      items[0] ?? ""
+    );
+    await page.getByRole("menuitem", { name: /Nouveau sous-dossier/i }).click();
+    await page.waitForTimeout(300);
+    const champSous = page.locator('input[aria-label="Nom du nouveau sous-dossier"]').first();
+    check("champ inline de création", (await champSous.count()) === 1);
+    await champSous.fill(SOUS);
+    await champSous.press("Enter");
     await page.waitForTimeout(1200);
-    const subRow = page.locator('button[aria-label="Replier le dossier Signature (sous-dossier)"]').first();
-    check("sous-dossier créé et visible", (await subRow.count()) === 1);
 
-    // ── 3. Indentation + dépliage du sous-dossier ─────────────────────
-    const kidsBox = (await subRow.boundingBox()) ?? { x: 0 };
-    const rootBox = (await rootBtn.boundingBox()) ?? { x: 0 };
-    check("sous-dossier indenté sous son parent", kidsBox.x > rootBox.x, `+${Math.round(kidsBox.x - rootBox.x)} px`);
-    await subRow.click(); // referme
+    // ── 4. Sous-dossier : indenté, menu SANS « nouveau sous-dossier » ───
+    // Un sous-dossier VIDE n'a pas de chevron (rien à replier) : on le repère
+    // par son nom, pas par un bouton de repli.
+    const nomSous = page.getByText(SOUS, { exact: true }).first();
+    check("sous-dossier créé et visible", (await nomSous.count()) === 1);
+    const xSous = (await nomSous.boundingBox())?.x ?? 0;
+    const nomRacine = page.getByText(DOSSIER, { exact: true }).first();
+    const xRacine = (await nomRacine.boundingBox())?.x ?? 0;
+    check(
+      "sous-dossier indenté sous son parent",
+      xSous > xRacine,
+      `+${Math.round(xSous - xRacine)} px`
+    );
+    await page.locator(`button[aria-label="Options pour ${SOUS}"]`).first().click();
     await page.waitForTimeout(300);
+    const itemsSous = await page.getByRole("menuitem").allInnerTexts();
     check(
-      "état vide du sous-dossier fermé",
-      (await page.locator('button[aria-label="Déplier le dossier Signature (sous-dossier)"]').first().count()) === 1,
+      "F-59 : pas de sous-sous-dossier au menu",
+      !itemsSous.some((t) => /sous-dossier/i.test(t)),
+      itemsSous.join(" | ").slice(0, 80)
     );
-    await page.locator('button[aria-label="Déplier le dossier Signature (sous-dossier)"]').first().click(); // rouvre
+    await page.keyboard.press("Escape");
+
+    // ── 5. Doublon de nom refusé, champ maintenu ────────────────────────
+    await page.locator(`button[aria-label="Options pour ${DOSSIER}"]`).first().click();
     await page.waitForTimeout(300);
-    check("second clic rouvre", (await subRow.count()) === 1);
-
-    // ── 4. État actif sans bordure : la conversation du dossier ───────
-    await page.locator(`text=Contrat du bail ${MARK}`).first().click();
-    await page.waitForTimeout(800);
-    const headerDiv = rootBtn.locator("xpath=..");
-    const styles = await headerDiv.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { bg: cs.backgroundColor, shadow: cs.boxShadow, blw: cs.borderLeftWidth };
-    });
-    check("en-tête actif : fond accent", styles.bg !== "rgba(0, 0, 0, 0)", styles.bg);
-    check("en-tête actif : sans bordure ni anneau", styles.shadow === "none" && styles.blw === "0px", `shadow=${styles.shadow} border-left=${styles.blw}`);
-
-    // ── 5. Fil d'Ariane dans l'en-tête ────────────────────────────────
-    // Nouvelle conversation dans le SOUS-dossier via son « + »
-    await page.locator('button[aria-label="Nouvelle conversation dans Signature"]').first().click();
-    await page.waitForTimeout(1000);
-    const headText = await page.locator("header").innerText();
+    await page.getByRole("menuitem", { name: /Nouveau sous-dossier/i }).click();
+    await page.waitForTimeout(300);
+    const champDup = page.locator('input[aria-label="Nom du nouveau sous-dossier"]').first();
+    await champDup.fill(SOUS.toUpperCase());
+    await champDup.press("Enter");
+    await page.waitForTimeout(900);
     check(
-      "fil d'Ariane dossier › sous-dossier",
-      /Contrats qa-f59\s*›\s*Signature/.test(headText.replace(/\n/g, " ")),
-      headText.split("\n").slice(0, 2).join(" ").slice(0, 80),
+      "doublon de nom refusé, champ maintenu",
+      (await page.locator('input[aria-label="Nom du nouveau sous-dossier"]').count()) === 1
     );
-    check(
-      "titre de conversation au bout du fil",
-      /Nouvelle conversation/.test(headText),
-      "",
-    );
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
 
-    // ── 6. « + » de « Sans dossier » + fil « Sans dossier › » ─────────
-    await page.locator('button[aria-label="Nouvelle conversation sans dossier"]').first().click();
-    await page.waitForTimeout(1000);
-    const headText2 = await page.locator("header").innerText();
-    check(
-      "fil d'Ariane « Sans dossier › »",
-      /Sans dossier\s*›/.test(headText2.replace(/\n/g, " ")),
-      headText2.split("\n").slice(0, 2).join(" ").slice(0, 80),
-    );
-
-    // ── 7. Recherche : arbre filtré déplié ────────────────────────────
-    await page.locator('input[aria-label="Rechercher dans les dossiers, les conversations et les messages"]').first().fill("Contrats");
-    await page.waitForTimeout(900);
-    const searchBody = await page.locator("body").innerText();
-    check("recherche : le dossier visible par son NOM", searchBody.includes("Contrats qa-f59"));
-    // Règle maquette : un sous-dossier sans correspondance (nom) ni
-    // conversation visible reste masqué pendant la recherche.
-    check("recherche : sous-dossier sans correspondance masqué", !searchBody.includes("Signature"));
-    await page.locator('input[aria-label="Rechercher dans les dossiers, les conversations et les messages"]').first().fill("Signature");
-    await page.waitForTimeout(900);
-    const searchBodySub = await page.locator("body").innerText();
-    check("recherche : sous-dossier visible par son nom", searchBodySub.includes("Signature"));
-    await page.locator('input[aria-label="Rechercher dans les dossiers, les conversations et les messages"]').first().fill("zzz-aucune-correspondance");
-    await page.waitForTimeout(900);
-    const searchBody2 = await page.locator("body").innerText();
-    check("recherche : message « aucun dossier »", searchBody2.includes("Aucun dossier ne correspond."));
-
-    // ── 8. Archivage (F-60) : menu → Archives → Désarchiver ────────────
-    // On vide la recherche pour revenir à l'arbre actif.
-    await page.locator('input[aria-label="Rechercher dans les dossiers, les conversations et les messages"]').first().fill("");
-    await page.waitForTimeout(900);
-    await page.locator('button[aria-label="Options pour Contrats qa-f59"]').first().click();
+    // ── 6. Repli / dépliage du dossier ──────────────────────────────────
+    await chevron.click();
     await page.waitForTimeout(400);
-    const items2 = await page.getByRole("menuitem").allInnerTexts();
-    check("« Archiver le dossier » dans le menu", items2.some((t) => t.includes("Archiver le dossier")), items2.join(" | ").slice(0, 100));
-    await page.getByRole("menuitem", { name: "Archiver le dossier" }).click();
-    await page.waitForTimeout(1000);
-    check("dossier sorti de Mes dossiers", (await rootBtn.count()) === 0);
-    const bodyArch = await page.locator("body").innerText();
-    check("section Archives visible avec compteur", /archives/i.test(bodyArch) && /1/.test(bodyArch));
-    const restoreBtn = page.locator('button[aria-label="Désarchiver le dossier Contrats qa-f59"]');
-    // Repliée par défaut : déplier si la ligne n'est pas encore visible.
-    if ((await restoreBtn.count()) === 0) {
-      await page.locator('button[aria-label="Déplier les Archives"]').first().click();
-      await page.waitForTimeout(400);
-    }
-    check("dossier archivé listé dans les Archives", (await restoreBtn.count()) >= 1);
-    await restoreBtn.first().click();
-    await page.waitForTimeout(1000);
-    check("désarchivage : retour dans Mes dossiers", (await rootBtn.count()) === 1);
-    const bodyRestored = await page.locator("body").innerText();
-    check("Archives retirées une fois vides", !/archives/i.test(bodyRestored));
+    check(
+      "repli : sous-dossier masqué",
+      (await page.locator(`button[aria-label="Déplier ${DOSSIER}"]`).count()) === 1
+    );
+    check(
+      "repli : conversations masquées",
+      !/Contrat du bail qa-f59/.test(await page.locator("body").innerText())
+    );
+    await page.locator(`button[aria-label="Déplier ${DOSSIER}"]`).first().click();
+    await page.waitForTimeout(400);
+    check(
+      "dépliage : contenu revenu",
+      (await page.locator(`button[aria-label="Replier ${DOSSIER}"]`).count()) === 1
+    );
 
-    // ── 9. Masquage de la sidebar (F-61) : icône d'en-tête ──────────────
-    const mesDossiers = page.getByText("Mes dossiers").first();
-    check("sidebar visible au départ", await mesDossiers.isVisible());
+    // ── 7. Recherche : le dossier trouvé ramène à l'arbre ───────────────
+    await champ.fill("Contrats");
+    await page.waitForTimeout(900);
+    check(
+      "recherche : le dossier apparaît",
+      /Contrats qa-f59/.test(await page.locator("body").innerText())
+    );
+    await page.getByRole("button", { name: DOSSIER, exact: true }).first().click();
+    await page.waitForTimeout(600);
+    check("clic sur un résultat : recherche vidée", (await champ.inputValue()) === "");
+    check(
+      "clic sur un résultat : dossier à l'écran",
+      (await page.locator(`#dossier-${dossierId}`).count()) === 1
+    );
+
+    // ── 8. Archivage puis restauration ──────────────────────────────────
+    await page.locator(`button[aria-label="Options pour ${DOSSIER}"]`).first().click();
+    await page.waitForTimeout(300);
+    await page.getByRole("menuitem", { name: /Archiver le dossier/i }).click();
+    await page.waitForTimeout(1200);
+    check(
+      "archivé : sorti des dossiers",
+      (await page.locator(`#dossier-${dossierId}`).count()) === 0
+    );
+    check(
+      "archivé : section Archives visible",
+      /Archives/.test(await page.locator("body").innerText())
+    );
+    const restaurer = page
+      .locator(`button[aria-label="Désarchiver le dossier ${DOSSIER}"]`)
+      .first();
+    check("archivé : ligne dans les Archives", (await restaurer.count()) === 1);
+    await restaurer.click();
+    await page.waitForTimeout(1200);
+    check(
+      "restauré : revenu dans les dossiers",
+      (await page.locator(`#dossier-${dossierId}`).count()) === 1
+    );
+
+    // ── 9. Masquage / réaffichage de la sidebar (F-61) ──────────────────
     await page.locator('button[aria-label="Masquer la sidebar"]').first().click();
     await page.waitForTimeout(800);
-    check("sidebar masquée par l'icône d'en-tête", !(await mesDossiers.isVisible()));
+    check("sidebar masquée", !(await champ.isVisible()));
     await page.locator('button[aria-label="Afficher la sidebar"]').first().click();
     await page.waitForTimeout(800);
-    check("sidebar réaffichée par la même icône", await mesDossiers.isVisible());
+    check("sidebar réaffichée", await champ.isVisible());
   } catch (err) {
-    check("scénario maquette complet", false, String(err).slice(0, 120));
+    check("scénario complet", false, String(err).slice(0, 140));
   } finally {
     await browser.close();
   }
 
-  // ── 8. Nettoyage : tout ce qui a été créé pendant la QA ────────────
-  const socket2 = io(SOCKET_URL, { transports: ["websocket"] });
-  await new Promise<void>((resolve) => {
-    socket2.on("connect", () => void resolve());
-    setTimeout(() => void resolve(), 10000);
-  });
-  const convs = await emit(socket2, "conversations:list");
-  for (const c of convs.conversations ?? []) {
-    const created = new Date(c.createdAt).getTime();
-    if (c.title.includes(MARK) || created >= startedAt) {
-      await emit(socket2, "conversations:delete", { id: c.id });
-    }
-  }
-  const list = await emit(socket2, "projects:list");
-  for (const p of list.projects ?? []) {
-    if (p.name.includes(MARK) || p.name === "Signature") {
-      await emit(socket2, "projects:delete", { id: p.id });
-    }
-  }
-  const listEnd = await emit(socket2, "projects:list");
-  const leftovers = (listEnd.projects ?? []).filter(
-    (p: any) => p.name.includes(MARK) || p.name === "Signature"
-  );
-  check("nettoyage : aucun dossier de QA restant", leftovers.length === 0, `${leftovers.length} restant(s)`);
-  socket2.close();
-
+  await nettoyer();
   console.log(
     failures === 0
-      ? "\nSUCCÈS — QA DOM dossiers F-59/F-60 validée"
-      : `\n${failures} échec(s) — QA DOM dossiers incomplète`
+      ? "\nSUCCÈS — QA DOM de la sidebar validée"
+      : `\n${failures} échec(s) — QA DOM de la sidebar incomplète`
   );
   process.exit(failures === 0 ? 0 : 1);
 }

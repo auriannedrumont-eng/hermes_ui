@@ -12,6 +12,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { chromium } from "playwright";
 import { io } from "socket.io-client";
+import { authService } from "./qa-socket";
 
 const MOCK_PORT = 4611;
 const MOCK_SECRET = "mock-secret-v24";
@@ -101,7 +102,7 @@ const server = createServer((req, res) => {
 server.listen(MOCK_PORT, "127.0.0.1");
 
 // ── Socket de test (service :3003) ──────────────────────────────────────
-const socket = io("http://localhost:3003", { transports: ["websocket"] });
+const socket = io("http://localhost:3003", { transports: ["websocket"], ...authService() });
 function emit(event: string, payload?: unknown): Promise<any> {
   return new Promise((resolve) => {
     if (payload === undefined) socket.emit(event, (res: any) => resolve(res ?? {}));
