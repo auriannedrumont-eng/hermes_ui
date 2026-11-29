@@ -10,7 +10,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ARTIFACTS_DIR, artifactThumbPath } from "../mini-services/hermes-chat/artifacts";
 
 let failures = 0;
 function check(label: string, ok: boolean, extra = "") {
@@ -21,6 +20,10 @@ function check(label: string, ok: boolean, extra = "") {
 // ── base jetable isolée : HERMES_CHAT_DB AVANT l'import du Store ─────────
 const tmpDir = mkdtempSync(join(tmpdir(), "hermes-lot2-"));
 process.env.HERMES_CHAT_DB = join(tmpDir, "hermes-chat.sqlite");
+// Le dossier des fichiers dérivés est isolé de la même façon : sans lui, le
+// sweep balayerait db/artifacts VIVANT et détruirait les PNG/PDF des
+// artefacts réels de l'app (constaté le 29/11 : deux rendus réels mangés).
+process.env.HERMES_ARTIFACTS_DIR = join(tmpDir, "artifacts");
 function cleanupDb() {
   // Garde anti double-appel (finally + catch) : rmSync force ne râle pas.
   try {
@@ -31,7 +34,9 @@ function cleanupDb() {
 }
 
 async function main() {
+  // Imports APRÈS la pose des env : ARTIFACTS_DIR est figé au chargement.
   const { Store } = await import("../mini-services/hermes-chat/store");
+  const { ARTIFACTS_DIR, artifactThumbPath } = await import("../mini-services/hermes-chat/artifacts");
   let store: InstanceType<typeof Store> | null = null;
   try {
     store = new Store();

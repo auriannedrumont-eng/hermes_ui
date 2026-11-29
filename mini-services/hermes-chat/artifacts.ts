@@ -6,9 +6,12 @@ import type { Artifact, ArtifactKind } from "./types";
 import type { ArtifactRow } from "./store";
 
 // ── Dossiers des fichiers dérivés (PNG / PDF), servis par le port 3004 ──
+// Surcharge d'environnement pour les tests (patron HERMES_CHAT_DB) : le
+// sweep du test ne doit jamais balayer le dossier VIVANT de l'app.
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-export const ARTIFACTS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "db", "artifacts");
+export const ARTIFACTS_DIR = process.env.HERMES_ARTIFACTS_DIR
+  ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..", "db", "artifacts");
 
 export function artifactThumbPath(id: string): string {
   return join(ARTIFACTS_DIR, `${id}.png`);
