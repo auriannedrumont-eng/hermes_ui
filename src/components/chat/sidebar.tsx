@@ -30,21 +30,17 @@ import {
   Archive,
   ArchiveRestore,
   Folder,
-  FolderDown,
   MessageSquare,
-  Plus,
-  Search,
   Trash2,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GardesSuppression } from "@/components/chat/gardes-suppression";
+import { EnTeteSidebar } from "@/components/chat/en-tete-sidebar";
 import { SEARCH_DEBOUNCE_MS } from "@/lib/constants";
 import { ConversationItem, type ConvItemShared } from "@/components/chat/conversation-item";
 import { AttachDiskDialog } from "@/components/chat/attach-disk-dialog";
 import { SidebarDemarrage } from "@/components/chat/sidebar-demarrage";
-import { HermesLogo } from "@/components/chat/hermes-logo";
 import {
   GroupeDossier,
   type CreationSousDossier,
@@ -154,6 +150,19 @@ function reorderRacines(
   return flat;
 }
 
+/** Tri des conversations d'une vue : épinglées d'abord, puis le mode choisi. */
+export function triConversations(
+  liste: ConversationMeta[],
+  mode: string
+): ConversationMeta[] {
+  return liste.slice().sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    if (mode === "created") return b.createdAt.localeCompare(a.createdAt);
+    if (mode === "title") return a.title.localeCompare(b.title, "fr");
+    return b.updatedAt.localeCompare(a.updatedAt);
+  });
+}
+
 /** Libellé de section : une seule grammaire (11 px, gris, sans majuscules). */
 function EtiquetteSection({ children }: { children: ReactNode }) {
   return (
@@ -169,6 +178,7 @@ function VueRecherche({
   messageHits,
   searching,
   onOuvrir,
+  onOuvrirDossier,
 }: {
   q: string;
   actifs: Project[];
@@ -176,6 +186,8 @@ function VueRecherche({
   messageHits: SearchHit[];
   searching: boolean;
   onOuvrir: (id: string) => void;
+  /** Revenir à l'arbre, dossier déplié et visible. */
+  onOuvrirDossier: (id: string) => void;
 }) {
   const qn = foldAccents(q);
   const dossiers = actifs.filter((p) => foldAccents(p.name).includes(qn));
@@ -188,10 +200,15 @@ function VueRecherche({
         <>
           <EtiquetteSection>Dossiers</EtiquetteSection>
           {dossiers.map((d) => (
-            <div key={d.id} className="flex h-8 items-center gap-2 rounded-md px-2 text-[12.5px]">
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => onOuvrirDossier(d.id)}
+              className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[12.5px] hover:bg-sidebar-accent"
+            >
               <Folder className="h-3.5 w-3.5 shrink-0 text-hermes-text" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{d.name}</span>
-            </div>
+            </button>
           ))}
         </>
       ) : null}
@@ -396,15 +413,11 @@ export function Sidebar({
     if (key === "fork.projects.sort") setSortMode(readClientSetting<string>("fork.projects.sort") || "updated");
   }), []);
 
-  const tri = (liste: ConversationMeta[]) =>
-    liste.slice().sort((a, b) => {
-      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-      if (sortMode === "created") return b.createdAt.localeCompare(a.createdAt);
-      if (sortMode === "title") return a.title.localeCompare(b.title, "fr");
-      return b.updatedAt.localeCompare(a.updatedAt);
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const conversationsDeTri = useMemo(() => (id: string) => tri(conversationsDe(id)), [conversations, sortMode]);
+  const conversationsDeTri = useMemo(
+    () => (id: string) => triConversations(conversationsDe(id), sortMode),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- conversations + mode suffisent
+    [conversations, sortMode]
+  );
 
   const q = query.trim();
   const enRecherche = q.length >= 2;
@@ -485,10 +498,18 @@ export function Sidebar({
   const creerSousDossier = async () => {
     const name = newSubName.trim();
     const parentId = creatingSubId;
-    setCreatingSubId(null);
-    setNewSubName("");
-    if (!name || !parentId) return;
-    await onCreateProject(name, parentId);
+    if (!name || !parentId) {
+      setCreatingSubId(null);
+      setNewSubName("");
+      return;
+    }
+    const cree = await onCreateProject(name, parentId);
+    // Refus du service (doublon, nom refusé) : le champ RESTE ouvert avec le
+    // nom saisi — fermer le champ ferait perdre la saisie sans explication.
+    if (cree) {
+      setCreatingSubId(null);
+      setNewSubName("");
+    }
   };
   const editionDe = (id: string): EditionDossier | null =>
     renamingProjectId === id
@@ -512,6 +533,22 @@ export function Sidebar({
           },
         }
       : null;
+
+  /** Résultat de recherche « dossier » : l'arbre reprend, la lignée ouverte, la
+   *  ligne amenée à l'écran (une ligne qu'on ne voit pas ne sert à rien). */
+  const ouvrirDossier = (id: string) => {
+    const p = projects.find((x) => x.id === id);
+    setQuery("");
+    setFermes((prev) => {
+      const suivant = new Set(prev);
+      suivant.delete(id);
+      if (p?.parentId) suivant.delete(p.parentId);
+      return suivant;
+    });
+    window.setTimeout(() => {
+      document.getElementById(`dossier-${id}`)?.scrollIntoView({ block: "nearest" });
+    }, 60);
+  };
 
   const ajoutDossier = async () => {
     const picked = await pickWindowsDirectory();
@@ -553,72 +590,14 @@ export function Sidebar({
   return (
     <DndContext collisionDetection={pointerWithin} sensors={sensors} onDragEnd={handleDragEnd}>
       <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-        {/* en-tête de la sidebar : marque + les deux créations */}
-        <div className="flex items-center gap-2.5 px-3 pb-2 pt-4">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-hermes text-hermes-foreground">
-            <HermesLogo className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-[15px] font-semibold tracking-tight">Hermes</p>
-            <p className="truncate text-[11px] text-muted-foreground">Web · Nous Research</p>
-          </div>
-          {baseVide ? null : (
-            <>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 shrink-0 text-muted-foreground hover:text-sidebar-foreground"
-                onClick={() => onNew(null)}
-                aria-label="Nouvelle conversation"
-                title="Nouvelle conversation"
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 shrink-0 text-muted-foreground hover:text-sidebar-foreground"
-                onClick={() => void ajoutDossier()}
-                aria-label="Lier un dossier du disque"
-                title="Lier un dossier du disque"
-              >
-                <FolderDown className="h-4 w-4" />
-              </Button>
-            </>
-          )}
-        </div>
-
-        {/* recherche, toujours en haut de la liste */}
-        <div className="px-3 pb-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              ref={champRecherche}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setQuery("");
-              }}
-              placeholder="Rechercher…"
-              aria-label="Rechercher dans les dossiers, les conversations et les messages"
-              className="h-9 w-full rounded-xl border border-transparent bg-sidebar-accent pl-9 pr-8 text-[12.5px] text-sidebar-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-1 focus-visible:ring-ring"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  champRecherche.current?.focus();
-                }}
-                aria-label="Effacer la recherche"
-                title="Effacer"
-                className="absolute right-1.5 top-1/2 flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar hover:text-sidebar-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
-        </div>
+        <EnTeteSidebar
+          baseVide={baseVide}
+          query={query}
+          champRecherche={champRecherche}
+          onQuery={setQuery}
+          onNouvelle={() => onNew(null)}
+          onLierDossier={() => void ajoutDossier()}
+        />
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {baseVide ? (
@@ -636,6 +615,7 @@ export function Sidebar({
               messageHits={messageHits}
               searching={searching}
               onOuvrir={onOpen}
+              onOuvrirDossier={ouvrirDossier}
             />
           ) : (
             <>
@@ -651,8 +631,8 @@ export function Sidebar({
                       niveau={0}
                       estOuvert={estOuvert}
                       onBasculer={basculer}
-                      edition={editionDe(r.id)}
-                      creation={creationDe(r.id)}
+                      editionDe={editionDe}
+                      creationDe={creationDe}
                       actions={actionsDossier}
                       conversations={{
                         activeId,

@@ -110,6 +110,7 @@ export function MenuDossier({
   onRetirer,
   onSupprimer,
   className,
+  sousDossierPossible = true,
 }: {
   nom: string;
   onNouveauSousDossier: () => void;
@@ -118,6 +119,8 @@ export function MenuDossier({
   onRetirer: () => void;
   onSupprimer: () => void;
   className?: string;
+  /** F-59 : un seul niveau — inutile de proposer un sous-dossier à un sous-dossier. */
+  sousDossierPossible?: boolean;
 }) {
   return (
     <DropdownMenu>
@@ -136,10 +139,12 @@ export function MenuDossier({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuItem onClick={onNouveauSousDossier}>
-          <FolderPlus className="h-3.5 w-3.5" />
-          Nouveau sous-dossier
-        </DropdownMenuItem>
+        {sousDossierPossible ? (
+          <DropdownMenuItem onClick={onNouveauSousDossier}>
+            <FolderPlus className="h-3.5 w-3.5" />
+            Nouveau sous-dossier
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onClick={onRenommer}>
           <Pencil className="h-3.5 w-3.5" />
           Renommer
@@ -206,6 +211,7 @@ function ChampsDossier({
 function ActionsDossier({
   nom,
   nombre,
+  sousDossierPossible,
   onNouvelle,
   onSousDossier,
   onRenommer,
@@ -215,6 +221,7 @@ function ActionsDossier({
 }: {
   nom: string;
   nombre: number;
+  sousDossierPossible: boolean;
   onNouvelle: () => void;
   onSousDossier: () => void;
   onRenommer: () => void;
@@ -249,6 +256,7 @@ function ActionsDossier({
         onArchiver={onArchiver}
         onRetirer={onRetirer}
         onSupprimer={onSupprimer}
+        sousDossierPossible={sousDossierPossible}
       />
     </>
   );
@@ -271,6 +279,7 @@ export function LigneDossier({
   creation,
   draggable,
   repliable,
+  sousDossierPossible,
 }: {
   projet: Project;
   /** Conversations directement dans ce dossier. */
@@ -290,6 +299,8 @@ export function LigneDossier({
   draggable: boolean;
   /** Faux = rien à replier : pas de chevron (un dossier vide reste muet). */
   repliable: boolean;
+  /** F-59 : un sous-dossier ne peut pas en contenir un autre. */
+  sousDossierPossible: boolean;
 }) {
   const drag = useDraggable({
     id: `proj:${projet.id}`,
@@ -303,6 +314,7 @@ export function LigneDossier({
 
   return (
     <div
+      id={`dossier-${projet.id}`}
       ref={drop.setNodeRef}
       className={cn("rounded-md", drop.isOver && "bg-hermes/10 ring-1 ring-inset ring-hermes/40")}
     >
@@ -335,20 +347,28 @@ export function LigneDossier({
           <span className="size-5 shrink-0" aria-hidden="true" />
         )}
         <Folder className="h-3.5 w-3.5 shrink-0 text-hermes-text" aria-hidden="true" />
-        <button
-          type="button"
-          onClick={repliable ? onBasculer : undefined}
-          className={cn(
-            "min-w-0 flex-1 truncate text-left text-[12.5px] font-medium",
-            repliable && "cursor-pointer"
-          )}
-          title={projet.name}
-        >
-          {projet.name}
-        </button>
+        {repliable ? (
+          <button
+            type="button"
+            onClick={onBasculer}
+            className="min-w-0 flex-1 cursor-pointer truncate text-left text-[12.5px] font-medium"
+            title={projet.name}
+          >
+            {projet.name}
+          </button>
+        ) : (
+          /* rien à replier : un libellé, pas un bouton qui ne fait rien */
+          <span
+            className="min-w-0 flex-1 truncate text-left text-[12.5px] font-medium"
+            title={projet.name}
+          >
+            {projet.name}
+          </span>
+        )}
         <ActionsDossier
           nom={projet.name}
           nombre={nombre}
+          sousDossierPossible={sousDossierPossible}
           onNouvelle={onNouvelle}
           onSousDossier={onSousDossier}
           onRenommer={onRenommer}
@@ -362,7 +382,7 @@ export function LigneDossier({
   );
 }
 
-/** Conversations rangées dans un dossier (directes puis sous-dossiers). */
+/** Conversations d'un dossier, alignées sous son nom (32 px de retrait). */
 function ListeConversations({
   conversations,
   niveau,
@@ -410,8 +430,8 @@ export function GroupeDossier({
   niveau,
   estOuvert,
   onBasculer,
-  edition,
-  creation,
+  editionDe,
+  creationDe,
   actions,
   conversations,
 }: {
@@ -421,8 +441,10 @@ export function GroupeDossier({
   niveau: 0 | 1;
   estOuvert: (id: string) => boolean;
   onBasculer: (id: string) => void;
-  edition: EditionDossier | null;
-  creation: CreationSousDossier | null;
+  /** Renommage en cours pour CET identifiant (racine ou sous-dossier). */
+  editionDe: (id: string) => EditionDossier | null;
+  /** Création en cours sous CET identifiant. */
+  creationDe: (id: string) => CreationSousDossier | null;
   actions: {
     onNouvelle: (id: string) => void;
     onSousDossier: (id: string) => void;
@@ -456,10 +478,11 @@ export function GroupeDossier({
         onArchiver={() => actions.onArchiver(projet.id)}
         onRetirer={() => actions.onRetirer(projet.id)}
         onSupprimer={() => actions.onSupprimer(projet)}
-        edition={edition}
-        creation={creation}
+        edition={editionDe(projet.id)}
+        creation={creationDe(projet.id)}
         draggable={niveau === 0}
         repliable={sousDossiers.length > 0 || directes.length > 0}
+        sousDossierPossible={niveau === 0}
       />
       {ouvert ? (
         <>
@@ -481,10 +504,11 @@ export function GroupeDossier({
                   onArchiver={() => actions.onArchiver(s.id)}
                   onRetirer={() => actions.onRetirer(s.id)}
                   onSupprimer={() => actions.onSupprimer(s)}
-                  edition={null}
-                  creation={null}
+                  edition={editionDe(s.id)}
+                  creation={creationDe(s.id)}
                   draggable={false}
                   repliable={convs.length > 0}
+                  sousDossierPossible={false}
                 />
                 {sousOuvert ? (
                   <ListeConversations conversations={convs} niveau={1} {...conversations} />

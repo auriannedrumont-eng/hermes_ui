@@ -5,6 +5,7 @@
 import type { Socket } from "socket.io";
 import { realpathSync, statSync } from "node:fs";
 import { normalizeDiskPath } from "../store-messages";
+import { nomDejaPris } from "../project-name";
 import { ctx } from "./context";
 import type { Attachment, Project, TurnSettings } from "../types";
 import type { ModeConfig } from "../modes";
@@ -387,6 +388,12 @@ socket.on(
         return;
       }
     }
+    const pris = nomDejaPris(ctx.store.listProjects(), name, parentId);
+    if (pris) {
+      // Le champ de la sidebar reste ouvert : l'utilisateur corrige sur place.
+      if (typeof cb === "function") cb({ error: `Un dossier « ${pris} » existe déjà ici` });
+      return;
+    }
     const project = ctx.store.createProject(name, parentId, diskPath);
     if (typeof cb === "function") cb({ project });
     ctx.io.emit("projects:created", { project });
@@ -444,6 +451,14 @@ socket.on(
     const name = (payload?.name ?? "").trim();
     if (!id || !name) {
       if (typeof cb === "function") cb({ error: "id et name requis" });
+      return;
+    }
+    const actuel = ctx.store.getProject(id);
+    const pris = actuel
+      ? nomDejaPris(ctx.store.listProjects(), name, actuel.parentId ?? null, id)
+      : null;
+    if (pris) {
+      if (typeof cb === "function") cb({ error: `Un dossier « ${pris} » porte déjà ce nom ici` });
       return;
     }
     const project = ctx.store.renameProject(id, name);
