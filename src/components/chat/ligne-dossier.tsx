@@ -6,6 +6,9 @@
 // ligne pour y être rangée. Feuilles séparées : l'orchestrateur Sidebar ne
 // porte ni le gabarit d'une ligne ni celui d'un groupe.
 "use client";
+/* eslint-disable react-hooks/refs -- dnd-kit expose setNodeRef/isOver/transform au
+   rendu : c'est son API documentée (useDraggable/useDroppable), la règle du
+   compilateur React ne modélise pas ces retours. */
 
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import {
@@ -53,6 +56,9 @@ export interface CreationSousDossier {
 
 const CHAMP =
   "h-7 min-w-0 flex-1 border-none bg-transparent text-[12.5px] focus-visible:ring-0";
+
+/** Sous-dossier : un cran de retrait, rien de plus. */
+const pad = (niveau: 0 | 1): string => (niveau === 1 ? "pl-6" : "px-1");
 
 /** Champ d'une seule ligne (rename, nouveau sous-dossier). */
 function ChampNom({
@@ -156,6 +162,98 @@ export function MenuDossier({
   );
 }
 
+/** Champs d'une ligne : renommage et/ou nouveau sous-dossier. */
+function ChampsDossier({
+  edition,
+  creation,
+  niveau,
+}: {
+  edition: EditionDossier | null;
+  creation: CreationSousDossier | null;
+  niveau: 0 | 1;
+}) {
+  const retrait = pad(niveau);
+  return (
+    <>
+      {edition ? (
+        <div className={retrait}>
+          <ChampNom
+            valeur={edition.valeur}
+            onChange={edition.onChange}
+            onValider={edition.onValider}
+            onAnnuler={edition.onAnnuler}
+            etiquette="Nouveau nom du dossier"
+          />
+        </div>
+      ) : null}
+      {creation ? (
+        <div className={retrait}>
+          <ChampNom
+            valeur={creation.nom}
+            onChange={creation.onChange}
+            onValider={creation.onValider}
+            onAnnuler={creation.onAnnuler}
+            placeholder="Nom du nouveau dossier"
+            etiquette="Nom du nouveau sous-dossier"
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Métadonnées d'une ligne de dossier : compteur, « + », menu ⋯. */
+function ActionsDossier({
+  nom,
+  nombre,
+  onNouvelle,
+  onSousDossier,
+  onRenommer,
+  onArchiver,
+  onRetirer,
+  onSupprimer,
+}: {
+  nom: string;
+  nombre: number;
+  onNouvelle: () => void;
+  onSousDossier: () => void;
+  onRenommer: () => void;
+  onArchiver: () => void;
+  onRetirer: () => void;
+  onSupprimer: () => void;
+}) {
+  return (
+    <>
+      {nombre > 0 ? (
+        <span
+          className="shrink-0 text-[11px] tabular-nums text-muted-foreground"
+          title={`${nombre} conversation${nombre > 1 ? "s" : ""} directement dans ${nom}`}
+        >
+          {nombre}
+        </span>
+      ) : null}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-6 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-sidebar-foreground focus-visible:opacity-100 group-hover/g:opacity-100"
+        onClick={onNouvelle}
+        aria-label={`Nouvelle conversation dans ${nom}`}
+        title="Nouvelle conversation"
+      >
+        <Plus className="h-3.5 w-3.5" />
+      </Button>
+      <MenuDossier
+        nom={nom}
+        onNouveauSousDossier={onSousDossier}
+        onRenommer={onRenommer}
+        onArchiver={onArchiver}
+        onRetirer={onRetirer}
+        onSupprimer={onSupprimer}
+      />
+    </>
+  );
+}
+
 /** Une ligne de dossier (racine ou sous-dossier), zone de dépôt et de glisser. */
 export function LigneDossier({
   projet,
@@ -248,56 +346,18 @@ export function LigneDossier({
         >
           {projet.name}
         </button>
-        {nombre > 0 ? (
-          <span
-            className="shrink-0 text-[11px] tabular-nums text-muted-foreground"
-            title={`${nombre} conversation${nombre > 1 ? "s" : ""} directement dans ${projet.name}`}
-          >
-            {nombre}
-          </span>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-6 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-sidebar-foreground group-hover/g:opacity-100 focus-visible:opacity-100"
-          onClick={onNouvelle}
-          aria-label={`Nouvelle conversation dans ${projet.name}`}
-          title="Nouvelle conversation"
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </Button>
-        <MenuDossier
+        <ActionsDossier
           nom={projet.name}
-          onNouveauSousDossier={onSousDossier}
+          nombre={nombre}
+          onNouvelle={onNouvelle}
+          onSousDossier={onSousDossier}
           onRenommer={onRenommer}
           onArchiver={onArchiver}
           onRetirer={onRetirer}
           onSupprimer={onSupprimer}
         />
       </div>
-      {edition ? (
-        <div className={cn("px-1 py-0.5", niveau === 1 && "pl-6")}>
-          <ChampNom
-            valeur={edition.valeur}
-            onChange={edition.onChange}
-            onValider={edition.onValider}
-            onAnnuler={edition.onAnnuler}
-            etiquette="Nouveau nom du dossier"
-          />
-        </div>
-      ) : null}
-      {creation ? (
-        <div className={cn("px-1 py-0.5", niveau === 1 && "pl-6")}>
-          <ChampNom
-            valeur={creation.nom}
-            onChange={creation.onChange}
-            onValider={creation.onValider}
-            onAnnuler={creation.onAnnuler}
-            placeholder="Nom du nouveau dossier"
-            etiquette="Nom du nouveau sous-dossier"
-          />
-        </div>
-      ) : null}
+      <ChampsDossier edition={edition} creation={creation} niveau={niveau} />
     </div>
   );
 }

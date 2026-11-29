@@ -20,12 +20,10 @@ import {
   Pin,
   PinOff,
   Trash2,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { ConfirmDestructiveDialog } from "@/components/shared/confirm-destructive-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ConfirmDestructiveDialog } from "@/components/shared/confirm-destructive-dialog";
+import { GardesSuppression } from "@/components/chat/gardes-suppression";
 import { SEARCH_DEBOUNCE_MS } from "@/lib/constants";
 import { ConversationItem, type ConvItemShared } from "@/components/chat/conversation-item";
 import { AttachDiskDialog } from "@/components/chat/attach-disk-dialog";
@@ -50,7 +50,6 @@ import {
   type CreationSousDossier,
   type EditionDossier,
 } from "@/components/chat/ligne-dossier";
-import { subtreeIds } from "@/lib/project-tree";
 import { onSettingsChanged, readClientSetting } from "@/lib/settings";
 import { pickWindowsDirectory } from "@/lib/directory-picker";
 import type {
@@ -116,6 +115,9 @@ function groupLabel(iso: string): string {
 
 // Recherche insensible aux ACCENTS (revue 95) : « reunion » doit trouver
 // « Réunion » — normalisation NFD + retrait des diacritiques des deux côtés.
+/* eslint-disable react-hooks/refs -- dnd-kit expose setNodeRef/isOver/transform au
+   rendu : c'est son API documentée (useDraggable/useDroppable), la règle du
+   compilateur React ne modélise pas ces retours. */
 const foldAccents = (s: string): string =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -406,6 +408,9 @@ export function Sidebar({
 
   const q = query.trim();
   const enRecherche = q.length >= 2;
+  /* eslint-disable react-hooks/set-state-in-effect -- la recherche est un état
+     DÉRIVÉ de la requête : vider les résultats et poser l'indicateur doivent se
+     faire dans le rendu qui suit la frappe, pas dans une micro-tâche. */
   useEffect(() => {
     let cancelled = false;
     if (!enRecherche) {
@@ -427,6 +432,7 @@ export function Sidebar({
       clearTimeout(t);
     };
   }, [q, enRecherche, onSearchMessages]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const itemProps: ConvItemShared = {
     onOpen,
@@ -690,49 +696,16 @@ export function Sidebar({
         onDelier={onUnlinkProject}
       />
 
-      {/* gardes de destruction (C5.1) */}
-      <ConfirmDestructiveDialog
-        open={!!deleteConvTarget}
-        onOpenChange={(v) => {
-          if (!v) setDeleteConvTarget(null);
-        }}
-        title={deleteConvTarget ? `Supprimer « ${deleteConvTarget.title} » ?` : ""}
-        description="La conversation, son historique et le journal de versions de ses fichiers seront supprimés définitivement."
-        confirmLabel="Supprimer la conversation"
-        onConfirm={() => {
-          if (deleteConvTarget) onDelete(deleteConvTarget.id);
-          setDeleteConvTarget(null);
-        }}
-      />
-      <ConfirmDestructiveDialog
-        open={!!deleteProjectTarget}
-        onOpenChange={(v) => {
-          if (!v) setDeleteProjectTarget(null);
-        }}
-        title={deleteProjectTarget ? `Supprimer le dossier « ${deleteProjectTarget.name} » ?` : ""}
-        description={
-          deleteProjectTarget
-            ? (() => {
-                const ids = subtreeIds(deleteProjectTarget.id, projects);
-                const count = conversations.filter((c) => c.projectId && ids.has(c.projectId)).length;
-                const subs = projects.filter((p) => ids.has(p.id) && p.id !== deleteProjectTarget!.id).length;
-                const convTxt =
-                  count > 0
-                    ? `Ses ${count} conversation${count > 1 ? "s" : ""} (dossier et sous-dossiers) seront supprimées : côté interface ET côté mémoire du moteur Hermes. `
-                    : "Aucune conversation dans ce dossier et ses sous-dossiers. ";
-                const subTxt =
-                  subs > 0
-                    ? `${subs} sous-dossier${subs > 1 ? "s" : ""} ser${subs > 1 ? "ont" : "a"} supprimé${subs > 1 ? "s" : ""} avec lui.`
-                    : "";
-                return `${convTxt}${subTxt}`;
-              })()
-            : undefined
-        }
-        confirmLabel="Supprimer le dossier"
-        onConfirm={() => {
-          if (deleteProjectTarget) onDeleteProject(deleteProjectTarget.id);
-          setDeleteProjectTarget(null);
-        }}
+      {/* gardes de destruction : feuille dédiée, texte composé par une fonction pure */}
+      <GardesSuppression
+        conversation={deleteConvTarget}
+        dossier={deleteProjectTarget}
+        projects={projects}
+        conversations={conversations}
+        onFermerConversation={() => setDeleteConvTarget(null)}
+        onFermerDossier={() => setDeleteProjectTarget(null)}
+        onSupprimerConversation={onDelete}
+        onSupprimerDossier={onDeleteProject}
       />
     </DndContext>
   );
