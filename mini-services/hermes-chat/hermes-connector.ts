@@ -618,6 +618,7 @@ export class HermesConnector {
               onReasoning: cb.onReasoning,
               onStatus: cb.onStatus,
               onToolEvent: cb.onToolEvent,
+              onFileWrite: cb.onFileWrite,
             },
             cb.signal,
           );

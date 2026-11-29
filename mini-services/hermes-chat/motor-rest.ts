@@ -15,6 +15,7 @@
 // delta, replie sur le WebSocket du même moteur — jamais un autre moteur.
 // Les pièces jointes restent au WS (contrat multimodal REST non éprouvé).
 import { trace } from "./trace";
+import { WRITE_TOOLS } from "./file-writes";
 
 const REST_TIMEOUT_MS = 180_000;
 const REST_CONNECT_TIMEOUT_MS = 6_000;
@@ -35,6 +36,8 @@ export type RestTurnCallbacks = {
   onReasoning: (text: string) => void;
   onStatus: (status: string) => void;
   onToolEvent: (event: { name: string; status: "running" | "done" | "error"; detail?: string }) => void;
+  /** Miroir artefacts (file-writes.ts) — facultatif, cf. TurnCallbacks. */
+  onFileWrite?: (info: { path: string; tool: string }) => void;
 };
 
 /** Crée la ligne session moteur (idempotent : 201 = créée, 409 = déjà là).
@@ -178,6 +181,7 @@ export async function runRestTurn(
             },
             onStatus: callbacks.onStatus,
             onToolEvent: callbacks.onToolEvent,
+            onFileWrite: callbacks.onFileWrite,
           }, (v) => { finalContent = v; }, (v) => { terminal = v; });
         }
         sep = buffer.indexOf("\n\n");
@@ -206,6 +210,7 @@ export async function runRestTurn(
           },
           onStatus: callbacks.onStatus,
           onToolEvent: callbacks.onToolEvent,
+          onFileWrite: callbacks.onFileWrite,
         }, (v) => { finalContent = v; }, (v) => { terminal = v; });
       }
     }
@@ -227,6 +232,24 @@ export async function runRestTurn(
 }
 
 type SseFrame = { name: string; data: Record<string, unknown> };
+
+/** Miroir artefacts (file-writes.ts) : note args.path d'une écriture réussie
+ *  (write_file / patch) — le moteur envoie args sur tool.started/completed/
+ *  failed (api_server._tool_progress). Appelé depuis tool.completed
+ *  seulement : tool.failed est renommé en amont, le cas est déjà filtré des
+ *  écritures en erreur. */
+function mirrorCompletedTool(
+  out: { onFileWrite?: (info: { path: string; tool: string }) => void },
+  data: Record<string, unknown>,
+): void {
+  const toolName = String(data.tool_name ?? "");
+  const args = data.args;
+  const argsPath =
+    args && typeof args === "object" ? (args as Record<string, unknown>).path : undefined;
+  if (WRITE_TOOLS.has(toolName) && typeof argsPath === "string") {
+    out.onFileWrite?.({ path: String(argsPath), tool: toolName });
+  }
+}
 
 /** Une trame SSE « event: X\ndata: {json} » (l'ordre des lignes est libre,
  *  le data peut s'étaler sur plusieurs lignes « data: » concaténées). */
@@ -254,6 +277,7 @@ function handleEvent(
     onReasoning: (t: string) => void;
     onStatus: (s: string) => void;
     onToolEvent: (e: { name: string; status: "running" | "done" | "error"; detail?: string }) => void;
+    onFileWrite?: (info: { path: string; tool: string }) => void;
   },
   setFinal: (v: string) => void,
   setTerminal: (v: "completed" | "failed" | "cancelled") => void,
@@ -275,6 +299,8 @@ function handleEvent(
       break;
     case "tool.completed":
       out.onToolEvent({ name: asText(data.tool_name) || "outil", status: "done", detail: asText(data.preview) });
+      // Miroir artefacts : appel dédié (la CC de ce récepteur reste inchangée).
+      mirrorCompletedTool(out, data);
       break;
     case "tool.failed":
       out.onToolEvent({ name: asText(data.tool_name) || "outil", status: "error", detail: asText(data.preview) });

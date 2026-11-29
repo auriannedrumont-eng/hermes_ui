@@ -6,13 +6,14 @@
 // une carte) et rend un verdict par trame — le tour (gateway-turn.ts)
 // n'a plus qu'à régler sa promesse sur le verdict.
 import type { TurnCallbacks } from "./local-engine";
+import { WRITE_TOOLS } from "./file-writes";
 
 export type EventVerdict = "live" | "complete" | "error";
 
 /** Callbacks strictement nécessaires au sink (le tour garde l'abort). */
 export type SinkCallbacks = Pick<
   TurnCallbacks,
-  "onDelta" | "onReasoning" | "onStatus" | "onToolEvent"
+  "onDelta" | "onReasoning" | "onStatus" | "onToolEvent" | "onFileWrite"
 >;
 
 export class TurnEventSink {
@@ -113,6 +114,9 @@ export class TurnEventSink {
     const toolName = String(payload?.name ?? payload?.tool ?? "outil");
     if (evt === "tool.complete") this.openTools.delete(toolName);
     else this.openTools.add(toolName);
+    // Miroir artefacts : appel inconditionnel, la méthode filtre elle-même
+    // (la CC de ce récepteur reste inchangée).
+    this.mirrorWrittenPath(evt, payload, toolName);
     this.cb.onToolEvent({
       name: toolName,
       status: evt === "tool.complete" ? "done" : "running",
@@ -123,5 +127,20 @@ export class TurnEventSink {
   closeOpenTools(): void {
     for (const name of this.openTools) this.cb.onToolEvent({ name, status: "done" });
     this.openTools.clear();
+  }
+
+  /** Miroir artefacts (file-writes.ts) : une écriture RÉUSSIE (write_file /
+   *  patch) note son chemin — le tour relit le fichier sur disque à la
+   *  clôture. Les échecs (is_error) et les trames sans args (tool.generating,
+   *  call_id absent) sont ignorés. */
+  private mirrorWrittenPath(evt: string, payload: any, toolName: string): void {
+    if (
+      evt === "tool.complete" &&
+      payload?.is_error !== true &&
+      WRITE_TOOLS.has(toolName) &&
+      typeof payload?.args?.path === "string"
+    ) {
+      this.cb.onFileWrite?.({ path: payload.args.path, tool: toolName });
+    }
   }
 }

@@ -38,6 +38,7 @@ import {
 } from "./webchat/engine";
 import { trace } from "./trace";
 import { ArtifactTracker } from "./artifacts";
+import { buildWrittenFileBlocks, normalizeWrittenPath } from "./file-writes";
 import type {
   Artifact,
   Attachment,
@@ -963,6 +964,10 @@ const runAssistantTurn = async (
   const history = buildTurnHistory(conversationId, variant, store);
 
   const toolEvents: ToolEvent[] = [];
+  // Miroir artefacts (file-writes.ts) : fichiers écrits par l'agent pendant
+  // le tour — clé = chemin normalisé (écrire puis patcher la même cible ne
+  // donne qu'une entrée), valeur = chemin brut relu sur disque à la clôture.
+  const writtenFiles = new Map<string, string>();
   let contentAcc = "";
   let reasoningAcc = "";
   let lastEmit = 0;
@@ -1319,6 +1324,9 @@ const runAssistantTurn = async (
           });
         },
         onToolEvent: (event) => emitTool(event),
+        onFileWrite: (info) => {
+          writtenFiles.set(normalizeWrittenPath(info.path), info.path);
+        },
       }
       );
     }
@@ -1367,6 +1375,14 @@ const runAssistantTurn = async (
       });
       return;
     }
+
+    // Miroir artefacts : les fichiers écrits par l'agent pendant le tour
+    // (write_file / patch réussis, hors tuyauterie interne) sont réinjectés
+    // en blocs annotés ```ext file="nom" — tracker.finalize (dans
+    // persistDoneTurn) en fait des cartes versionnées, le panneau s'ouvre
+    // par l'événement artifact:created existant, et stripArtifactBlocks
+    // masque ces blocs du fil. Un tour stoppé (partiel) miroite aussi.
+    contentAcc += buildWrittenFileBlocks(writtenFiles);
 
     // Clôture + persistance extraites dans persistDoneTurn (vague 4) —
     // corps verbatim (artefacts, quota F-26, INSERT, cartes, stream:done).

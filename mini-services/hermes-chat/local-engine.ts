@@ -18,6 +18,10 @@ export interface TurnCallbacks {
   onReasoning: (text: string) => void;
   onStatus: (status: string) => void;
   onToolEvent: (event: { name: string; status: "running" | "done" | "error"; detail?: string }) => void;
+  /** Miroir artefacts (file-writes.ts) : chemin d'une écriture réussie de
+   *  l'agent (write_file / patch). Facultatif — seul le tour gateway le
+   *  reçoit ; le tour relit le fichier sur disque à sa clôture. */
+  onFileWrite?: (info: { path: string; tool: string }) => void;
   signal: AbortSignal;
 }
 
