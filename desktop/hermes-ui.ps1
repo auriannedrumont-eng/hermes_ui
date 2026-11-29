@@ -1446,9 +1446,9 @@ function Install-AgentIntoHome {
             elseif (Test-Command 'python') { $proofPy2 = 'python' }
         }
         if ($proofPy2) {
-            & $proofPy2 @pyPre2 -c "import ruamel.yaml" 2>&1 | Out-Null
+            & $proofPy2 @pyPre2 -c "import ruamel.yaml, dotenv, anyio, starlette, uvicorn" 2>&1 | Out-Null
             if ($LASTEXITCODE -ne 0) {
-                Log ("• le marqueur des dépendances ment : ruamel.yaml ne s'importe pas dans le python qui lance l'agent ({0}) — invalidation, réinstallation immédiate." -f $proofPy2)
+                Log ("• le marqueur des dépendances ment : la chaine de l'ecouteur webapp ne s'importe pas dans le python qui lance l'agent ({0}) — invalidation, réinstallation immédiate." -f $proofPy2)
                 try { Remove-Item $depsOk -Force -ErrorAction SilentlyContinue } catch { }
             } else {
                 return
@@ -1609,9 +1609,13 @@ function Install-AgentIntoHome {
     if (Test-Path $depsOk) {
         $proofPy = if ($pyKind -ne 'portable' -and $venvOk) { $venvPy } else { $pyCmd }
         if ($proofPy) {
-            & $proofPy @pyPre -c "import ruamel.yaml" 2>&1 | Out-Null
+            # ((118)) La preuve ne se limite plus a ruamel : une installation
+            # interrompue laisse des dist-info SANS leurs fichiers (anyio et
+            # dotenv absents, starlette/uvicorn en place). On importe donc la
+            # chaine dont l'ecouteur webapp a besoin, pas le seul marqueur.
+            & $proofPy @pyPre -c "import ruamel.yaml, dotenv, anyio, starlette, uvicorn" 2>&1 | Out-Null
             if ($LASTEXITCODE -ne 0) {
-                Log ("• le marqueur des dépendances ment : ruamel.yaml ne s'importe pas dans le python qui lance l'agent ({0}) — invalidation, réinstallation immédiate." -f $proofPy)
+                Log ("• le marqueur des dépendances ment : la chaine de l'écouteur webapp ne s'importe pas dans le python qui lance l'agent ({0}) — invalidation, réinstallation immédiate." -f $proofPy)
                 try { Remove-Item $depsOk -Force -ErrorAction SilentlyContinue } catch { }
             }
         }
