@@ -1978,8 +1978,28 @@ function Start-AgentRuntime {
         $cause = ''
         try { $cause = (Get-Content $alog -Tail 5 | Where-Object { $_.Trim() } | Select-Object -Last 1) } catch { }
         if (-not $cause) { if ($ap.HasExited) { $cause = "processus terminé dès le départ (code $($ap.ExitCode))" } else { $cause = "toujours muet après 45 s" } }
-        Set-SanteMaillon 'agent' "n'a pas répondu — chat éteint (détail : db\agent.log)"
-        Log ("  ATTENTION : l'agent n'a pas répondu en 45 s — {0} ; le chat reste éteint ce démarrage ([HERMES_OFFLINE], détail : {1})." -f $cause, $alog)
+        # ((124)) Notre copie peut PERDRE LA COURSE : le mini-service démarre
+        # AUSSI l'agent (« lancement automatique »), et depuis la réparation
+        # des dépendances il gagne — sa passerelle lie le port pendant que la
+        # nôtre boot encore, qui meurt alors « code 1 » sur le port occupé
+        # (cas réel du 29/11 20h54 : chat VIVANT, message « chat reste
+        # éteint » à tort). Avant de déclarer l'offline, re-sonder avec la
+        # preuve d'identité : seule une passerelle NOTRE (même maison) est
+        # adoptée, jamais un occupant inconnu — ((103)) reste la règle.
+        $adopte = $false
+        for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Seconds 1
+            if (Test-PortBusy $AgentPort) {
+                if ((Test-AgentOurs) -eq 'ours') { $adopte = $true; break }
+            }
+        }
+        if ($adopte) {
+            Set-SanteMaillon 'agent' "répond ($AgentPort) — adopté (démarré par le mini-service)"
+            Log "  OK agent branché ($AgentPort) — c'est la copie du mini-service (la nôtre a perdu la course au port), le chat est vivant."
+        } else {
+            Set-SanteMaillon 'agent' "n'a pas répondu — chat éteint (détail : db\agent.log)"
+            Log ("  ATTENTION : l'agent n'a pas répondu en 45 s — {0} ; le chat reste éteint ce démarrage ([HERMES_OFFLINE], détail : {1})." -f $cause, $alog)
+        }
     }
 }
 # ((90)) Autopsie de l'incident « processus terminé dès le départ (code ) »
