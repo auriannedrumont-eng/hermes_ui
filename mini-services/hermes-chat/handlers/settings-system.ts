@@ -3,6 +3,7 @@
 // (ctx.store, ctx.io, ctx.connector, helpers du tour, vues wire) viennent du contexte
 // partagé handlers/context.ts — câblé une fois par index.ts.
 import type { Socket } from "socket.io";
+import { execFile } from "node:child_process";
 import { ctx } from "./context";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join, resolve, sep } from "node:path";
@@ -102,6 +103,34 @@ async function fetchRemoteRevision(): Promise<string> {
   throw new Error("Dépôt GitHub injoignable (aucune source n'a répondu).");
 }
 
+/** Le SHA de la pointe du dépôt est-il DÉJÀ DANS l'historique local ?
+ *  Cas réel du 2026-11-29 : dossier en avance de 8 commits non poussés —
+ *  l'égalité stricte des SHA annonçait « mise à jour disponible » à chaque
+ *  démarrage, et chaque clic relançait la pile pour rien (les fichiers
+ *  « récupérés » étaient identiques). true = le dépôt est un ancêtre du
+ *  HEAD (rien de neuf à prendre) ; false = le dépôt porte du nouveau
+ *  (derrière ou divergé) ; null = indécidable (git introuvable, timeout)
+ *  — l'appelant retombe alors sur le verdict par égalité stricte, comme
+ *  avant. Le git visé est celui du dossier (tools/git, posé par le
+ *  lanceur) : aucun besoin de git au PATH ; sans lui, on dégrade sans
+ *  casser (le service doit répondre même sans git — cf. en-tête). */
+async function depotDejaIntegre(remote: string): Promise<boolean | null> {
+  const racine = resolve(join(import.meta.dir, "..", "..", ".."));
+  const gitMaison = join(racine, "tools", "git", "cmd", "git.exe");
+  const exe = existsSync(gitMaison) ? gitMaison : "git";
+  return await new Promise<boolean | null>((termine) => {
+    execFile(
+      exe,
+      ["-C", racine, "merge-base", "--is-ancestor", remote, "HEAD"],
+      { timeout: 8_000, windowsHide: true },
+      (err) => {
+        const code = err && typeof err.code === "number" ? err.code : err ? 2 : 0;
+        termine(code === 0 ? true : code === 1 ? false : null);
+      },
+    );
+  });
+}
+
 /** État de mise à jour connu du service — LA source unique diffusée aux
  *  clients (hello + system:update-state) et lue par la carte Système.
  *  Le service ne dépend plus de l'ouverture de la page pour vérifier :
@@ -125,9 +154,16 @@ async function refreshUpdateState(): Promise<void> {
   const installed = readInstalledRevision();
   try {
     const remote = await fetchRemoteRevision();
+    // « Disponible » n'a de sens que si le dépôt apporte du NOUVEAU.
+    // Un dépôt en RETARD sur le dossier (commits locaux non poussés) est
+    // déjà intégré : l'annoncer faisait tourner la mise à jour en boucle
+    // (cas réel du 2026-11-29, cf. depotDejaIntegre). Si l'ancienneté est
+    // indécidable (null), on garde le verdict historique par égalité.
+    const integre =
+      remote !== installed ? await depotDejaIntegre(remote) : true;
     updateState = {
       installed,
-      available: remote !== installed ? remote : null,
+      available: remote !== installed && integre === false ? remote : null,
       checkedAt: new Date().toISOString(),
       error: null,
     };

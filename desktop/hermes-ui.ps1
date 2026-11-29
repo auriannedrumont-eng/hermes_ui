@@ -498,6 +498,19 @@ function Update-FromGit {
     $uShort = if ($upstream.Length -ge 7) { $upstream.Substring(0, 7) } else { $upstream }
     Log ("  verifie : branche {0} · dossier {1} · depot {2}" -f $curBranch, $bShort, $uShort)
     if ($upstream -eq $before) { Log "  a jour : aucune nouvelle version"; Write-MajLog "deja a jour — aucune nouvelle version sur GitHub"; return }
+    # ((123)) Dossier EN AVANCE du depot (commits locaux non pousses) : le
+    # depot est un ANCESTRE du HEAD, il n'y a rien a prendre. L'egalite
+    # stricte laissait passer ce cas : le merge --ff-only reussissait en
+    # no-op (« already up to date »), le diff HEAD..depot comptait ensuite
+    # les fichiers LOCAUX comme « recuperes de GitHub », et le test
+    # src/ supprimait .next pour reconstruire a CHAQUE demarrage (subi
+    # deux fois le 2026-11-29 : builds de 70 s et 22 s pour rien).
+    $r = Invoke-Git @('merge-base', '--is-ancestor', $upstream, 'HEAD')
+    if ($r.Code -eq 0) {
+        Log "  a jour : le depot est en retard sur ce dossier (commits locaux non pousses) — rien a prendre"
+        Write-MajLog "deja a jour — depot en retard sur le dossier (commits locaux non pousses)"
+        return
+    }
     $r = Invoke-Git @('merge', '--ff-only', $upstream)
     if ($r.Code -ne 0) {
         # Fusion directe impossible : fichiers locaux modifies, fichiers
