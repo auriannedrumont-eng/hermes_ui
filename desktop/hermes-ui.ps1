@@ -1,11 +1,12 @@
 ﻿# ─────────────────────────────────────────────────────────────────────────
-# Hermes Web — lanceur unique (Windows), appele par Hermes-Web.bat a la
-# racine du dossier hermes.
+# Hermes Web — moteur du lanceur (Windows), appelé par Hermes-Web.exe à la
+# racine du dossier hermes (silencieux) ou par desktop\Hermes-Web-debug.bat
+# (fenêtre visible de débogage).
 #
 # Demarre la pile complete (mini-service chat, interface Next, passerelle
 # Caddy), ouvre le navigateur, puis surveille les composants.
 #
-# Usage (normalement via Hermes-Web.bat, pas en ligne de commande) :
+# Usage (normalement via Hermes-Web.exe, pas en ligne de commande) :
 #   hermes-ui.ps1 start | stop | status | restart
 #
 # Installation portable automatique :
@@ -630,7 +631,7 @@ function Update-FromGit {
         if (-not $recent) {
             try { Set-Content $reFlag ((Get-Date).ToString('o')) } catch { }
             Log "  le lanceur lui-meme a ete mis a jour : relance automatique avec la nouvelle version..."
-            Log "  cette fenetre va se fermer et se rouvrir toute seule - rien d autre a faire"
+            Log "  le demarrage va reprendre tout seul avec la nouvelle version - rien d autre a faire"
             Write-MajLog "lanceur mis a jour - relance automatique avec la nouvelle version"
             Start-Sleep -Seconds 2
             # Revue P1-P7 (B21) : le drapeau suit la relance — sinon la
@@ -638,7 +639,7 @@ function Update-FromGit {
             # « MAJ OK » de Do-Start n'écrit jamais dans maj.log.
             $argsRelance = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, $Action)
             if ($Script:MajDepuisInterface) { $argsRelance += '-MajDepuisInterface' }
-            Start-Process -FilePath 'powershell.exe' -ArgumentList $argsRelance -WorkingDirectory $Root
+            Start-Process -FilePath 'powershell.exe' -ArgumentList $argsRelance -WorkingDirectory $Root -WindowStyle Hidden
             exit 0
         } else {
             Log "  lanceur mis a jour mais une relance automatique vient deja de se produire - la nouvelle version sera utilisee au prochain demarrage"
@@ -1918,7 +1919,7 @@ function Start-AgentRuntime {
         } elseif ($who -eq 'foreign') {
             Set-SanteMaillon 'agent' "port $AgentPort tenu par une AUTRE installation — chat éteint"
             Log "• agent : le port $AgentPort est tenu par la passerelle d'une AUTRE installation Hermes (pas celle de ce dossier)."
-            Log "  Le chat restera éteint tant qu'elle tourne : fermez l'autre installation Hermes, puis relancez Hermes-Web.bat."
+            Log "  Le chat restera éteint tant qu'elle tourne : fermez l'autre installation Hermes, puis relancez Hermes-Web.exe."
         } else {
             # ((103)) Identité non prouvée = on n'adopte PAS : adopter une
             # passerelle dont on ne prouve pas la maison recrée l'état du
@@ -1927,7 +1928,7 @@ function Start-AgentRuntime {
             # chat éteint ET annoncé, jamais la voix d'une autre maison.
             Set-SanteMaillon 'agent' "port $AgentPort occupé, identité non prouvée — chat éteint"
             Log "• agent : le port $AgentPort est occupé mais la sonde n'a pas prouvé que c'est NOTRE passerelle — le chat reste éteint ([HERMES_OFFLINE])."
-            Log "  Arrêtez l'autre installation Hermes qui tient le port, puis relancez Hermes-Web.bat."
+            Log "  Arrêtez l'autre installation Hermes qui tient le port, puis relancez Hermes-Web.exe."
         }
         return
     }
@@ -2586,9 +2587,9 @@ function Do-Start {
         # Le lanceur lui-meme fait-il partie de ce qui vient d'etre recu ?
         # Dans ce cas il CONTINUE de tourner en memoire avec l'ancien code :
         # la prochaine mise a jour serait muette tant qu'on ne le relance pas.
-        if (Test-FilesChanged @('desktop/hermes-ui.ps1', 'desktop/hermes-ui.sh', 'Hermes-Web.bat', 'desktop/Hermes-Web.bat')) {
-            Write-MajLog "remarque - le lanceur lui-meme a ete mis a jour : fermez sa fenetre puis relancez Hermes-Web.bat (une seule fois) pour que les PROCHAINES mises a jour s'affichent en direct."
-            Log "• le lanceur lui-meme a ete mis a jour — fermez sa fenetre puis relancez Hermes-Web.bat (une seule fois) pour que les prochaines mises a jour s'affichent en direct."
+        if (Test-FilesChanged @('desktop/hermes-ui.ps1', 'desktop/hermes-ui.sh', 'desktop/Hermes-Web-debug.bat')) {
+            Write-MajLog "remarque - le lanceur lui-meme a ete mis a jour : relancez le lanceur Hermes-Web.exe (une seule fois) pour que les PROCHAINES mises a jour s'affichent en direct."
+            Log "• le lanceur lui-meme a ete mis a jour — relancez Hermes-Web.exe (une seule fois) pour que les prochaines mises a jour s'affichent en direct."
         }
         Write-MajLog "MAJ OK - pile relancee, rafraichissez l'onglet Hermes (F5) pour charger la nouvelle version."
         Log "• pile relancee apres mise a jour — rafraichissez votre onglet Hermes (F5) pour charger la nouvelle version."

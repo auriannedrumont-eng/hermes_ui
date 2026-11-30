@@ -81,3 +81,6 @@ tools/
 
 # caches locaux du lanceur ((91) : home/appdata/localappdata du dossier)
 /.cache/
+# lanceur silencieux — binaire compilé localement (desktop/build-lanceur.bat),
+# source versionnée dans desktop/src-lanceur/
+/Hermes-Web.exe

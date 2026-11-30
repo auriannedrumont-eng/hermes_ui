@@ -1,10 +1,10 @@
 ﻿# Hermes Web — installateur des raccourcis Windows (appele par le choix 3
-# de Hermes-Web.bat, mais utilisable aussi directement) :
+# de Hermes-Web.exe, mais utilisable aussi directement) :
 #   powershell -ExecutionPolicy Bypass -File install-helper.ps1 [-Remove]
 #
 # Cree sur le Bureau ET dans le menu Demarrer UN SEUL raccourci :
-#   • « Hermes Web »  → Hermes-Web.bat (le .bat unique : menu Demarrer /
-#     Arreter / Raccourcis). L'arret passe par le meme fichier (argument 2).
+#   • « Hermes Web »  → Hermes-Web.exe (lanceur silencieux : splash +
+#     pastille pres de l'horloge ; l'arret vit dans son menu).
 # ((92)) Un seul .bat dans le projet : les anciens raccourcis
 #   « Hermes Web - Arret.lnk » d'une installation anterieure sont retires.
 # Volontairement en ASCII (compatibilite PowerShell 5.1 sans BOM).
@@ -16,10 +16,10 @@ $ProjectRoot = Split-Path -Parent $ScriptDir
 $Desktop   = [Environment]::GetFolderPath('Desktop')
 $StartMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Hermes Web'
 
-# Hermes-Web.bat vit a la RACINE du projet — icone unique, menu inclus.
+# Hermes-Web.exe vit a la RACINE du projet — icone unique, silencieux.
 $links = @(
     @{ Name = 'Hermes Web.lnk';
-       Target = (Join-Path $ProjectRoot 'Hermes-Web.bat');
+       Target = (Join-Path $ProjectRoot 'Hermes-Web.exe');
        Arguments = $null;
        WorkDir = $ProjectRoot }
 )
@@ -52,7 +52,7 @@ foreach ($dir in @($Desktop, $StartMenu)) {
         $s.Save()
     }
     # ((92)) l'ancien raccourci d'arret (versions precedentes) disparait :
-    # l'arret vit dans le menu de Hermes-Web.bat, plus de second .lnk.
+    # l'arret vit dans le menu de la pastille, plus de second .lnk.
     Remove-Item (Join-Path $dir 'Hermes Web - Arret.lnk') -ErrorAction SilentlyContinue
 }
 
