@@ -69,6 +69,111 @@ export interface TurnRunnerDeps {
   attachArtifactCards: (conversationId: string, messages: ChatMessage[], fullHistory?: boolean) => void;
 }
 
+// ── Feuilles de runAssistantTurn (audit CRAP 30/11, P3) : les blocs
+// d'émission et de liaison deviennent des fonctions de module, corps
+// VERBATIM (idiome varianteSeule remplacé en passant) ; le corps du tour ne
+// garde que l'orchestration.
+
+/** Idiome `...(variant ? { variant } : {})` répété à chaque événement du tour. */
+const varianteSeule = (v?: "a" | "b") => (v ? { variant: v } : {});
+
+/** Émetteur des cartes d'outils du tour — corrélation par nom (24/11). */
+function creerEmetteurOutil(ctx: {
+  toolEvents: ToolEvent[];
+  io: Server;
+  conversationId: string;
+  messageId: string;
+  variant?: "a" | "b";
+  liveSync: (patch?: {
+    status?: string;
+    toolEvents?: ToolEvent[];
+    modeFlow?: import("./types").ModeFlowRow[];
+  }) => void;
+}) {
+  const { toolEvents, io, conversationId, messageId, variant, liveSync } = ctx;
+  return (event: {
+    name: string;
+    status: "running" | "done" | "error";
+    detail?: string;
+  }) => {
+    // Corrélation par nom (24/11) : un done/error ferme la carte « running »
+    // du MÊME outil au lieu d'en pousser une nouvelle — sinon le filet de
+    // clôture créait une carte de plus et le spinner orphelin restait.
+    if (event.status !== "running") {
+      for (let i = toolEvents.length - 1; i >= 0; i--) {
+        const prev = toolEvents[i];
+        if (prev.name === event.name && prev.status === "running") {
+          toolEvents[i] = { ...prev, status: event.status, detail: event.detail ?? prev.detail };
+          io.emit("stream:tool", {
+            conversationId,
+            messageId,
+            event: toolEvents[i],
+            ...(varianteSeule(variant)),
+          });
+          liveSync({ toolEvents: [...toolEvents] });
+          return;
+        }
+      }
+    }
+    const toolEvent: ToolEvent = { ...event, at: new Date().toISOString() };
+    toolEvents.push(toolEvent);
+    io.emit("stream:tool", {
+      conversationId,
+      messageId,
+      event: toolEvent,
+      ...(varianteSeule(variant)),
+    });
+    liveSync({ toolEvents: [...toolEvents] });
+  };
+}
+
+/** Liaison de la conversation à une session moteur (bascule sessions
+ *  natives, 75) — le tour gateway tente le chemin REST et replie sur le
+ *  WebSocket ; retourne null sans jamais bloquer. */
+async function resoudreSessionMoteur(
+  connector: HermesConnector,
+  store: Store,
+  conversationId: string,
+  signal: AbortSignal
+): Promise<string | null> {
+      const motorSessionId =
+        connector.mode === "gateway" && connector.gatewayUrl
+          ? (await connector.hasRestContract())
+            ? await ensureConversationMotorLink(
+                store,
+                toHttpBase(connector.gatewayUrl),
+                connector.gatewayToken,
+                conversationId,
+                // Le prompt de conversation gateway (même expression que le
+                // tour) : posé à la création de la session, renvoyé à jour
+                // dans le body de chaque tour REST (system_message).
+                store.getConversationPrompt(conversationId)?.content ?? null,
+                signal,
+              )
+            // Bascule sessions natives, chemin WS (94, corrigé par C5) : sans
+            // contrat REST, l'id déterministe part quand même au tour — il
+            // est la CLÉ de la session wire de la conversation : premier tour
+            // → session.create (rend l'id durable stored_session_id), tours
+            // suivants → session réutilisée sur le canal persistant (chaude),
+            // reconnexion → session.resume par stored_session_id. Vérifié sur
+            // le moteur réel : le champ request_id de session.create est IGNORÉ
+            // par le build actuel — l'ancienne lecture (même session dérivée
+            // du triplet profil/principal/request_id) n'était validée que par
+            // la fausse gateway, la mémoire WS passait à travers.
+            : motorSessionIdFor(conversationId)
+          : null;
+      return motorSessionId;
+}
+
+/** Instructions système du chemin gateway (contexte réel F-11/F-18/F-19 +
+ *  consigne du mode F-30) : join filtré, ou null si tout est vide. */
+function systemPromptGateway(gatewayCtx: string | null, modeSection: string): string | null {
+                const withMode = gatewayCtx || modeSection
+                  ? [gatewayCtx ?? "", modeSection].filter(Boolean).join("\n\n")
+                  : null;
+                return withMode || null;
+}
+
 export function createTurnRunner({
   store,
   connector,
@@ -648,7 +753,7 @@ function finishEmptyStoppedTurn({
     messageId,
     conversation,
     stopped: true,
-    ...(variant ? { variant } : {}),
+    ...(varianteSeule(variant)),
   });
 }
 
@@ -757,7 +862,7 @@ function persistDoneTurn({
     conversation,
     message: doneMessage,
     stopped,
-    ...(variant ? { variant } : {}),
+    ...(varianteSeule(variant)),
   });
 }
 
@@ -837,7 +942,7 @@ function persistFailedTurn({
       conversation,
       message: partial ?? undefined,
       stopped: true,
-      ...(variant ? { variant } : {}),
+      ...(varianteSeule(variant)),
     });
   } else {
     // F-14 : tour régénéré en échec avant le premier jeton — même
@@ -863,7 +968,7 @@ function persistFailedTurn({
       conversation,
       message: partial ?? undefined,
       error: err instanceof Error ? err.message : "Erreur inconnue du tour",
-      ...(variant ? { variant } : {}),
+      ...(varianteSeule(variant)),
     });
   }
 }
@@ -875,80 +980,16 @@ function persistFailedTurn({
  */
 const runAssistantTurn = async (
   conversationId: string,
-  opts: {
-    content: string;
-    attachments?: Attachment[];
-    modelId?: string | null;
-    settings?: TurnSettings;
-    /** F-09/F-12 : recherche web du tour (clés Tavily/Exa, moteur local). */
-    webSearch?: boolean;
-    /** Variante de comparaison (F-17) : ce tour n'occupe que SON côté. */
-    variant?: "a" | "b";
-    /** F-14 : groupe de version — ce tour est une NOUVELLE version de la
-     *  réponse qu'il remplace (l'ancienne est conservée, inactive). */
-    versionGroup?: string;
-    /** Lot audit passe 2 : version affichée AVANT la régénération (capturée
-     *  par supersedeTrailingAssistant). En cas d'arrêt/échec à vide, c'est
-     *  CETTE version qui revient au fil — restoreLatestVersion réactivait
-     *  sinon toujours la plus récente (v2) même si l'utilisateur naviguait
-     *  ‹ 1/2 ›. */
-    versionRestore?: { group: string; id: string } | null;
-  }
+  opts: OptsTour,
 ) => {
-  const variant = opts.variant;
   // Deps des étapes extraites (vague 4) : les helpers module-level
   // reçoivent store/io/quota/cartes explicitement — corps verbatim.
   const stageDeps = { store, io, attachArtifactCards, enforceVersionQuota };
-  // ── F-30 : le mode de la conversation est relu ICI, à chaque envoi —
-  // le service fait foi, jamais l'écran. Comparer devient un mode : deux
-  // tours parallèles (variantes a/b, mécanisme F-17 inchangé) avec les
-  // modèles des voix A/B ; débat, conseil et auto passent par l'orchestrateur.
-  const modeState = conversationModeState(conversationId);
-  if (!variant && modeState.mode === "compare") {
-    const [idA, idB] = comparePairFromMode(modeState);
-    // Revue P1-P7 (B19) : chaque variante passe par le wrapper GARDÉ —
-    // l'ancien appel direct laissait une erreur de préparation de a
-    // remonter au wrapper SANS variante, qui ne purgeait que la clé
-    // `conversationId` : conv:a restait dans `running`, isRunning vrai à
-    // vie (plus aucun envoi possible sur la conversation).
-    await Promise.all([
-      runAssistantTurnGuarded(conversationId, { ...opts, modelId: idA, variant: "a" }),
-      runAssistantTurnGuarded(conversationId, { ...opts, modelId: idB, variant: "b" }),
-    ]);
+  const prepare = await preparerTour(conversationId, opts, running, runAssistantTurnGuarded);
+  if (!prepare) {
     return;
   }
-  const orchestrated =
-    !variant &&
-    (modeState.mode === "debate" || modeState.mode === "council" || modeState.mode === "auto");
-  // F-30b : modèle du mode (chat/plan/code) — l'assignment du mode remplace
-  // le modèle de la conversation, moteur OU chat IA web. Les modes multi-acteurs
-  // ne l'utilisent pas : chaque voix garde son propre choix (variantes A/B,
-  // conseillers, membres, étapes) et l'orchestrateur route déjà le webchat.
-  const turnModelId = !variant && !orchestrated
-    ? modeModel(modeState.config, modeState.mode) ?? opts.modelId ?? null
-    : opts.modelId ?? null;
-  const versionIndex = opts.versionGroup
-    ? store.countVersions(opts.versionGroup) + 1
-    : null;
-  // Un seul tour actif par conversation. L'ANCIEN tour est aborté, mais
-  // son finally ne doit JAMAIS retirer le contrôleur du NOUVEAU (course
-  // critique : le finally du tour précédent exécutait running.delete()
-  // après coup, supprimant le contrôleur remplaçant → chat:stop devenait
-  // inopérant et deux tours s'entrelacaient). Chaque tour ne retire que
-  // SA propre entrée.
-  // F-17 : un tour de comparaison n'aborte PAS l'autre côté — chaque
-  // variante vit sous sa propre clé (conv:a / conv:b).
-  const turnKey = variant ? `${conversationId}:${variant}` : conversationId;
-  const previous = running.get(turnKey);
-  previous?.abort();
-  const controller = new AbortController();
-  running.set(turnKey, controller);
-
-  // 0. Résout le modèle sélectionné (libellé d'affichage)
-  const model = turnModelId
-    ? modelLabel(turnModelId) || webchatModelLabel(turnModelId) || turnModelId
-    : null;
-  const attachments = opts.attachments?.length ? opts.attachments : undefined;
+  const { variant, modeState, orchestrated, turnModelId, versionIndex, turnKey, controller, model, attachments } = prepare;
 
   // 1. Prépare le tour assistant
   const messageId = crypto.randomUUID();
@@ -956,7 +997,7 @@ const runAssistantTurn = async (
     conversationId,
     messageId,
     model,
-    ...(variant ? { variant } : {}),
+    ...(varianteSeule(variant)),
   });
   // Ré-attache : le tour se déclare dans le registre dès son départ —
   // liveSync maintient l'instantané au fil des deltas (cf. LiveTurnWire).
@@ -1019,6 +1060,47 @@ const runAssistantTurn = async (
     }
   };
 
+  // Émissions du tour : un seul endroit par événement (audit CRAP 30/11,
+  // P3) — les callbacks des trois chemins (orchestré, webchat, connecteur)
+  // passent par ces closures, corps VERBATIM du callback d'origine.
+  const diffuserStatus = (status: string) => {
+            liveSync({ status });
+            io.emit("stream:status", {
+              conversationId,
+              messageId,
+              status,
+              ...(varianteSeule(variant)),
+            });
+  };
+  const diffuserRaisonnement = (delta: string) => {
+          reasoningAcc += delta;
+          liveSync();
+          io.emit("stream:reasoning", {
+            conversationId,
+            messageId,
+            delta,
+            ...(varianteSeule(variant)),
+          });
+  };
+  const avalerDelta = (delta: string) => {
+          contentAcc += delta;
+          liveSync();
+          const now = Date.now();
+          // Coalescence légère des deltas très rapprochés
+          if (now - lastEmit > 16) {
+            lastEmit = now;
+            io.emit("stream:delta", {
+              conversationId,
+              messageId,
+              delta: contentAcc.slice(lastSent),
+              ...(varianteSeule(variant)),
+            });
+            lastSent = contentAcc.length;
+            // Naissance / progression des artefacts du tour
+            tracker.update(contentAcc);
+          }
+  };
+
   // Suivi des artefacts générés pendant le tour (blocs fichier du contenu)
   const tracker = new ArtifactTracker(store, conversationId, messageId, {
     onCreated: (artifact) =>
@@ -1040,40 +1122,14 @@ const runAssistantTurn = async (
   // Best effort : un échec n'annule jamais le tour, l'événement outil
   // l'affiche honnêtement dans la bulle (et le modèle répond sans contexte).
   let webSources: WebSource[] | undefined;
-  const emitTool = (event: {
-    name: string;
-    status: "running" | "done" | "error";
-    detail?: string;
-  }) => {
-    // Corrélation par nom (24/11) : un done/error ferme la carte « running »
-    // du MÊME outil au lieu d'en pousser une nouvelle — sinon le filet de
-    // clôture créait une carte de plus et le spinner orphelin restait.
-    if (event.status !== "running") {
-      for (let i = toolEvents.length - 1; i >= 0; i--) {
-        const prev = toolEvents[i];
-        if (prev.name === event.name && prev.status === "running") {
-          toolEvents[i] = { ...prev, status: event.status, detail: event.detail ?? prev.detail };
-          io.emit("stream:tool", {
-            conversationId,
-            messageId,
-            event: toolEvents[i],
-            ...(variant ? { variant } : {}),
-          });
-          liveSync({ toolEvents: [...toolEvents] });
-          return;
-        }
-      }
-    }
-    const toolEvent: ToolEvent = { ...event, at: new Date().toISOString() };
-    toolEvents.push(toolEvent);
-    io.emit("stream:tool", {
-      conversationId,
-      messageId,
-      event: toolEvent,
-      ...(variant ? { variant } : {}),
-    });
-    liveSync({ toolEvents: [...toolEvents] });
-  };
+  const emitTool = creerEmetteurOutil({
+    toolEvents,
+    io,
+    conversationId,
+    messageId,
+    variant,
+    liveSync,
+  });
   // C-07 : le bouton Web n'est plus silencieusement ignoré en mode
   // orchestré — la recherche tourne AVANT l'orchestration et ses sources
   // partent dans le prompt système de CHAQUE voix (webSearchSection du
@@ -1095,87 +1151,26 @@ const runAssistantTurn = async (
       `, modèle ${opts.modelId ?? "défaut"}${opts.variant ? `, variante ${opts.variant}` : ""}`
   );
   try {
-    let result: {
-      content: string;
-      reasoning: string;
-      model: string;
-      engine?: "pool" | "gateway";
-      provider?: string;
-      usage?: import("./llm-pool").TurnUsage;
-    };
+    let result: ResultatTour;
     if (orchestrated) {
-      // ── Débat / Conseil / Auto : l'orchestrateur enchaîne les voix et
-      // NE CONSERVE qu'une réponse (verdict / fusion / bilan). Le déroulé
-      // vit dans la conversation : chaque ligne est poussée en direct via
-      // `mode:flow`, puis persistée avec la réponse (mode_flow).
-      const flowEmit = (rows: import("./types").ModeFlowRow[]) => {
-        // Ré-attache : le déroulé vivant fait partie de l'état du tour —
-        // sans lui, le bloc multi-voix disparaît au retour dans la
-        // conversation jusqu'au prochain mode:flow (ou à la clôture).
-        liveSync({ modeFlow: rows });
-        io.emit("mode:flow", { conversationId, messageId, rows });
-      };
-      const outcome = await runOrchestratedTurn(
-        {
-          conversationId,
-          messageId,
-          mode: modeState.mode as "debate" | "council" | "auto",
-          config: modeState.config,
-          rounds: modeState.rounds,
-          voiceChars: resolveVoiceChars(store),
-          // C-07 : le modèle choisi dans le compositeur devient le
-          // « modèle de la conversation » des voix sans modèle propre.
-          modelId: opts.modelId ?? null,
-          // C-07 : instructions locales composées (base + mémoire F-18 +
-          // instructions F-19 + prompt de conversation F-11) — chaque
-          // voix les reçoit au-dessus de sa consigne de rôle. En gateway :
-          // le contexte réel (mémoire F-18 + instructions F-19 + prompt F-11,
-          // sans la base locale) — l'orchestrateur le compose au-dessus de la
-          // consigne de rôle et le connecteur le transmet à l'agent.
-          localSystemPrompt: connector.mode === "local"
-            ? localSystemPrompt(conversationId)
-            : gatewayContextSection(conversationId),
-          // C-07/F-09 : sources web du tour (si le bouton Web est actif).
-          webSearchSection: webSources ? webSearchSection(webSources) : null,
-          userContent: opts.content,
-          history,
-          attachments,
-          settings: opts.settings,
-          prompts: resolveOrchestratorPrompts(
-            modeState.mode,
-            modeState.rounds,
-            modeState.config,
-          ),
-          signal: controller.signal,
-          onFlow: flowEmit,
-          onFinalDelta: (delta) => {
-            contentAcc += delta;
-            liveSync();
-            const now = Date.now();
-            if (now - lastEmit > 16) {
-              lastEmit = now;
-              io.emit("stream:delta", {
-                conversationId,
-                messageId,
-                delta: contentAcc.slice(lastSent),
-                ...(variant ? { variant } : {}),
-              });
-              lastSent = contentAcc.length;
-              tracker.update(contentAcc);
-            }
-          },
-          onFinalStatus: (status) => {
-            liveSync({ status });
-            io.emit("stream:status", {
-              conversationId,
-              messageId,
-              status,
-              ...(variant ? { variant } : {}),
-            });
-          },
-        },
-        orchestratorDeps,
-      );
+      const outcome = await runOrchestreStage({
+        conversationId,
+        messageId,
+        modeState,
+        opts,
+        history,
+        attachments,
+        store,
+        connector,
+        io,
+        signal: controller.signal,
+        webSources,
+        localSystemPrompt,
+        gatewayContextSection,
+        avalerDelta,
+        diffuserStatus,
+        liveSync,
+      });
       modeTagOut = outcome.tag;
       modeFlowOut = outcome.rows;
       trace("turn", `tour orchestré terminé — ${outcome.tag}`);
@@ -1186,163 +1181,36 @@ const runAssistantTurn = async (
         usage: outcome.usage,
       };
     } else if (turnModelId && isWebchatModel(turnModelId)) {
-      // ── Fournisseur « chats IA web » — le tour ne part pas sur un moteur
-      // LLM mais sur le pilote navigateur du site (spec « Piloter des chats
-      // IA web », §4/§6). Réponse en un bloc : le statut explique où on en
-      // est (navigateur, envoi, génération), jamais de streaming factice.
-      // F-30 : la consigne du mode est prépendée au message — un site web n'a
-      // pas de systemPrompt, l'ordre de lecture reste le bon.
-      const wc = await runWebchatTurn({
-        modelId: turnModelId,
-        prompt: modeSection
-          ? `${modeSection}\n\n${opts.content}`
-          : opts.content,
+      result = await runWebchatStage({
+        turnModelId,
+        opts,
         store,
-        cb: {
-          signal: controller.signal,
-          onStatus: (status) => {
-            liveSync({ status });
-            io.emit("stream:status", {
-              conversationId,
-              messageId,
-              status,
-              ...(variant ? { variant } : {}),
-            });
-          },
-          onToolEvent: (event) => emitTool(event),
-        },
+        signal: controller.signal,
+        modeSection,
+        emitTool,
+        diffuserStatus,
       });
-      // Fichiers produits par le site : réinjectés en blocs nommés — le
-      // suivi d'artefacts existant les transforme en cartes versionnées
-      // (une carte par fichier, aperçu et journal de versions inclus).
-      result = {
-        content: wc.content + webchatFileBlocks(wc.files),
-        reasoning: "",
-        model: wc.model,
-        provider: wc.provider,
-      };
     } else {
-      // Bascule sessions natives (75) : lie la conversation à une session
-      // moteur (id déterministe `ui-<conversationId>`, création idempotente
-      // 201/409) puis passe l'identifiant — le tour gateway tente alors le
-      // chemin REST (le moteur porte l'historique de SA session) et replie
-      // sur le WebSocket à la moindre erreur avant premier delta. Jamais
-      // bloquant : échec de liaison → null → WS inchangé, comme avant.
-      // (93) : la liaison n'est tentée que si le moteur ANNONCE le contrat
-      // sessions natives — sinon aucun POST voué au 405 d'un listener qui
-      // ne l'expose pas (le webapp 9120 n'a que le GET), aucune trace
-      // d'échec pour un chemin qui n'existe pas.
-      const motorSessionId =
-        connector.mode === "gateway" && connector.gatewayUrl
-          ? (await connector.hasRestContract())
-            ? await ensureConversationMotorLink(
-                store,
-                toHttpBase(connector.gatewayUrl),
-                connector.gatewayToken,
-                conversationId,
-                // Le prompt de conversation gateway (même expression que le
-                // tour) : posé à la création de la session, renvoyé à jour
-                // dans le body de chaque tour REST (system_message).
-                store.getConversationPrompt(conversationId)?.content ?? null,
-                controller.signal,
-              )
-            // Bascule sessions natives, chemin WS (94, corrigé par C5) : sans
-            // contrat REST, l'id déterministe part quand même au tour — il
-            // est la CLÉ de la session wire de la conversation : premier tour
-            // → session.create (rend l'id durable stored_session_id), tours
-            // suivants → session réutilisée sur le canal persistant (chaude),
-            // reconnexion → session.resume par stored_session_id. Vérifié sur
-            // le moteur réel : le champ request_id de session.create est IGNORÉ
-            // par le build actuel — l'ancienne lecture (même session dérivée
-            // du triplet profil/principal/request_id) n'était validée que par
-            // la fausse gateway, la mémoire WS passait à travers.
-            : motorSessionIdFor(conversationId)
-          : null;
-      result = await connector.runTurn(
-      {
-        content: opts.content,
+      result = await runConnecteurStage({
+        conversationId,
+        opts,
         history,
         model,
-        modelId: turnModelId,
+        turnModelId,
         attachments,
-        motorSessionId,
-        // Réglages du tour : effort/permissions du composer. Les NOTES de
-        // mémoire vivent dans systemPrompt des DEUX moteurs (local
-        // composeLocalSystemPrompt / gateway gatewayContextSection) — les
-        // anciens champs memoryNotes ET memoryAutoLearn de ce littéral
-        // n'étaient lus par AUCUN connecteur (audit 25/11, retirés) :
-        // l'apprentissage mémoire est celui de la configuration de l'agent.
-        settings: {
-          ...opts.settings,
-        },
-        // Instructions système du tour (F-11/F-19) : composées par le
-        // service sans agent (pool de clés) ; en mode gateway, le CONTEXTE
-        // réel (mémoire F-18 + instructions F-19 + prompt de conversation
-        // F-11 — gatewayContextSection) + la consigne du mode F-30. Le
-        // connecteur transmet cet ensemble à l'agent : system_message sur
-        // le chemin REST, bloc en tête du texte sur le chemin WS.
-        // F-12 : les résultats de recherche web sont ajoutés en fin de
-        // prompt système du tour local (pool).
-        // F-30 : la consigne du mode (chat/plan/code) est ajoutée dans les
-        // deux cas — recomposée à chaque envoi, jamais stockée fantôme.
-        systemPrompt:
-          connector.mode === "local"
-            ? localSystemPrompt(conversationId) +
-              (modeSection ? `\n\n${modeSection}` : "") +
-              (webSources ? webSearchSection(webSources) : "")
-            : (() => {
-                const gatewayCtx = gatewayContextSection(conversationId);
-                const withMode = gatewayCtx || modeSection
-                  ? [gatewayCtx ?? "", modeSection].filter(Boolean).join("\n\n")
-                  : null;
-                return withMode || null;
-              })(),
-      },
-      {
+        store,
+        connector,
         signal: controller.signal,
-        onDelta: (delta) => {
-          contentAcc += delta;
-          liveSync();
-          const now = Date.now();
-          // Coalescence légère des deltas très rapprochés
-          if (now - lastEmit > 16) {
-            lastEmit = now;
-            io.emit("stream:delta", {
-              conversationId,
-              messageId,
-              delta: contentAcc.slice(lastSent),
-              ...(variant ? { variant } : {}),
-            });
-            lastSent = contentAcc.length;
-            // Naissance / progression des artefacts du tour
-            tracker.update(contentAcc);
-          }
-        },
-        onReasoning: (delta) => {
-          reasoningAcc += delta;
-          liveSync();
-          io.emit("stream:reasoning", {
-            conversationId,
-            messageId,
-            delta,
-            ...(variant ? { variant } : {}),
-          });
-        },
-        onStatus: (status) => {
-          liveSync({ status });
-          io.emit("stream:status", {
-            conversationId,
-            messageId,
-            status,
-            ...(variant ? { variant } : {}),
-          });
-        },
-        onToolEvent: (event) => emitTool(event),
-        onFileWrite: (info) => {
-          writtenFiles.set(normalizeWrittenPath(info.path), info.path);
-        },
-      }
-      );
+        modeSection,
+        webSources,
+        avalerDelta,
+        diffuserStatus,
+        diffuserRaisonnement,
+        emitTool,
+        writtenFiles,
+        localSystemPrompt,
+        gatewayContextSection,
+      });
     }
 
     // Flush final du contenu restant
@@ -1360,7 +1228,7 @@ const runAssistantTurn = async (
         conversationId,
         messageId,
         delta: contentAcc.slice(lastSent),
-        ...(variant ? { variant } : {}),
+        ...(varianteSeule(variant)),
       });
     }
 
@@ -1450,6 +1318,314 @@ const runAssistantTurn = async (
     liveClose();
   }
 };
+
+type OptsTour = {
+    content: string;
+    attachments?: Attachment[];
+    modelId?: string | null;
+    settings?: TurnSettings;
+    /** F-09/F-12 : recherche web du tour (clés Tavily/Exa, moteur local). */
+    webSearch?: boolean;
+    /** Variante de comparaison (F-17) : ce tour n'occupe que SON côté. */
+    variant?: "a" | "b";
+    /** F-14 : groupe de version — ce tour est une NOUVELLE version de la
+     *  réponse qu'il remplace (l'ancienne est conservée, inactive). */
+    versionGroup?: string;
+    /** Lot audit passe 2 : version affichée AVANT la régénération (capturée
+     *  par supersedeTrailingAssistant). En cas d'arrêt/échec à vide, c'est
+     *  CETTE version qui revient au fil — restoreLatestVersion réactivait
+     *  sinon toujours la plus récente (v2) même si l'utilisateur naviguait
+     *  ‹ 1/2 ›. */
+    versionRestore?: { group: string; id: string } | null;
+};
+
+type ResultatTour = {
+  content: string;
+  reasoning: string;
+  model: string;
+  engine?: "pool" | "gateway";
+  provider?: string;
+  usage?: import("./llm-pool").TurnUsage;
+};
+
+/** Débat / Conseil / Auto : l'orchestrateur enchaîne les voix et NE
+ *  CONSERVE qu'une réponse (verdict / fusion / bilan) — chemin orchestré
+ *  de runAssistantTurn, corps VERBATIM (P3) ; le signal passe par ctx. */
+/** Préparation du tour : mode compare relu (F-30, le service fait foi —
+ *  deux variantes gardées), modèle du mode, clé de tour et reprise du tour
+ *  précédent — corps VERBATIM de runAssistantTurn (P3) ; retourne null quand
+ *  le chemin compare a déjà tout pris en charge. */
+async function preparerTour(
+  conversationId: string,
+  opts: OptsTour,
+  running: Map<string, AbortController>,
+  recours: (conversationId: string, opts: OptsTour) => Promise<unknown>
+): Promise<{
+  variant: "a" | "b" | undefined;
+  modeState: { mode: ConversationMode; rounds: number | null; config: ModeConfig | null };
+  orchestrated: boolean;
+  turnModelId: string | null;
+  versionIndex: number | null;
+  turnKey: string;
+  controller: AbortController;
+  model: string | null;
+  attachments: Attachment[] | undefined;
+} | null> {
+  const variant = opts.variant;
+  // Deps des étapes extraites (vague 4) : les helpers module-level
+  // reçoivent store/io/quota/cartes explicitement — corps verbatim.
+  // ── F-30 : le mode de la conversation est relu ICI, à chaque envoi —
+  // le service fait foi, jamais l'écran. Comparer devient un mode : deux
+  // tours parallèles (variantes a/b, mécanisme F-17 inchangé) avec les
+  // modèles des voix A/B ; débat, conseil et auto passent par l'orchestrateur.
+  const modeState = conversationModeState(conversationId);
+  if (!variant && modeState.mode === "compare") {
+    const [idA, idB] = comparePairFromMode(modeState);
+    // Revue P1-P7 (B19) : chaque variante passe par le wrapper GARDÉ —
+    // l'ancien appel direct laissait une erreur de préparation de a
+    // remonter au wrapper SANS variante, qui ne purgeait que la clé
+    // `conversationId` : conv:a restait dans `running`, isRunning vrai à
+    // vie (plus aucun envoi possible sur la conversation).
+    await Promise.all([
+      recours(conversationId, { ...opts, modelId: idA, variant: "a" }),
+      recours(conversationId, { ...opts, modelId: idB, variant: "b" }),
+    ]);
+    return null;
+  }
+  const orchestrated =
+    !variant &&
+    (modeState.mode === "debate" || modeState.mode === "council" || modeState.mode === "auto");
+  // F-30b : modèle du mode (chat/plan/code) — l'assignment du mode remplace
+  // le modèle de la conversation, moteur OU chat IA web. Les modes multi-acteurs
+  // ne l'utilisent pas : chaque voix garde son propre choix (variantes A/B,
+  // conseillers, membres, étapes) et l'orchestrateur route déjà le webchat.
+  const turnModelId = !variant && !orchestrated
+    ? modeModel(modeState.config, modeState.mode) ?? opts.modelId ?? null
+    : opts.modelId ?? null;
+  const versionIndex = opts.versionGroup
+    ? store.countVersions(opts.versionGroup) + 1
+    : null;
+  // Un seul tour actif par conversation. L'ANCIEN tour est aborté, mais
+  // son finally ne doit JAMAIS retirer le contrôleur du NOUVEAU (course
+  // critique : le finally du tour précédent exécutait running.delete()
+  // après coup, supprimant le contrôleur remplaçant → chat:stop devenait
+  // inopérant et deux tours s'entrelacaient). Chaque tour ne retire que
+  // SA propre entrée.
+  // F-17 : un tour de comparaison n'aborte PAS l'autre côté — chaque
+  // variante vit sous sa propre clé (conv:a / conv:b).
+  const turnKey = variant ? `${conversationId}:${variant}` : conversationId;
+  const previous = running.get(turnKey);
+  previous?.abort();
+  const controller = new AbortController();
+  running.set(turnKey, controller);
+
+  // 0. Résout le modèle sélectionné (libellé d'affichage)
+  const model = turnModelId
+    ? modelLabel(turnModelId) || webchatModelLabel(turnModelId) || turnModelId
+    : null;
+  const attachments = opts.attachments?.length ? opts.attachments : undefined;
+
+      return {
+        variant,
+        modeState,
+        orchestrated,
+        turnModelId,
+        versionIndex,
+        turnKey,
+        controller,
+        model,
+        attachments,
+      };
+}
+async function runOrchestreStage(ctx: {
+  conversationId: string;
+  messageId: string;
+  modeState: { mode: ConversationMode; rounds: number | null; config: ModeConfig | null };
+  opts: OptsTour;
+  history: ReturnType<typeof buildTurnHistory>;
+  attachments: Attachment[] | undefined;
+  store: Store;
+  connector: HermesConnector;
+  io: Server;
+  signal: AbortSignal;
+  webSources: WebSource[] | undefined;
+  localSystemPrompt: (conversationId: string) => string;
+  gatewayContextSection: (conversationId: string) => string | null;
+  avalerDelta: (delta: string) => void;
+  diffuserStatus: (status: string) => void;
+  liveSync: (patch?: { modeFlow?: import("./types").ModeFlowRow[] }) => void;
+}) {
+  const { conversationId, messageId, modeState, opts, history, attachments, store, connector, io, signal, webSources, localSystemPrompt, gatewayContextSection, avalerDelta, diffuserStatus, liveSync } = ctx;
+      // ── Débat / Conseil / Auto : l'orchestrateur enchaîne les voix et
+      // NE CONSERVE qu'une réponse (verdict / fusion / bilan). Le déroulé
+      // vit dans la conversation : chaque ligne est poussée en direct via
+      // `mode:flow`, puis persistée avec la réponse (mode_flow).
+      const flowEmit = (rows: import("./types").ModeFlowRow[]) => {
+        // Ré-attache : le déroulé vivant fait partie de l'état du tour —
+        // sans lui, le bloc multi-voix disparaît au retour dans la
+        // conversation jusqu'au prochain mode:flow (ou à la clôture).
+        liveSync({ modeFlow: rows });
+        io.emit("mode:flow", { conversationId, messageId, rows });
+      };
+      const outcome = await runOrchestratedTurn(
+        {
+          conversationId,
+          messageId,
+          mode: modeState.mode as "debate" | "council" | "auto",
+          config: modeState.config,
+          rounds: modeState.rounds,
+          voiceChars: resolveVoiceChars(store),
+          // C-07 : le modèle choisi dans le compositeur devient le
+          // « modèle de la conversation » des voix sans modèle propre.
+          modelId: opts.modelId ?? null,
+          // C-07 : instructions locales composées (base + mémoire F-18 +
+          // instructions F-19 + prompt de conversation F-11) — chaque
+          // voix les reçoit au-dessus de sa consigne de rôle. En gateway :
+          // le contexte réel (mémoire F-18 + instructions F-19 + prompt F-11,
+          // sans la base locale) — l'orchestrateur le compose au-dessus de la
+          // consigne de rôle et le connecteur le transmet à l'agent.
+          localSystemPrompt: connector.mode === "local"
+            ? localSystemPrompt(conversationId)
+            : gatewayContextSection(conversationId),
+          // C-07/F-09 : sources web du tour (si le bouton Web est actif).
+          webSearchSection: webSources ? webSearchSection(webSources) : null,
+          userContent: opts.content,
+          history,
+          attachments,
+          settings: opts.settings,
+          prompts: resolveOrchestratorPrompts(
+            modeState.mode,
+            modeState.rounds,
+            modeState.config,
+          ),
+          signal,
+          onFlow: flowEmit,
+          onFinalDelta: avalerDelta,
+          onFinalStatus: diffuserStatus,
+        },
+        orchestratorDeps,
+      );
+      return outcome;
+}
+
+/** Fournisseur « chats IA web » : le tour part sur le pilote navigateur
+ *  du site — chemin webchat de runAssistantTurn, corps VERBATIM (P3). */
+async function runWebchatStage(ctx: {
+  turnModelId: string;
+  opts: OptsTour;
+  store: Store;
+  signal: AbortSignal;
+  modeSection: string;
+  variant?: "a" | "b";
+  emitTool: (event: { name: string; status: "running" | "done" | "error"; detail?: string }) => void;
+  diffuserStatus: (status: string) => void;
+}) {
+  const { turnModelId, opts, store, signal, modeSection, emitTool, diffuserStatus } = ctx;
+      // ── Fournisseur « chats IA web » — le tour ne part pas sur un moteur
+      // LLM mais sur le pilote navigateur du site (spec « Piloter des chats
+      // IA web », §4/§6). Réponse en un bloc : le statut explique où on en
+      // est (navigateur, envoi, génération), jamais de streaming factice.
+      // F-30 : la consigne du mode est prépendée au message — un site web n'a
+      // pas de systemPrompt, l'ordre de lecture reste le bon.
+      const wc = await runWebchatTurn({
+        modelId: turnModelId,
+        prompt: modeSection
+          ? `${modeSection}\n\n${opts.content}`
+          : opts.content,
+        store,
+        cb: {
+          signal,
+          onStatus: diffuserStatus,
+          onToolEvent: (event) => emitTool(event),
+        },
+      });
+      // Fichiers produits par le site : réinjectés en blocs nommés — le
+      // suivi d'artefacts existant les transforme en cartes versionnées
+      // (une carte par fichier, aperçu et journal de versions inclus).
+      return {
+        content: wc.content + webchatFileBlocks(wc.files),
+        reasoning: "",
+        model: wc.model,
+        provider: wc.provider,
+      };
+}
+
+/** Chemin connecteur (pool local ou gateway) : liaison de session moteur
+ *  puis runTurn avec les émissions du tour — corps VERBATIM (P3). */
+async function runConnecteurStage(ctx: {
+  conversationId: string;
+  opts: OptsTour;
+  history: ReturnType<typeof buildTurnHistory>;
+  model: string | null;
+  turnModelId: string | null;
+  attachments: Attachment[] | undefined;
+  store: Store;
+  connector: HermesConnector;
+  signal: AbortSignal;
+  modeSection: string;
+  webSources: WebSource[] | undefined;
+  avalerDelta: (delta: string) => void;
+  diffuserStatus: (status: string) => void;
+  diffuserRaisonnement: (delta: string) => void;
+  emitTool: (event: { name: string; status: "running" | "done" | "error"; detail?: string }) => void;
+  writtenFiles: Map<string, string>;
+  localSystemPrompt: (conversationId: string) => string;
+  gatewayContextSection: (conversationId: string) => string | null;
+}) {
+  const { conversationId, opts, history, model, turnModelId, attachments, store, connector, signal, modeSection, webSources, avalerDelta, diffuserStatus, diffuserRaisonnement, emitTool, writtenFiles, localSystemPrompt, gatewayContextSection } = ctx;
+      // Bascule sessions natives (75) : voir resoudreSessionMoteur (P3).
+      const motorSessionId = await resoudreSessionMoteur(
+        connector,
+        store,
+        conversationId,
+        signal,
+      );
+      return await connector.runTurn(
+      {
+        content: opts.content,
+        history,
+        model,
+        modelId: turnModelId,
+        attachments,
+        motorSessionId,
+        // Réglages du tour : effort/permissions du composer. Les NOTES de
+        // mémoire vivent dans systemPrompt des DEUX moteurs (local
+        // composeLocalSystemPrompt / gateway gatewayContextSection) — les
+        // anciens champs memoryNotes ET memoryAutoLearn de ce littéral
+        // n'étaient lus par AUCUN connecteur (audit 25/11, retirés) :
+        // l'apprentissage mémoire est celui de la configuration de l'agent.
+        settings: {
+          ...opts.settings,
+        },
+        // Instructions système du tour (F-11/F-19) : composées par le
+        // service sans agent (pool de clés) ; en mode gateway, le CONTEXTE
+        // réel (mémoire F-18 + instructions F-19 + prompt de conversation
+        // F-11 — gatewayContextSection) + la consigne du mode F-30. Le
+        // connecteur transmet cet ensemble à l'agent : system_message sur
+        // le chemin REST, bloc en tête du texte sur le chemin WS.
+        // F-12 : les résultats de recherche web sont ajoutés en fin de
+        // prompt système du tour local (pool).
+        // F-30 : la consigne du mode (chat/plan/code) est ajoutée dans les
+        // deux cas — recomposée à chaque envoi, jamais stockée fantôme.
+        systemPrompt:
+          connector.mode === "local"
+            ? localSystemPrompt(conversationId) +
+              (modeSection ? `\n\n${modeSection}` : "") +
+              (webSources ? webSearchSection(webSources) : "")
+            : systemPromptGateway(gatewayContextSection(conversationId), modeSection),
+      },
+      {
+        signal,
+        onDelta: avalerDelta,
+        onReasoning: diffuserRaisonnement,
+        onStatus: diffuserStatus,
+        onToolEvent: (event) => emitTool(event),
+        onFileWrite: (info) => {
+          writtenFiles.set(normalizeWrittenPath(info.path), info.path);
+        },
+      }
+      );
+}
 
 // (audit 2026-11-21) Filet global du tour. La phase de PRÉPARATION
 // (lectures SQLite, compaction, consigne de mode) est HORS du try/finally

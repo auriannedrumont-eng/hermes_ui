@@ -1,0 +1,16 @@
+Sondes P3 (30/11) — tour WS RÉEL par la passerelle après relance de la pile
+(runConnecteurStage, avalerDelta, diffuserStatus, resoudreSessionMoteur exercés
+en vrai ; runOrchestreStage et runWebchatStage non exercés — modes orchestrés
+et chats IA web exigés, corps verbatim).
+
+=== db/ws-turn-probe.py (HERMES_HOME=data, python portable) ===
+session.create → deltas du tour → message.complete → FINAL imprimé ;
+trames message.delta comptées ≥ 1 : le chemin connecteur streamne.
+
+=== db/sonde-p2-regenerate.mjs (socket du service relancé) ===
+9/9 vérifications passent (chat:send → réponse, chat:regenerate → ack
+{ok:true} + messages:superseded + nouvelle réponse active, restauration
+« sans utilisateur » + messages:refreshed, garde « conversationId requis »).
+nettoyage : conversation de sonde supprimée.
+
+mini-service.log : zéro ligne « tour fournisseur » depuis la relance.

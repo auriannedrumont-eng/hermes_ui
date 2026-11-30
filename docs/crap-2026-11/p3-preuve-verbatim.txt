@@ -1,0 +1,6 @@
+1/4 phase A (idiomes + feuilles) : rejouée
+2/4 corrections de types : rejouées
+3/4 phase B (trois chemins) : rejouée
+4/4 phase C (preparerTour) : rejouée
+
+PREUVE OK — le fichier livré est EXACTEMENT HEAD + la chaîne des transformations P3 (octet par octet)

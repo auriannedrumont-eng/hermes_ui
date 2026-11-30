@@ -803,3 +803,83 @@ Fichier : 37 → 41 fonctions. conversations.ts n'a plus qu'une fonction entre
 - Hors sonde : les chemins de COMPARAISON (duos a/b, corps verbatim)
   exigent une paire de modèles configurée — non exercés, annoncés comme
   tels.
+
+## 13 — Séance du 2026-11-30 : P3-a — runAssistantTurn en feuilles (77 → 28)
+
+Demande (suite de P2) : la file globale — useHermesChat 88, runAssistantTurn
+77 (re-mesuré ; l'audit d'ouverture disait 84), useChatSocketEvents 81.
+Ordre tenu : d'abord le service (même discipline que P1/P2), les deux hooks
+front viendront ensuite.
+
+### A. Méthode — quatre passes scriptées, preuve par rejeu
+
+`scripts/p3a_run_turn_idiomes.py` : le helper module `varianteSeule(v)`
+(l'idiome `...(variant ? { variant } : {})` répété 14 fois — 10 dans
+runAssistantTurn, 4 dans les étapes vague 4), `creerEmetteurOutil` (la
+corrélation des cartes d'outils, 24/11), `resoudreSessionMoteur` (la liaison
+de session moteur, ternaires imbriqués — commentaires déplacés tels
+quels), `systemPromptGateway` (l'IIFE du systemPrompt du chemin gateway) et
+trois closures d'émission uniques `diffuserStatus` / `diffuserRaisonnement`
+/ `avalerDelta` (les callbacks identiques des trois chemins passent par
+elles, corps VERBATIM). Deux correctifs de types suivent (les feuilles de
+module ne voient pas LiveTurnWire ni gatewayContextSection, qui vivent dans
+la fabrique createTurnRunner : type structurel pour liveSync,
+systemPromptGateway prend la section en paramètre).
+
+`scripts/p3b_run_turn_chemins.py` : les TROIS chemins de tour deviennent des
+feuilles — runOrchestreStage (débat/conseil/auto), runWebchatStage (chats
+IA web), runConnecteurStage (pool local ou gateway) — corps découpés
+PROGRAMMATIQUEMENT depuis le fichier courant (identiques par construction) ;
+seuls `signal: controller.signal,` → `signal,` (ctx), `result = …` →
+`return …`, les callbacks remplacés par les closures (avalerDelta,
+diffuserStatus, diffuserRaisonnement, dont le troisième onStatus à
+indentation 8/10 non couvert par la phase A) et la fin du chemin orchestré
+restée à l'appelant (variables let du tour). Les types en ligne deviennent
+OptsTour / ResultatTour. Piège corrigé : `    } else {` n'est pas unique
+(4 occurrences) — les tranches se cherchent en chaîne.
+
+`scripts/p3c_run_turn_preparation.py` : preparerTour — la préparation
+complète (mode compare relu F-30 avec ses deux variantes gardées, modèle du
+mode, clé de tour, arrêt du tour précédent) — corps VERBATIM, `return;` →
+`return null;` (la feuille signale « tour déjà géré »),
+runAssistantTurnGuarded → recours (paramètre), stageDeps reste à l'appelant.
+Posée DANS la fabrique (elle voit OptsTour, conversationModeState et
+comparePairFromMode) ; nettoie les champs de ctx devenus inutiles.
+
+`scripts/preuve_p3_verbatim.py` : rejoue la CHAÎNE complète des quatre
+passes sur l'état HEAD et compare OCTET PAR OCTET au fichier livré —
+PREUVE OK. C'est plus fort qu'une liste blanche : la chaîne est la surgery
+elle-même, et elle est déterministe.
+
+### B. Résultat crapper (`--no-coverage` ; AVANT = worktree HEAD aa9e2a3,
+### APRÈS = fichier réel — `p3-run-turn-apres.txt`)
+
+   runAssistantTurn      77 → 28
+   preparerTour           —   19
+   persistFailedTurn     24 → 22 (idiome varianteSeule)
+   persistDoneTurn        —   15 (inchangé)
+   feuilles               runConnecteurStage · creerEmetteurOutil ·
+                          runOrchestreStage · resoudreSessionMoteur ·
+                          systemPromptGateway · runWebchatStage (≤ 9)
+Aucune fonction existante n'a grossi (cliquet) ; le maximum du fichier
+retombe à runAssistantTurn 28.
+
+### C. Vérification (même pile vivante, relancée sur le nouveau code)
+
+- tsc ×3 : 0 erreur. eslint du fichier : 0 erreur, 6 avertissements —
+  EXACTEMENT les 6 du HEAD (import Artifact, arguments de persistFailedTurn,
+  attachArtifactCards : préexistants, comparés sur worktree détaché).
+- Vitest : 144/144. Suite autonome : 23/38, les MÊMES 14 échecs.
+- Pile relancée : « OK agent branché (9140) ». Sonde tour WS réelle
+  (db/ws-turn-probe.py, HERMES_HOME=data) : session.create → deltas →
+  message.complete — le chemin connecteur streamne en vrai. Sonde
+  regenerate : 9/9. Zéro ligne « tour fournisseur ».
+- Hors sonde : runOrchestreStage et runWebchatStage (corps verbatim) —
+  modes orchestrés et chats IA web non exercés.
+- Mésaventure récurrente, À CREUSER séparément : la réinstallation des
+  dépendances du lanceur a ENCORE amputé le python portable
+  (dist-info python_dotenv sans dossier → « ModuleNotFoundError: dotenv »
+  au boot de l'agent, réparation `--force-reinstall --no-deps
+  python-dotenv==1.2.4` + relance de la pile). Le pin du
+  agent-requirements.txt est déjà 1.2.4 : le mécanisme exact de la casse
+  à chaque installation reste à identifier.

@@ -1,0 +1,38 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                          Namespace                               CC    Cov%     CRAP
+---------------------------------------------------------------------------------------------
+runAssistantTurn                  mini-services.hermes-chat.turn-runner   28   N/A       N/A
+persistFailedTurn                 mini-services.hermes-chat.turn-runner   22   N/A       N/A
+preparerTour                      mini-services.hermes-chat.turn-runner   19   N/A       N/A
+persistDoneTurn                   mini-services.hermes-chat.turn-runner   15   N/A       N/A
+resolveOrchestratorPrompts        mini-services.hermes-chat.turn-runner   15   N/A       N/A
+comparePairFromMode               mini-services.hermes-chat.turn-runner   12   N/A       N/A
+gatewayContextSection             mini-services.hermes-chat.turn-runner   11   N/A       N/A
+buildTurnHistory                  mini-services.hermes-chat.turn-runner    9   N/A       N/A
+createTurnRunner                  mini-services.hermes-chat.turn-runner    8   N/A       N/A
+readCompact                       mini-services.hermes-chat.turn-runner    8   N/A       N/A
+runAssistantTurnGuarded           mini-services.hermes-chat.turn-runner    8   N/A       N/A
+validCompareIds                   mini-services.hermes-chat.turn-runner    8   N/A       N/A
+creerEmetteurOutil                mini-services.hermes-chat.turn-runner    6   N/A       N/A
+resoudreSessionMoteur             mini-services.hermes-chat.turn-runner    6   N/A       N/A
+runWebSearchStage                 mini-services.hermes-chat.turn-runner    6   N/A       N/A
+webchatFileBlocks                 mini-services.hermes-chat.turn-runner    6   N/A       N/A
+liveTurnsOf                       mini-services.hermes-chat.turn-runner    5   N/A       N/A
+localSystemPrompt                 mini-services.hermes-chat.turn-runner    5   N/A       N/A
+modeSystemPromptSection           mini-services.hermes-chat.turn-runner    5   N/A       N/A
+restoreDisplayedVersionAndRefresh mini-services.hermes-chat.turn-runner    5   N/A       N/A
+systemPromptGateway               mini-services.hermes-chat.turn-runner    5   N/A       N/A
+titleFrom                         mini-services.hermes-chat.turn-runner    5   N/A       N/A
+fuseRoles                         mini-services.hermes-chat.turn-runner    4   N/A       N/A
+runConnecteurStage                mini-services.hermes-chat.turn-runner    4   N/A       N/A
+runOrchestreStage                 mini-services.hermes-chat.turn-runner    4   N/A       N/A
+invalidateCompactIfNeeded         mini-services.hermes-chat.turn-runner    3   N/A       N/A
+compactInfoWire                   mini-services.hermes-chat.turn-runner    2   N/A       N/A
+finishEmptyStoppedTurn            mini-services.hermes-chat.turn-runner    2   N/A       N/A
+runWebchatStage                   mini-services.hermes-chat.turn-runner    2   N/A       N/A
+varianteSeule                     mini-services.hermes-chat.turn-runner    2   N/A       N/A
+compactKey                        mini-services.hermes-chat.turn-runner    1   N/A       N/A
+conversationModeState             mini-services.hermes-chat.turn-runner    1   N/A       N/A

@@ -26,6 +26,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p1-conversations-avant.txt` / `p1-conversations-apres.txt` | P1 (30/11) — classement crapper de `handlers/conversations.ts` AVANT (worktree détaché HEAD f93376c) et APRÈS (fichier réel) : registres 78/75/73/56/13 → 1, 26 fonctions de module 2-36. |
 | `p1-preuve-verbatim.txt` / `p1-sondes.txt` | P1 — sortie de `preuve_p1_verbatim.py` sur le fichier réel (81 formes, 26 corps identiques) ; sondes socket `db/sonde-p1-conversations.mjs` 27/27 et tour réel `db/sonde-p1-tour.mjs` 5/5. |
 | `p2-regenerate-apres.txt` / `p2-preuve-verbatim.txt` / `p2-sonde.txt` | P2 (30/11) — classement crapper du fichier APRÈS (chatRegenerate 36 → 27) ; preuve verbatim (liste blanche exacte, 4 corps identiques) ; sonde socket chat:regenerate 9/9. |
+| `p3-run-turn-apres.txt` / `p3-preuve-verbatim.txt` / `p3-sondes.txt` | P3-a (30/11) — classement crapper du fichier APRÈS (runAssistantTurn 77 → 28) ; preuve par rejeu de la chaîne (octet par octet) ; tour WS réel (deltas) + sonde regenerate 9/9. |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -48,6 +49,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | buildConversationMethods | 40 | 40 | COUVERTURE réelle 98,5 % (CRAP 1640 → 40) — vague 4 |
 | registerConversationLifecycle / Project / Turn / MessageAndStop / Compaction (conversations.ts) | 73 / 78 / 75 / 56 / 13 | 1 | helper `repondre(cb, data)` (76 idiomes retirés, 5 laissés) + 26 handlers en fonctions de module VERBATIM (2 à 36) — P1, 30/11 |
 | chatRegenerate (conversations.ts) | 36 | 27 | 4 feuilles de module VERBATIM (tour 8 · restauration 3 · duos 1), maximum du fichier retombé à chatSend 29 — P2, 30/11 |
+| runAssistantTurn (turn-runner.ts) | 77 | 28 | idiome varianteSeule ×14, 8 feuilles (preparerTour 19 · runConnecteurStage · creerEmetteurOutil · runOrchestreStage · resoudreSessionMoteur · systemPromptGateway · runWebchatStage · 3 closures d'émission) — P3-a, 30/11 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -129,6 +131,17 @@ réponse, restauration « sans utilisateur », garde sans id) ; Vitest 144/144,
 suite 23/38 avec les mêmes 14 échecs, tsc ×3 et eslint 0 erreur. conversations.ts
 n'a plus aucune fonction au-dessus de 30.
 
+P3-a (2026-11-30, §13 de couverture-reelle.txt) : **runAssistantTurn 77 → 28**
+(turn-runner.ts) — helper `varianteSeule` (idiome ×14), `preparerTour` 19
+(mode compare, modèle du mode, clé de tour, arrêt du précédent), les trois
+chemins de tour en feuilles (`runOrchestreStage` · `runWebchatStage` ·
+`runConnecteurStage`), `creerEmetteurOutil`, `resoudreSessionMoteur`,
+`systemPromptGateway` et trois closures d'émission uniques ; preuve par REJEU
+de la chaîne des quatre passes sur HEAD, comparaison OCTET PAR OCTET
+(`preuve_p3_verbatim.py`) ; tour WS réel avec deltas + sonde regenerate 9/9 ;
+Vitest 144/144, suite 23/38 mêmes 14 échecs, tsc ×3, eslint = les 6
+avertissements préexistants au HEAD.
+
 Prochaines cibles (classement après la vague 7 complète) : plus aucune
 fonction de production au-dessus de CC 100 ; la file reste à la demande
 (HermesWebPage 82 · WebchatSection 75 côté UI ; côté service, les registres de
@@ -162,7 +175,11 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   module, 81 formes prouvées au HEAD),
   `p2_chat_regenerate_feuilles.py` + `preuve_p2_verbatim.py` (P2 30/11 —
   chat:regenerate en 4 feuilles de module, liste blanche exacte des lignes
-  apparues, 4 corps identiques ligne à ligne).
+  apparues, 4 corps identiques ligne à ligne),
+  `p3a_run_turn_idiomes.py` + `p3b_run_turn_chemins.py` +
+  `p3c_run_turn_preparation.py` + `preuve_p3_verbatim.py` (P3-a 30/11 —
+  runAssistantTurn en 8 feuilles, preuve par rejeu de la chaîne, octet par
+  octet).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).
