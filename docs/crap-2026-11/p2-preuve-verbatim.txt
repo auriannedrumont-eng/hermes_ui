@@ -1,0 +1,6 @@
+corps restaurerReponsesSansUtilisateur : 13 lignes identiques ligne à ligne à l'avant
+corps lancerDuoDepuisModeCompare : 20 lignes identiques ligne à ligne à l'avant
+corps lancerDuoCompareExplicite : 20 lignes identiques ligne à ligne à l'avant
+corps lancerTourRegenere : 12 lignes identiques ligne à ligne à l'avant
+
+PREUVE OK — aucune différence de comportement observable hors formes reconnues

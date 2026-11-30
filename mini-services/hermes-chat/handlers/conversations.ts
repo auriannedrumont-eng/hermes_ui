@@ -7,7 +7,7 @@ import { realpathSync, statSync } from "node:fs";
 import { normalizeDiskPath } from "../store-messages";
 import { nomDejaPris } from "../project-name";
 import { ctx } from "./context";
-import type { Attachment, Project, TurnSettings } from "../types";
+import type { Attachment, ChatMessage, Project, TurnSettings } from "../types";
 import type { ModeConfig } from "../modes";
 
 /** F-59 (J5) : valide un chemin de liaison disque — dossier EXISTANT
@@ -781,19 +781,7 @@ async function chatRegenerate(
     const { lastUser, supersededIds, groups, activeByGroup } =
       ctx.store.supersedeTrailingAssistant(conversationId, variant);
     if (!lastUser) {
-      // (audit 2026-11-21) supersedeTrailingAssistant a DÉJÀ passé les
-      // réponses en version_active = 0 avant de découvrir l'absence de
-      // message utilisateur (ex. supprimé via message:delete). Sans
-      // restauration, les réponses du fil disparaissaient en base sans
-      // messages:refreshed ni chemin de retour — au rechargement, fil vide.
-      const touchedGroups = [...new Set(Object.values(groups).filter(Boolean))];
-      for (const g of touchedGroups) ctx.store.restoreLatestVersion(conversationId, g as string);
-      if (touchedGroups.length) {
-        const refreshed = ctx.store.getMessages(conversationId);
-        ctx.attachArtifactCards(conversationId, refreshed, true);
-        ctx.io.emit("messages:refreshed", { conversationId, messages: refreshed });
-      }
-      repondre(cb, { error: "Aucun message à régénérer" });
+      restaurerReponsesSansUtilisateur(conversationId, groups, cb);
       return;
     }
     if (supersededIds.length) {
@@ -822,6 +810,58 @@ async function chatRegenerate(
       const [idA, idB] = ctx.comparePairFromMode(
         ctx.conversationModeState(conversationId) as { config: ModeConfig | null },
       );
+      await lancerDuoDepuisModeCompare(
+        conversationId, lastUser, turnSettings, groups, restoreFor, idA, idB,
+      );
+      return;
+    }
+    if (compareIds) {
+      await lancerDuoCompareExplicite(
+        conversationId, lastUser, turnSettings, groups, restoreFor, compareIds,
+      );
+      return;
+    }
+    await lancerTourRegenere(
+      conversationId, lastUser, payload, variant, turnSettings, groups, restoreFor,
+    );
+}
+
+// ── Feuilles de chat:regenerate (audit CRAP 30/11, P2) : un chemin de tour =
+// une fonction de module, corps VERBATIM (commentaires déplacés avec eux,
+// arguments identiques) ; le handler ne garde que les gardes, la supersession
+// et le choix du chemin.
+
+function restaurerReponsesSansUtilisateur(
+    conversationId: string,
+    groups: { plain?: string; a?: string; b?: string },
+    cb?: (data: unknown) => void
+  ) {
+      // (audit 2026-11-21) supersedeTrailingAssistant a DÉJÀ passé les
+      // réponses en version_active = 0 avant de découvrir l'absence de
+      // message utilisateur (ex. supprimé via message:delete). Sans
+      // restauration, les réponses du fil disparaissaient en base sans
+      // messages:refreshed ni chemin de retour — au rechargement, fil vide.
+      const touchedGroups = [...new Set(Object.values(groups).filter(Boolean))];
+      for (const g of touchedGroups) ctx.store.restoreLatestVersion(conversationId, g as string);
+      if (touchedGroups.length) {
+        const refreshed = ctx.store.getMessages(conversationId);
+        ctx.attachArtifactCards(conversationId, refreshed, true);
+        ctx.io.emit("messages:refreshed", { conversationId, messages: refreshed });
+      }
+      repondre(cb, { error: "Aucun message à régénérer" });
+}
+
+// Duo de tours A/B sur les voix du mode compare (C-08 : le client n'envoie
+// plus compare depuis F-30 — le service fait foi).
+async function lancerDuoDepuisModeCompare(
+    conversationId: string,
+    lastUser: ChatMessage,
+    turnSettings: TurnSettings,
+    groups: { plain?: string; a?: string; b?: string },
+    restoreFor: (g?: string) => { group: string; id: string } | null,
+    idA: string,
+    idB: string
+  ) {
       await Promise.all([
         ctx.runAssistantTurn(conversationId, {
           content: lastUser.content,
@@ -842,9 +882,17 @@ async function chatRegenerate(
           versionRestore: restoreFor(groups.b),
         }),
       ]);
-      return;
-    }
-    if (compareIds) {
+}
+
+// Duo de tours A/B sur une paire explicite (F-17 : variante ou comparaison).
+async function lancerDuoCompareExplicite(
+    conversationId: string,
+    lastUser: ChatMessage,
+    turnSettings: TurnSettings,
+    groups: { plain?: string; a?: string; b?: string },
+    restoreFor: (g?: string) => { group: string; id: string } | null,
+    compareIds: [string, string]
+  ) {
       await Promise.all([
         ctx.runAssistantTurn(conversationId, {
           content: lastUser.content,
@@ -865,8 +913,18 @@ async function chatRegenerate(
           versionRestore: restoreFor(groups.b),
         }),
       ]);
-      return;
-    }
+}
+
+// Tour simple (pas de comparaison) : corps VERBATIM du chat:regenerate d'origine.
+async function lancerTourRegenere(
+    conversationId: string,
+    lastUser: ChatMessage,
+    payload: { model?: string; webSearch?: boolean },
+    variant: "a" | "b" | undefined,
+    turnSettings: TurnSettings,
+    groups: { plain?: string; a?: string; b?: string },
+    restoreFor: (g?: string) => { group: string; id: string } | null
+  ) {
     await ctx.runAssistantTurn(conversationId, {
       content: lastUser.content,
       attachments: lastUser.attachments,

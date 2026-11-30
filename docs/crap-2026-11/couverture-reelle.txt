@@ -743,3 +743,63 @@ Réparation ciblée depuis le portable : `pip install --force-reinstall
 --no-deps python-dotenv==1.2.4` + `pip install pyyaml`, relance → « OK
 agent branché (9140) — le chat est vivant » (le lanceur prouve ensuite les
 dépendances par import).
+
+## 12 — Séance du 2026-11-30 : P2 — chat:regenerate en feuilles de module (36 → 27)
+
+Demande (suite directe de P1) : « la suite logique est chatRegenerate (36), la
+seule fonction de conversations.ts encore au-dessus de 30 ». Même méthode que
+P1 : script de chirurgie + preuve verbatim, mêmes vérifications, pile relancée
+et sonde réelle.
+
+### A. Méthode — une passe scriptée, preuve par liste blanche
+
+`scripts/p2_chat_regenerate_feuilles.py` (`--dry-run` d'abord, écriture
+réelle ensuite comparée à l'essai) : 5 formes — l'import type gagne
+ChatMessage (reexporté par ../types depuis shared/chat-protocol), le bloc
+« réponses sans message utilisateur » devient un appel (son commentaire
+d'audit déplacé TEL QUEL dans la feuille), les deux duos de comparaison et
+le tour simple deviennent des appels. Quatre feuilles de module posées après
+le handler, corps VERBATIM, indentation d'origine conservée :
+restaurerReponsesSansUtilisateur (CC 3), lancerDuoDepuisModeCompare (1),
+lancerDuoCompareExplicite (1), lancerTourRegenere (8).
+
+`scripts/preuve_p2_verbatim.py <avant> <apres>` refuse toute différence hors
+liste blanche : une seule ligne DISPARUE (l'ancien import) ; les lignes
+APPARUES sont exactement les appels, signatures, accolades et en-têtes
+(liste blanche multiset — aucune ligne de corps) ; et chaque corps de
+feuille relu dans APRÈS doit exister TEL QUEL, ligne à ligne, dans AVANT
+(13, 20, 20 et 12 lignes contiguës). Les corps des duos et du tour n'ont
+pas bougé d'un caractère ; le commentaire d'audit de la restauration a
+gardé sa casse et son indentation.
+
+### B. Résultat crapper (`--no-coverage` ; AVANT = snapshot P1, APRÈS = fichier réel)
+
+   chatRegenerate          36 → 27
+   chatSend (inchangée)    29 — redevient le maximum du fichier
+   messageEdit             22 (inchangée)
+   feuilles                tour 8 · restauration 3 · duos 1
+   registres               tous à 1
+Fichier : 37 → 41 fonctions. conversations.ts n'a plus qu'une fonction entre
+25 et 30 (chatSend 29) et aucune au-dessus de 30.
+
+### C. Vérification (même pile vivante, relancée sur le nouveau code)
+
+- tsc ×3 (interface, mini-service, scripts) : 0 erreur.
+- eslint du fichier : 0 erreur, 0 avertissement.
+- Vitest : 144/144 (7 fichiers, mini-services/hermes-chat/test/).
+- Suite autonome (bun) : 23/38, les MÊMES 14 échecs que P1 (noms comparés
+  ligne à ligne).
+- Au boot de la pile, la course connue du 9140 a refait parler le lanceur
+  (« la sonde n'a pas prouvé que c'est NOTRE passerelle ») : le port est
+  tenu par le python-portable de l'app (CimInstance, ligne de commande
+  lue) — fausse alarme sans effet, la passerelle est la nôtre.
+- Sonde réelle `db/sonde-p2-regenerate.mjs` : **9/9** — ack { ok: true },
+  broadcast messages:superseded, nouvelle réponse active (nouvel id,
+  contenu « régénérée »), cas « réponses sans utilisateur » (message
+  utilisateur supprimé → erreur « Aucun message à régénérer » + broadcast
+  messages:refreshed + réponse restaurée active), garde « conversationId
+  requis » ; zéro ligne « tour fournisseur » dans mini-service.log
+  (`p2-sonde.txt`).
+- Hors sonde : les chemins de COMPARAISON (duos a/b, corps verbatim)
+  exigent une paire de modèles configurée — non exercés, annoncés comme
+  tels.

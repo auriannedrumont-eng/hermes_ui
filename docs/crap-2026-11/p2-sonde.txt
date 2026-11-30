@@ -1,0 +1,22 @@
+Sonde P2 (30/11) — socket RÉELLE du service relancé sur le nouveau code
+(jeton de service ; deux tours courts passés par la passerelle locale,
+zéro ligne « tour fournisseur » dans mini-service.log).
+Hors sonde : les chemins de COMPARAISON (duos a/b, corps verbatim) exigent
+une paire de modèles configurée — non exercés.
+
+=== db/sonde-p2-regenerate.mjs ===
+OK  conversation de sonde créée
+OK  chat:send → réponse assistant
+OK  réponse 1 persistée — "régénérée"
+OK  chat:regenerate → ack { ok: true } — {"ok":true}
+OK  broadcast messages:superseded (v1 passée inactive) — messages:superseded
+OK  chat:regenerate → nouvelle réponse active — nouvel id, contenu « régénérée »
+OK  message:delete (préparation du cas sans utilisateur)
+OK  chat:regenerate sans utilisateur → « Aucun message à régénérer »
+OK  broadcast messages:refreshed (restauration) — messages:refreshed,message:deleted
+OK  réponse restaurée active après restauration
+OK  chat:regenerate sans conversationId → « conversationId requis »
+
+9/9 vérifications passent.
+nettoyage : conversation de sonde supprimée
+sonde P2 exit=0

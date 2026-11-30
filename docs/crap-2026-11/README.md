@@ -25,6 +25,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `lcov-mini-service.info` | LCOV Vitest du mini-service (store-messages 81,8-100 %, providers-validate 100 %, parseRepoInput 100 %, models 100 %, modes 98 %, prompts 97 %, fiches 95 %, parseModelOptions 100 %). |
 | `p1-conversations-avant.txt` / `p1-conversations-apres.txt` | P1 (30/11) — classement crapper de `handlers/conversations.ts` AVANT (worktree détaché HEAD f93376c) et APRÈS (fichier réel) : registres 78/75/73/56/13 → 1, 26 fonctions de module 2-36. |
 | `p1-preuve-verbatim.txt` / `p1-sondes.txt` | P1 — sortie de `preuve_p1_verbatim.py` sur le fichier réel (81 formes, 26 corps identiques) ; sondes socket `db/sonde-p1-conversations.mjs` 27/27 et tour réel `db/sonde-p1-tour.mjs` 5/5. |
+| `p2-regenerate-apres.txt` / `p2-preuve-verbatim.txt` / `p2-sonde.txt` | P2 (30/11) — classement crapper du fichier APRÈS (chatRegenerate 36 → 27) ; preuve verbatim (liste blanche exacte, 4 corps identiques) ; sonde socket chat:regenerate 9/9. |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -46,6 +47,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | buildMessageVersionsMethods | 73 | 73 | COUVERTURE réelle 91,8 % via Store jetable (CRAP 5402 → 75,9) — vague 4 + D-02 |
 | buildConversationMethods | 40 | 40 | COUVERTURE réelle 98,5 % (CRAP 1640 → 40) — vague 4 |
 | registerConversationLifecycle / Project / Turn / MessageAndStop / Compaction (conversations.ts) | 73 / 78 / 75 / 56 / 13 | 1 | helper `repondre(cb, data)` (76 idiomes retirés, 5 laissés) + 26 handlers en fonctions de module VERBATIM (2 à 36) — P1, 30/11 |
+| chatRegenerate (conversations.ts) | 36 | 27 | 4 feuilles de module VERBATIM (tour 8 · restauration 3 · duos 1), maximum du fichier retombé à chatSend 29 — P2, 30/11 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -117,6 +119,16 @@ identiques ligne à ligne) ; sonde socket `db/sonde-p1-conversations.mjs`
 **27/27**, tour réel `db/sonde-p1-tour.mjs` **5/5** ; suite autonome 23/38 avec
 les MÊMES 14 échecs avant/après, Vitest 144/144, tsc ×3 et eslint 0 erreur.
 
+P2 (2026-11-30, §12 de couverture-reelle.txt) : **chatRegenerate 36 → 27** —
+les chemins de tour deviennent 4 feuilles de module VERBATIM (lancerTourRegenere 8 ·
+restaurerReponsesSansUtilisateur 3 · duos 1), le maximum du fichier retombe à
+chatSend 29 : `p2_chat_regenerate_feuilles.py` + `preuve_p2_verbatim.py` (liste
+blanche exacte des lignes apparues, 4 corps identiques ligne à ligne) ; sonde
+réelle `db/sonde-p2-regenerate.mjs` **9/9** (ack, messages:superseded, nouvelle
+réponse, restauration « sans utilisateur », garde sans id) ; Vitest 144/144,
+suite 23/38 avec les mêmes 14 échecs, tsc ×3 et eslint 0 erreur. conversations.ts
+n'a plus aucune fonction au-dessus de 30.
+
 Prochaines cibles (classement après la vague 7 complète) : plus aucune
 fonction de production au-dessus de CC 100 ; la file reste à la demande
 (HermesWebPage 82 · WebchatSection 75 côté UI ; côté service, les registres de
@@ -147,7 +159,10 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   SystemSection en 2 feuilles, 8 plages / 560 lignes prouvées au HEAD),
   `p1_conversations_handlers.py` + `preuve_p1_verbatim.py` (P1 30/11 — helper
   `repondre(cb, data)` + 26 handlers de conversations.ts en fonctions de
-  module, 81 formes prouvées au HEAD).
+  module, 81 formes prouvées au HEAD),
+  `p2_chat_regenerate_feuilles.py` + `preuve_p2_verbatim.py` (P2 30/11 —
+  chat:regenerate en 4 feuilles de module, liste blanche exacte des lignes
+  apparues, 4 corps identiques ligne à ligne).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).
