@@ -27,6 +27,15 @@ function validDiskPath(raw: unknown): string | null {
   }
 }
 
+/** Réponse socket.io : l'émetteur reçoit `data` s'il a passé un callback
+ *  (le « cb facultatif » de tous les handlers du domaine), rien sinon. Une
+ *  seule vérité pour l'idiome `if (typeof cb === "function") cb(...)`
+ *  recopié 76 fois dans ce fichier (audit CRAP 30/11, P1) ; les formes à repli
+ *  `else socket.emit(...)` ou à évaluation différée restent explicites. */
+function repondre(cb: ((data: unknown) => void) | undefined, data: unknown): void {
+  if (typeof cb === "function") cb(data);
+}
+
 /** ((108)) Supprime une conversation PARTOUT : pièces jointes, artefacts,
  *  partages et ligne interface, PUIS sa session moteur (best-effort — un
  *  échec réseau ne bloque jamais la suppression interface ; l'orphelin
@@ -86,20 +95,50 @@ function resoudreRangementDeCreation(
 // source d'origine. Les blocs sont VERBATIM (aucune ligne de handler modifiée) ;
 // seuls les corps englobants changent. Le comportement à l'enregistrement,
 // l'ordre de pose et les identifiants ctx.* sont inchangés.
+// (30/11, P1) Chaque socket.on pose une FONCTION DE MODULE (corps VERBATIM,
+// indentation d'origine conservée) : le registre ne garde que la pose.
 
 /** Cycle de vie du fil : lister, créer, changer de mode, renommer, supprimer,
  *  ouvrir (avec historique + tour en vol), épingler, créer un fork, chercher,
  *  lister les artefacts d'une conversation. */
 function registerConversationLifecycleHandlers(socket: Socket) {
-socket.on("conversations:list", (cb?: (data: unknown) => void) => {
+socket.on("conversations:list", (cb) => conversationsList(socket, cb));
+
+socket.on("conversations:create", (payload, maybeCb) => conversationsCreate(socket, payload, maybeCb));
+
+socket.on("conversations:setMode", (payload, cb) => conversationsSetMode(socket, payload, cb));
+
+socket.on("conversations:rename", (payload, cb) => conversationsRename(socket, payload, cb));
+
+socket.on("conversations:delete", async (payload, cb) => conversationsDelete(socket, payload, cb));
+
+socket.on("conversations:open", (payload, cb) => conversationsOpen(socket, payload, cb));
+
+socket.on("conversations:export", (payload, cb) => conversationsExport(socket, payload, cb));
+
+// ── Artefacts ─────────────────────────────────────────────────────────
+
+socket.on("artifacts:list", (payload, cb) => artifactsList(socket, payload, cb));
+
+socket.on("conversations:pin", (payload, cb) => conversationsPin(socket, payload, cb));
+
+socket.on("conversations:fork", (payload, cb) => conversationsFork(socket, payload, cb));
+
+socket.on("conversations:search", (payload, cb) => conversationsSearch(socket, payload, cb));
+}
+
+// ── Handlers posés par registerConversationLifecycleHandlers — un socket.on = une fonction de module
+// (audit CRAP 30/11, P1) : corps VERBATIM, ordre source d'origine ; le registre
+// ci-dessus ne garde que la pose.
+
+function conversationsList(socket: Socket, cb?: (data: unknown) => void) {
   const conversations = ctx.store.listConversations();
   if (typeof cb === "function") cb({ conversations });
   else socket.emit("conversations:list", { conversations });
-});
+}
 
-socket.on(
-  "conversations:create",
-  (
+function conversationsCreate(
+    socket: Socket,
     payload:
       | {
           projectId?: string | null;
@@ -111,14 +150,14 @@ socket.on(
         }
       | ((data: unknown) => void),
     maybeCb?: (data: unknown) => void
-  ) => {
+  ) {
     // Compat : emit("conversations:create", cb) sans payload
     const cb = typeof payload === "function" ? payload : maybeCb;
     const src = payload && typeof payload === "object" ? payload : {};
     // ((127)) Rangement : dossier choisi (modale hors projet), projet, ou verrou.
     const rangement = resoudreRangementDeCreation(src, ctx.store);
     if ("error" in rangement) {
-      if (typeof cb === "function") cb({ error: rangement.error });
+      repondre(cb, { error: rangement.error });
       return;
     }
     // F-30 : le mode des nouvelles conversations part du client (réglage
@@ -140,27 +179,24 @@ socket.on(
       // restées ouvertes suivent (socket.emit n'atteignait que l'émetteur).
       socket.broadcast.emit("conversations:created", { conversation });
     } else ctx.io.emit("conversations:created", { conversation });
-  }
-);
-
+}
 
 // ── Modes du compositeur (F-30) : change le mode d'une conversation ──
 // Le client ne décide pas du traitement : il demande, le service résout
 // (valeur inconnue → chat), borne les nombres et persiste. Diffusé à
 // toutes les sessions — deux fenêtres suivent le même mode en direct.
-socket.on(
-  "conversations:setMode",
-  (
+function conversationsSetMode(
+    socket: Socket,
     payload: {
       conversationId?: string;
       mode?: string;
       config?: unknown;
     },
     cb?: (data: unknown) => void
-  ) => {
+  ) {
     const conversationId = payload?.conversationId;
     if (!conversationId) {
-      if (typeof cb === "function") cb({ error: "conversationId requis" });
+      repondre(cb, { error: "conversationId requis" });
       return;
     }
     // Lot audit passe 2 : refus PROPRE pendant un tour en vol — changer de
@@ -168,8 +204,7 @@ socket.on(
     // l'écran en pleine exécution (consignes incohérentes entre les voix).
     // Même contrat que chat:send : le client arrête (chat:stop) puis change.
     if (ctx.isRunning(conversationId)) {
-      if (typeof cb === "function")
-        cb({ error: "Un tour est en cours — arrêtez-le avant de changer de mode" });
+      repondre(cb, { error: "Un tour est en cours — arrêtez-le avant de changer de mode" });
       return;
     }
     const mode = ctx.resolveMode(payload?.mode);
@@ -182,10 +217,10 @@ socket.on(
       Object.keys(config).length ? config : null,
     );
     if (!conversation) {
-      if (typeof cb === "function") cb({ error: "Conversation introuvable" });
+      repondre(cb, { error: "Conversation introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ ok: true, conversation });
+    repondre(cb, { ok: true, conversation });
     ctx.io.emit("conversations:mode", {
       conversationId,
       mode,
@@ -193,33 +228,29 @@ socket.on(
       config,
       conversation,
     });
-  }
-);
+}
 
-
-socket.on("conversations:rename", (payload: { id?: string; title?: string }, cb?: (data: unknown) => void) => {
+function conversationsRename(socket: Socket, payload: { id?: string; title?: string }, cb?: (data: unknown) => void) {
   const id = payload?.id;
   // (audit 2026-11-21) payload réseau : title peut arriver non-chaîne
   // (client bogué) — .trim() sur un nombre levait un TypeError qui tuait
   // le process (socket.io n'isole pas les listeners).
   const title = String(payload?.title ?? "").trim();
   if (!id || !title) {
-    if (typeof cb === "function") cb({ error: "id et title requis" });
+    repondre(cb, { error: "id et title requis" });
     return;
   }
   const conversation = ctx.store.renameConversation(id, title.slice(0, 120));
-  if (typeof cb === "function") cb({ conversation });
+  repondre(cb, { conversation });
   // F-14 (broadcast) : io.emit — le renommage doit atteindre les autres
   // onglets/sessions, pas seulement la socket qui l'a demandé.
   if (conversation) ctx.io.emit("conversations:renamed", { conversation });
-});
+}
 
-socket.on(
-  "conversations:delete",
-  async (payload: { id?: string }, cb?: (data: unknown) => void) => {
+async function conversationsDelete(socket: Socket, payload: { id?: string }, cb?: (data: unknown) => void) {
   const id = payload?.id;
   if (!id) {
-    if (typeof cb === "function") cb({ error: "id requis" });
+    repondre(cb, { error: "id requis" });
     return;
   }
   // Garde (Lot 2, audit L2-4) : refuser pendant un tour en vol — un abort
@@ -228,30 +259,29 @@ socket.on(
   // Refus propre identique aux autres mutations (F-02) : l'utilisateur
   // arrête le tour, puis supprime.
   if (ctx.isRunning(id)) {
-    if (typeof cb === "function")
-      cb({ error: "Un tour est en cours dans cette conversation — arrêtez-le avant de la supprimer" });
+    repondre(cb, { error: "Un tour est en cours dans cette conversation — arrêtez-le avant de la supprimer" });
     return;
   }
   // ((108)) Suppression PARTOUT : interface (pièces jointes, artefacts,
   // partages, ligne) ET session moteur (base data\state.db du moteur).
   await supprimerConversationPartout(id);
-  if (typeof cb === "function") cb({ ok: true, id });
+  repondre(cb, { ok: true, id });
   // F-14 (broadcast) : la suppression doit atteindre toutes les sessions.
   ctx.io.emit("conversations:deleted", { id });
-});
+}
 
-socket.on("conversations:open", (payload: { id?: string }, cb?: (data: unknown) => void) => {
+function conversationsOpen(socket: Socket, payload: { id?: string }, cb?: (data: unknown) => void) {
   const id = payload?.id;
   // (audit 2026-11-21) id absent → ack d'erreur, jamais un return nu :
   // le client restait sinon suspendu sur son spinner d'historique.
   if (!id) {
-    if (typeof cb === "function") cb({ error: "conversationId requis" });
+    repondre(cb, { error: "conversationId requis" });
     return;
   }
   // Revue P1-P7 : conversation inexistante → erreur explicite (l'ancien
   // code répondait un fil vide comme si de rien n'était).
   if (!ctx.store.getConversation(id)) {
-    if (typeof cb === "function") cb({ error: "Conversation introuvable" });
+    repondre(cb, { error: "Conversation introuvable" });
     return;
   }
   const messages = ctx.store.getMessages(id);
@@ -263,103 +293,84 @@ socket.on("conversations:open", (payload: { id?: string }, cb?: (data: unknown) 
   const live = ctx.liveTurnsOf(id);
   if (typeof cb === "function") cb({ conversationId: id, messages, compact, live });
   else socket.emit("conversations:messages", { conversationId: id, messages, compact, live });
-});
+}
 
 // Export Markdown (menu de la sidebar) : lecture seule — la conversation et
 // son fil sans effet de bord (conversations:open change la conversation
 // active côté client ; ici l'export d'une conversation en arrière-plan ne
 // doit rien déplacer). Mêmes gardes que conversations:open.
-socket.on("conversations:export", (payload: { id?: string }, cb?: (data: unknown) => void) => {
+function conversationsExport(socket: Socket, payload: { id?: string }, cb?: (data: unknown) => void) {
   const id = payload?.id;
   if (!id) {
-    if (typeof cb === "function") cb({ error: "conversationId requis" });
+    repondre(cb, { error: "conversationId requis" });
     return;
   }
   const conversation = ctx.store.getConversation(id);
   if (!conversation) {
-    if (typeof cb === "function") cb({ error: "Conversation introuvable" });
+    repondre(cb, { error: "Conversation introuvable" });
     return;
   }
   const messages = ctx.store.getMessages(id);
   ctx.attachArtifactCards(id, messages, true);
-  if (typeof cb === "function") cb({ conversation, messages });
-});
-
-// ── Artefacts ─────────────────────────────────────────────────────────
+  repondre(cb, { conversation, messages });
+}
 
 // Toutes les versions d'artefacts d'une conversation (métadonnées, sans contenu)
-socket.on(
-  "artifacts:list",
-  (payload: { conversationId?: string }, cb?: (data: unknown) => void) => {
+function artifactsList(socket: Socket, payload: { conversationId?: string }, cb?: (data: unknown) => void) {
     const id = payload?.conversationId;
     if (!id) {
-      if (typeof cb === "function") cb({ artifacts: [] });
+      repondre(cb, { artifacts: [] });
       return;
     }
     const rows = ctx.store.listConversationArtifacts(id);
     const artifacts = rows.map((r) => ctx.wireArtifact(id, r.key, r));
-    if (typeof cb === "function") cb({ artifacts });
-  }
-);
-
+    repondre(cb, { artifacts });
+}
 
 // Épingle / détache une conversation (remonte en haut de la liste)
-socket.on(
-  "conversations:pin",
-  (payload: { id?: string; pinned?: boolean }, cb?: (data: unknown) => void) => {
+function conversationsPin(socket: Socket, payload: { id?: string; pinned?: boolean }, cb?: (data: unknown) => void) {
     const id = payload?.id;
     if (!id) {
-      if (typeof cb === "function") cb({ error: "id requis" });
+      repondre(cb, { error: "id requis" });
       return;
     }
     const conversation = ctx.store.setPinned(id, !!payload?.pinned);
     if (!conversation) {
-      if (typeof cb === "function") cb({ error: "Conversation introuvable" });
+      repondre(cb, { error: "Conversation introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ conversation });
+    repondre(cb, { conversation });
     // F-14 (broadcast) : l'épingle doit atteindre toutes les sessions.
     ctx.io.emit("conversations:pinned", { conversation });
-  }
-);
-
+}
 
 // Duplique une conversation (entière ou jusqu'à un message donné)
-socket.on(
-  "conversations:fork",
-  (
+function conversationsFork(
+    socket: Socket,
     payload: { conversationId?: string; fromMessageId?: string },
     cb?: (data: unknown) => void
-  ) => {
+  ) {
     const conversationId = payload?.conversationId;
     if (!conversationId) {
-      if (typeof cb === "function") cb({ error: "conversationId requis" });
+      repondre(cb, { error: "conversationId requis" });
       return;
     }
     const forked = ctx.store.forkConversation(conversationId, payload?.fromMessageId);
     if (!forked) {
-      if (typeof cb === "function") cb({ error: "Conversation introuvable" });
+      repondre(cb, { error: "Conversation introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ conversation: forked });
+    repondre(cb, { conversation: forked });
     // F-14 (broadcast) : l'émetteur a son ack et ouvre la branche via
     // conversations:open — les autres onglets suivent via broadcast.
     socket.broadcast.emit("conversations:created", { conversation: forked });
-  }
-);
-
+}
 
 // Recherche plein-texte dans le contenu des messages
-socket.on(
-  "conversations:search",
-  (payload: { query?: string }, cb?: (data: unknown) => void) => {
+function conversationsSearch(socket: Socket, payload: { query?: string }, cb?: (data: unknown) => void) {
     const q = (payload?.query ?? "").trim();
     const results = q.length >= 2 ? ctx.store.searchMessages(q) : [];
-    if (typeof cb === "function") cb({ results });
-  }
-);
-
-
+    repondre(cb, { results });
 }
 
 /** Projets & rangement : dossiers (créer/renommer/archiver/supprimer/réordonner,
@@ -367,21 +378,41 @@ socket.on(
 function registerProjectHandlers(socket: Socket) {
 // ── Projets : rangement des conversations par projet (fork) ───────────
 
-socket.on("projects:list", (cb?: (data: unknown) => void) => {
+socket.on("projects:list", (cb) => projectsList(socket, cb));
+
+socket.on("projects:create", (payload, cb) => projectsCreate(socket, payload, cb));
+
+socket.on("projects:unlink", (payload, cb) => projectsUnlink(socket, payload, cb));
+
+socket.on("projects:rename", (payload, cb) => projectsRename(socket, payload, cb));
+
+socket.on("projects:setArchived", (payload, cb) => projectsSetArchived(socket, payload, cb));
+
+socket.on("projects:delete", async (payload, cb) => projectsDelete(socket, payload, cb));
+
+socket.on("projects:reorder", (payload, cb) => projectsReorder(socket, payload, cb));
+
+socket.on("conversations:move", (payload, cb) => conversationsMove(socket, payload, cb));
+}
+
+// ── Handlers posés par registerProjectHandlers — un socket.on = une fonction de module
+// (audit CRAP 30/11, P1) : corps VERBATIM, ordre source d'origine ; le registre
+// ci-dessus ne garde que la pose.
+
+function projectsList(socket: Socket, cb?: (data: unknown) => void) {
   const projects = ctx.store.listProjects();
   if (typeof cb === "function") cb({ projects });
   else socket.emit("projects:list", { projects });
-});
+}
 
-socket.on(
-  "projects:create",
-  (
+function projectsCreate(
+    socket: Socket,
     payload: { name?: string; parentId?: string | null; diskPath?: string | null },
     cb?: (data: unknown) => void
-  ) => {
+  ) {
     const name = (payload?.name ?? "").trim();
     if (!name) {
-      if (typeof cb === "function") cb({ error: "name requis" });
+      repondre(cb, { error: "name requis" });
       return;
     }
     // F-59 : parenté explicite — le parent doit exister et être racine
@@ -390,13 +421,11 @@ socket.on(
     if (payload?.parentId) {
       const parent = ctx.store.getProject(payload.parentId);
       if (!parent) {
-        if (typeof cb === "function") cb({ error: "Dossier parent introuvable" });
+        repondre(cb, { error: "Dossier parent introuvable" });
         return;
       }
       if (parent.parentId) {
-        if (typeof cb === "function") {
-          cb({ error: "Un sous-dossier ne peut pas contenir de dossier (un seul niveau)" });
-        }
+        repondre(cb, { error: "Un sous-dossier ne peut pas contenir de dossier (un seul niveau)" });
         return;
       }
       parentId = parent.id;
@@ -407,24 +436,20 @@ socket.on(
     if (payload?.diskPath) {
       diskPath = validDiskPath(payload.diskPath);
       if (!diskPath) {
-        if (typeof cb === "function") {
-          cb({ error: "Chemin de disque invalide (dossier introuvable ?)" });
-        }
+        repondre(cb, { error: "Chemin de disque invalide (dossier introuvable ?)" });
         return;
       }
     }
     const pris = nomDejaPris(ctx.store.listProjects(), name, parentId);
     if (pris) {
       // Le champ de la sidebar reste ouvert : l'utilisateur corrige sur place.
-      if (typeof cb === "function") cb({ error: `Un dossier « ${pris} » existe déjà ici` });
+      repondre(cb, { error: `Un dossier « ${pris} » existe déjà ici` });
       return;
     }
     const project = ctx.store.createProject(name, parentId, diskPath);
-    if (typeof cb === "function") cb({ project });
+    repondre(cb, { project });
     ctx.io.emit("projects:created", { project });
-  }
-);
-
+}
 
 // ((112), 28/11) : DÉLIER un dossier — le projet quitte la sidebar, RIEN
 // n'est supprimé : les conversations repartent « Sans dossier », les
@@ -432,50 +457,41 @@ socket.on(
 // couvert par son test), le disque et le moteur ne sont pas touchés. C'est
 // le pendant doux de la suppression ((108)), demandé pour les cases à
 // cocher : décocher ne doit jamais perdre une conversation.
-socket.on(
-  "projects:unlink",
-  (payload: { diskPath?: string; id?: string }, cb?: (data: unknown) => void) => {
-    const repondre = (data: unknown) => {
-      if (typeof cb === "function") cb(data);
-    };
+function projectsUnlink(socket: Socket, payload: { diskPath?: string; id?: string }, cb?: (data: unknown) => void) {
     // Cible par identifiant (menu de la sidebar) ou par chemin (cases de
     // la modale) — même sémantique douce dans les deux cas.
     let cible: Project | null | undefined;
     if (typeof payload?.id === "string" && payload.id) {
       cible = ctx.store.getProject(payload.id);
       if (!cible) {
-        repondre({ error: "Dossier introuvable" });
+        repondre(cb, { error: "Dossier introuvable" });
         return;
       }
     } else {
       const dir = validDiskPath(payload?.diskPath);
       if (!dir) {
-        repondre({ error: "Chemin de disque invalide (dossier introuvable ?)" });
+        repondre(cb, { error: "Chemin de disque invalide (dossier introuvable ?)" });
         return;
       }
       cible = ctx.store
         .listProjects()
         .find((p) => p.diskPath && normalizeDiskPath(p.diskPath) === normalizeDiskPath(dir));
       if (!cible) {
-        repondre({ error: "Aucun dossier lié à ce chemin" });
+        repondre(cb, { error: "Aucun dossier lié à ce chemin" });
         return;
       }
     }
     ctx.store.deleteProject(cible.id);
     const projects = ctx.store.listProjects();
-    repondre({ ok: true, projects });
+    repondre(cb, { ok: true, projects });
     ctx.io.emit("projects:updated", { projects });
-  }
-);
+}
 
-
-socket.on(
-  "projects:rename",
-  (payload: { id?: string; name?: string }, cb?: (data: unknown) => void) => {
+function projectsRename(socket: Socket, payload: { id?: string; name?: string }, cb?: (data: unknown) => void) {
     const id = payload?.id;
     const name = (payload?.name ?? "").trim();
     if (!id || !name) {
-      if (typeof cb === "function") cb({ error: "id et name requis" });
+      repondre(cb, { error: "id et name requis" });
       return;
     }
     const actuel = ctx.store.getProject(id);
@@ -483,41 +499,36 @@ socket.on(
       ? nomDejaPris(ctx.store.listProjects(), name, actuel.parentId ?? null, id)
       : null;
     if (pris) {
-      if (typeof cb === "function") cb({ error: `Un dossier « ${pris} » porte déjà ce nom ici` });
+      repondre(cb, { error: `Un dossier « ${pris} » porte déjà ce nom ici` });
       return;
     }
     const project = ctx.store.renameProject(id, name);
     if (!project) {
-      if (typeof cb === "function") cb({ error: "Projet introuvable" });
+      repondre(cb, { error: "Projet introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ project });
+    repondre(cb, { project });
     ctx.io.emit("projects:renamed", { project });
-  }
-);
+}
 
 // F-60 : archive (ou désarchive) un dossier — la propagation au sous-arbre
 // vit dans le store ; le broadcast `projects:updated` porte le projet cible
 // (les sous-dossiers changent aussi : le front reçoit le drapeau via le
 // refetch des listes actives ou lit le projet retourné).
-socket.on(
-  "projects:setArchived",
-  (payload: { id?: string; archived?: boolean }, cb?: (data: unknown) => void) => {
+function projectsSetArchived(socket: Socket, payload: { id?: string; archived?: boolean }, cb?: (data: unknown) => void) {
     const id = payload?.id;
     if (!id || typeof payload?.archived !== "boolean") {
-      if (typeof cb === "function") cb({ error: "id et archived requis" });
+      repondre(cb, { error: "id et archived requis" });
       return;
     }
     const project = ctx.store.setProjectArchived(id, payload.archived);
     if (!project) {
-      if (typeof cb === "function") cb({ error: "Dossier introuvable" });
+      repondre(cb, { error: "Dossier introuvable" });
       return;
     }
     if (typeof cb === "function") cb({ project, projects: ctx.store.listProjects() });
     ctx.io.emit("projects:updated", { project, projects: ctx.store.listProjects() });
-  }
-);
-
+}
 
 // Supprime un projet : les conversations (du dossier et de ses sous-dossiers,
 // ((108)) Suppression d'un dossier : SOUS-ARBRE entier — le dossier, ses
@@ -525,16 +536,14 @@ socket.on(
 // ET côté moteur : sessions supprimées via DELETE /api/sessions). Le
 // broadcast emporte la liste complète à jour : le front remplace sa liste
 // en un seul événement (pas de cascade côté client).
-socket.on(
-  "projects:delete",
-  async (payload: { id?: string }, cb?: (data: unknown) => void) => {
+async function projectsDelete(socket: Socket, payload: { id?: string }, cb?: (data: unknown) => void) {
     const id = payload?.id;
     if (!id) {
-      if (typeof cb === "function") cb({ error: "id requis" });
+      repondre(cb, { error: "id requis" });
       return;
     }
     if (!ctx.store.getProject(id)) {
-      if (typeof cb === "function") cb({ error: "Dossier introuvable" });
+      repondre(cb, { error: "Dossier introuvable" });
       return;
     }
     // ((108)) Cascade SOUS-ARBRE (demande explicite de l'utilisatrice) :
@@ -556,65 +565,61 @@ socket.on(
       .filter((c) => c.projectId && sousArbre.has(c.projectId));
     const enTour = aSupprimer.find((c) => ctx.isRunning(c.id));
     if (enTour) {
-      if (typeof cb === "function")
-        cb({ error: "Un tour est en cours dans ce dossier — arrêtez-le avant de le supprimer" });
+      repondre(cb, { error: "Un tour est en cours dans ce dossier — arrêtez-le avant de le supprimer" });
       return;
     }
     for (const c of aSupprimer) await supprimerConversationPartout(c.id);
     for (const pid of sousArbre) ctx.store.deleteProject(pid);
     const projects = ctx.store.listProjects();
-    if (typeof cb === "function") cb({ ok: true, id, projects });
+    repondre(cb, { ok: true, id, projects });
     ctx.io.emit("projects:deleted", { id, projects });
-  }
-);
+}
 
-socket.on(
-  "projects:reorder",
-  (payload: { ids?: string[] }, cb?: (data: unknown) => void) => {
+function projectsReorder(socket: Socket, payload: { ids?: string[] }, cb?: (data: unknown) => void) {
     const ids = Array.isArray(payload?.ids)
       ? payload.ids.filter((x): x is string => typeof x === "string")
       : [];
     if (!ids.length) {
-      if (typeof cb === "function") cb({ error: "ids requis" });
+      repondre(cb, { error: "ids requis" });
       return;
     }
     const projects = ctx.store.reorderProjects(ids);
-    if (typeof cb === "function") cb({ projects });
+    repondre(cb, { projects });
     ctx.io.emit("projects:reordered", { projects });
-  }
-);
-
+}
 
 // Déplace une conversation vers un projet (projectId null = « Sans projet »)
-socket.on(
-  "conversations:move",
-  (payload: { id?: string; projectId?: string | null }, cb?: (data: unknown) => void) => {
+function conversationsMove(socket: Socket, payload: { id?: string; projectId?: string | null }, cb?: (data: unknown) => void) {
     const id = payload?.id;
     if (!id) {
-      if (typeof cb === "function") cb({ error: "id requis" });
+      repondre(cb, { error: "id requis" });
       return;
     }
     const conversation = ctx.store.moveConversation(id, payload?.projectId ?? null);
     if (!conversation) {
-      if (typeof cb === "function")
-        cb({ error: "Conversation ou projet introuvable" });
+      repondre(cb, { error: "Conversation ou projet introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ conversation });
+    repondre(cb, { conversation });
     ctx.io.emit("conversations:moved", { conversation });
-  }
-);
-
-
-
 }
 
 /** Tours de chat : envoi et régénération (mode expert, recherche web,
  *  variantes de comparaison, versions). */
 function registerTurnHandlers(socket: Socket) {
-socket.on(
-  "chat:send",
-  async (
+socket.on("chat:send", async (payload, cb) => chatSend(socket, payload, cb));
+
+socket.on("chat:regenerate", async (payload, cb) => chatRegenerate(socket, payload, cb));
+
+// Modifie un message utilisateur et relance le tour depuis ce point
+}
+
+// ── Handlers posés par registerTurnHandlers — un socket.on = une fonction de module
+// (audit CRAP 30/11, P1) : corps VERBATIM, ordre source d'origine ; le registre
+// ci-dessus ne garde que la pose.
+
+async function chatSend(
+    socket: Socket,
     payload: {
       conversationId?: string;
       content?: string;
@@ -632,7 +637,7 @@ socket.on(
       webSearch?: boolean;
     },
     cb?: (data: unknown) => void
-  ) => {
+  ) {
     const conversationId = payload?.conversationId;
     const content = (payload?.content ?? "").trim();
     const compareIds = ctx.validCompareIds(payload?.compare);
@@ -640,13 +645,13 @@ socket.on(
       ? payload!.attachments!.slice(0, ctx.MAX_ATTACHMENTS_PER_MESSAGE)
       : [];
     if (!conversationId || (!content && attachments.length === 0)) {
-      if (typeof cb === "function") cb({ error: "Paramètres manquants" });
+      repondre(cb, { error: "Paramètres manquants" });
       return;
     }
     // Revue P1-P7 : conversation inexistante → refus (l'ancien code insérait
     // des messages (et lançait un tour) pour un conversationId fantôme).
     if (!ctx.store.getConversation(conversationId)) {
-      if (typeof cb === "function") cb({ error: "Conversation introuvable" });
+      repondre(cb, { error: "Conversation introuvable" });
       return;
     }
 
@@ -655,13 +660,11 @@ socket.on(
     // tour en cours et d'entrelacer deux streams sur le même fil. Le
     // client reste maître : il peut arrêter (chat:stop) puis renvoyer.
     if (ctx.isRunning(conversationId)) {
-      if (typeof cb === "function")
-        cb({ error: "Un tour est déjà en cours dans cette conversation" });
+      repondre(cb, { error: "Un tour est déjà en cours dans cette conversation" });
       return;
     }
     if (payload?.compare !== undefined && !compareIds) {
-      if (typeof cb === "function")
-        cb({ error: "Comparaison : deux modèles distincts sont requis" });
+      repondre(cb, { error: "Comparaison : deux modèles distincts sont requis" });
       return;
     }
 
@@ -684,8 +687,7 @@ socket.on(
     // 2. Lance le tour assistant (réglages additifs du chantier Composer v2).
     //    Ack positif AVANT le lancement : le tour tourne en arrière-plan,
     //    les streams suivent par les événements stream:*.
-    if (typeof cb === "function")
-      cb({ ok: true, message: userMessage, ...(compareIds ? { compare: true } : {}) });
+    repondre(cb, { ok: true, message: userMessage, ...(compareIds ? { compare: true } : {}) });
     const turnSettings: TurnSettings = {
       reasoningEffort: payload?.effort || undefined,
       permissionsMode: payload?.permissionsMode || undefined,
@@ -725,15 +727,12 @@ socket.on(
       settings: turnSettings,
       webSearch: payload?.webSearch === true,
     });
-  }
-);
-
+}
 
 // Régénère la réponse : supprime les messages assistant en fin de fil
 // et relance un tour à partir du dernier message utilisateur.
-socket.on(
-  "chat:regenerate",
-  async (
+async function chatRegenerate(
+    socket: Socket,
     payload: {
       conversationId?: string;
       model?: string;
@@ -750,12 +749,12 @@ socket.on(
       webSearch?: boolean;
     },
     cb?: (data: unknown) => void
-  ) => {
+  ) {
     const conversationId = payload?.conversationId;
     // (audit 2026-11-21) id absent → ack d'erreur, jamais un return nu :
     // la promesse côté client restait pendante pour toujours.
     if (!conversationId) {
-      if (typeof cb === "function") cb({ error: "conversationId requis" });
+      repondre(cb, { error: "conversationId requis" });
       return;
     }
     // Garde (audit passe 3, F-02) : refuser pendant un tour en vol — la
@@ -763,18 +762,16 @@ socket.on(
     // puis le tour aborté le ré-insérerait (message fantôme + streams
     // entrelacés). Même refus propre que chat:send (a et b compris).
     if (ctx.isRunning(conversationId)) {
-      if (typeof cb === "function")
-        cb({ error: "Un tour est déjà en cours dans cette conversation" });
+      repondre(cb, { error: "Un tour est déjà en cours dans cette conversation" });
       return;
     }
     const compareIds = ctx.validCompareIds(payload?.compare);
     if (payload?.compare !== undefined && !compareIds) {
-      if (typeof cb === "function")
-        cb({ error: "Comparaison : deux modèles distincts sont requis" });
+      repondre(cb, { error: "Comparaison : deux modèles distincts sont requis" });
       return;
     }
     if (payload?.variant && payload?.variant !== "a" && payload?.variant !== "b") {
-      if (typeof cb === "function") cb({ error: "Variante invalide" });
+      repondre(cb, { error: "Variante invalide" });
       return;
     }
     const variant = payload?.variant;
@@ -796,13 +793,13 @@ socket.on(
         ctx.attachArtifactCards(conversationId, refreshed, true);
         ctx.io.emit("messages:refreshed", { conversationId, messages: refreshed });
       }
-      if (typeof cb === "function") cb({ error: "Aucun message à régénérer" });
+      repondre(cb, { error: "Aucun message à régénérer" });
       return;
     }
     if (supersededIds.length) {
       ctx.io.emit("messages:superseded", { conversationId, messageIds: supersededIds });
     }
-    if (typeof cb === "function") cb({ ok: true });
+    repondre(cb, { ok: true });
     // Lot audit passe 2 : version affichée de chaque groupe AVANT la
     // supersession — transmise au tour pour qu'un arrêt/échec à vide
     // restaure CETTE version (v1 naviguée ‹ 1/2 ›), pas la plus récente.
@@ -882,19 +879,26 @@ socket.on(
         variant === "a" ? groups.a : variant === "b" ? groups.b : groups.plain
       ),
     });
-  }
-);
-
-
-// Modifie un message utilisateur et relance le tour depuis ce point
 }
 
 /** Messages & contrôle du tour : édition, suppression, sélection de version,
  *  arrêt du tour en vol. */
 function registerMessageAndStopHandlers(socket: Socket) {
-socket.on(
-  "message:edit",
-  async (
+socket.on("message:edit", async (payload, cb) => messageEdit(socket, payload, cb));
+
+socket.on("message:delete", (payload, cb) => messageDelete(socket, payload, cb));
+
+socket.on("message:setVersion", (payload, cb) => messageSetVersion(socket, payload, cb));
+
+socket.on("chat:stop", (payload, cb) => chatStop(socket, payload, cb));
+}
+
+// ── Handlers posés par registerMessageAndStopHandlers — un socket.on = une fonction de module
+// (audit CRAP 30/11, P1) : corps VERBATIM, ordre source d'origine ; le registre
+// ci-dessus ne garde que la pose.
+
+async function messageEdit(
+    socket: Socket,
     payload: {
       conversationId?: string;
       messageId?: string;
@@ -912,31 +916,29 @@ socket.on(
       webSearch?: boolean;
     },
     cb?: (data: unknown) => void
-  ) => {
+  ) {
     const conversationId = payload?.conversationId;
     const messageId = payload?.messageId;
     const content = (payload?.content ?? "").trim();
     const compareIds = ctx.validCompareIds(payload?.compare);
     if (!conversationId || !messageId || !content) {
-      if (typeof cb === "function") cb({ error: "Paramètres manquants" });
+      repondre(cb, { error: "Paramètres manquants" });
       return;
     }
     // Garde (audit passe 3, F-02) : même refus que chat:send et
     // chat:regenerate — la troncature ne doit pas courir sous un tour
     // en vol, au risque d'un message fantôme ré-inséré après coup.
     if (ctx.isRunning(conversationId)) {
-      if (typeof cb === "function")
-        cb({ error: "Un tour est déjà en cours dans cette conversation" });
+      repondre(cb, { error: "Un tour est déjà en cours dans cette conversation" });
       return;
     }
     if (payload?.compare !== undefined && !compareIds) {
-      if (typeof cb === "function")
-        cb({ error: "Comparaison : deux modèles distincts sont requis" });
+      repondre(cb, { error: "Comparaison : deux modèles distincts sont requis" });
       return;
     }
     const result = ctx.store.editUserMessageAndTruncate(conversationId, messageId, content);
     if (!result) {
-      if (typeof cb === "function") cb({ error: "Message introuvable ou non modifiable" });
+      repondre(cb, { error: "Message introuvable ou non modifiable" });
       return;
     }
     ctx.deleteAttachmentFiles(result.removedAttachments);
@@ -957,8 +959,7 @@ socket.on(
       conversationId,
       compact: ctx.compactInfoWire(conversationId),
     });
-    if (typeof cb === "function")
-      cb({ ok: true, message: result.message, removedIds: result.removedIds });
+    repondre(cb, { ok: true, message: result.message, removedIds: result.removedIds });
     ctx.io.emit("message:updated", {
       conversationId,
       message: result.message,
@@ -997,31 +998,26 @@ socket.on(
       settings: turnSettings,
       webSearch: payload?.webSearch === true,
     });
-  }
-);
-
+}
 
 // Supprime un message individuel
-socket.on(
-  "message:delete",
-  (payload: { conversationId?: string; messageId?: string }, cb?: (data: unknown) => void) => {
+function messageDelete(socket: Socket, payload: { conversationId?: string; messageId?: string }, cb?: (data: unknown) => void) {
     const conversationId = payload?.conversationId;
     const messageId = payload?.messageId;
     if (!conversationId || !messageId) {
-      if (typeof cb === "function") cb({ error: "Paramètres manquants" });
+      repondre(cb, { error: "Paramètres manquants" });
       return;
     }
     // F-14 (garde) : même refus propre que les autres mutations — la
     // suppression sous un tour en vol laissait le finally du tour
     // réinscrire sa réponse dans un fil amputé.
     if (ctx.isRunning(conversationId)) {
-      if (typeof cb === "function")
-        cb({ error: "Un tour est déjà en cours dans cette conversation" });
+      repondre(cb, { error: "Un tour est déjà en cours dans cette conversation" });
       return;
     }
     const removed = ctx.store.deleteMessage(conversationId, messageId);
     if (!removed) {
-      if (typeof cb === "function") cb({ error: "Message introuvable" });
+      repondre(cb, { error: "Message introuvable" });
       return;
     }
     // Lot 2 (audit L2-1) : les artefacts ancrés sur ce message ne doivent
@@ -1031,7 +1027,7 @@ socket.on(
     // D-02.4 : le résumé de compaction ne doit pas survivre au message
     // qui borne sa couverture (untilMessageId).
     ctx.invalidateCompactIfNeeded(conversationId, [messageId]);
-    if (typeof cb === "function") cb({ ok: true, messageId });
+    repondre(cb, { ok: true, messageId });
     // D-01 : si la version supprimée appartenait à un groupe F-14, la
     // version précédente a été PROMUE en base — mais message:deleted
     // retirait le message de l'écran au lieu de le remplacer par sa
@@ -1052,50 +1048,44 @@ socket.on(
       compact: compact ?? null,
     });
     ctx.io.emit("message:deleted", { conversationId, messageId });
-  }
-);
-
+}
 
 // F-14 — naviguer entre les versions d'une réponse : la version choisie
 // devient la version active (affichée ET envoyée au modèle dans le tour
 // suivant) ; le fil entier est rediffusé à toutes les sessions.
-socket.on(
-  "message:setVersion",
-  (
+function messageSetVersion(
+    socket: Socket,
     payload: { conversationId?: string; group?: string; index?: number },
     cb?: (data: unknown) => void
-  ) => {
+  ) {
     const conversationId = payload?.conversationId;
     const group = payload?.group;
     const index = payload?.index;
     if (!conversationId || !group || typeof index !== "number") {
-      if (typeof cb === "function") cb({ error: "Paramètres manquants" });
+      repondre(cb, { error: "Paramètres manquants" });
       return;
     }
     if (ctx.isRunning(conversationId)) {
-      if (typeof cb === "function")
-        cb({ error: "Un tour est en cours — attendez la fin de la génération" });
+      repondre(cb, { error: "Un tour est en cours — attendez la fin de la génération" });
       return;
     }
     const messages = ctx.store.setMessageVersion(conversationId, group, index);
     if (!messages) {
-      if (typeof cb === "function") cb({ error: "Version introuvable" });
+      repondre(cb, { error: "Version introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ ok: true });
+    repondre(cb, { ok: true });
     // F-14 : les cartes d'artefacts doivent suivre le fil rediffusé — sans
     // l'attachement, TOUTES les cartes de la conversation disparaissaient
     // de l'écran dès qu'on naviguait entre ‹ 1/2 ›.
     ctx.attachArtifactCards(conversationId, messages, true);
     ctx.io.emit("messages:refreshed", { conversationId, messages });
-  }
-);
+}
 
-
-socket.on("chat:stop", (payload: { conversationId?: string }, cb?: (data: unknown) => void) => {
+function chatStop(socket: Socket, payload: { conversationId?: string }, cb?: (data: unknown) => void) {
   const id = payload?.conversationId;
   if (!id) {
-    if (typeof cb === "function") cb({ error: "id requis" });
+    repondre(cb, { error: "id requis" });
     return;
   }
   // F-17 : stop coupe le tour simple ET les deux côtés d'une comparaison.
@@ -1106,36 +1096,40 @@ socket.on("chat:stop", (payload: { conversationId?: string }, cb?: (data: unknow
   if (had) {
     ctx.io.emit("stream:status", { conversationId: id, messageId: null, status: "Génération interrompue" });
   }
-  if (typeof cb === "function") cb({ ok: true, stopped: had });
-});
-
+  repondre(cb, { ok: true, stopped: had });
 }
 
 /** Compaction du contexte (chantier « Composer v2 »). */
 function registerCompactionHandlers(socket: Socket) {
+socket.on("conversation:compact", async (payload, cb) => conversationCompact(socket, payload, cb));
+}
+
+// ── Handlers posés par registerCompactionHandlers — un socket.on = une fonction de module
+// (audit CRAP 30/11, P1) : corps VERBATIM, ordre source d'origine ; le registre
+// ci-dessus ne garde que la pose.
+
 // ── Compaction du contexte (chantier « Composer v2 ») ─────────────────
 // Résume l'historique de la conversation et conserve la synthèse en tête
 // de session : l'affichage reste intact, seul ce qui part au modèle change.
 // Aucune troncature silencieuse — le client ne déclenche que sur demande
 // explicite (bouton « Compacter » du popover de contexte).
-socket.on(
-  "conversation:compact",
-  async (
+async function conversationCompact(
+    socket: Socket,
     payload: { conversationId?: string },
     cb?: (data: unknown) => void
-  ) => {
+  ) {
     const conversationId = payload?.conversationId;
     if (!conversationId) {
-      if (typeof cb === "function") cb({ error: "Paramètres manquants" });
+      repondre(cb, { error: "Paramètres manquants" });
       return;
     }
     if (ctx.isRunning(conversationId)) {
-      if (typeof cb === "function") cb({ error: "Un tour est en cours — attendez la fin de la génération" });
+      repondre(cb, { error: "Un tour est en cours — attendez la fin de la génération" });
       return;
     }
     const messages = ctx.store.getMessages(conversationId);
     if (messages.length < 2) {
-      if (typeof cb === "function") cb({ error: "Rien à compacter : la conversation est trop courte" });
+      repondre(cb, { error: "Rien à compacter : la conversation est trop courte" });
       return;
     }
     // v2.4 : UN SEUL ack, À LA FIN (avec le compact). L'ack « started »
@@ -1157,7 +1151,7 @@ socket.on(
       );
       const compact = ctx.compactInfoWire(conversationId);
       ctx.io.emit("conversation:compacted", { conversationId, compact });
-      if (typeof cb === "function") cb({ ok: true, compact, done: true });
+      repondre(cb, { ok: true, compact, done: true });
     } catch (err) {
       console.warn(
         "[hermes-chat] compaction impossible :",
@@ -1167,19 +1161,14 @@ socket.on(
       // stream:error ici : cette alerte persistante propose « Réessayer »
       // qui RÉGÉNÈRE la dernière réponse assistant (comportement absurde
       // pour un échec de compaction).
-      if (typeof cb === "function") {
-        cb({
-          ok: false,
-          error: `Compaction impossible : ${err instanceof Error ? err.message : "erreur inconnue"}`,
-        });
-      }
+      repondre(cb, {
+        ok: false,
+        error: `Compaction impossible : ${err instanceof Error ? err.message : "erreur inconnue"}`,
+      });
     }
-  }
-);
-
 }
 
-/** Point d'entrée inchangé (câblé par index.ts) : pose les 24 socket.on du
+/** Point d'entrée inchangé (câblé par index.ts) : pose les 26 socket.on du
  *  domaine conversations, dans l'ordre source d'origine. */
 export function registerConversationsHandlers(socket: Socket) {
   registerConversationLifecycleHandlers(socket);

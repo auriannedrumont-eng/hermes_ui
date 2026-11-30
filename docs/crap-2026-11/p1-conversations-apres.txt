@@ -1,0 +1,43 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                              Namespace                                                        CC    Cov%     CRAP
+--------------------------------------------------------------------------------------------------------------------------
+chatRegenerate                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations   36   N/A       N/A
+chatSend                              F:.hermes_web.mini-services.hermes-chat.handlers.conversations   29   N/A       N/A
+messageEdit                           F:.hermes_web.mini-services.hermes-chat.handlers.conversations   22   N/A       N/A
+projectsDelete                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations   13   N/A       N/A
+projectsCreate                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations   12   N/A       N/A
+resoudreRangementDeCreation           F:.hermes_web.mini-services.hermes-chat.handlers.conversations   12   N/A       N/A
+conversationsCreate                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations   10   N/A       N/A
+conversationsSetMode                  F:.hermes_web.mini-services.hermes-chat.handlers.conversations   10   N/A       N/A
+projectsRename                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations   10   N/A       N/A
+messageDelete                         F:.hermes_web.mini-services.hermes-chat.handlers.conversations    9   N/A       N/A
+messageSetVersion                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations    9   N/A       N/A
+projectsUnlink                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations    9   N/A       N/A
+conversationCompact                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations    8   N/A       N/A
+conversationsRename                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations    7   N/A       N/A
+projectsSetArchived                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations    7   N/A       N/A
+conversationsMove                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations    6   N/A       N/A
+conversationsFork                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations    5   N/A       N/A
+conversationsOpen                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations    5   N/A       N/A
+conversationsPin                      F:.hermes_web.mini-services.hermes-chat.handlers.conversations    5   N/A       N/A
+validDiskPath                         F:.hermes_web.mini-services.hermes-chat.handlers.conversations    5   N/A       N/A
+chatStop                              F:.hermes_web.mini-services.hermes-chat.handlers.conversations    4   N/A       N/A
+conversationsDelete                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations    4   N/A       N/A
+conversationsExport                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations    4   N/A       N/A
+conversationsSearch                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations    4   N/A       N/A
+projectsReorder                       F:.hermes_web.mini-services.hermes-chat.handlers.conversations    4   N/A       N/A
+artifactsList                         F:.hermes_web.mini-services.hermes-chat.handlers.conversations    3   N/A       N/A
+conversationsList                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations    2   N/A       N/A
+projectsList                          F:.hermes_web.mini-services.hermes-chat.handlers.conversations    2   N/A       N/A
+repondre                              F:.hermes_web.mini-services.hermes-chat.handlers.conversations    2   N/A       N/A
+registerCompactionHandlers            F:.hermes_web.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+registerConversationLifecycleHandlers F:.hermes_web.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+registerConversationsHandlers         F:.hermes_web.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+registerMessageAndStopHandlers        F:.hermes_web.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+registerProjectHandlers               F:.hermes_web.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+registerTurnHandlers                  F:.hermes_web.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+supprimerConversationPartout          F:.hermes_web.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

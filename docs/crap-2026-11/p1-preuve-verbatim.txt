@@ -1,0 +1,6 @@
+1. HEAD → A : {'A1': 59, 'A2': 14, 'A3': 1, 'A4': 2, 'closure': 1, 'appels': 4, 'helper': 1} — chaque remplacement porte l'argument IDENTIQUE à l'appel d'origine
+2. A → B : 26 handlers, corps identiques ligne à ligne, ordre de pose inchangé
+4. A → B : reproductible (B == phase_b(A))
+4 bis. tête (imports, helpers) et queue (point d'entrée) : identiques hors note P1 et « 24 → 26 »
+
+PREUVE OK — aucune différence de comportement observable

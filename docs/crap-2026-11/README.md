@@ -23,6 +23,8 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `hotspots.json` | Les 62 fonctions de production CC ≥ 30 après la vague 7 du 25/11 (chunks .next/ exclus de l'extraction ; 60 → 62 au passage des sous-registres, cf. couverture-reelle.txt §F), avec spans et décompte des décisions (if/ternaire/&&/…). |
 | `digest-hotspots.txt` | Digest de lecture des hotspots : en-tête de fichier, signature, corps (le Top 15 = entrées 1-15). |
 | `lcov-mini-service.info` | LCOV Vitest du mini-service (store-messages 81,8-100 %, providers-validate 100 %, parseRepoInput 100 %, models 100 %, modes 98 %, prompts 97 %, fiches 95 %, parseModelOptions 100 %). |
+| `p1-conversations-avant.txt` / `p1-conversations-apres.txt` | P1 (30/11) — classement crapper de `handlers/conversations.ts` AVANT (worktree détaché HEAD f93376c) et APRÈS (fichier réel) : registres 78/75/73/56/13 → 1, 26 fonctions de module 2-36. |
+| `p1-preuve-verbatim.txt` / `p1-sondes.txt` | P1 — sortie de `preuve_p1_verbatim.py` sur le fichier réel (81 formes, 26 corps identiques) ; sondes socket `db/sonde-p1-conversations.mjs` 27/27 et tour réel `db/sonde-p1-tour.mjs` 5/5. |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -43,6 +45,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | registerExtensionsHandlers | 95 | 94 | validations → providers-validate.ts — vague 4 |
 | buildMessageVersionsMethods | 73 | 73 | COUVERTURE réelle 91,8 % via Store jetable (CRAP 5402 → 75,9) — vague 4 + D-02 |
 | buildConversationMethods | 40 | 40 | COUVERTURE réelle 98,5 % (CRAP 1640 → 40) — vague 4 |
+| registerConversationLifecycle / Project / Turn / MessageAndStop / Compaction (conversations.ts) | 73 / 78 / 75 / 56 / 13 | 1 | helper `repondre(cb, data)` (76 idiomes retirés, 5 laissés) + 26 handlers en fonctions de module VERBATIM (2 à 36) — P1, 30/11 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -105,9 +108,20 @@ registerProvidersHandlers **96 → 1** (Catalog 3 · Mutations 57 · Keys 38) et
 registerExtensionsHandlers **94 → 1** (Gestion 21 · Import 45 · Repo 30) ;
 hotspots 60 → 62, le top global retombe à useHermesChat 86.
 
+P1 (2026-11-30, §11 de couverture-reelle.txt) : **conversations.ts — les 4
+sous-registres et compaction 78/75/73/56/13 → 1** ; helper `repondre(cb, data)`
+(76 idiomes retirés, 5 formes laissées) et 26 handlers en fonctions de module
+VERBATIM (2 à 36 — chatRegenerate 36 reste la seule au-dessus de 30 du fichier) :
+`p1_conversations_handlers.py` + `preuve_p1_verbatim.py` (81 formes, 26 corps
+identiques ligne à ligne) ; sonde socket `db/sonde-p1-conversations.mjs`
+**27/27**, tour réel `db/sonde-p1-tour.mjs` **5/5** ; suite autonome 23/38 avec
+les MÊMES 14 échecs avant/après, Vitest 144/144, tsc ×3 et eslint 0 erreur.
+
 Prochaines cibles (classement après la vague 7 complète) : plus aucune
 fonction de production au-dessus de CC 100 ; la file reste à la demande
-(HermesWebPage 82 · WebchatSection 75 côté UI, registres 77/77 côté service) —
+(HermesWebPage 82 · WebchatSection 75 côté UI ; côté service, les registres de
+conversations.ts sont à 1 depuis P1 — restent useHermesChat 86, runAssistantTurn 84,
+useChatSocketEvents 81) —
 le chantier CRAP atteint son objectif posé à l'ouverture.
 
 ## Scripts de mesure et de chirurgie (`scripts/`)
@@ -130,7 +144,10 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   `extract_storage_leaves.py` + `preuve_storage_verbatim.py` (vague 7 UI —
   StorageSection en 5 feuilles, 13 plages / 801 lignes prouvées au HEAD),
   `extract_system_leaves.py` + `preuve_system_verbatim.py` (vague 7 UI —
-  SystemSection en 2 feuilles, 8 plages / 560 lignes prouvées au HEAD).
+  SystemSection en 2 feuilles, 8 plages / 560 lignes prouvées au HEAD),
+  `p1_conversations_handlers.py` + `preuve_p1_verbatim.py` (P1 30/11 — helper
+  `repondre(cb, data)` + 26 handlers de conversations.ts en fonctions de
+  module, 81 formes prouvées au HEAD).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).

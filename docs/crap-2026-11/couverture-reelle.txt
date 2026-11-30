@@ -658,3 +658,88 @@ traitées, plus aucune fonction de production au-dessus de CC 100.
    CC  45  registerExtensionsImportHandlers    (sous-registre vague 7)
    CC  38  ComposerSaisie               (feuille du Composer)
    CC  38  registerProvidersKeysHandlers       (sous-registre vague 7)
+
+## 11 — Séance du 2026-11-30 : P1 — conversations.ts, helper `repondre(cb, data)`
+## et un handler = une fonction de module
+
+Demande : « lancer P1 (helper + extraction par événement dans
+conversations.ts), puis re-mesurer au crapper pour prouver la baisse ».
+Cible : les 4 sous-registres de `handlers/conversations.ts` (vague 1) et le
+registre compaction — 26 handlers en ligne et l'idiome
+`if (typeof cb === "function") cb(...)` recopié 76 fois (une branche chacun).
+
+### A. Méthode — deux passes scriptées, preuve verbatim à chaque passe
+
+`scripts/p1_conversations_handlers.py` (phase A puis phase B ; `--dry-run`
+d'abord, écriture réelle ensuite, le fichier écrit est comparé octet par
+octet à l'essai à blanc) ; `scripts/preuve_p1_verbatim.py <HEAD> <A> <B>`
+relit les trois états et REFUSE toute différence hors forme reconnue
+(sortie : `p1-preuve-verbatim.txt`) :
+
+1. HEAD → A : 81 formes — 59 `if` d'une ligne, 14 `if` de deux lignes,
+   1 bloc `cb({ … });`, 2 `if { cb(…); }`, la closure locale `repondre`
+   de projects:unlink retirée et ses 4 appels `repondre({ … })` devenus
+   `repondre(cb, { … })` (cb passé EXPLICITEMENT : le seul changement de
+   texte hors idiome — trouvé par tsc, absent de l'essai à blanc), 1 helper
+   ajouté ; l'argument de chaque appel est IDENTIQUE à l'original.
+   5 formes laissées telles quelles (3 suivies d'un `else socket.emit`,
+   1 avec appel imbriqué dans la charge, 1 bloc multi-instructions).
+2. A → B : 26 handlers, corps IDENTIQUES ligne à ligne, ordre de pose
+   inchangé, la fonction posée est celle de l'événement, arguments
+   identiques ; tête (imports, helpers) et point d'entrée inchangés hors
+   note P1. L'indentation d'origine des corps est conservée (convention des
+   vagues précédentes) ; les en-têtes de commentaire des handlers
+   multilignes (conversations:create, compaction) partent avec eux.
+
+### B. Résultat crapper (`--no-coverage` ; AVANT = worktree détaché HEAD
+### f93376c, APRÈS = fichier réel — `p1-conversations-avant.txt` / `-apres.txt`)
+
+   registre                          avant   après (étape A seule → après B)
+   registerProjectHandlers              78   56 → 1
+   registerTurnHandlers                 75   64 → 1
+   registerConversationLifecycle        73   49 → 1
+   registerMessageAndStopHandlers       56   41 → 1
+   registerCompactionHandlers           13    8 → 1
+   26 fonctions de module                —   2 à 36 : chatRegenerate 36 ·
+                                            chatSend 29 · messageEdit 22 ·
+                                            projectsDelete 13 · projectsCreate et
+                                            resoudreRangementDeCreation 12 ·
+                                            conversationsCreate / SetMode /
+                                            projectsRename 10 · le reste ≤ 9
+   repondre (helper)                    —   2
+Fichier : 9 → 36 fonctions ; maximum 78 → 36 ; fonctions > 30 : 4 → 1 ;
+décisions comptées 314 → 265 (−76 `if` de l'idiome, +26 lignes de base des
+nouvelles fonctions, +2 helper, −1 closure). La couverture n'est pas
+mesurée sur ce fichier (suite autonome sous bun, invisible à c8) : le CRAP
+se lit comme CC².
+
+### C. Vérification (même pile vivante, avant et après)
+
+- tsc ×3 (interface, mini-service, scripts) : 0 erreur avant et après.
+- eslint du fichier : 0 erreur / 0 avertissement avant et après (l'étape A
+  seule avait laissé `'cb' is defined but never used` dans projects:unlink —
+  résolu par le passage explicite de cb).
+- Vitest : 144/144 avant et après.
+- Suite autonome (bun) : 23/38 avant et après, les MÊMES 14 échecs (noms
+  comparés ligne à ligne ; test-source-guards à sortie identique).
+- Sonde socket réelle `db/sonde-p1-conversations.mjs` : **27/27** — 22 des
+  26 événements (acks de succès et d'erreur, projets, déliaison par id et
+  par chemin, message:delete / setVersion, chat:stop), aucun résidu en base
+  ni sur disque (`p1-sondes.txt`).
+- Tour réel `db/sonde-p1-tour.mjs` : **5/5** — chat:send → réponse « sonde »,
+  message:edit → « vérifié », par la passerelle (aucune ligne « tour
+  fournisseur »), conversation de sonde supprimée.
+- Hors sonde : chat:regenerate et conversation:compact (corps verbatim,
+  non exercés par un tour réel).
+
+### D. Incident de séance, hors périmètre P1
+
+La relance de la pile (nécessaire : bun sert l'ancien code tant qu'il
+vit) a fait tomber la passerelle sur `ModuleNotFoundError: No module named
+'dotenv'` — python portable amputé : dist-info `python_dotenv-1.2.4` sans
+le dossier `dotenv` (pip répond « already satisfied »), `pyyaml` absent.
+L'ancienne passerelle tournait depuis mémoire : le défaut préexistait.
+Réparation ciblée depuis le portable : `pip install --force-reinstall
+--no-deps python-dotenv==1.2.4` + `pip install pyyaml`, relance → « OK
+agent branché (9140) — le chat est vivant » (le lanceur prouve ensuite les
+dépendances par import).

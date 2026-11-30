@@ -1,0 +1,16 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                              Namespace                                                                  CC    Cov%     CRAP
+------------------------------------------------------------------------------------------------------------------------------------
+registerProjectHandlers               F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations   78   N/A       N/A
+registerTurnHandlers                  F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations   75   N/A       N/A
+registerConversationLifecycleHandlers F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations   73   N/A       N/A
+registerMessageAndStopHandlers        F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations   56   N/A       N/A
+registerCompactionHandlers            F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations   13   N/A       N/A
+resoudreRangementDeCreation           F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations   12   N/A       N/A
+validDiskPath                         F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations    5   N/A       N/A
+registerConversationsHandlers         F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+supprimerConversationPartout          F:.hermes_web..wt-avant.mini-services.hermes-chat.handlers.conversations    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

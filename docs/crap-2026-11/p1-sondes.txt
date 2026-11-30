@@ -1,0 +1,45 @@
+Sondes P1 (30/11) — socket RÉELLE du service relancé sur le nouveau code
+(bun hermes-chat démarré 05:40:31, fichier édité 05:36:20 ; jeton de service).
+Hors sonde : chat:regenerate et conversation:compact (corps verbatim, non exercés par un tour réel).
+
+=== db/sonde-p1-conversations.mjs (22 des 26 événements, sans tour LLM) ===
+OK  conversations:list (ack seul) → tableau — {"conversations":[{"id":"22e35742-e26d-4cac-a84f-f7064ed33b05","title":"cree un petit jeu","createdAt":"2026-1
+OK  conversations:create → ack avec conversation — {"conversation":{"id":"98182cb5-2068-4f15-8024-17a42b85ac2e","title":"Nouvelle conversation","createdAt":"2026
+OK  conversations:rename → titre porté — {"conversation":{"id":"98182cb5-2068-4f15-8024-17a42b85ac2e","title":"Sonde P1 (30/11) renommée","createdAt":"
+OK  conversations:pin → pinned true — {"conversation":{"id":"98182cb5-2068-4f15-8024-17a42b85ac2e","title":"Sonde P1 (30/11) renommée","createdAt":"
+OK  conversations:setMode → ok + conversation — {"ok":true,"conversation":{"id":"98182cb5-2068-4f15-8024-17a42b85ac2e","title":"Sonde P1 (30/11) renommée","cr
+OK  conversations:open → ack (conversationId + messages) — {"conversationId":"98182cb5-2068-4f15-8024-17a42b85ac2e","messages":[],"compact":null,"live":[]}
+OK  conversations:fork → ack avec la copie — {"conversation":{"id":"e26a47eb-db55-487d-a36f-fdd55557509b","title":"Sonde P1 (30/11) renommée (branche)","cr
+OK  conversations:search (conversation sans message) → results tableau vide — {"results":[]}
+OK  conversations:search < 2 caractères → results [] — {"results":[]}
+OK  conversations:export → conversation + messages — {"conversation":{"id":"98182cb5-2068-4f15-8024-17a42b85ac2e","title":"Sonde P1 (30/11) renommée","createdAt":"
+OK  artifacts:list → artifacts vide — {"artifacts":[]}
+OK  conversations:rename sans id → erreur « id et title requis » — {"error":"id et title requis"}
+OK  projects:create → ack avec project — {"project":{"id":"b660ca2a-6104-422f-87e7-d1179f399eeb","name":"Sonde P1 (30/11) projet","position":1,"created
+OK  projects:rename → nom porté — {"project":{"id":"b660ca2a-6104-422f-87e7-d1179f399eeb","name":"Sonde P1 (30/11) projet renommé","position":1,
+OK  projects:setArchived true → project.archived — {"project":{"id":"b660ca2a-6104-422f-87e7-d1179f399eeb","name":"Sonde P1 (30/11) projet renommé","position":1,
+OK  projects:setArchived false → project.archived — {"project":{"id":"b660ca2a-6104-422f-87e7-d1179f399eeb","name":"Sonde P1 (30/11) projet renommé","position":1,
+OK  conversations:move → conversation.projectId — {"conversation":{"id":"98182cb5-2068-4f15-8024-17a42b85ac2e","title":"Sonde P1 (30/11) renommée","createdAt":"
+OK  projects:list → contient le projet de sonde — {"projects":[{"id":"df5f44ce-e099-4fa9-991a-6773df2a7455","name":"__ANTOINE BOUGANNE - Tiktok Organique","posi
+OK  projects:reorder (ordre courant) → projects — {"projects":[{"id":"df5f44ce-e099-4fa9-991a-6773df2a7455","name":"__ANTOINE BOUGANNE - Tiktok Organique","posi
+OK  projects:unlink id inconnu → « Dossier introuvable » — {"error":"Dossier introuvable"}
+OK  projects:unlink chemin invalide → « Chemin de disque invalide… » — {"error":"Chemin de disque invalide (dossier introuvable ?)"}
+OK  projects:unlink par chemin → ok + projects sans le projet — {"ok":true,"projects":[{"id":"df5f44ce-e099-4fa9-991a-6773df2a7455","name":"__ANTOINE BOUGANNE - Tiktok Organi
+OK  projects:unlink id déjà délié → « Dossier introuvable » — {"error":"Dossier introuvable"}
+OK  après déliaison : la conversation repart « Sans dossier » — {"conversations":[{"id":"98182cb5-2068-4f15-8024-17a42b85ac2e","title":"Sonde P1 (30/11) renommée","createdAt"
+OK  message:delete message absent → « Message introuvable » — {"error":"Message introuvable"}
+OK  message:setVersion version absente → « Version introuvable » — {"error":"Version introuvable"}
+OK  chat:stop sans tour → ok, stopped false — {"ok":true,"stopped":false}
+
+27/27 vérifications passent.
+
+=== db/sonde-p1-tour.mjs (vrai tour passerelle : chat:send + message:edit) ===
+OK  conversation de sonde créée — ""
+OK  chat:send → ack { ok, message utilisateur } — {"ok":true,"message":{"conversationId":"c3a2e3d8-…","role":"user","content…
+OK  chat:send → réponse assistant persistée (passerelle) — "sonde"
+OK  message:edit → ack { ok, message, removedIds } — {"ok":true,"message":{"id":"90967921-…","conversationId":"c3a2e3d8-…
+OK  message:edit → nouvelle réponse assistant — "vérifié"
+
+5/5 vérifications passent.
+nettoyage : conversation de sonde supprimée
+sonde tour exit=0 — mini-service.log : aucune ligne « tour fournisseur »
