@@ -58,6 +58,237 @@ export interface ChatPromptInfo {
   presetTitle?: string | null;
 }
 
+// ── Feuilles de useHermesChat (audit CRAP 2026-11, P3-b) : une décision =
+// une fonction de module, corps VERBATIM du hook (découpés programmatiquement,
+// indentation d'origine conservée) ; le hook ne garde que l'état, le câblage
+// et l'ordre des morceaux.
+
+/** Normalise une réponse du bus prompt en état affichable (idiome ×2). */
+function promptInfoDe(p: { prompt?: ChatPromptInfo | null } = {}): ChatPromptInfo | null {
+  return p.prompt?.content
+    ? { content: p.prompt.content, presetTitle: p.prompt.presetTitle ?? null }
+    : null;
+}
+
+/** F-01 — état du tour : base du hook de stream + « stopped » déduit du fil. */
+function etatTourDe(
+  baseTurnState: "idle" | "streaming" | "stopped" | "error",
+  messages: ChatMessage[]
+): "idle" | "streaming" | "stopped" | "error" {
+  if (baseTurnState === "streaming") return "streaming";
+  if (baseTurnState === "error") return "error";
+  const last = messages[messages.length - 1];
+  if (last?.role === "assistant" && last.stopped) return "stopped";
+  return "idle";
+}
+
+/** F-30 — mode effectif : la liste fait foi, sinon l'état « nouveau », sinon
+ *  le réglage hermes.modes.defaultMode. */
+function modeEffectifDe(
+  activeConv: ConversationMeta | null,
+  pendingMode: { mode: ConversationMode } | null
+): ConversationMode {
+  if (activeConv) return resolveMode(activeConv.mode ?? "chat");
+  if (pendingMode) return pendingMode.mode;
+  return resolveMode(readClientSetting<string>("hermes.modes.defaultMode"));
+}
+
+/** F-11 — charge le prompt actif de la conversation ouverte (ack du bus). */
+function chargerPromptActif(
+  socket: ReturnType<typeof getSocket>,
+  id: string | null,
+  activeIdRef: { current: string | null },
+  setPromptInfo: (value: ChatPromptInfo | null) => void
+) {
+      if (!id) {
+        setPromptInfo(null);
+        return;
+      }
+      socket.emit(
+        "system-prompt:get",
+        { conversationId: id },
+        (res: { prompt?: ChatPromptInfo | null } = {}) => {
+          if (id !== activeIdRef.current) return;
+          setPromptInfo(promptInfoDe(res));
+        }
+      );
+}
+
+/** F-11 — rediffusion system-prompt:changed : ne suit que la conversation
+ *  ouverte (une mise à jour d'une autre conversation ne déclenche rien). */
+function suivreChangementPrompt(
+  p: { conversationId: string; prompt?: ChatPromptInfo | null },
+  activeIdRef: { current: string | null },
+  setPromptInfo: (value: ChatPromptInfo | null) => void
+) {
+      setPromptInfo(promptInfoDe(p));
+}
+
+/** F-30 — change le mode de la conversation (ou prépare l'état « nouveau »).
+ *  Le service résout, borne et persiste ; l'écran suit son ack. */
+function appliquerChangementMode(
+  mode: ConversationMode,
+  config: ModeConfig,
+  activeIdRef: { current: string | null },
+  setPendingMode: (value: { mode: ConversationMode; config: ModeConfig } | null) => void,
+  setConversations: (update: (prev: ConversationMeta[]) => ConversationMeta[]) => void,
+  toast: (t: { title: string; description?: string; variant?: "destructive" }) => void
+) {
+      const conversationId = activeIdRef.current;
+      if (!conversationId) {
+        // Pas encore de conversation : mémorisé, appliqué à la création
+        setPendingMode({ mode, config });
+        return;
+      }
+      getSocket().emit(
+        "conversations:setMode",
+        { conversationId, mode, config },
+        (res: { ok?: boolean; conversation?: ConversationMeta; error?: string } | null) => {
+          if (res?.ok && res.conversation) {
+            const conv = res.conversation;
+            setConversations((prev) =>
+              prev.map((c) => (c.id === conversationId ? { ...c, ...conv } : c))
+            );
+          } else if (res?.error) {
+            toast({
+              title: "Changement de mode impossible",
+              description: res.error,
+              variant: "destructive",
+            });
+          }
+        }
+      );
+}
+
+/** models:list — sème la liste et garde la sélection valide. */
+function appliquerListeModeles(
+  res: ModelsResult,
+  setModels: (list: ModelOption[]) => void,
+  setModelsSource: (source: ModelsResult["source"]) => void,
+  setSelectedModelState: (update: (current: string | null) => string | null) => void
+) {
+      const list = res.models ?? [];
+      if (list.length > 0) {
+        setModels(list);
+        setModelsSource(res.source ?? "catalogue");
+        setSelectedModelState((current) => {
+          if (current && list.some((m) => m.id === current)) return current;
+          return res.defaultModel && list.some((m) => m.id === res.defaultModel)
+            ? res.defaultModel
+            : list[0].id;
+        });
+      }
+}
+
+/** Paramètres → Système : brancher (ou débrancher, url vide) la gateway —
+ *  le hello rediffusé met mode, statut et modèles à jour sur tous les clients. */
+function brancherGateway(url: string, token?: string): Promise<{ ok: boolean; error?: string }> {
+  return new Promise((resolve) => {
+        getSocket().emit(
+          "gateway:set",
+          { url, ...(token !== undefined ? { token } : {}) },
+          (res: { ok?: boolean; error?: string } = {}) => {
+            if (!res?.ok && res?.error)
+              console.warn("[hermes] gateway :", res.error);
+            resolve({ ok: Boolean(res?.ok), error: res?.error });
+          }
+        );
+  });
+}
+
+/** Jauge de contexte du tour courant : corps verbatim du useMemo. */
+function baseContexteDe(
+  models: ModelOption[],
+  selectedModel: string | null,
+  serverInfo: ServerHello | null,
+  messages: ChatMessage[],
+  compactInfo: CompactInfo | null,
+  promptInfo: ChatPromptInfo | null
+) {
+    const model = models.find((m) => m.id === selectedModel) ?? null;
+    const { windowTokens, estimated } = contextWindowOf(model);
+
+    // Instructions système : taille réelle du moteur local, estimation sinon
+    const systemTokens = serverInfo?.systemPromptChars
+      ? Math.ceil(serverInfo.systemPromptChars / 3.5)
+      : SYSTEM_PROMPT_ESTIMATE;
+
+    // Historique tel qu'il partira au modèle : résumé de compaction en tête,
+    // puis les messages postérieurs (le service limite à 30 entrées).
+    const MAX_HISTORY = 30;
+    let historyTokens = 0;
+    let historyCount = messages.length;
+    let historySub: string | undefined =
+      messages.length > 0 ? `${messages.length} messages` : undefined;
+    if (compactInfo) {
+      const untilIdx = messages.findIndex((m) => m.id === compactInfo.untilMessageId);
+      const recent = messages.slice(untilIdx >= 0 ? untilIdx + 1 : 0);
+      const summaryTokens = Math.ceil(compactInfo.summaryChars / 3.5);
+      const recentTokens = recent.reduce(
+        (acc, m) => acc + estimateTokens(m.content ?? ""),
+        0
+      );
+      historyTokens = summaryTokens + recentTokens;
+      historyCount = compactInfo.summarizedCount + recent.length;
+      historySub = `résumé + ${recent.length} message${recent.length > 1 ? "s" : ""}`;
+    } else {
+      historyTokens = messages
+        .slice(-MAX_HISTORY)
+        .reduce((acc, m) => acc + estimateTokens(m.content ?? ""), 0);
+    }
+
+    const rows: ContextRow[] = [
+      { key: "system", label: "Instructions système", tokens: systemTokens },
+    ];
+    // Prompt système de la conversation (F-11) : poids séparé, honnête,
+    // issu du hook dédié — absent de la liste quand la conversation n'en a pas.
+    if (promptInfo) {
+      rows.push({
+        key: "prompt",
+        label: "Prompt de conversation",
+        sub: promptInfo.presetTitle ?? undefined,
+        tokens: Math.ceil(promptInfo.content.length / 3.5),
+      });
+    }
+    if (messages.length > 0 || compactInfo) {
+      rows.push({ key: "history", label: "Historique", sub: historySub, tokens: historyTokens });
+    }
+
+    return {
+      rows,
+      historyCount,
+      historyCompacted: Boolean(compactInfo),
+      windowTokens,
+      windowEstimated: estimated,
+    };
+
+}
+
+/** Projection affichable du hello + état de mise à jour (champs dérivés du
+ *  return du hook, verbatim champ par champ). */
+function projectionServeur(serverInfo: ServerHello | null, updateState: UpdateCheckResult | null) {
+  return {
+    mode: (serverInfo?.mode ?? null) as GatewayMode | null,
+    serverModel: serverInfo?.model ?? null,
+    // v2.4 — fournisseurs LLM actionnables (carte de statut honnête).
+    engineProviders: serverInfo?.engineProviders ?? null,
+    serverVersion: serverInfo?.version ?? null,
+    // v0.3.3 — état de mise à jour (service : démarrage + 6 h) : badge
+    // sur l'onglet Système, point sur l'engrenage, carte Mise à jour.
+    updateAvailable: (updateState?.available ?? null) as string | null,
+    updateState: updateState ?? null,
+    // v2.4 (Paramètres → Système) — sondes réelles du hello.
+    serverRevision: serverInfo?.appRevision ?? null,
+    chromeHeadless: serverInfo?.chromeHeadless ?? null,
+    gatewayUrl: serverInfo?.gatewayUrl ?? null,
+    /** F-02 : gateway réellement CONFIGURÉE (vs défaut automatique) — le
+     *  bouton « Débrancher » ne s'affiche que pour une vraie surcharge. */
+    gatewayConfigured: serverInfo?.gatewayConfigured ?? false,
+    /** Jeton de gateway enregistré côté service (booléen honnête). */
+    gatewayTokenSet: serverInfo?.gatewayTokenSet ?? false,
+  };
+}
+
 export function useHermesChat() {
   // Garde anti double-émission de conversations:create (Lot 3, audit L3-5).
   const creatingRef = useRef(false);
@@ -216,37 +447,12 @@ export function useHermesChat() {
 
   useEffect(() => {
     const socket = getSocket();
-    const load = (id: string | null) => {
-      if (!id) {
-        setPromptInfo(null);
-        return;
-      }
-      socket.emit(
-        "system-prompt:get",
-        { conversationId: id },
-        (res: { prompt?: ChatPromptInfo | null } = {}) => {
-          if (id !== activeIdRef.current) return;
-          setPromptInfo(
-            res.prompt?.content
-              ? { content: res.prompt.content, presetTitle: res.prompt.presetTitle ?? null }
-              : null
-          );
-        }
-      );
-    };
     const onPromptChanged = (p: {
       conversationId: string;
       prompt?: ChatPromptInfo | null;
-    }) => {
-      if (p.conversationId !== activeIdRef.current) return;
-      setPromptInfo(
-        p.prompt?.content
-          ? { content: p.prompt.content, presetTitle: p.prompt.presetTitle ?? null }
-          : null
-      );
-    };
+    }) => suivreChangementPrompt(p, activeIdRef, setPromptInfo);
     socket.on("system-prompt:changed", onPromptChanged);
-    load(activeId);
+    chargerPromptActif(socket, activeId, activeIdRef, setPromptInfo);
     return () => {
       socket.off("system-prompt:changed", onPromptChanged);
     };
@@ -264,11 +470,10 @@ export function useHermesChat() {
     () => conversations.find((c) => c.id === activeId) ?? null,
     [conversations, activeId]
   );
-  const conversationMode: ConversationMode = useMemo(() => {
-    if (activeConv) return resolveMode(activeConv.mode ?? "chat");
-    if (pendingMode) return pendingMode.mode;
-    return resolveMode(readClientSetting<string>("hermes.modes.defaultMode"));
-  }, [activeConv, pendingMode]);
+  const conversationMode: ConversationMode = useMemo(
+    () => modeEffectifDe(activeConv, pendingMode),
+    [activeConv, pendingMode]
+  );
   const conversationModeConfig: ModeConfig | null =
     activeConv?.modeConfig ?? pendingMode?.config ?? null;
 
@@ -276,30 +481,7 @@ export function useHermesChat() {
    *  Le service résout, borne et persiste ; l'écran suit son ack. */
   const setConversationMode = useCallback(
     (mode: ConversationMode, config: ModeConfig) => {
-      const conversationId = activeIdRef.current;
-      if (!conversationId) {
-        // Pas encore de conversation : mémorisé, appliqué à la création
-        setPendingMode({ mode, config });
-        return;
-      }
-      getSocket().emit(
-        "conversations:setMode",
-        { conversationId, mode, config },
-        (res: { ok?: boolean; conversation?: ConversationMeta; error?: string } | null) => {
-          if (res?.ok && res.conversation) {
-            const conv = res.conversation;
-            setConversations((prev) =>
-              prev.map((c) => (c.id === conversationId ? { ...c, ...conv } : c))
-            );
-          } else if (res?.error) {
-            toast({
-              title: "Changement de mode impossible",
-              description: res.error,
-              variant: "destructive",
-            });
-          }
-        }
-      );
+      appliquerChangementMode(mode, config, activeIdRef, setPendingMode, setConversations, toast);
     },
     [toast]
   );
@@ -347,30 +529,16 @@ export function useHermesChat() {
   /** État du tour complet (F-01) : le hook de stream fournit la base
    *  (idle/streaming/error) ; le « stopped » se déduit du fil ici (le hook
    *  ne connaît pas les messages). */
-  const turnState: "idle" | "streaming" | "stopped" | "error" = useMemo(() => {
-    if (baseTurnState === "streaming") return "streaming";
-    if (baseTurnState === "error") return "error";
-    const last = messages[messages.length - 1];
-    if (last?.role === "assistant" && last.stopped) return "stopped";
-    return "idle";
-  }, [baseTurnState, messages]);
+  const turnState: "idle" | "streaming" | "stopped" | "error" = useMemo(
+    () => etatTourDe(baseTurnState, messages),
+    [baseTurnState, messages]
+  );
 
 
 
   const fetchModels = useCallback(() => {
-    const socket = getSocket();
-    socket.emit("models:list", (res: ModelsResult = {} as ModelsResult) => {
-      const list = res.models ?? [];
-      if (list.length > 0) {
-        setModels(list);
-        setModelsSource(res.source ?? "catalogue");
-        setSelectedModelState((current) => {
-          if (current && list.some((m) => m.id === current)) return current;
-          return res.defaultModel && list.some((m) => m.id === res.defaultModel)
-            ? res.defaultModel
-            : list[0].id;
-        });
-      }
+    getSocket().emit("models:list", (res: ModelsResult = {} as ModelsResult) => {
+      appliquerListeModeles(res, setModels, setModelsSource, setSelectedModelState);
     });
     // (deps complètes : setters useState à identité stable)
   }, [setModels, setModelsSource, setSelectedModelState]);
@@ -537,64 +705,10 @@ export function useHermesChat() {
   }, [conversations, newConversation]);
 
   /** Base du contexte du tour courant (le brouillon est ajouté par le composer). */
-  const contextBase = useMemo(() => {
-    const model = models.find((m) => m.id === selectedModel) ?? null;
-    const { windowTokens, estimated } = contextWindowOf(model);
-
-    // Instructions système : taille réelle du moteur local, estimation sinon
-    const systemTokens = serverInfo?.systemPromptChars
-      ? Math.ceil(serverInfo.systemPromptChars / 3.5)
-      : SYSTEM_PROMPT_ESTIMATE;
-
-    // Historique tel qu'il partira au modèle : résumé de compaction en tête,
-    // puis les messages postérieurs (le service limite à 30 entrées).
-    const MAX_HISTORY = 30;
-    let historyTokens = 0;
-    let historyCount = messages.length;
-    let historySub: string | undefined =
-      messages.length > 0 ? `${messages.length} messages` : undefined;
-    if (compactInfo) {
-      const untilIdx = messages.findIndex((m) => m.id === compactInfo.untilMessageId);
-      const recent = messages.slice(untilIdx >= 0 ? untilIdx + 1 : 0);
-      const summaryTokens = Math.ceil(compactInfo.summaryChars / 3.5);
-      const recentTokens = recent.reduce(
-        (acc, m) => acc + estimateTokens(m.content ?? ""),
-        0
-      );
-      historyTokens = summaryTokens + recentTokens;
-      historyCount = compactInfo.summarizedCount + recent.length;
-      historySub = `résumé + ${recent.length} message${recent.length > 1 ? "s" : ""}`;
-    } else {
-      historyTokens = messages
-        .slice(-MAX_HISTORY)
-        .reduce((acc, m) => acc + estimateTokens(m.content ?? ""), 0);
-    }
-
-    const rows: ContextRow[] = [
-      { key: "system", label: "Instructions système", tokens: systemTokens },
-    ];
-    // Prompt système de la conversation (F-11) : poids séparé, honnête,
-    // issu du hook dédié — absent de la liste quand la conversation n'en a pas.
-    if (promptInfo) {
-      rows.push({
-        key: "prompt",
-        label: "Prompt de conversation",
-        sub: promptInfo.presetTitle ?? undefined,
-        tokens: Math.ceil(promptInfo.content.length / 3.5),
-      });
-    }
-    if (messages.length > 0 || compactInfo) {
-      rows.push({ key: "history", label: "Historique", sub: historySub, tokens: historyTokens });
-    }
-
-    return {
-      rows,
-      historyCount,
-      historyCompacted: Boolean(compactInfo),
-      windowTokens,
-      windowEstimated: estimated,
-    };
-  }, [models, selectedModel, serverInfo, messages, compactInfo, promptInfo]);
+  const contextBase = useMemo(
+    () => baseContexteDe(models, selectedModel, serverInfo, messages, compactInfo, promptInfo),
+    [models, selectedModel, serverInfo, messages, compactInfo, promptInfo]
+  );
 
   // v2.4 — miroir ref de la base de contexte (décision de résumé automatique
   // dans sendMessage, lecture fraiche au moment du clic).
@@ -619,44 +733,17 @@ export function useHermesChat() {
    *  à jour en direct sur tous les clients. */
   const connectGateway = useCallback(
     (url: string, token?: string): Promise<{ ok: boolean; error?: string }> =>
-      new Promise((resolve) => {
-        getSocket().emit(
-          "gateway:set",
-          { url, ...(token !== undefined ? { token } : {}) },
-          (res: { ok?: boolean; error?: string } = {}) => {
-            if (!res?.ok && res?.error)
-              console.warn("[hermes] gateway :", res.error);
-            resolve({ ok: Boolean(res?.ok), error: res?.error });
-          }
-        );
-      }),
+      brancherGateway(url, token),
     []
   );
 
   return {
     connected,
-    mode: (serverInfo?.mode ?? null) as GatewayMode | null,
-    serverModel: serverInfo?.model ?? null,
-    // v2.4 — fournisseurs LLM actionnables (carte de statut honnête).
-    engineProviders: serverInfo?.engineProviders ?? null,
-    serverVersion: serverInfo?.version ?? null,
-    // v0.3.3 — état de mise à jour (service : démarrage + 6 h) : badge
-    // sur l'onglet Système, point sur l'engrenage, carte Mise à jour.
-    updateAvailable: (updateState?.available ?? null) as string | null,
-    updateState: updateState ?? null,
-    // v2.4 (Paramètres → Système) — sondes réelles du hello.
-    serverRevision: serverInfo?.appRevision ?? null,
+    ...projectionServeur(serverInfo, updateState),
     // §9 (61) — révision du service != révision cuite dans ce bundle :
     // l'écran affiche encore l'ancienne interface (bandeau page.tsx).
     screenOutdated,
     dismissScreenOutdated,
-    chromeHeadless: serverInfo?.chromeHeadless ?? null,
-    gatewayUrl: serverInfo?.gatewayUrl ?? null,
-    /** F-02 : gateway réellement CONFIGURÉE (vs défaut automatique) — le
-     *  bouton « Débrancher » ne s'affiche que pour une vraie surcharge. */
-    gatewayConfigured: serverInfo?.gatewayConfigured ?? false,
-    /** Jeton de gateway enregistré côté service (booléen honnête). */
-    gatewayTokenSet: serverInfo?.gatewayTokenSet ?? false,
     /** Paramètres → Système : brancher l'agent Hermes réel. */
     connectGateway,
     conversations,

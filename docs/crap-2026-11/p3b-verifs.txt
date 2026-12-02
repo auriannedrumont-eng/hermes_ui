@@ -1,0 +1,29 @@
+== P3-b 2026-12-02 — vérifications (tsc, eslint, Vitest, suite, rendu) ==
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/hooks/use-hermes-chat.ts --
+AVANT (HEAD, worktree détaché) : 24 problems (0 errors, 24 warnings)
+APRÈS (fichier livré)          : 23 problems (0 errors, 23 warnings)
+delta : -1 — 'ModelOption' is defined but never used (35:3) DISPARU : l'import jusqu'ici inutilisé est consommé par les feuilles ; les 22 autres avertissements sont identiques (lignes décalées).
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (HEAD matérialisé par checkout du fichier, même pile) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (code livré)                                          : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+13 noms d'échecs IDENTIQUES (seules les durées diffèrent) : test-429-reasons, test-agent-motor-flow, test-agent-resolution, test-agent-starter-core, test-gateway-canonique, test-integration-fixes, test-origin-guards, test-providers-opencode, test-providers-wallets, test-providers-zai-coding, test-reattach-stream, test-service-token, test-source-guards (2 gardes échouent déjà sur main : robocopy ps1, phase 0 sh — cf. skill hermes-web).
+Écart avec la référence P3-a (23/38, 14 échecs, 30/11) : un test de plus passe aujourd'hui des DEUX côtés — dérive d'environnement entre séances, pas de la retouche (prouvé sur HEAD le jour même).
+
+-- Restauration après le run AVANT --
+preuve_p3b_verbatim.py rejouée après restauration : PREUVE OK ; sha256 fichier livré identique avant/après le checkout (23ea2643189dd404).
+
+-- Rendu servi (pile relancee sur le bundle reconstruit) --
+Arret propre + superviseurs tues, 5 ports fermes ; build next (jeton service), copies du lanceur, relance detachee.
+Ports 3000/3003/3004/9140/81 tous ouverts, lanceur : 'Hermes Web est pret'.
+Page http://127.0.0.1:81/ au navigateur (1440x900), body 33016 caracteres :
+sidebar complete (marque, recherche, dossiers, Sans dossier 7 derniers jours), accueil
+'Bonjour.' + 4 cartes de suggestion, composeur present avec MODELES CHARGES (glm-4.5,
+-> appliquerListeModeles) et mode Chat (-> modeEffectifDe), pastille verte connecte,
+AUCUN bandeau [HERMES_OFFLINE] ni bandeau 'recharger la page' (-> projectionServeur / screenOutdated).

@@ -1,0 +1,18 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+projectionServeur              hooks.use-hermes-chat                 22   N/A       N/A
+useHermesChat                  hooks.use-hermes-chat                 16   N/A       N/A
+baseContexteDe                 hooks.use-hermes-chat                 14   N/A       N/A
+appliquerChangementMode        hooks.use-hermes-chat                  8   N/A       N/A
+appliquerListeModeles          hooks.use-hermes-chat                  8   N/A       N/A
+brancherGateway                hooks.use-hermes-chat                  8   N/A       N/A
+etatTourDe                     hooks.use-hermes-chat                  6   N/A       N/A
+modeEffectifDe                 hooks.use-hermes-chat                  4   N/A       N/A
+promptInfoDe                   hooks.use-hermes-chat                  4   N/A       N/A
+chargerPromptActif             hooks.use-hermes-chat                  3   N/A       N/A
+suivreChangementPrompt         hooks.use-hermes-chat                  1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

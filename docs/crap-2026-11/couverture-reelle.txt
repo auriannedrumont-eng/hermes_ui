@@ -883,3 +883,53 @@ retombe à runAssistantTurn 28.
   python-dotenv==1.2.4` + relance de la pile). Le pin du
   agent-requirements.txt est déjà 1.2.4 : le mécanisme exact de la casse
   à chaque installation reste à identifier.
+
+## 14 — Séance du 2026-12-02 : P3-b — useHermesChat en feuilles de module (88 → 16)
+
+Demande (suite de P3-a) : la file — useHermesChat 88 (le hook orchestrateur
+du chat, src/hooks/use-hermes-chat.ts, 738 lignes CRLF). Le hook est déjà
+squelettique (8 sous-hooks depuis les vagues 3-4) ; le CC restant vit dans
+les useMemo/useCallback internes et les champs dérivés du return.
+
+### A. Chirurgie (une passe scriptée, corps découpés programmatiquement)
+
+`scripts/p3b_hermes_chat_feuilles.py` — dix feuilles de module pures, corps
+VERBATIM découpés entre marqueurs uniques du fichier courant (identiques par
+construction, zéro transcription) ; le hook ne garde que l'état, le câblage
+et l'ordre :
+
+  promptInfoDe (idiome prompt ternaire ×2 reconnu) · etatTourDe ·
+  modeEffectifDe · chargerPromptActif + suivreChangementPrompt (effet F-11)
+  · appliquerChangementMode · appliquerListeModeles (models:list) ·
+  brancherGateway (gateway:set) · baseContexteDe (jauge, useMemo) ·
+  projectionServeur (champs dérivés du return, diffusés par spread —
+  l'ordre des clés d'un objet littéral n'est pas un contrat).
+
+`scripts/preuve_p3b_verbatim.py` : rejoue la transformation sur l'état HEAD
+et compare OCTET PAR OCTET au fichier livré — PREUVE OK.
+
+### B. Résultat crapper (`--no-coverage` ; AVANT = HEAD 0de35bc, arbre
+### propre — APRÈS = fichier réel — `p3b-use-hermes-chat-avant/apres.txt`)
+
+   useHermesChat         88 → 16
+   projectionServeur      —   22 (feuille)
+   baseContexteDe         —   14 (feuille)
+   les autres feuilles    ≤ 9
+Aucune fonction existante n'a grossi (cliquet) ; plus aucune fonction du
+fichier au-dessus de 30.
+
+### C. Vérification (même jour, pile vivante inchangée entre les deux runs)
+
+- tsc ×3 : 0 erreur (front, mini-service, scripts).
+- eslint du fichier : 0 erreur, 23 avertissements contre 24 au HEAD
+  (worktree détaché) — l'un disparaît : l'import `ModelOption` jusqu'ici
+  inutilisé est consommé par les feuilles ; les 22 autres sont identiques
+  (lignes décalées).
+- Vitest : 144/144. Suite autonome : 24/38, 1 ignoré, les MÊMES 13 échecs
+  avant/après (HEAD matérialisé par checkout du seul fichier, puis
+  restauration re-prouvée octet par octet). Écart avec la référence P3-a
+  (23/38, 14 échecs, 30/11) : un test de plus passe aujourd'hui des DEUX
+  côtés — dérive d'environnement entre séances, pas de la retouche
+  (prouvé : le HEAD d'aujourd'hui donne aussi 24/38).
+- Rendu servi : pile arrêtée, rebuild, relance, page :81 vérifiée au
+  navigateur (détails dans `p3b-verifs.txt`).
