@@ -1,0 +1,30 @@
+== P3-c 2026-12-02 — vérifications (tsc, eslint, Vitest, suite, rendu) ==
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/hooks/use-chat-socket-events.ts --
+AVANT (HEAD, worktree détaché) : 2 problems (0 errors, 2 warnings)
+APRÈS (fichier livré)          : 1 problem  (0 errors, 1 warning)
+Classe conservée : déps partielles VOLONTAIRES du useEffect (le HEAD listait 33 noms, le livré 18 dont 'deps').
+Disparu : 'p' is defined but never used (onSystemStopping) — payload non lu, la feuille prend _p.
+17 noms de la déstructure du hook émondés (partis avec les feuilles) — aucune consigne neuve.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (HEAD matérialisé par checkout du fichier, même pile) : 23/38 passé(s), 1 ignoré(s), 14 échec(s)
+APRÈS (code livré)                                          : 23/38 passé(s), 1 ignoré(s), 14 échec(s)
+14 noms d'échecs IDENTIQUES (seules les durées diffèrent) — 2 gardes échouent déjà sur main (robocopy ps1, phase 0 sh).
+(24/38 lors de P3-b le même jour : la suite dérive d'un run à l'autre ; avant = après reste la preuve.)
+
+-- Restauration après le run AVANT --
+preuve_p3c_verbatim.py rejouée après restauration : PREUVE OK (octet par octet).
+
+-- Rendu servi (pile relancée sur le bundle reconstruit) --
+Arret propre + superviseurs tues, 5 ports fermes ; build next (jeton service), copies du lanceur, relance detachee.
+Ports 3000/3003/3004/9140/81 tous ouverts, lanceur : 'Hermes Web est pret'.
+Page http://127.0.0.1:81/ au navigateur (1440x900), body 33016 caracteres :
+sidebar complete (dossier, Sans dossier 7 derniers jours), accueil 'Bonjour.' + 4 cartes,
+composeur avec MODELES CHARGES (glm-4.5) et mode Chat, pastille verte connecte,
+AUCUN bandeau [HERMES_OFFLINE] ni bandeau 'recharger la page'.

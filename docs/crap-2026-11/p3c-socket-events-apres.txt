@@ -1,0 +1,32 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+surHello                       hooks.use-chat-socket-events          11   N/A       N/A
+useChatSocketEvents            hooks.use-chat-socket-events          10   N/A       N/A
+surArtefactMisAJour            hooks.use-chat-socket-events           7   N/A       N/A
+surMessageAjoute               hooks.use-chat-socket-events           6   N/A       N/A
+surProjetSupprime              hooks.use-chat-socket-events           6   N/A       N/A
+surArtefactCree                hooks.use-chat-socket-events           5   N/A       N/A
+surEtatMiseAJour               hooks.use-chat-socket-events           5   N/A       N/A
+surMessageMisAJour             hooks.use-chat-socket-events           5   N/A       N/A
+surMessagesRafraichis          hooks.use-chat-socket-events           5   N/A       N/A
+surArtefactDelta               hooks.use-chat-socket-events           4   N/A       N/A
+surConversationCompactee       hooks.use-chat-socket-events           4   N/A       N/A
+surConversationDeplacee        hooks.use-chat-socket-events           4   N/A       N/A
+surConversationModeChange      hooks.use-chat-socket-events           4   N/A       N/A
+surConversationsEpinglees      hooks.use-chat-socket-events           4   N/A       N/A
+surConversationsCreees         hooks.use-chat-socket-events           3   N/A       N/A
+surConversationsRenommees      hooks.use-chat-socket-events           3   N/A       N/A
+surProjetCree                  hooks.use-chat-socket-events           3   N/A       N/A
+surProjetRenomme               hooks.use-chat-socket-events           3   N/A       N/A
+surConversationSupprimee       hooks.use-chat-socket-events           2   N/A       N/A
+surMessageSupprime             hooks.use-chat-socket-events           2   N/A       N/A
+surMessagesRemplaces           hooks.use-chat-socket-events           2   N/A       N/A
+surMessagesRetires             hooks.use-chat-socket-events           2   N/A       N/A
+surProjetsMisAJour             hooks.use-chat-socket-events           2   N/A       N/A
+surProjetsReordonnes           hooks.use-chat-socket-events           2   N/A       N/A
+surArretSysteme                hooks.use-chat-socket-events           1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

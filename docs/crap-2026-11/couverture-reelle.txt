@@ -933,3 +933,52 @@ fichier au-dessus de 30.
   (prouvé : le HEAD d'aujourd'hui donne aussi 24/38).
 - Rendu servi : pile arrêtée, rebuild, relance, page :81 vérifiée au
   navigateur (détails dans `p3b-verifs.txt`).
+
+## 15 — Séance du 2026-12-02 : P3-c — useChatSocketEvents en feuilles (81 → 10)
+
+Demande (suite de P3-b) : useChatSocketEvents 81 (src/hooks/
+use-chat-socket-events.ts, 591 lignes CRLF) — le câblage socket du chat :
+un seul useEffect de ~460 lignes portant 24 handlers.
+
+### A. Chirurgie (une passe scriptée, corps découpés programmatiquement)
+
+`scripts/p3c_socket_events_feuilles.py` — 24 feuilles de module pures
+(payload + deps déstructuré sous SON NOM, corps VERBATIM) : surHello ·
+surEtatMiseAJour · surConversationSupprimee · surConversationCompactee ·
+surArtefactCree/Delta/MisAJour · surMessageAjoute/Supprime ·
+surMessagesRetires/MisAJour/Remplaces/Rafraichis ·
+surConversationsEpinglees/Creees/Renommees · surProjetCree/Renomme/
+Supprime · surProjetsReordonnes/MisAJour · surConversationDeplacee ·
+surConversationModeChange · surArretSysteme ; les commentaires d'origine
+accompagnent leurs corps. Deux formes reconnues en plus des appels :
+déstructure du hook ÉMONDÉE des 17 noms partis avec les feuilles ;
+param `_p` sur surArretSysteme (payload non lu). onConnect /
+onDisconnect restent dans le hook : propriété du disconnectTimer partagé
+(let réassigné par des callbacks). Le câblage on/off et le tableau de
+deps du useEffect ne bougent pas — les wrappers gardent le même nom,
+donc le même nettoyage.
+
+`scripts/preuve_p3c_verbatim.py` : rejeu sur HEAD, OCTET PAR OCTET —
+PREUVE OK.
+
+### B. Résultat crapper (`--no-coverage` ; AVANT = HEAD cb88c9f, arbre
+### propre — APRÈS = fichier réel — `p3c-socket-events-avant/apres.txt`)
+
+   useChatSocketEvents   81 → 10
+   surHello               —   11 (feuille, la plus lourde)
+   les autres feuilles    ≤ 9
+Aucune fonction existante n'a grossi (cliquet) ; plus aucune fonction du
+fichier au-dessus de 30.
+
+### C. Vérification (même jour, pile vivante inchangée entre les deux runs)
+
+- tsc ×3 : 0 erreur. eslint du fichier : 0 erreur, 1 avertissement —
+  la déps partielle VOLONTAIRE du useEffect (classe déjà présente au
+  HEAD, qui en comptait 2 : celle-ci + un argument p inutilisé, depuis
+  consommé par surArretSysteme(_p)).
+- Vitest : 144/144. Suite autonome : 23/38, 1 ignoré, les MÊMES 14 échecs
+  avant/après (HEAD matérialisé par checkout du fichier, restauration
+  re-prouvée octet par octet). (24/38 lors de P3-b le même jour : la
+  suite dérive d'un run à l'autre ; avant = après reste la preuve.)
+- Rendu servi : pile arrêtée, rebuild, relance, page :81 vérifiée au
+  navigateur (détails dans `p3c-verifs.txt`).

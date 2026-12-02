@@ -28,6 +28,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p2-regenerate-apres.txt` / `p2-preuve-verbatim.txt` / `p2-sonde.txt` | P2 (30/11) — classement crapper du fichier APRÈS (chatRegenerate 36 → 27) ; preuve verbatim (liste blanche exacte, 4 corps identiques) ; sonde socket chat:regenerate 9/9. |
 | `p3-run-turn-apres.txt` / `p3-preuve-verbatim.txt` / `p3-sondes.txt` | P3-a (30/11) — classement crapper du fichier APRÈS (runAssistantTurn 77 → 28) ; preuve par rejeu de la chaîne (octet par octet) ; tour WS réel (deltas) + sonde regenerate 9/9. |
 | `p3b-use-hermes-chat-avant.txt` / `-apres.txt` / `p3b-preuve-verbatim.txt` / `p3b-verifs.txt` | P3-b (02/12) — classement crapper du hook AVANT (HEAD 0de35bc, arbre propre) et APRÈS (useHermesChat 88 → 16, projectionServeur 22 max) ; preuve par rejeu (octet par octet) ; vérifications du jour (tsc ×3, eslint comparé, Vitest 144/144, suite 24/38 mêmes échecs, rendu servi). |
+| `p3c-socket-events-avant.txt` / `-apres.txt` / `p3c-preuve-verbatim.txt` / `p3c-verifs.txt` | P3-c (02/12) — classement crapper du fichier AVANT (HEAD cb88c9f, arbre propre) et APRÈS (useChatSocketEvents 81 → 10, surHello 11 max) ; preuve par rejeu (octet par octet) ; vérifications du jour (tsc ×3, eslint comparé, Vitest 144/144, suite 23/38 mêmes échecs, rendu servi). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -52,6 +53,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | chatRegenerate (conversations.ts) | 36 | 27 | 4 feuilles de module VERBATIM (tour 8 · restauration 3 · duos 1), maximum du fichier retombé à chatSend 29 — P2, 30/11 |
 | runAssistantTurn (turn-runner.ts) | 77 | 28 | idiome varianteSeule ×14, 8 feuilles (preparerTour 19 · runConnecteurStage · creerEmetteurOutil · runOrchestreStage · resoudreSessionMoteur · systemPromptGateway · runWebchatStage · 3 closures d'émission) — P3-a, 30/11 |
 | useHermesChat (use-hermes-chat.ts) | 88 | 16 | 10 feuilles de module VERBATIM (projectionServeur 22 · baseContexteDe 14 · promptInfoDe · etatTourDe · modeEffectifDe · chargerPromptActif · suivreChangementPrompt · appliquerChangementMode · appliquerListeModeles · brancherGateway), corps découpés programmatiquement, preuve par rejeu — P3-b, 02/12 |
+| useChatSocketEvents (use-chat-socket-events.ts) | 81 | 10 | 24 feuilles de module VERBATIM (max surHello 11), payload + deps déstructuré sous son nom, corps découpés programmatiquement, preuve par rejeu — P3-c, 02/12 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -155,11 +157,21 @@ eslint 23 avertissements contre 24 au HEAD (l'import ModelOption inutilisé
 est consommé par les feuilles), Vitest 144/144, suite 24/38 avec les MÊMES
 13 échecs avant/après le jour même, rendu servi vérifié au navigateur.
 
-Prochaines cibles (classement après la vague 7 complète, mis à jour P3-b) :
+P3-c (2026-12-02, §15 de couverture-reelle.txt) : **useChatSocketEvents
+81 → 10** (use-chat-socket-events.ts) — 24 feuilles de module pures, corps
+VERBATIM découpés programmatiquement (max surHello 11), deps déstructuré
+sous son nom, déstructure du hook émondée des 17 noms partis avec les
+feuilles, onConnect/onDisconnect gardés (disconnectTimer partagé), preuve
+par REJEU sur HEAD, octet par octet (`preuve_p3c_verbatim.py`) ; tsc ×3,
+eslint 1 avertissement (déps partielles volontaires ; le HEAD en comptait
+2), Vitest 144/144, suite 23/38 avec les MÊMES 14 échecs avant/après le
+jour même, rendu servi vérifié au navigateur.
+
+Prochaines cibles (classement après la vague 7 complète, mis à jour P3-c) :
 plus aucune fonction de production au-dessus de CC 100 ; la file reste à
 la demande (HermesWebPage 82 · WebchatSection 75 côté UI ; côté service, les
 registres de conversations.ts sont à 1 depuis P1, useHermesChat 16 depuis
-P3-b — restent useChatSocketEvents 81, useTurnActions 70) —
+P3-b, useChatSocketEvents 10 depuis P3-c — restent useTurnActions 70) —
 le chantier CRAP atteint son objectif posé à l'ouverture.
 
 ## Scripts de mesure et de chirurgie (`scripts/`)
@@ -196,6 +208,9 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   `p3b_hermes_chat_feuilles.py` + `preuve_p3b_verbatim.py` (P3-b 02/12 —
   useHermesChat en 10 feuilles de module, corps découpés programmatiquement
   entre marqueurs uniques, preuve par rejeu, octet par octet).
+  `p3c_socket_events_feuilles.py` + `preuve_p3c_verbatim.py` (P3-c 02/12 —
+  useChatSocketEvents en 24 feuilles de module, corps découpés
+  programmatiquement, preuve par rejeu, octet par octet).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).
