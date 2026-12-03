@@ -1,0 +1,3 @@
+transformation P4-b rejouée sur e7567d7 (484 lignes) -> 623 lignes
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-b (octet par octet)

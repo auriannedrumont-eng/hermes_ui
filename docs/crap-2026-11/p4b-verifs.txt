@@ -1,0 +1,62 @@
+== P4-b 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, rendu) ==
+
+Reprise après plantage de disque : la session du 02/12 s'est arrêtée au milieu
+de la découpe JSX (div ouvrant avalé par l'ancre, feuille collée au composant).
+Le fichier à moitié découpé, laissé dans src/, a fait échouer le build de
+production du lanceur au démarrage de 01h40 (splash rouge « l'interface ne
+répond pas », repli en mode développement, drapeau tools\build-echoue.flag).
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/settings/webchat-section.tsx --
+AVANT (HEAD e7567d7, worktree détaché) : 0 problem
+APRÈS (fichier livré)                  : 0 problem
+(état intermédiaire de la session du 02/12 : 1 avertissement « deps inutilisé » —
+levé par la déstructure des setters dans chargerStatutWebchat.)
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence du lot, HEAD 39f48ef, 02/12 23:05) : 23/38 passé(s), 1 ignoré(s), 14 échec(s)
+APRÈS (code livré)                                    : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+14 noms d'échecs IDENTIQUES. 1 échec NEUF, environnement seulement :
+  scripts/test-render-pipeline.ts — « chrome-headless-shell introuvable sur cette
+  machine ». Cause : la session Hermes reloge LOCALAPPDATA (F:\hermes\.cache\
+  windows-localappdata) ; le cache Playwright (chromium_headless_shell-1228/1234)
+  vit dans C:\Users\caums\AppData\Local\ms-playwright, hors des bases sondées par
+  scanPlaywrightShellCandidates(). Preuve : le même test avec LOCALAPPDATA réel
+  passe (OK rendu en 1742 ms — PNG 90257 octets, PDF 43528 octets). L'app n'est
+  pas concernée : le lanceur pose CHROME_HEADLESS_PATH sur la copie portable
+  (desktop/hermes-ui.ps1:900). Les 2 gardes de source échouent déjà sur main.
+
+-- Preuve --
+preuve_p4b_verbatim.py : rejeu de la transformation sur e7567d7 (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (484 → 623 lignes).
+Même verdict avec la copie scratch de HEAD comme entrée.
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre (hermes-ui.ps1 -Action stop) + 3 superviseurs tués (taskkill /T),
+ports 3000/3003/3004/9140/81 fermés ; drapeau build-echoue.flag effacé ;
+Hermes-Web.exe relancé 02:41:52 :
+  02:42:19   OK build production pret          (25 s, cache turbopack)
+  02:42:38   OK interface (production) pret    (bun .next\standalone\server.js sur :3000)
+  02:42:43   agent : notre passerelle déjà en marche sur 9140 - l'interface l'adopte
+  02:42:44   Hermes Web est pret : http://127.0.0.1:81/
+.next/build-rev = e7567d7 (écrit après le build) ; .next/standalone/server.js 02:42:17.
+Page http://127.0.0.1:81/ : HTTP 200, 40038 octets ; 14 chunks /_next/static cités,
+14/14 répondent 200 ; le chunk servi contient « Pilotes du navigateur » (feuille
+ReglagesAvances) ; la source d'avant (e7567d7) contient 0 « ReglagesAvances », le
+livré 2.
+
+-- Rendu servi (navigateur 1440x900, clics réels souris + clavier) --
+Accueil : sidebar (Dossiers, Sans dossier 7 jours), pastille verte, glm-4.5,
+AUCUN bandeau [HERMES_OFFLINE] — body 59874 caractères.
+Paramètres (icône ⚙) → Chats web : z.ai vérifié, Google AI Studio vérifié,
+gemini.google.com indisponible, carte « Navigateur de pilotage » (arrêté).
+« Réglages avancés » replié (aria-expanded=false), panneau absent.
+1er clic → aria-expanded=true, panneau « Pilotes du navigateur » + « à jour »,
+navigateur Brave, 5 champs : 9222 / 240 / 5 / (vide) / (vide), note du profil dédié.
+Frappe dans le port → « Enregistrer » apparaît (draftDirty, feuille
+valeursFormulaires) ; retour à 9222 → « à jour », bouton disparu. RIEN enregistré.
+2e clic → replié (aria-expanded=false) ; Fermer → dialogue fermé, accueil intact.

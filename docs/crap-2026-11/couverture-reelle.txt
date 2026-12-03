@@ -1071,3 +1071,64 @@ la page au-dessus de 30.
 - Vitest : 144/144. Suite autonome : couverte par le lot (avant-après
   global en clôture).
 - Rendu servi : vérifié à la clôture du lot.
+
+## 18 — Séance du 2026-12-03 : P4-b — WebchatSection en feuilles (75 → 21)
+
+Reprise après plantage de disque : la séance du 02/12 s'est arrêtée au milieu
+de la découpe du bloc « Réglages avancés » (ancre de coupe avalant le
+<div className="mt-4"> ouvrant, feuille collée au composant sans saut de
+ligne). Le fichier à moitié découpé, resté dans src/, a fait échouer le build
+de production du lanceur au redémarrage (splash rouge, repli en mode
+développement, drapeau tools\build-echoue.flag) — voir p4b-verifs.txt.
+
+Demande (suite de P4-a, lot « termine tous les chantiers ») : WebchatSection 75
+(src/components/settings/webchat-section.tsx, 484 lignes CRLF) — l'écran
+Paramètres → Chats web : statut des chats IA, navigateur de pilotage, cinq
+clés « fork.webchat.* » en brouillon, bloc « Réglages avancés » replié.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4b_webchat_feuilles.py` :
+- six feuilles de module : chargerStatutWebchat · enregistrerCle (async) ·
+  enregistrerTout (async) · ouvrirNavigateur (async) · fermerNavigateur
+  (async) · valeursFormulaires — setters React et save en deps explicites,
+  tableau de deps du useCallback INCHANGÉ ;
+- la dérive (port/timeoutS/idleMin/outDir/browserPath/draftDirty) est calculée
+  AVANT les callbacks qui la consomment (bloc déplacé après les états) ;
+- le bloc JSX « Réglages avancés » devient le composant feuille ReglagesAvances
+  (props du même nom que les variables de la section, corps verbatim) ;
+  l'ancre avale le <div className="mt-4"> ouvrant et sa fermeture, la feuille
+  les réémet autour du corps — DOM rendu identique.
+
+`scripts/preuve_p4b_verbatim.py` : rejeu de la transformation sur e7567d7
+(git show, aucune copie nécessaire) — fichier livré comparé OCTET PAR OCTET,
+OK.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD e7567d7 — APRÈS =
+### fichier réel — `p4b-webchat-section-{avant,apres}.txt`)
+
+   WebchatSection         75 → 21
+   valeursFormulaires     —   20 (feuille, la plus lourde)
+   ReglagesAvances        —   16
+   enregistrerTout        —    8
+   les autres feuilles    ≤ 7
+Aucune fonction existante n'a grossi (cliquet) ; plus aucune fonction de
+l'écran au-dessus de 21.
+
+### C. Vérification (`p4b-verifs.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 problème avant comme après (worktree détaché).
+- Vitest : 144/144. Suite autonome : 22/38 — les 14 noms d'échecs de la
+  référence du lot sont identiques ; 1 échec neuf, environnement seulement
+  (test-render-pipeline : LOCALAPPDATA relogé par la session Hermes, cache
+  Playwright hors des bases sondées ; OK avec le chemin réel ; le lanceur pose
+  CHROME_HEADLESS_PATH, l'app n'est pas concernée).
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) après effacement du
+  drapeau d'échec : build production 25 s, build-rev e7567d7, 14/14 chunks
+  200 sur :81, bundle servi portant la feuille.
+- Rendu servi (1440x900, clics réels) : Paramètres → Chats web → « Réglages
+  avancés » ouvre « Pilotes du navigateur » + « à jour » + les 5 champs
+  (9222 / 240 / 5 / vide / vide) ; une frappe fait apparaître « Enregistrer »
+  (draftDirty), le retour à 9222 rend « à jour » ; repli et fermeture OK ;
+  rien enregistré.

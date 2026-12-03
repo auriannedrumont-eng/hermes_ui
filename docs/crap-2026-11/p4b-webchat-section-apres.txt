@@ -1,0 +1,17 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+WebchatSection                 components.settings.webchat-section   21   N/A       N/A
+valeursFormulaires             components.settings.webchat-section   20   N/A       N/A
+ReglagesAvances                components.settings.webchat-section   16   N/A       N/A
+enregistrerTout                components.settings.webchat-section    8   N/A       N/A
+ouvrirNavigateur               components.settings.webchat-section    7   N/A       N/A
+chargerStatutWebchat           components.settings.webchat-section    4   N/A       N/A
+enregistrerCle                 components.settings.webchat-section    3   N/A       N/A
+fermerNavigateur               components.settings.webchat-section    3   N/A       N/A
+setServerSetting               components.settings.webchat-section    2   N/A       N/A
+getServerSetting               components.settings.webchat-section    1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn

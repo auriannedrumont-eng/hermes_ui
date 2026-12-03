@@ -31,6 +31,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p3c-socket-events-avant.txt` / `-apres.txt` / `p3c-preuve-verbatim.txt` / `p3c-verifs.txt` | P3-c (02/12) — classement crapper du fichier AVANT (HEAD cb88c9f, arbre propre) et APRÈS (useChatSocketEvents 81 → 10, surHello 11 max) ; preuve par rejeu (octet par octet) ; vérifications du jour (tsc ×3, eslint comparé, Vitest 144/144, suite 23/38 mêmes échecs, rendu servi). |
 | `p3d-turn-actions-avant.txt` / `-apres.txt` / `p3d-preuve-verbatim.txt` | P3-d (02/12) — classement crapper du fichier AVANT (HEAD 9dd3786, arbre propre) et APRÈS (useTurnActions 70 → 9, regenererTour 19 max) ; preuve par rejeu (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144 (rendu servi vérifié à la clôture du lot). |
 | `p4a-page-avant.txt` / `-apres.txt` / `p4a-preuve-verbatim.txt` | P4-a (02/12) — classement crapper de la page AVANT (HEAD 39f48ef) et APRÈS (HermesWebPage 93 → 26, gesteClavier 17 max) ; preuve par rejeu page + hook (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144. |
+| `p4b-webchat-section-avant.txt` / `-apres.txt` / `p4b-preuve-verbatim.txt` / `p4b-verifs.txt` | P4-b (03/12) — classement crapper de l'écran AVANT (HEAD e7567d7) et APRÈS (WebchatSection 75 → 21, valeursFormulaires 20 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (14 noms identiques + 1 échec environnement), pile relevée par Hermes-Web.exe, rendu servi (Réglages avancés, clics réels). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -58,6 +59,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | useChatSocketEvents (use-chat-socket-events.ts) | 81 | 10 | 24 feuilles de module VERBATIM (max surHello 11), payload + deps déstructuré sous son nom, corps découpés programmatiquement, preuve par rejeu — P3-c, 02/12 |
 | useTurnActions (use-turn-actions.ts) | 70 | 9 | 8 feuilles de module VERBATIM (regenererTour 19 · envoyerMessage 17 · modifierMessage 10), wrappers en deps explicites (tableaux inchangés), corps découpés programmatiquement, preuve par rejeu — P3-d, 02/12 |
 | HermesWebPage (app/page.tsx) | 93 | 26 | partage → hook useShareConversation (nouveau fichier), 9 feuilles de module + BandeauEcranPerime (JSX verbatim), wrappers en deps explicites, renommages énumérés, preuve par rejeu page+hook — P4-a, 02/12 |
+| WebchatSection (settings/webchat-section.tsx) | 75 | 21 | 6 feuilles de module VERBATIM (valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7) + composant ReglagesAvances (JSX verbatim, 16), setters en deps explicites, dérive calculée avant les callbacks, preuve par rejeu sur git show — P4-b, 03/12 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -184,6 +186,19 @@ réglages devient appliquerChangementReglage ; corps CALCULÉS (HEAD découpé
 octet (`preuve_p4a_verbatim.py`) ; tsc ×3, eslint 0/0, Vitest 144/144,
 rendu servi vérifié à la clôture du lot.
 
+P4-b (2026-12-03, §18 de couverture-reelle.txt) : **WebchatSection
+75 → 21** (settings/webchat-section.tsx) — reprise après plantage de disque
+(la découpe JSX du 02/12 s'est arrêtée net ; le fichier à moitié coupé a fait
+échouer le build du lanceur au redémarrage). Six feuilles de module
+(valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7 ·
+chargerStatutWebchat · enregistrerCle · fermerNavigateur) et le bloc
+« Réglages avancés » en composant feuille ReglagesAvances (JSX verbatim) ;
+setters React en deps explicites, dérive des champs calculée avant les
+callbacks ; corps CALCULÉS (HEAD découpé), preuve par REJEU sur git show,
+octet par octet (`preuve_p4b_verbatim.py`) ; tsc ×3, eslint 0/0, Vitest
+144/144, suite 22/38 (14 noms identiques + 1 échec environnement), pile
+relevée par Hermes-Web.exe, rendu servi vérifié (clics réels).
+
 P3-c (2026-12-02, §15 de couverture-reelle.txt) : **useChatSocketEvents
 81 → 10** (use-chat-socket-events.ts) — 24 feuilles de module pures, corps
 VERBATIM découpés programmatiquement (max surHello 11), deps déstructuré
@@ -248,6 +263,9 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   `p4a_page_feuilles.py` + `preuve_p4a_verbatim.py` (P4-a 02/12 —
   HermesWebPage : partage → hook useShareConversation + 11 feuilles,
   corps calculés HEAD + renommages énumérés, preuve par rejeu page + hook).
+  `p4b_webchat_feuilles.py` + `preuve_p4b_verbatim.py` (P4-b 03/12 —
+  WebchatSection : 6 feuilles de module + composant ReglagesAvances, corps
+  verbatim découpés du HEAD, preuve par rejeu sur git show, octet par octet).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).
