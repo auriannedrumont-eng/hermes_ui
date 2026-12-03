@@ -1,0 +1,127 @@
+== P4-f 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Suite du lot P4 : AddProviderPanel 37 (src/components/settings/
+providers-section.tsx, 1052 lignes CRLF) — le panneau d'ajout d'un
+fournisseur de Paramètres → Fournisseurs (sélecteur du catalogue, adresse
+éditable, pied Annuler / Ajouter).
+
+Incident de séance : la première écriture laissait AccrocheFournisseur sans
+son `{selected ? (` ouvrant (l'ancre l'avait avalé ; le corps se terminait par
+un `) : null}` orphelin) — tsc front l'a pris à la première passe (TS1381,
+L948). Fichier remis à HEAD (git checkout), ouvrant réémis par la feuille
+(précédent EnTeteCarte, P4-c). Les corps déplacés, eux, sont découpés
+programmatiquement — jamais touchés.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/settings/providers-section.tsx --
+AVANT (HEAD 2cf2365, worktree détaché) : 0 erreur, 1 avertissement
+  19:10  'useEffect' is defined but never used (antérieur au chantier)
+APRÈS (fichier livré)                  : idem (0 erreur, 1 avertissement, L19)
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence, worktree détaché HEAD 2cf2365, 11:03) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (arbre livré, pile vivante)                      : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+13 noms d'échecs IDENTIQUES (429-reasons, agent-motor-flow, agent-starter-core,
+gateway-canonique, integration-fixes, origin-guards, providers-opencode,
+providers-wallets, providers-zai-coding, reattach-stream, render-pipeline,
+service-token, source-guards). 2 échecs NEUFS, environnement seulement :
+  scripts/test-agent-resolution.ts — EBUSY rename F:\hermes_web\hermes-agent
+  scripts/test-pool-ghost-streams.ts — EBUSY rename db\hermes-chat.sqlite
+  (fichiers tenus par la passerelle et le service de la pile vivante ; ces deux
+  tests PASSENT dans le worktree — piège connu). Les 2 gardes de source
+  échouent déjà sur main.
+
+-- crapper (--no-coverage ; p4f-providers-section-{avant,apres}.txt) --
+   AddProviderPanel            37 → 7
+   ajouterFournisseur          —   14 (feuille, la plus lourde : garde, envoi, 3 issues)
+   AccrocheFournisseur         —    6 (zaiSelected coupé avec elle)
+   choisirPreset               —    4
+   SelecteurFournisseur        —    4
+   ChampAdresseFournisseur     —    4
+   BoutonsAjoutFournisseur     —    4
+   ProviderCard 4 → 4 · ProvidersSection 9 → 9 · ReglagesAvancesFournisseur 11 → 11
+   (16 fonctions avant, 22 après)
+Aucune fonction existante n'a grossi (cliquet, comparé fonction par fonction).
+
+-- Preuve --
+preuve_p4f_verbatim.py : rejeu de la transformation sur 2cf2365 (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (1052 → 1178 lignes, CRLF
+intact).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre 11:04:54 (hermes-ui.ps1 -Action stop) + superviseurs tués
+(taskkill /T : diag-lanceur 3056, splash-tray 15972, hermes-ui 4972), ports
+3000/3003/3004/9140/81 tous fermés ; pas de drapeau build-echoue.flag.
+.next/build-rev = HEAD (2cf2365, réaligné au commit 140) : un démarrage
+conforme ne RECONSTRUIRAIT pas — marqueur falsifié (3053f7b…) pour forcer le
+build, comme à la mesure de référence du lanceur.
+Hermes-Web.exe 11:05:13 :
+  11:06:07   OK build production pret          (54 s)
+  11:06:36   OK mini-service pret
+  11:06:47   OK interface (production) pret    (HTTP 200)
+  11:06:50   OK passerelle pret + liaison temps réel vérifiée
+  11:07:20   ATTENTION : l'agent n'a pas répondu en 45 s — ModuleNotFoundError:
+             No module named 'dotenv' (le chat reste éteint ce démarrage)
+.next/build-rev = 2cf2365 (= HEAD). Incident d'ENVIRONNEMENT, hors code, piège
+documenté : l'étape dépendances du lanceur (« le marqueur ment → invalidation,
+réinstallation immédiate » puis « l'installation dit ok mais l'import de
+ruamel.yaml échoue ») a laissé python-dotenv et ruamel.yaml sans leurs dossiers
+dans le python portable (dist-info présentes). Réparé par force-reinstall ciblé
+(pip install --force-reinstall --no-deps python-dotenv==1.2.4
+ruamel.yaml==0.18.16 ruamel.yaml.clib==0.2.15) — preuve d'import du lanceur
+(import ruamel.yaml, dotenv, anyio, starlette, uvicorn) OK. Le lancement
+automatique de l'agent ne se fait qu'au boot (startAgentGatewayOnce) : le
+chat revient à la relance, ci-dessous.
+Page http://127.0.0.1:81/ : HTTP 200, 40 038 octets ; 14 chunks /_next/static
+cités, 14/14 répondent 200 ; le chunk servi porte les clés de props des
+feuilles (presetValue: ×4, handleAdd: ×4, pick: ×4 — la source HEAD en contient
+0). Rendu servi vérifié sur CE build (pile sans passerelle : bandeau
+« Hermes est éteint », sans effet sur Paramètres, catalogue servi par le
+mini-service).
+Relance 11:09:41 (arrêt + superviseurs tués comme ci-dessus ; build-rev =
+HEAD, aucune reconstruction) :
+  11:09:47   dépendances installées et PROUVÉES par import (ruamel.yaml)
+  11:09:51   OK mini-service pret · 11:09:54 OK interface · 11:09:58 OK passerelle
+  11:10:14   OK agent branché (9140) — c'est la copie du mini-service, le chat
+             est vivant.
+9140 tenu par desktop\runtime\python-portable\python.exe -m hermes_cli.main
+--profile default gateway run --quiet ; mini-service.log : « agent Hermes
+détecté sur ws://127.0.0.1:9140/api/ws → mode gateway ». Accueil : aucun
+« éteint », aucun [HERMES_OFFLINE], pastille « Hermes branché » présente.
+L'écart de longueur de l'accueil (61 656 contre 59 874 au début de séance sur
+le build HEAD) est la carte de la garde mon-onglet : le lanceur a ramené
+l'onglet Brave existant et le harnais en a ouvert un second (« Hermes est déjà
+ouvert dans un autre onglet ») — pas une régression.
+
+-- Rendu servi (navigateur 1440x900, clics réels souris + clavier réel) --
+Références capturées AVANT reconstruction sur le build HEAD (build-rev
+2cf2365), même session, mêmes données, mêmes gestes.
+Paramètres (⚙) → Fournisseurs : 1 carte « z.ai Coding Plan · https://api.z.ai/
+api/coding/paas/v4 · 2 clés ». DOM de la section comparé octet par octet :
+  replié  (carte seule)                          : 11 361 — IDENTIQUE avant/après
+  déplié  (+ « Ajouter un fournisseur » ouvert)  : 16 219 — IDENTIQUE
+  panneau d'ajout seul                           :  4 859 — IDENTIQUE
+État initial : sélecteur « z.ai Coding Plan », 11 options du catalogue, adresse
+pré-remplie, « Ajouter » actif, 3 notes (slogan, portefeuilles z.ai,
+pré-remplie) — identiques.
+Gestes réels (build P4-f, même séquence que sur le build HEAD) :
+  touche End sur le sélecteur natif → « Adresse personnalisée » : adresse
+    vidée (choisirPreset), libellé « Adresse du fournisseur », 0 note,
+    « Ajouter » DÉSACTIVÉ — panneau 4 149 IDENTIQUE à la référence ;
+  frappe « https: » → toujours désactivé ; frappe « //example.test/v1 » →
+    « Ajouter » ACTIF (4 160 — IDENTIQUE) ;
+  touche Home → retour « z.ai Coding Plan », adresse et notes rétablies —
+    IDENTIQUE à la référence dépliée ;
+  Entrée RÉELLE sur l'adresse personnalisée invalide « https: » → garde de
+    ajouterFournisseur : toast « Adresse requise — Collez l'adresse complète
+    du fournisseur (https://…). » à 0,5 s, panneau intact, AUCUN fournisseur
+    créé (1 carte avant/après, section repliée 11 361 IDENTIQUE) ;
+  Annuler (clic réel) → panneau fermé, section repliée IDENTIQUE.
+Chemins NON exercés (corps verbatim + preuve par rejeu ; non joués pour ne pas
+muter la configuration) : ajout réel d'un fournisseur (api.addProvider + toast
+de succès + onClose), issues « Ajout impossible » (service silencieux, erreur
+retournée).

@@ -1,0 +1,4 @@
+transformation P4-f rejouée sur 2cf2365 (1052 lignes) -> 1178 lignes
+6 feuilles présentes dans le rejeu : choisirPreset, ajouterFournisseur, SelecteurFournisseur, AccrocheFournisseur, ChampAdresseFournisseur, BoutonsAjoutFournisseur
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-f (octet par octet)

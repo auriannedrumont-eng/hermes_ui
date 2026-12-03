@@ -1378,3 +1378,81 @@ servi contrôlé sur les trois surfaces du lot (Fournisseurs 11 361 et
 sélecteur de mode 14 600 caractères : IDENTIQUES aux références d'avant ;
 sélecteur de modèle : identique hors identifiants auto-générés de Radix).
 Puis push.
+
+## 23 — Séance du 2026-12-03 : P4-f — AddProviderPanel en feuilles (37 → 7)
+
+Demande (suite du lot P4, « hausses hors lot » ensuite) : AddProviderPanel 37
+(src/components/settings/providers-section.tsx, 1052 lignes CRLF) — le
+panneau d'ajout d'un fournisseur de Paramètres → Fournisseurs : sélecteur du
+catalogue ou « Adresse personnalisée », adresse éditable pré-remplie, pied
+Annuler / Ajouter. Même fichier que ProviderCard (P4-c).
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4f_add_provider_panel_feuilles.py` :
+- deux feuilles de module : choisirPreset (ex-`pick`, 4) · ajouterFournisseur
+  (ex-`handleAdd`, async, 14) — setters React, api, toast et valeurs lues en
+  deps explicites sous le MÊME NOM, déstructurés en tête de feuille (le corps
+  reste verbatim) ; les handlers d'origine deviennent des wrappers d'une
+  ligne ; le type ProviderCatalogEntry rejoint l'import `@/lib/chat-types` ;
+- quatre blocs JSX en composants feuille : SelecteurFournisseur ·
+  AccrocheFournisseur · ChampAdresseFournisseur · BoutonsAjoutFournisseur —
+  props du même nom que les variables du panneau, corps verbatim, rendus dans
+  un fragment (aucun nœud DOM ajouté) ; SelecteurFournisseur et
+  ChampAdresseFournisseur réémettent le `<Label …>` avalé par leur ancre,
+  AccrocheFournisseur le `{selected ? (` ouvrant, BoutonsAjoutFournisseur le
+  `<div className="mt-2.5 flex justify-end gap-2">` — DOM rendu identique ;
+- la ligne `const zaiSelected = …` (logique d'affichage de l'accroche seule)
+  est coupée du panneau et vit dans AccrocheFournisseur, verbatim.
+
+Incident de séance : la première écriture laissait AccrocheFournisseur sans
+son `{selected ? (` ouvrant (ancre avalée, corps terminé par un `) : null}`
+orphelin) — tsc front l'a pris (TS1381). Fichier remis à HEAD, ouvrant réémis
+par la feuille. Les corps déplacés, eux, sont découpés programmatiquement.
+
+`scripts/preuve_p4f_verbatim.py` : rejeu de la transformation sur 2cf2365
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (1052 → 1178 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 2cf2365, arbre propre —
+### APRÈS = fichier réel — `p4f-providers-section-{avant,apres}.txt`)
+
+   AddProviderPanel            37 → 7
+   ajouterFournisseur          —   14 (feuille, la plus lourde)
+   AccrocheFournisseur         —    6
+   choisirPreset · SelecteurFournisseur · ChampAdresseFournisseur ·
+   BoutonsAjoutFournisseur     —    4 chacun
+   ProviderCard 4 → 4 · ProvidersSection 9 → 9 (16 fonctions avant, 22 après)
+Aucune fonction existante n'a grossi (cliquet, fonction par fonction).
+
+### C. Vérification (`p4f-verifs.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur, 1 avertissement antérieur (useEffect
+  inutilisé, L19) avant comme après (worktree détaché).
+- Vitest : 144/144. Suite autonome : référence worktree HEAD 24/38 (13
+  échecs) → livré 22/38 — 13 noms IDENTIQUES + 2 échecs neufs, environnement
+  seulement (EBUSY pile vivante : test-agent-resolution, test-pool-ghost-streams).
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : build-rev = HEAD, donc
+  marqueur FALSIFIÉ pour forcer la reconstruction (un démarrage conforme ne
+  rebuild pas) — build production 54 s, build-rev 2cf2365, 14/14 chunks 200
+  sur :81, chunk servi portant les clés de props des feuilles (0 dans HEAD).
+  Incident d'ENVIRONNEMENT, hors code : l'étape dépendances du lanceur a
+  laissé python-dotenv et ruamel.yaml sans dossiers (No module named
+  'dotenv', passerelle 9140 à terre, piège documenté) — réparé par
+  force-reinstall ciblé, preuve d'import du lanceur OK ; relance : « agent
+  branché (9140) — c'est la copie du mini-service », « mode gateway », aucun
+  bandeau. L'écart de longueur de l'accueil (61 656 vs 59 874) est la carte
+  de la garde mon-onglet (le lanceur ramène l'onglet Brave, le harnais en
+  ouvre un second) — pas une régression.
+- Rendu servi (1440x900, clics réels + clavier réel), références capturées
+  sur le build HEAD avant reconstruction : section Fournisseurs IDENTIQUE
+  octet par octet repliée (11 361), dépliée (16 219), panneau seul (4 859) ;
+  End → « Adresse personnalisée » : adresse vidée, libellé changé, 0 note,
+  « Ajouter » désactivé (4 149 IDENTIQUE) ; frappe « https: » → désactivé,
+  URL complète → activé (4 160 IDENTIQUE) ; Home → retour identique ;
+  Entrée RÉELLE sur adresse invalide → garde de ajouterFournisseur : toast
+  « Adresse requise — Collez l'adresse complète du fournisseur (https://…). »,
+  aucun fournisseur créé ; Annuler → repliée identique.
+- Chemins NON exercés (corps verbatim + preuve par rejeu, non joués pour ne
+  pas muter la configuration) : ajout réel d'un fournisseur, issues
+  « Ajout impossible ».

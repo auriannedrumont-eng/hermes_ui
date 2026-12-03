@@ -32,7 +32,12 @@ import {
   providerCardStatus,
   type ProvidersApi,
 } from "@/hooks/use-providers";
-import type { ProviderKind, ProviderStrategy, ProviderView } from "@/lib/chat-types";
+import type {
+  ProviderCatalogEntry,
+  ProviderKind,
+  ProviderStrategy,
+  ProviderView,
+} from "@/lib/chat-types";
 import { AddLine, Pastille } from "@/components/settings/bits";
 import { AddAnything } from "@/components/settings/add-anything";
 import { ConfirmDestructiveDialog } from "@/components/shared/confirm-destructive-dialog";
@@ -819,44 +824,38 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
   );
 }
 
-// ── Panneau d'ajout : liste à sélectionner (v2.5) ────────────────────
+// ── Feuilles de AddProviderPanel (audit CRAP 2026-11, P4-f) : corps VERBATIM
+// découpés du HEAD (aucun renommage) ; les commentaires internes partent avec
+// leurs corps. setters React, api, toast et valeurs lues passés en deps
+// explicites sous le même nom.
 
-function AddProviderPanel({
-  kind,
-  api,
-  onClose,
-}: {
-  kind: ProviderKind;
-  api: ProvidersApi;
-  onClose: () => void;
-}) {
-  const { toast } = useToast();
-  const entries = api.catalog.filter((c) => c.kind === kind);
-  // « __pending__ » le temps que le catalogue arrive du service (socket).
-  const [preset, setPreset] = useState<string>("__pending__");
-  const [endpoint, setEndpoint] = useState<string>("");
-
-  // Ajustement d'état pendant le rendu (motif React officiel) : à l'arrivée
-  // du catalogue (prop), on sème la première entrée — un effet appelant
-  // setState synchronement est interdit par la règle react-hooks.
-  if (preset === "__pending__" && entries.length > 0) {
-    setPreset(entries[0].name);
-    setEndpoint(entries[0].defaultBaseUrl ?? "");
+function choisirPreset(
+  value: string,
+  deps: {
+    entries: ProviderCatalogEntry[];
+    setPreset: Dispatch<SetStateAction<string>>;
+    setEndpoint: Dispatch<SetStateAction<string>>;
   }
-
-  const presetValue =
-    preset === "__pending__" ? (entries.length > 0 ? entries[0].name : CUSTOM_VALUE) : preset;
-  const selected = entries.find((e) => e.name === presetValue) ?? null;
-  const isCustom = presetValue === CUSTOM_VALUE;
-  const [adding, setAdding] = useState(false);
-
-  const pick = (value: string) => {
+) {
+  const { entries, setPreset, setEndpoint } = deps;
     setPreset(value);
     const e = entries.find((x) => x.name === value) ?? null;
     setEndpoint(e?.defaultBaseUrl ?? "");
-  };
+}
 
-  const handleAdd = async () => {
+async function ajouterFournisseur(deps: {
+  adding: boolean;
+  endpoint: string;
+  isCustom: boolean;
+  presetValue: string;
+  selected: ProviderCatalogEntry | null;
+  api: ProvidersApi;
+  kind: ProviderKind;
+  setAdding: Dispatch<SetStateAction<boolean>>;
+  toast: ToastFn;
+  onClose: () => void;
+}): Promise<void> {
+  const { adding, endpoint, isCustom, presetValue, selected, api, kind, setAdding, toast, onClose } = deps;
     if (adding) return;
     const address = endpoint.trim();
     if (isCustom && !/^https?:\/\//i.test(address)) {
@@ -891,12 +890,23 @@ function AddProviderPanel({
       description: kind === "llm" ? "Ajoutez maintenant votre clé." : "Ajoutez sa clé.",
     });
     onClose();
-  };
+}
 
-  const zaiSelected = selected?.name === "z.ai" || selected?.name === "z.ai Coding Plan";
+// ── Blocs JSX de AddProviderPanel en composants feuille (P4-f) : props du même
+// nom que les variables du panneau, corps VERBATIM — les fragments n'ajoutent
+// aucun nœud, le DOM rendu est identique.
 
+/** Sélecteur : fournisseur connu (catalogue) ou adresse personnalisée. */
+function SelecteurFournisseur(props: {
+  kind: ProviderKind;
+  preset: string;
+  presetValue: string;
+  entries: ProviderCatalogEntry[];
+  pick: (value: string) => void;
+}) {
+  const { kind, preset, presetValue, entries, pick } = props;
   return (
-    <div className="mt-2.5 rounded-xl border border-border bg-card px-4 py-3.5">
+    <>
       <Label
         htmlFor="add-provider-select"
         className="block text-[11px] font-semibold text-muted-foreground"
@@ -921,7 +931,17 @@ function AddProviderPanel({
           <option value={CUSTOM_VALUE}>Adresse personnalisée (https://…)</option>
         </optgroup>
       </select>
+    </>
+  );
+}
 
+/** Accroche du fournisseur choisi : son slogan, et la note des deux portefeuilles z.ai. */
+function AccrocheFournisseur(props: { selected: ProviderCatalogEntry | null }) {
+  const { selected } = props;
+  const zaiSelected = selected?.name === "z.ai" || selected?.name === "z.ai Coding Plan";
+
+  return (
+    <>
       {selected ? (
         <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
           {selected.tagline}
@@ -935,7 +955,20 @@ function AddProviderPanel({
           de doute, testez la clé : Hermes basculera automatiquement sur le bon portefeuille.
         </p>
       ) : null}
+    </>
+  );
+}
 
+/** Champ de l'adresse (pré-remplie, modifiable) — Entrée valide l'ajout. */
+function ChampAdresseFournisseur(props: {
+  isCustom: boolean;
+  endpoint: string;
+  setEndpoint: Dispatch<SetStateAction<string>>;
+  handleAdd: () => Promise<void>;
+}) {
+  const { isCustom, endpoint, setEndpoint, handleAdd } = props;
+  return (
+    <>
       <Label
         htmlFor="add-provider-endpoint"
         className="mt-2.5 block text-[11px] font-semibold text-muted-foreground"
@@ -959,7 +992,20 @@ function AddProviderPanel({
           Pré-remplie — modifiable (autre surface, proxy, serveur local).
         </p>
       ) : null}
+    </>
+  );
+}
 
+/** Pied : Annuler / Ajouter — désactivé tant que l'adresse personnalisée est invalide. */
+function BoutonsAjoutFournisseur(props: {
+  adding: boolean;
+  isCustom: boolean;
+  endpoint: string;
+  onClose: () => void;
+  handleAdd: () => Promise<void>;
+}) {
+  const { adding, isCustom, endpoint, onClose, handleAdd } = props;
+  return (
       <div className="mt-2.5 flex justify-end gap-2">
         <Button
           type="button"
@@ -979,6 +1025,86 @@ function AddProviderPanel({
           {adding ? "Ajout…" : "Ajouter"}
         </Button>
       </div>
+  );
+}
+
+// ── Panneau d'ajout : liste à sélectionner (v2.5) ────────────────────
+
+function AddProviderPanel({
+  kind,
+  api,
+  onClose,
+}: {
+  kind: ProviderKind;
+  api: ProvidersApi;
+  onClose: () => void;
+}) {
+  const { toast } = useToast();
+  const entries = api.catalog.filter((c) => c.kind === kind);
+  // « __pending__ » le temps que le catalogue arrive du service (socket).
+  const [preset, setPreset] = useState<string>("__pending__");
+  const [endpoint, setEndpoint] = useState<string>("");
+
+  // Ajustement d'état pendant le rendu (motif React officiel) : à l'arrivée
+  // du catalogue (prop), on sème la première entrée — un effet appelant
+  // setState synchronement est interdit par la règle react-hooks.
+  if (preset === "__pending__" && entries.length > 0) {
+    setPreset(entries[0].name);
+    setEndpoint(entries[0].defaultBaseUrl ?? "");
+  }
+
+  const presetValue =
+    preset === "__pending__" ? (entries.length > 0 ? entries[0].name : CUSTOM_VALUE) : preset;
+  const selected = entries.find((e) => e.name === presetValue) ?? null;
+  const isCustom = presetValue === CUSTOM_VALUE;
+  const [adding, setAdding] = useState(false);
+
+  const pick = (value: string) =>
+    choisirPreset(value, { entries, setPreset, setEndpoint });
+
+  const handleAdd = async () =>
+    ajouterFournisseur({
+      adding,
+      endpoint,
+      isCustom,
+      presetValue,
+      selected,
+      api,
+      kind,
+      setAdding,
+      toast,
+      onClose,
+    });
+
+
+  return (
+    <div className="mt-2.5 rounded-xl border border-border bg-card px-4 py-3.5">
+      <SelecteurFournisseur
+        kind={kind}
+        preset={preset}
+        presetValue={presetValue}
+        entries={entries}
+        pick={pick}
+      />
+
+      <AccrocheFournisseur
+        selected={selected}
+      />
+
+      <ChampAdresseFournisseur
+        isCustom={isCustom}
+        endpoint={endpoint}
+        setEndpoint={setEndpoint}
+        handleAdd={handleAdd}
+      />
+
+      <BoutonsAjoutFournisseur
+        adding={adding}
+        isCustom={isCustom}
+        endpoint={endpoint}
+        onClose={onClose}
+        handleAdd={handleAdd}
+      />
     </div>
   );
 }

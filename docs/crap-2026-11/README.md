@@ -36,6 +36,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4d-model-picker-avant.txt` / `-apres.txt` / `p4d-preuve-verbatim.txt` / `p4d-verifs.txt` | P4-d (03/12) — classement crapper du fichier AVANT (HEAD 346170f) et APRÈS (ModelPicker 57 → 22, LigneModele 16 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe (incident dotenv réparé), rendu servi (DOM du popover identique avant/après, clics réels). |
 | `p4e-mode-picker-avant.txt` / `-apres.txt` / `p4e-preuve-verbatim.txt` / `p4e-verifs.txt` | P4-e (03/12) — classement crapper du fichier AVANT (HEAD d0a6121) et APRÈS (ModePicker 56 → 18, ListeModes 12 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe, rendu servi (DOM du popover identique avant/après en modes Chat et Débat, clics réels). |
 | `lot-p4-classement.txt` / `lot-p4-crap-{interface,service,outillage}.txt` | Clôture du lot P4 (03/12) — classement crapper après lot, trois passes, delta contre hotspots.json (baisses du chantier, hausses hors lot, prochain candidat AddProviderPanel 37) ; build final build-rev = HEAD 139, rendu servi contrôlé sur les trois surfaces. |
+| `p4f-providers-section-avant.txt` / `-apres.txt` / `p4f-preuve-verbatim.txt` / `p4f-verifs.txt` | P4-f (03/12) — classement crapper du fichier AVANT (HEAD 2cf2365) et APRÈS (AddProviderPanel 37 → 7, ajouterFournisseur 14 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0 erreur (1 avertissement antérieur), Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe (python portable réparé après l'étape dépendances), rendu servi (DOM identique avant/après, clics et clavier réels, garde « Adresse requise » exercée). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -67,6 +68,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | ProviderCard (settings/providers-section.tsx) | 69 | 4 | 7 feuilles de module VERBATIM (ajouterCle 11 · testerCle 8 · enregistrerAdresseAvancee 8 · reinitialiserAdresse 4 · retirerCle · retirerFournisseur · appliquerStrategie 3) + 5 composants feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 · FormulaireAjoutCle 6 · GardesDestructives 5 — JSX verbatim, fragments), api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers, preuve par rejeu sur git show — P4-c, 03/12 |
 | ModelPicker (chat/model-picker.tsx) | 57 | 22 | 3 feuilles pures VERBATIM (regrouperModeles 7 · echelleEffort 6 · grouperParFournisseur 5) + 3 composants feuille (LigneModele 16 — l'ancien renderModel · ListeModeles 4 · BlocEffort 3 — JSX verbatim, blocs entiers), deps des useMemo inchangées, déclencheur asChild laissé en place, preuve par rejeu sur git show — P4-d, 03/12 |
 | ModePicker (chat/mode-picker.tsx) | 56 | 18 | 1 feuille pure VERBATIM (configEffective 9 — callback du useMemo, deps inchangées) + 4 composants feuille (ListeModes 12 · QuiTravaille 10 · BornesMode 7 · ModeleDuMode 5 — blocs JSX entiers, conteneurs rendus dans un fragment), déclencheur asChild et handlers d'état laissés en place, preuve par rejeu sur git show — P4-e, 03/12 |
+| AddProviderPanel (settings/providers-section.tsx) | 37 | 7 | 2 feuilles de module VERBATIM (ajouterFournisseur 14 · choisirPreset 4 — api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers) + 4 composants feuille (AccrocheFournisseur 6 — emporte la const zaiSelected · SelecteurFournisseur 4 · ChampAdresseFournisseur 4 · BoutonsAjoutFournisseur 4 — JSX verbatim, fragments, ouvrants avalés réémis), preuve par rejeu sur git show — P4-f, 03/12 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -248,6 +250,26 @@ Hermes-Web.exe (build 28 s, aucun incident), rendu servi IDENTIQUE
 avant/après (DOM du popover en modes Chat et Débat, clics réels : compteur,
 interrupteur, liste de modèles d'une voix, Fermer/Voir, retour à Chat).
 
+P4-f (2026-12-03, §23 de couverture-reelle.txt) : **AddProviderPanel
+37 → 7** (settings/providers-section.tsx) — le panneau d'ajout d'un
+fournisseur de Paramètres (sélecteur du catalogue, adresse éditable, pied
+Annuler / Ajouter). Deux feuilles de module (ajouterFournisseur 14 ·
+choisirPreset 4) et quatre blocs JSX en composants feuille
+(AccrocheFournisseur 6 — emporte la const zaiSelected · SelecteurFournisseur
+4 · ChampAdresseFournisseur 4 · BoutonsAjoutFournisseur 4) ; setters, api et
+toast en deps explicites sous le même nom, handlers d'origine réduits à des
+wrappers ; corps CALCULÉS (HEAD découpé), preuve par REJEU sur git show,
+octet par octet (`preuve_p4f_verbatim.py`) ; tsc ×3, eslint 0 erreur (1
+avertissement antérieur), Vitest 144/144, suite 22/38 (13 noms identiques + 2
+EBUSY pile vivante), pile relevée par Hermes-Web.exe (marqueur falsifié pour
+forcer le build ; python portable réparé après l'étape dépendances du
+lanceur, piège documenté), rendu servi IDENTIQUE avant/après (DOM octet pour
+octet replié, déplié, personnalisé ; clavier réel End/Home, frappe réelle,
+Entrée sur adresse invalide → toast « Adresse requise », rien créé). Incident
+: ouvrant `{selected ? (` avalé par l'ancre — tsc l'a pris, fichier remis à
+HEAD, ouvrant réémis par la feuille.
+
+
 P3-c (2026-12-02, §15 de couverture-reelle.txt) : **useChatSocketEvents
 81 → 10** (use-chat-socket-events.ts) — 24 feuilles de module pures, corps
 VERBATIM découpés programmatiquement (max surHello 11), deps déstructuré
@@ -258,20 +280,19 @@ eslint 1 avertissement (déps partielles volontaires ; le HEAD en comptait
 2), Vitest 144/144, suite 23/38 avec les MÊMES 14 échecs avant/après le
 jour même, rendu servi vérifié au navigateur.
 
-Prochaines cibles (classement après le lot P4, mis à jour 03/12 —
-`lot-p4-classement.txt`, delta contre `hotspots.json` du 25/11) :
+Prochaines cibles (classement après le lot P4, mis à jour 03/12 après
+P4-f — `lot-p4-classement.txt`, delta contre `hotspots.json` du 25/11) :
 plus aucune fonction de production au-dessus de CC 100 ; les hooks du chat
 sont tous sous la barre des 30 (useHermesChat 16 · useChatSocketEvents 10 ·
-useTurnActions 9), la page d'accueil aussi (26), et les quatre grands écrans
-du lot P4 sont traités (WebchatSection 75 → 21 · ProviderCard 69 → 4 ·
-ModelPicker 57 → 22 · ModePicker 56 → 18). Interface : 527 fonctions, 26
-au-dessus de 30, max 78 (ArtifactBody). Côté service, hors des registres à 1
-depuis P1, 24 fonctions dépassent 30 (testProviderKey 73 ·
+useTurnActions 9), la page d'accueil aussi (26), et les cinq écrans du lot
+P4 sont traités (WebchatSection 75 → 21 · ProviderCard 69 → 4 · ModelPicker
+57 → 22 · ModePicker 56 → 18 · AddProviderPanel 37 → 7). Interface : 527
+fonctions, 26 au-dessus de 30, max 78 (ArtifactBody). Côté service, hors des
+registres à 1 depuis P1, 24 fonctions dépassent 30 (testProviderKey 73 ·
 buildMessageVersionsMethods 73 · createLlmPool 69 · parseModelOptions 68).
 Grossies depuis l'audit, hors lot, à traiter en premier : ArtifactBody 72 → 78,
-useConversations 42 → 46, ChatHeader 34 → 37. Prochain candidat côté
-interface : AddProviderPanel 37 (même fichier que ProviderCard, P4-c). La
-couverture n'est pas mesurée (CRAP = CC²) —
+useConversations 42 → 46, ChatHeader 34 → 37 (P4-g/h/i). La couverture n'est
+pas mesurée (CRAP = CC²) —
 le chantier CRAP atteint son objectif posé à l'ouverture.
 
 ## Scripts de mesure et de chirurgie (`scripts/`)
@@ -330,6 +351,10 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   `p4e_mode_picker_feuilles.py` + `preuve_p4e_verbatim.py` (P4-e 03/12 —
   ModePicker : 1 feuille pure + 4 composants feuille, corps verbatim
   découpés du HEAD, conteneurs rendus dans un fragment, preuve par rejeu).
+  `p4f_add_provider_panel_feuilles.py` + `preuve_p4f_verbatim.py` (P4-f 03/12 —
+  AddProviderPanel : 2 feuilles de module + 4 composants feuille, corps
+  verbatim découpés du HEAD, ouvrants avalés réémis par les feuilles,
+  preuve par rejeu sur git show, octet par octet).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).

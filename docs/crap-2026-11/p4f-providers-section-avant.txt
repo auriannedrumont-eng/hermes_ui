@@ -1,0 +1,23 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                               CC    Cov%     CRAP
+------------------------------------------------------------------------------------------
+AddProviderPanel               components.settings.providers-section   37   N/A       N/A
+ReglagesAvancesFournisseur     components.settings.providers-section   11   N/A       N/A
+ajouterCle                     components.settings.providers-section   11   N/A       N/A
+ProvidersSection               components.settings.providers-section    9   N/A       N/A
+ListeCles                      components.settings.providers-section    8   N/A       N/A
+enregistrerAdresseAvancee      components.settings.providers-section    8   N/A       N/A
+testerCle                      components.settings.providers-section    8   N/A       N/A
+EnTeteCarte                    components.settings.providers-section    7   N/A       N/A
+FormulaireAjoutCle             components.settings.providers-section    6   N/A       N/A
+GardesDestructives             components.settings.providers-section    5   N/A       N/A
+ProviderCard                   components.settings.providers-section    4   N/A       N/A
+effectiveBaseUrl               components.settings.providers-section    4   N/A       N/A
+reinitialiserAdresse           components.settings.providers-section    4   N/A       N/A
+appliquerStrategie             components.settings.providers-section    3   N/A       N/A
+retirerCle                     components.settings.providers-section    3   N/A       N/A
+retirerFournisseur             components.settings.providers-section    3   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
