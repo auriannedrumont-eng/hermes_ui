@@ -34,6 +34,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4b-webchat-section-avant.txt` / `-apres.txt` / `p4b-preuve-verbatim.txt` / `p4b-verifs.txt` | P4-b (03/12) — classement crapper de l'écran AVANT (HEAD e7567d7) et APRÈS (WebchatSection 75 → 21, valeursFormulaires 20 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (14 noms identiques + 1 échec environnement), pile relevée par Hermes-Web.exe, rendu servi (Réglages avancés, clics réels). |
 | `p4c-providers-section-avant.txt` / `-apres.txt` / `p4c-preuve-verbatim.txt` / `p4c-verifs.txt` | P4-c (03/12) — classement crapper du fichier AVANT (HEAD 304dcdc) et APRÈS (ProviderCard 69 → 4, ReglagesAvancesFournisseur 11 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0 erreur (1 avertissement antérieur), Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe, rendu servi (DOM identique avant/après, clics réels). |
 | `p4d-model-picker-avant.txt` / `-apres.txt` / `p4d-preuve-verbatim.txt` / `p4d-verifs.txt` | P4-d (03/12) — classement crapper du fichier AVANT (HEAD 346170f) et APRÈS (ModelPicker 57 → 22, LigneModele 16 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe (incident dotenv réparé), rendu servi (DOM du popover identique avant/après, clics réels). |
+| `p4e-mode-picker-avant.txt` / `-apres.txt` / `p4e-preuve-verbatim.txt` / `p4e-verifs.txt` | P4-e (03/12) — classement crapper du fichier AVANT (HEAD d0a6121) et APRÈS (ModePicker 56 → 18, ListeModes 12 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe, rendu servi (DOM du popover identique avant/après en modes Chat et Débat, clics réels). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -64,6 +65,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | WebchatSection (settings/webchat-section.tsx) | 75 | 21 | 6 feuilles de module VERBATIM (valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7) + composant ReglagesAvances (JSX verbatim, 16), setters en deps explicites, dérive calculée avant les callbacks, preuve par rejeu sur git show — P4-b, 03/12 |
 | ProviderCard (settings/providers-section.tsx) | 69 | 4 | 7 feuilles de module VERBATIM (ajouterCle 11 · testerCle 8 · enregistrerAdresseAvancee 8 · reinitialiserAdresse 4 · retirerCle · retirerFournisseur · appliquerStrategie 3) + 5 composants feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 · FormulaireAjoutCle 6 · GardesDestructives 5 — JSX verbatim, fragments), api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers, preuve par rejeu sur git show — P4-c, 03/12 |
 | ModelPicker (chat/model-picker.tsx) | 57 | 22 | 3 feuilles pures VERBATIM (regrouperModeles 7 · echelleEffort 6 · grouperParFournisseur 5) + 3 composants feuille (LigneModele 16 — l'ancien renderModel · ListeModeles 4 · BlocEffort 3 — JSX verbatim, blocs entiers), deps des useMemo inchangées, déclencheur asChild laissé en place, preuve par rejeu sur git show — P4-d, 03/12 |
+| ModePicker (chat/mode-picker.tsx) | 56 | 18 | 1 feuille pure VERBATIM (configEffective 9 — callback du useMemo, deps inchangées) + 4 composants feuille (ListeModes 12 · QuiTravaille 10 · BornesMode 7 · ModeleDuMode 5 — blocs JSX entiers, conteneurs rendus dans un fragment), déclencheur asChild et handlers d'état laissés en place, preuve par rejeu sur git show — P4-e, 03/12 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -233,6 +235,18 @@ l'étape dépendances du lanceur — réparé par force-reinstall ciblé, import
 prouvé), rendu servi IDENTIQUE avant/après (DOM du popover, clics réels :
 favori on/off, effort, sélection et retour).
 
+P4-e (2026-12-03, §21 de couverture-reelle.txt) : **ModePicker
+56 → 18** (chat/mode-picker.tsx) — le sélecteur de modes du compositeur. Une
+feuille pure (configEffective 9) et quatre composants feuille (ListeModes 12
+· QuiTravaille 10 · BornesMode 7 · ModeleDuMode 5, blocs JSX entiers rendus
+dans un fragment) ; déclencheur `asChild` et handlers d'état laissés en
+place ; corps CALCULÉS (HEAD découpé), preuve par REJEU sur git show, octet
+par octet (`preuve_p4e_verbatim.py`) ; tsc ×3, eslint 0/0, Vitest 144/144,
+suite 22/38 (13 noms identiques + 2 EBUSY pile vivante), pile relevée par
+Hermes-Web.exe (build 28 s, aucun incident), rendu servi IDENTIQUE
+avant/après (DOM du popover en modes Chat et Débat, clics réels : compteur,
+interrupteur, liste de modèles d'une voix, Fermer/Voir, retour à Chat).
+
 P3-c (2026-12-02, §15 de couverture-reelle.txt) : **useChatSocketEvents
 81 → 10** (use-chat-socket-events.ts) — 24 feuilles de module pures, corps
 VERBATIM découpés programmatiquement (max surHello 11), deps déstructuré
@@ -250,8 +264,8 @@ registres de conversations.ts sont à 1 depuis P1, useHermesChat 16 depuis
 P3-b, useChatSocketEvents 10 depuis P3-c, useTurnActions 9 depuis P3-d —
 les hooks du chat sont tous sous la barre des 30, la page d'accueil
 aussi (26) ; reste côté production : les grands écrans (WebchatSection 21
-depuis P4-b · ProviderCard 4 depuis P4-c · ModelPicker 22 depuis P4-d ;
-reste ModePicker 56), traités dans la même
+depuis P4-b · ProviderCard 4 depuis P4-c · ModelPicker 22 depuis P4-d ·
+ModePicker 18 depuis P4-e), traités dans la même
 séance —
 le chantier CRAP atteint son objectif posé à l'ouverture.
 
@@ -308,6 +322,9 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   `p4d_model_picker_feuilles.py` + `preuve_p4d_verbatim.py` (P4-d 03/12 —
   ModelPicker : 3 feuilles pures + 3 composants feuille, corps verbatim
   découpés du HEAD, blocs JSX entiers, preuve par rejeu sur git show).
+  `p4e_mode_picker_feuilles.py` + `preuve_p4e_verbatim.py` (P4-e 03/12 —
+  ModePicker : 1 feuille pure + 4 composants feuille, corps verbatim
+  découpés du HEAD, conteneurs rendus dans un fragment, preuve par rejeu).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).

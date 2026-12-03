@@ -1276,3 +1276,65 @@ même niveau que WebchatSection 21 (P4-b).
   retour glm-4.5. Tout revenu à l'état initial.
 - Chemins NON exercés (corps verbatim + preuve par rejeu) : slotLabel A/B,
   `bare`, source « catalogue », ExpertPanel (inchangée).
+
+## 21 — Séance du 2026-12-03 : P4-e — ModePicker en feuilles (56 → 18)
+
+Demande (suite de P4-d, lot « termine tous les chantiers ») : ModePicker 56
+(src/components/chat/mode-picker.tsx, 593 lignes CRLF) — le sélecteur de
+modes du compositeur : listbox des 7 modes et son clavier APG, bornes du mode
+(tours, parallèle, membres, reprises, débat préalable), modèle du mode,
+« qui travaille » et le modèle de chaque voix.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4e_mode_picker_feuilles.py` :
+- une feuille pure : configEffective — le callback du useMemo `current`
+  (tableau de deps INCHANGÉ), paramètre `config` sous le même nom ;
+- quatre composants feuille (blocs JSX coupés ligne à ligne, rendus tels
+  quels — DOM identique) : ListeModes (la listbox et son clavier) ·
+  BornesMode · ModeleDuMode · QuiTravaille — props du même nom que les
+  variables du composant ; les trois derniers sont des conteneurs
+  d'expression `{cond ? … : null}`, rendus dans un fragment (aucun nœud) ;
+- restent dans ModePicker : le déclencheur (PopoverTrigger asChild, ref) et
+  les handlers d'état (patch, setVoiceModel, setModeModel, switchTo).
+
+Incident de séance : la première écriture rendait les conteneurs nus dans
+`return ( … )` — 38 erreurs de syntaxe, vues par tsc ; fichier remis à HEAD,
+fragment ajouté. Deux autres défauts de gabarit rattrapés au dry-run avant
+toute écriture (ancres à backslash littéral, ligne vide L404 à avaler).
+
+`scripts/preuve_p4e_verbatim.py` : rejeu de la transformation sur d0a6121
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (593 → 708 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD d0a6121, arbre propre —
+### APRÈS = fichier réel — `p4e-mode-picker-{avant,apres}.txt`)
+
+   ModePicker               56 → 18
+   ListeModes               —   12 (feuille, la plus lourde)
+   QuiTravaille             —   10
+   configEffective          —    9
+   BornesMode               —    7
+   ModeleDuMode             —    5
+   modeModelDefaults 7 · voicesDefaults 7 · SwitchMini 3 · Stepper 1 — inchangées
+Aucune fonction existante n'a grossi (cliquet).
+
+### C. Vérification (`p4e-verifs.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 problème avant comme après (worktree détaché).
+- Vitest : 144/144. Suite autonome : 22/38 — les 13 noms d'échecs de la
+  référence (worktree HEAD, même séance) identiques ; 2 échecs neufs = EBUSY
+  pile vivante.
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : build production 28 s,
+  build-rev d0a6121, 14/14 chunks 200 sur :81, chunk servi portant les clés
+  de props des feuilles (0 dans HEAD) ; l'avertissement 9140 au boot est la
+  course documentée (PID = python-portable du dossier, « mode gateway »),
+  aucun bandeau. Aucun incident dotenv ce démarrage.
+- Rendu servi (1440x900, clics réels) : DOM du popover IDENTIQUE octet par
+  octet avant/après en mode Chat (14 600 caractères) comme en mode Débat
+  (23 540) ; « + »/« − » des tours (3 → 4 → 3), interrupteur parallèle
+  off/on, liste de modèles d'une voix ouverte/repliée, Fermer/Voir des voix,
+  retour à Chat, Échap ferme. Tout revenu à l'état initial.
+- Chemins NON exercés (corps verbatim + preuve par rejeu) : modes Conseil et
+  Auto, choix effectif d'un modèle (voix ou mode : mute la config), clavier
+  de la listbox.

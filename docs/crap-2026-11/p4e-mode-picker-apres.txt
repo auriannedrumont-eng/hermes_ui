@@ -1,0 +1,17 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ModePicker                     components.chat.mode-picker           18   N/A       N/A
+ListeModes                     components.chat.mode-picker           12   N/A       N/A
+QuiTravaille                   components.chat.mode-picker           10   N/A       N/A
+configEffective                components.chat.mode-picker            9   N/A       N/A
+BornesMode                     components.chat.mode-picker            7   N/A       N/A
+modeModelDefaults              components.chat.mode-picker            7   N/A       N/A
+voicesDefaults                 components.chat.mode-picker            7   N/A       N/A
+ModeleDuMode                   components.chat.mode-picker            5   N/A       N/A
+SwitchMini                     components.chat.mode-picker            3   N/A       N/A
+Stepper                        components.chat.mode-picker            1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn

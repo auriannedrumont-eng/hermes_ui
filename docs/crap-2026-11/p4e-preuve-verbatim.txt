@@ -1,0 +1,4 @@
+transformation P4-e rejouée sur d0a6121 (593 lignes) -> 708 lignes
+5 feuilles présentes dans le rejeu : configEffective, ListeModes, BornesMode, ModeleDuMode, QuiTravaille
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-e (octet par octet)

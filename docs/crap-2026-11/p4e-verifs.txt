@@ -1,0 +1,89 @@
+== P4-e 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Lot « termine tous les chantiers », suite de P4-d : ModePicker 56
+(src/components/chat/mode-picker.tsx, 593 lignes CRLF) — le sélecteur de
+modes du compositeur (listbox des 7 modes et son clavier APG, bornes du
+mode, modèle du mode, « qui travaille » et le modèle de chaque voix).
+
+Incident de séance (gabarit, vu par tsc à la première écriture) : trois
+blocs sont des conteneurs d'expression `{cond ? … : null}` — valides seulement
+à l'intérieur d'un parent JSX ; rendus nus dans `return ( … )` ils faisaient
+38 erreurs de syntaxe. Fichier remis à HEAD, les feuilles les rendent dans un
+fragment. Autres défauts rattrapés au dry-run AVANT toute écriture : ancres
+écrites avec un backslash littéral (script réécrit), et une ligne vide
+(L404) entre la listbox et le bloc des bornes que le marqueur doit avaler.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/chat/mode-picker.tsx --
+AVANT (HEAD d0a6121, worktree détaché) : 0 problème
+APRÈS (fichier livré)                   : 0 problème
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence, worktree détaché HEAD d0a6121) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (arbre livré, pile vivante)                    : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+13 noms d'échecs IDENTIQUES (mêmes que P4-c et P4-d). 2 échecs NEUFS, environnement
+seulement : test-agent-resolution.ts et test-pool-ghost-streams.ts (EBUSY rename
+hermes-agent / db\hermes-chat.sqlite — pile vivante ; ils passent dans le worktree).
+
+-- crapper (--no-coverage ; p4e-mode-picker-{avant,apres}.txt) --
+   ModePicker                 56 → 18
+   ListeModes                 —   12 (feuille, la plus lourde : listbox + clavier APG)
+   QuiTravaille               —   10
+   configEffective            —    9
+   BornesMode                 —    7
+   ModeleDuMode               —    5
+   modeModelDefaults 7 → 7 · voicesDefaults 7 → 7 · SwitchMini 3 → 3 · Stepper 1 → 1
+Aucune fonction existante n'a grossi (cliquet). Les 18 restants de ModePicker
+sont les handlers d'état (patch, setVoiceModel, setModeModel, switchTo) et le
+déclencheur asChild, laissés en place.
+
+-- Preuve --
+preuve_p4e_verbatim.py : rejeu de la transformation sur d0a6121 (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (593 → 708 lignes, CRLF intact).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre (stop + taskkill /T des 3 superviseurs), 5 ports fermés, pas de
+drapeau. Hermes-Web.exe 04:00:01 :
+  04:00:29   OK build production pret          (28 s)
+  04:00:50   OK interface (production) pret    (:3000)
+  04:00:54   « le port 9140 est occupé mais la sonde n'a pas prouvé que c'est
+             NOTRE passerelle » = la course documentée : 9140 est tenu par
+             F:\hermes_web\desktop\runtime\python-portable\python.exe (PID 9036,
+             enfant du mini-service 7104) ; mini-service.log « mode gateway » ;
+             AUCUN bandeau [HERMES_OFFLINE] à l'écran.
+.next/build-rev = d0a6121 (= HEAD) ; server.js 04:00. Aucun incident dotenv
+ce démarrage.
+Page http://127.0.0.1:81/ : HTTP 200, 40038 octets ; 14 chunks cités, 14/14
+répondent 200 ; le chunk 2hptrsj58vv0y.js (634 Ko) porte les clés de props des
+composants feuille (switchTo: ×2, setVoiceModel: ×2 — props + déstructure) ;
+la source HEAD d0a6121 en contient 0.
+
+-- Rendu servi (navigateur 1440x900, clics réels souris + clavier) --
+Référence capturée AVANT reconstruction sur le build P4-d, même session, la
+conversation remise en mode Chat avant la relance.
+Accueil : body 59874 caractères (identique avant/après), AUCUN bandeau,
+pastille verte. Pastille « Mode de la conversation : Chat ».
+Popover ouvert (clic réel) : 7 options (Chat*, Plan, Code, Comparer, Débat,
+Conseil, Auto), note, pied. DOM du popover comparé octet par octet :
+  mode Chat    : 14 600 caractères — IDENTIQUE avant/après
+  mode Débat   : 23 540 caractères — IDENTIQUE avant/après (après clic réel
+                 sur l'option « Débat » : tours 3 / 10 max, parallèle on,
+                 « Qui travaille — 4 voix », Sceptique/Pragmatique/
+                 Innovateur/Juge, note de conseil, pied)
+Gestes réels (build P4-e), tous revenus à l'état initial :
+  « + » tours du débat → « 4 / 10 max » ; « − » → « 3 / 10 max » (BornesMode) ;
+  interrupteur « Voix du tour en parallèle » → aria-checked false, retour true ;
+  « Modèle de Sceptique » → aria-expanded true, la liste des modèles apparaît
+    (ModelChoiceList) ; second clic → repliée (QuiTravaille / openVoice) ;
+  « Fermer » → les 4 voix disparaissent, bouton « Voir » ; « Voir » → 4 voix,
+    bouton « Fermer » (voicesOpen) ;
+  option « Chat » (ListeModes → switchTo) → pastille « Chat » ; Échap ferme le
+    popover ; body 59874.
+Chemins NON exercés (corps verbatim + preuve par rejeu) : modes Conseil et
+Auto (mêmes feuilles BornesMode/QuiTravaille), choix EFFECTIF d'un modèle de
+voix ou du mode (setVoiceModel/setModeModel : mute la config de la
+conversation), navigation clavier de la listbox.
