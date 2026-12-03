@@ -139,10 +139,10 @@ ensure_portable_python() {
     log_stderr "• le Python portable du dossier est illisible — nettoyage puis retéléchargement."
     rm -rf "$portdir" 2>/dev/null || true
   fi
-  if [ -f "$RUNTIME_DIR/portable-python.flag" ] && [ "$(( $(date +%s) - $(date -r "$RUNTIME_DIR/portable-python.flag" +%s 2>/dev/null || echo 0) ))" -lt 3600 ]; then
-    log_stderr "• Python portable : la dernière tentative d'installation a échoué — nouvelle tentative au plus tôt dans 1 h (repli ce démarrage : python système)."
-    return 1
-  fi
+  # ((151)) Même règle que (83) côté ps1 : fini le verrou « au plus tôt dans
+  # 1 h », tout démarrage RE-TENTE l'installation. Cas réel du 03/12 : portable
+  # effacé, drapeau frais, repli système muet — pile à terre. Le drapeau reste
+  # un horodatage de la dernière tentative, jamais un interdit.
   touch "$RUNTIME_DIR/portable-python.flag" 2>/dev/null || true
   # 3.14 : la version que l'agent EXIGE — ses dépendances sûres (pydantic
   # sans le core qui segfaulte, httpx/requests avec les correctifs CVE)

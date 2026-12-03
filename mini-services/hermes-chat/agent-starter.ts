@@ -25,11 +25,10 @@ import { trace } from "./trace";
 
 const WAIT_MS = 15_000;
 
-/** Le Python PORTABLE de l'application (loi 8 du plan v2, chantier 5) :
- *  posé par le lanceur dans desktop/runtime/python-portable, comme Bun et
- *  Caddy déjà. null si absent — jamais de chemin deviné. */
-export function portablePythonPath(): string | null {
-  const root = join(import.meta.dir, "..", "..", "desktop", "runtime", "python-portable");
+/** L'exécutable python d'un dossier PORTABLE : python.exe à sa racine sous
+ *  Windows, python/bin/python3 ou bin/python3 ailleurs. null si absent —
+ *  jamais de chemin deviné. */
+function pythonExeDans(root: string): string | null {
   const candidates =
     process.platform === "win32"
       ? [join(root, "python.exe")]
@@ -44,16 +43,29 @@ export function portablePythonPath(): string | null {
   return null;
 }
 
+/** Le Python PORTABLE de l'application (loi 8 du plan v2, chantier 5) :
+ *  posé par le lanceur dans desktop/runtime/python-portable, comme Bun et
+ *  Caddy déjà. null si absent — jamais de chemin deviné. */
+export function portablePythonPath(): string | null {
+  return pythonExeDans(join(import.meta.dir, "..", "..", "desktop", "runtime", "python-portable"));
+}
+
 /** Candidats python pour la gateway, dans l'ordre de confiance : le Python
  *  PORTABLE du dossier d'abord (loi 8, chantier 5 — il vit chez nous, le
  *  faux raccourci « python » du Microsoft Store ne peut plus répondre à sa
  *  place : cas réel du 23/11), puis le VENV DÉDIÉ de la maison (refonte (69)
  *  D1 — repli système : ses dépendances certifiées ne marchent jamais sur le
  *  python système qui fait aussi tourner vos autres Hermes), puis les
- *  interpréteurs système démasqués en dernier repli. */
-export function pythonCandidates(agentDir: string): { cmd: string; args: string[] }[] {
+ *  interpréteurs système démasqués en dernier repli. portableRoot : le dossier
+ *  du portable à considérer — par défaut le VRAI dossier de l'application ;
+ *  les épreuves y passent un dossier temporaire ((151)) pour ne jamais toucher
+ *  au Python du lanceur. */
+export function pythonCandidates(
+  agentDir: string,
+  portableRoot?: string,
+): { cmd: string; args: string[] }[] {
   const list: { cmd: string; args: string[] }[] = [];
-  const portable = portablePythonPath();
+  const portable = portableRoot === undefined ? portablePythonPath() : pythonExeDans(portableRoot);
   if (portable) list.push({ cmd: portable, args: [] });
   const venvPython =
     process.platform === "win32"

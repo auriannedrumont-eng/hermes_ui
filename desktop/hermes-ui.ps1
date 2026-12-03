@@ -2239,18 +2239,14 @@ function Ensure-PortablePython {
             Log "• le Python portable du dossier est illisible — nettoyage puis retéléchargement."
             try { Remove-Item -Recurse -Force $portDir } catch { }
         }
-        # Un échec récent (1 h) ne se répète pas : un réseau absent ne doit
-        # pas rallonger chaque démarrage (même garde que les dépendances).
+        # ((151)) MÊME règle que (83) pour les dépendances : FINI le verrou « au
+        # plus tôt dans 1 h » — tout démarrage RE-TENTE l'installation. Cas
+        # réel du 03/12 (P4-n) : la suite de tests avait effacé le portable, le
+        # drapeau frais lui interdisait de revenir, et le repli système tombait
+        # sur l'alias vide du Microsoft Store — pile à terre (code 1), rien à
+        # faire pour l'utilisatrice. Le flag reste écrit comme horodatage de la
+        # dernière tentative, jamais comme interdit.
         $flagF = Join-Path $RuntimeDir 'portable-python.flag'
-        if (Test-Path $flagF) {
-            try {
-                $last = [datetime]::Parse((Get-Content $flagF -Raw).Trim())
-                if (((Get-Date) - $last).TotalHours -lt 1) {
-                    Log "• Python portable : la dernière tentative d'installation a échoué — nouvelle tentative au plus tôt dans 1 h (repli ce démarrage : python système démasqué)."
-                    return $null
-                }
-            } catch { }  # flag illisible : on retente, on le réécrira
-        }
         try { Set-Content $flagF ((Get-Date).ToString('o')) } catch { }
         $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
         # 3.14 : la version que l'agent EXIGE — ses dépendances sûres (pydantic

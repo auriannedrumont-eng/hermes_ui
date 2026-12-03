@@ -652,6 +652,32 @@ async function main() {
   check("harnais : le CAS M couvre le fetch muet",
     harn86.includes("CAS M : GitHub injoignable"));
 
+  console.log("[151] Python portable : plus de verrou horaire, l'épreuve ne l'efface plus");
+  // Cas réel du 03/12 (P4-n) : scripts/test-agent-starter-core.ts posait son
+  // faux portable DANS desktop/runtime/python-portable puis l'effaçait d'un
+  // rmSync récursif — le vrai Python partait à chaque run de la suite ; le
+  // drapeau portable-python.flag (< 1 h) interdisait sa réinstallation et le
+  // repli système tombait sur l'alias vide du Microsoft Store (code 1).
+  // Même remède que (83) : le drapeau est un horodatage, jamais un interdit.
+  const ps1151 = read("desktop/hermes-ui.ps1");
+  const sh1151 = read("desktop/hermes-ui.sh");
+  const debutPort = ps1151.indexOf("function Ensure-PortablePython");
+  const finPort = ps1151.indexOf("\nfunction ", debutPort + 1);
+  const ps1Port = debutPort >= 0 && finPort > debutPort ? ps1151.slice(debutPort, finPort) : "";
+  const debutPortSh = sh1151.indexOf("ensure_portable_python() {");
+  const finPortSh = debutPortSh >= 0 ? debutPortSh + sh1151.slice(debutPortSh).search(/\r?\n}\r?\n/) : -1;
+  const shPort = finPortSh > debutPortSh ? sh1151.slice(debutPortSh, finPortSh) : "";
+  const epreuve151 = read("scripts/test-agent-starter-core.ts");
+  check("ps1 : plus AUCUN verrou horaire sur le Python portable, le drapeau reste écrit",
+    ps1Port.includes("portable-python.flag") && ps1Port.includes("Set-Content $flagF")
+      && !ps1Port.includes("au plus tôt dans 1 h") && !ps1Port.includes("TotalHours -lt 1"));
+  check("sh : plus AUCUN verrou horaire sur le Python portable, le drapeau reste écrit",
+    shPort.includes("portable-python.flag") && shPort.includes('touch "$RUNTIME_DIR/portable-python.flag"')
+      && !shPort.includes("-lt 3600"));
+  check("épreuve : le faux portable vit dans un dossier temporaire passé à pythonCandidates",
+    epreuve151.includes('join(tmp, "runtime", "python-portable")')
+      && epreuve151.includes("pythonCandidates(maison, portDir)"));
+
   console.log(failures === 0 ? "\nGardes de source : 0 échec" : `\nGardes de source : ${failures} échec(s)`);
   process.exit(failures === 0 ? 0 : 1);
 }

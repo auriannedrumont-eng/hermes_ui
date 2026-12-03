@@ -1,0 +1,125 @@
+== Correctif (151) 2026-12-03 — la suite autonome n'efface plus le Python portable ; drapeau sans verrou (règle (83)) ==
+
+Incident réel du 03/12 (P4-n, p4n-verifs.txt l. 61-77 et 117-127) :
+scripts/test-agent-starter-core.ts posait son faux portable DANS
+desktop/runtime/python-portable (l. 26) puis l'effaçait d'un rmSync récursif
+(l. 45 et 86). À chaque `bun scripts/run-tests.ts` depuis l'arbre principal le
+VRAI Python de l'application partait ; au démarrage suivant le lanceur
+réinstallait (≈ 3 min) — ou, si desktop/runtime/portable-python.flag avait
+MOINS d'1 h, MOURAIT en phase 0 : verrou « au plus tôt dans 1 h », repli python
+système = alias vide du Microsoft Store, « fin code 1 », pile à terre, pastille
+orpheline. (Le même run depuis un worktree détaché ne touche pas au portable :
+import.meta.dir pointe alors sur le worktree.)
+
+Cause racine — deux fautes :
+  a) pythonCandidates(agentDir) résolvait TOUJOURS le vrai dossier
+     (portablePythonPath() sans paramètre) : l'épreuve ne pouvait tester
+     l'ordre des candidats sans écrire dans desktop/runtime.
+  b) Ensure-PortablePython (ps1 l. 2242-2253 avant correctif) et
+     ensure_portable_python (sh l. 142-145) gardaient le verrou horaire que
+     (83) avait déjà supprimé pour les dépendances — avec un repli système qui,
+     sur ce poste, n'est pas un repli (alias Store).
+
+Correctif :
+  1. mini-services/hermes-chat/agent-starter.ts : pythonExeDans(root) (facteur
+     commun) ; portablePythonPath() = pythonExeDans(vrai dossier), INCHANGÉ
+     pour ses appelants (hermes-connector.ts l. 61) ; pythonCandidates(agentDir,
+     portableRoot?) — portableRoot facultatif, par défaut le VRAI dossier ;
+     l'appel de startAgentGatewayIfDown reste pythonCandidates(agentDir).
+     Les gardes de source existantes (l. 238-241 et 287-288 : « portablePythonPath() »,
+     « pythonCandidates(agentDir) », "desktop", "runtime", "python-portable")
+     passent SANS modification.
+  2. scripts/test-agent-starter-core.ts : le faux portable vit dans
+     <tmp>/runtime/python-portable (mkdtemp), passé en 2e argument ; formes
+     EXACTES par plateforme (python.exe à la racine et .venv\Scripts\python.exe
+     sous Windows ; bin/python3 et .venv/bin/python ailleurs ; repli système
+     « py » / « python3 ») ; NOUVELLE épreuve : empreinte du vrai portable
+     (entrées triées + taille de python.exe) relevée avant/après → « le Python
+     portable RÉEL de l'application est intact » ; le rmSync du finally ne
+     vise plus que le dossier temporaire.
+  3. desktop/hermes-ui.ps1 (Ensure-PortablePython) et desktop/hermes-ui.sh
+     (ensure_portable_python) : bloc « 1 h » supprimé ; le drapeau reste écrit
+     (Set-Content / touch) comme horodatage de la dernière tentative, jamais
+     comme interdit. Les messages « nouvelle tentative au prochain démarrage »
+     (5 dans le ps1) deviennent vrais.
+  4. scripts/test-source-guards.ts : section [151], 3 gardes (ps1 sans
+     « au plus tôt dans 1 h » ni « TotalHours -lt 1 » dans le corps de
+     Ensure-PortablePython et drapeau encore écrit ; sh sans « -lt 3600 » et
+     drapeau encore écrit ; l'épreuve passe join(tmp, "runtime", "python-portable")
+     et pythonCandidates(maison, portDir)).
+
+Vérifications (séance du 03/12, 20:27-20:41) :
+
+Fins de ligne : agent-starter.ts 207/207 CRLF, test 107/107, ps1 2613/2613
+(BOM ef bb bf conservé), sh 1314/1314, guards 688/688.
+
+tsc ×3 (mini-service, front, scripts) : 0 erreur (exit 0 ×3).
+eslint agent-starter.ts + test-agent-starter-core.ts + test-source-guards.ts : rien (exit 0).
+bash -n desktop/hermes-ui.sh : OK. Parseur PowerShell (Parser::ParseFile) sur
+hermes-ui.ps1 : 0 erreur, 15 084 jetons.
+
+Gardes de source (bun scripts/test-source-guards.ts) :
+  AVANT (worktree détaché HEAD 433781c) : 20 échecs
+  APRÈS (arbre livré)                   : 20 échecs — NOMS IDENTIQUES (diff vide)
+  + 3 gardes [151] OK. Les 20 sont ANTÉRIEURS : 10 « handler onStream*/onArtifact*
+  présent — introuvable » (P4-c a déplacé ces handlers en feuilles sans mettre
+  la garde à jour), robocopy côté ps1, phase 0 côté sh, etc. La note du skill
+  hermes-web « deux gardes échouent déjà sur main » est PÉRIMÉE.
+
+Test seul (bun scripts/test-agent-starter-core.ts) :
+  AVANT (worktree) : 4 ECHEC (venv d'abord, système ensuite, portable PREMIER,
+  venv ensuite) puis TypeError cands2[2].cmd undefined l. 44 — exit 1. Sous
+  Windows le code cherche python.exe et .venv\Scripts\python.exe, l'épreuve
+  fabriquait bin/python3 et .venv/bin/python.
+  APRÈS (arbre principal) : 15/15 OK — exit 0. Portable après : 10 966 fichiers.
+
+Suite autonome (bun scripts/run-tests.ts, pile ARRÊTÉE pour les deux runs :
+arrêt propre 20:35:09-13, 3 superviseurs tués, RESTANTS=0, 5 ports fermés) :
+  AVANT (worktree HEAD) : 25/38, 1 ignoré, 12 échecs — dont test-agent-starter-core
+  APRÈS (arbre livré)  : 25/38, 1 ignoré, 12 échecs
+  11 noms IDENTIQUES ; SEULEMENT AVANT : test-agent-starter-core (ÉCHEC → OK) ;
+  SEULEMENT APRÈS : test-agent-resolution — EXDEV « cross-device link not
+  permitted, rename 'F:\hermes_web\hermes-agent' -> 'C:\Users\...\Temp\...' »
+  (le worktree n'a pas de hermes-agent/ : existsSync faux, saut → OK) — écart
+  environnemental identique à P4-m et P4-n ; le test ne référence ni
+  pythonCandidates ni agent-starter.
+  Portable après les DEUX runs : 10 966 fichiers, Python 3.14.3, drapeau
+  inchangé (20:15:22).
+
+Preuve lanceur — entrée réelle Hermes-Web.exe :
+  État fabriqué = celui d'un démarrage juste après la suite : portable RENOMMÉ
+  desktop/runtime/python-portable.sauve-151 (261 Mo, réversible, toujours
+  présent) et drapeau daté de 20:36:45 (frais, 35 octets). .next/build-rev =
+  9156204 ≠ HEAD 433781c → reconstruction attendue.
+  Lancement 20:36:50 :
+    20:37:00-40  build de production (40 s) — BUILD_ID RMCLB3laGaQv0XyxZfmsE
+    20:37:41     « installation du Python portable de l'application » — AUCUNE
+                 ligne « au plus tôt dans 1 h » (l'ancien verrou, avec un drapeau
+                 de 20:36:45, aurait rendu $null → repli Store → code 1)
+    20:37:59     « Python portable prêt (Python 3.14.3) » (18 s) ; le lanceur a
+                 réécrit le drapeau : 2026-12-03T20:37:41.3166872+01:00
+    20:38:00     marqueur des dépendances invalidé par la preuve (84) → 45
+                 paquets réinstallés et PROUVÉS par import à 20:39:32
+    20:39:38     OK mini-service · 20:39:51 OK interface · 20:39:54 OK passerelle
+    20:40:03     OK agent branché (9140) — Surveillance active
+  Pas de drapeau build-echoue.flag. Page http://127.0.0.1:81/ : HTTP 200,
+  40 038 octets ; 14 chunks cités, 14/14 → 200.
+  Tour WS réel (HERMES_HOME=data, python portable, db/ws-turn-probe.py) :
+  message.start → thinking.delta → message.delta pong → message.complete
+  « pong », exit 0 (7,0 s).
+
+Coût assumé (même arbitrage que (83)) : sans réseau, chaque démarrage retente
+le téléchargement au lieu d'attendre 1 h — un réseau absent échoue en quelques
+secondes (DNS) ; un téléchargement bloqué reste borné à 5 min.
+
+Non vérifié : le .sh à l'exécution (aucun Linux/WSL ici) — syntaxe bash -n seule.
+
+Observations hors périmètre (à part) :
+  1. Les autres verrous « 1 h » restent en place : installation de l'agent
+     (ps1 l. 1499/1519, sh l. 539), certification (ps1 l. 1767/1802, sh
+     l. 713/740), Node portable (sh l. 408). Même mécanisme, même risque si
+     leur repli n'en est pas un — à décider, non touché.
+  2. 20 gardes de source antérieures en échec (voir plus haut) : les gardes
+     « handler onStream* » de P4-c sont à réécrire sur les feuilles.
+  3. desktop/runtime/python-portable.sauve-151 (261 Mo) : l'ancien portable,
+     conservé par prudence — supprimable une fois le nouveau jugé sain.
