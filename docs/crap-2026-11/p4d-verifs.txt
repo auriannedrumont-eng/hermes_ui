@@ -1,0 +1,99 @@
+== P4-d 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Lot « termine tous les chantiers », suite de P4-c : ModelPicker 57
+(src/components/chat/model-picker.tsx, 583 lignes CRLF) — le sélecteur de
+modèle du compositeur (popover cmdk : recherche, favoris, groupes par
+fournisseur, échelle d'effort, mode expert).
+
+Incident de séance (gabarit, rattrapé au dry-run + tsc) : une première coupe
+donnait `return ( …size > 1; );` — le corps de l'expression `byProvider`
+porte déjà son point-virgule ; fichier remis à HEAD, le pied `;` est désormais
+avalé par l'ancre fin. Deux autres défauts de gabarit vus au dry-run avant
+toute écriture (corps d'echelleEffort vide, lignes vides en trop) — corrigés
+dans le script, jamais écrits.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/chat/model-picker.tsx --
+AVANT (HEAD 346170f, worktree détaché) : 0 problème
+APRÈS (fichier livré)                  : 0 problème
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence, worktree détaché HEAD 346170f) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (arbre livré, pile vivante)                   : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+13 noms d'échecs IDENTIQUES (mêmes que P4-c). 2 échecs NEUFS, environnement seulement :
+  test-agent-resolution.ts (EBUSY rename hermes-agent), test-pool-ghost-streams.ts
+  (EBUSY rename db\hermes-chat.sqlite) — pile vivante ; ces deux tests passent dans
+  le worktree. Les 2 gardes de source échouent déjà sur main.
+
+-- crapper (--no-coverage ; p4d-model-picker-{avant,apres}.txt) --
+   ModelPicker                57 → 22
+   LigneModele                —   16 (feuille, la plus lourde : l'ancien renderModel)
+   ExpertPanel                9 → 9  (inchangée)
+   regrouperModeles           —    7
+   echelleEffort              —    6
+   expertClamp                5 → 5  (inchangée)
+   grouperParFournisseur      —    5
+   ListeModeles               —    4
+   parseFavoriteIds           4 → 4  (inchangée)
+   BlocEffort                 —    3
+   readFavoriteIds 2 → 2 · norm 1 → 1
+Aucune fonction existante n'a grossi (cliquet). Les 22 restants de ModelPicker
+sont la somme des petites flèches dérivées (useMemo, déclencheur asChild,
+onOpenChange) — même niveau que WebchatSection 21 laissé par P4-b. Le
+déclencheur reste en place délibérément : enfant direct du Slot Radix
+(PopoverTrigger asChild), il reçoit un ref — l'extraire pour 3 branches
+ne vaut pas le risque.
+
+-- Preuve --
+preuve_p4d_verbatim.py : rejeu de la transformation sur 346170f (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (583 → 697 lignes, CRLF intact).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre 03:46:14 (stop + taskkill /T : diag-lanceur 2448, splash 11048,
+hermes-ui 20076), 5 ports fermés, pas de drapeau. Hermes-Web.exe 03:46:31 :
+  03:46:56   OK build production pret          (~22 s)
+  03:47:23   OK interface (production) pret    (:3000)
+  03:47:56   ATTENTION : l'agent n'a pas répondu en 45 s - ModuleNotFoundError:
+             No module named 'dotenv' ; le chat reste éteint ce démarrage.
+INCIDENT ENVIRONNEMENT (piège documenté du skill hermes-web, indépendant du
+chantier — un fichier .tsx) : l'étape « installation des dépendances » du
+lanceur (03:46:58, « le marqueur des dépendances ment ») a laissé
+python_dotenv-1.2.4.dist-info SANS son dossier `dotenv` (pip show : installed ;
+import : ModuleNotFoundError ; db\agent.log : hermes_cli/env_loader.py:17).
+Réparation ciblée : python-portable -m pip install --force-reinstall --no-deps
+python-dotenv==1.2.4 → dossier revenu, import prouvé (dotenv, load_dotenv,
+hermes_cli.env_loader depuis la racine de l'agent). Relance 03:49:50 :
+  03:49:55   dépendances installées et PROUVÉES par import
+  03:50:15   OK agent branché (9140) - c'est la copie du mini-service
+  03:50:15   Hermes Web est pret ; .next/build-rev = 346170f (= HEAD, pas de
+             reconstruction) ; 9140 = python-portable du dossier (PID 8492,
+             enfant du mini-service) ; mini-service.log « mode gateway ».
+Fréquence observée sur la séance : 1 démarrage raté sur 4 (P4-c, P4-d ×2,
+P4-b dans la séance précédente : OK). La réparation a tenu au redémarrage.
+Page http://127.0.0.1:81/ : HTTP 200, 40038 octets ; 14 chunks cités, 14/14
+répondent 200 ; le chunk 3vbcbyc3zryn3.js (633 Ko) porte les clés de props des
+composants feuille (renderModel: ×2, isWebchatCurrent: ×2 — props +
+déstructure) ; la source HEAD 346170f en contient 0.
+
+-- Rendu servi (navigateur 1440x900, clics réels souris + clavier) --
+Référence capturée AVANT reconstruction sur le build P4-c, même session.
+Accueil : body 59874 caractères (identique avant/après), AUCUN bandeau,
+pastille verte. Déclencheur « Modèle sélectionné : glm-4.5 ».
+Popover ouvert (clic réel) : groupes « z.ai Coding Plan » + « Chats IA web »,
+échelle Off·Low·Medium·High·Max (Medium actif), « Mode expert » replié.
+DOM du [cmdk-root] comparé octet par octet :
+  sans recherche        : 48 907 caractères — IDENTIQUE avant/après
+  recherche « glm »     : 40 644 caractères — IDENTIQUE avant/après
+Gestes réels (build P4-d), tous revenus à l'état initial :
+  étoile favori de glm-4.5-air → ON : section « Favoris » apparaît, infobulle
+    « Retirer « glm-4.5-air » des favoris » ; OFF : section disparue, registre
+    hermes.models.favorites revenu à sa valeur d'avant (null) ;
+  effort Low → Low actif, Medium inactif ; retour Medium → Medium actif ;
+  sélection glm-4.6 (LigneModele → pick) → popover fermé, déclencheur
+    « Modèle sélectionné : glm-4.6 » ; retour glm-4.5 → « glm-4.5 » ; body 59874.
+Chemins NON exercés (corps verbatim + preuve par rejeu) : slotLabel A/B du
+mode comparaison, `bare`, source « catalogue », ExpertPanel (inchangée).

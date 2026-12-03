@@ -1204,3 +1204,75 @@ carte au-dessus de 11.
 - Chemins NON exercés (corps verbatim + preuve par rejeu, non joués pour ne
   pas muter la configuration) : ajout réel de clé, retraits, stratégie,
   enregistrement et réinitialisation d'adresse.
+
+## 20 — Séance du 2026-12-03 : P4-d — ModelPicker en feuilles (57 → 22)
+
+Demande (suite de P4-c, lot « termine tous les chantiers ») : ModelPicker 57
+(src/components/chat/model-picker.tsx, 583 lignes CRLF) — le sélecteur de
+modèle du compositeur : popover cmdk (recherche insensible casse/accents,
+section Favoris, groupes par fournisseur, chats IA web en fin), échelle
+d'effort portée par le modèle, mode expert (ExpertPanel, inchangée).
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4d_model_picker_feuilles.py` :
+- trois feuilles pures : grouperParFournisseur (l'expression `byProvider`) ·
+  regrouperModeles (le callback du useMemo `grouped`, tableau de deps
+  INCHANGÉ) · echelleEffort (efforts + activeEffort) — paramètres sous le
+  même nom que les variables du composant ;
+- trois composants feuille : LigneModele (l'ancien renderModel : ses trois
+  dérivations et son JSX, verbatim — renderModel devient un wrapper qui le
+  rend, key sur l'élément) · ListeModeles (le <CommandList> entier) ·
+  BlocEffort (le <div> effort / pilotage navigateur, entier). Les deux blocs
+  sont coupés ligne à ligne, balises comprises : la feuille les rend telles
+  quelles — DOM identique.
+- Le déclencheur (PopoverTrigger asChild) reste en place : enfant direct du
+  Slot Radix, il reçoit un ref — l'extraire pour trois branches ne vaut pas
+  le risque.
+
+Incident de séance : la première coupe donnait `return ( …size > 1; );` —
+l'expression d'origine porte son point-virgule. Vu par tsc à la première
+écriture ; fichier remis à HEAD, le pied `;` est avalé par l'ancre fin.
+Deux autres défauts de gabarit (corps vide, lignes vides) rattrapés au
+dry-run, avant toute écriture.
+
+`scripts/preuve_p4d_verbatim.py` : rejeu de la transformation sur 346170f
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (583 → 697 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 346170f, arbre propre —
+### APRÈS = fichier réel — `p4d-model-picker-{avant,apres}.txt`)
+
+   ModelPicker              57 → 22
+   LigneModele              —   16 (feuille, la plus lourde)
+   regrouperModeles         —    7
+   echelleEffort            —    6
+   grouperParFournisseur    —    5
+   ListeModeles · BlocEffort — 4 · 3
+   ExpertPanel 9 · expertClamp 5 · parseFavoriteIds 4 — inchangées
+Aucune fonction existante n'a grossi (cliquet). Les 22 restants sont la somme
+des petites flèches dérivées (useMemo, déclencheur asChild, onOpenChange) —
+même niveau que WebchatSection 21 (P4-b).
+
+### C. Vérification (`p4d-verifs.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 problème avant comme après (worktree détaché).
+- Vitest : 144/144. Suite autonome : 22/38 — les 13 noms d'échecs de la
+  référence (worktree HEAD, même séance) identiques ; 2 échecs neufs = EBUSY
+  pile vivante (hermes-agent/ et db/hermes-chat.sqlite renommés par les tests).
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : build production ~22 s,
+  14/14 chunks 200 sur :81, chunk servi portant les clés de props des feuilles
+  (0 dans HEAD). INCIDENT ENVIRONNEMENT au premier démarrage : l'étape
+  « dépendances » du lanceur a laissé python-dotenv sans son dossier
+  (dist-info présente, import en échec) — passerelle morte, chat
+  [HERMES_OFFLINE]. Piège documenté du skill ; réparation ciblée
+  (`--force-reinstall --no-deps python-dotenv==1.2.4`, import prouvé), pile
+  relancée : « OK agent branché (9140) — c'est la copie du mini-service »,
+  « mode gateway », aucun bandeau. 1 démarrage raté sur 4 dans la séance.
+- Rendu servi (1440x900, clics réels) : DOM du popover IDENTIQUE octet par
+  octet avant/après, sans recherche (48 907 caractères) comme avec « glm »
+  (40 644) ; étoile favori ON → section « Favoris », OFF → disparue ; effort
+  Low puis retour Medium ; sélection glm-4.6 → déclencheur « glm-4.6 »,
+  retour glm-4.5. Tout revenu à l'état initial.
+- Chemins NON exercés (corps verbatim + preuve par rejeu) : slotLabel A/B,
+  `bare`, source « catalogue », ExpertPanel (inchangée).

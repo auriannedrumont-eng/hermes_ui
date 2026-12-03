@@ -1,0 +1,4 @@
+transformation P4-d rejouée sur 346170f (583 lignes) -> 697 lignes
+6 feuilles présentes dans le rejeu : grouperParFournisseur, regrouperModeles, echelleEffort, LigneModele, ListeModeles, BlocEffort
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-d (octet par octet)

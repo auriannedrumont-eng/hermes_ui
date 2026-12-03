@@ -12,6 +12,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { Check, ChevronDown, Globe, Search, Star, Zap } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
@@ -202,79 +203,32 @@ function ExpertPanel({
   );
 }
 
-export function ModelPicker({
-  models,
-  selectedModel,
-  source,
-  mode,
-  disabled,
-  onSelect,
-  effort,
-  onEffortChange,
-  expert,
-  onExpertChange,
-  slotLabel,
-  bare = false,
-}: ModelPickerProps) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
-  // Favoris partagés entre pickers (A/B du mode comparaison) : écriture locale
-  // + reprise sur le bus des réglages (hermes-ui:settings-changed).
-  useEffect(
-    () =>
-      onSettingsChanged(({ key, value }) => {
-        if (key === FAVORITES_KEY) setFavoriteIds(parseFavoriteIds(value));
-      }),
-    []
-  );
+// ── Feuilles de ModelPicker (audit CRAP 2026-11, P4-d) : corps VERBATIM
+// découpés du HEAD (aucun renommage) ; les commentaires internes
+// accompagnent leurs corps.
 
-  const toggleFavorite = (id: string) => {
-    const next = favoriteIds.includes(id)
-      ? favoriteIds.filter((f) => f !== id)
-      : [...favoriteIds, id];
-    setFavoriteIds(next);
-    writeClientSetting(FAVORITES_KEY, JSON.stringify(next));
-  };
-
-  const list = useMemo(() => (Array.isArray(models) ? models : []), [models]);
-  const current = useMemo(
-    () => list.find((m) => m.id === selectedModel) ?? null,
-    [list, selectedModel]
-  );
-  const label = current?.label ?? "Modèle";
-  const busy = disabled || list.length === 0;
-
-  // ── Recherche (insensible casse + accents, sur nom / id / fournisseur) ──
-  const q = norm(query.trim());
-  const filtered = useMemo(
-    () =>
-      q
-        ? list.filter((m) => norm(`${m.label} ${m.id} ${m.provider}`).includes(q))
-        : list,
-    [list, q]
-  );
-
-  // ── Favoris (masqués si vides, ids disparus ignorés) ───────────────────
-  const favorites = useMemo(
-    () =>
-      favoriteIds
-        .map((id) => filtered.find((m) => m.id === id))
-        .filter((m): m is ModelOption => Boolean(m)),
-    [favoriteIds, filtered]
-  );
-  const favoriteIdSet = useMemo(() => new Set(favorites.map((m) => m.id)), [favorites]);
-
-  // ── Groupes : par fournisseur dès que la source les expose (gateway,
-  // pool vivant) ou qu'au moins deux fournisseurs coexistent — l'info doit
-  // rester lisible dans les titres de section, la ligne id mono est tombée.
-  const byProvider =
+/** L'info « fournisseur » doit rester lisible dans les titres de section. */
+function grouperParFournisseur(
+  source: ModelPickerProps["source"],
+  mode: ModelPickerProps["mode"],
+  filtered: ModelOption[]
+): boolean {
+  return (
     (source === "gateway" && mode === "gateway") ||
     source === "providers" ||
     new Set(
       filtered.filter((m) => !m.webchat).map((m) => m.provider || "Gateway")
-    ).size > 1;
-  const grouped = useMemo(() => {
+    ).size > 1
+  );
+}
+
+/** Groupes de la liste : hors favoris et hors chats IA web ; par fournisseur
+ *  quand l'info doit rester lisible, sinon un seul groupe sans titre. */
+function regrouperModeles(
+  filtered: ModelOption[],
+  favoriteIdSet: Set<string>,
+  byProvider: boolean
+) {
     const rest = filtered.filter(
       (m) => !favoriteIdSet.has(m.id) && !m.webchat
     );
@@ -288,31 +242,33 @@ export function ModelPicker({
       return [...groups.entries()];
     }
     return rest.length ? [["", rest] as [string, ModelOption[]]] : [];
-  }, [filtered, favoriteIdSet, byProvider]);
+}
 
-  // ── Chats IA web : section à part, toujours en fin de liste (spec
-  // pilotage §6 — pas des modèles du moteur, ils doivent se repérer d'un
-  // coup d'œil). Les favoris restent exclus de la section d'origine. ──
-  const webchatRest = useMemo(
-    () => filtered.filter((m) => m.webchat && !favoriteIdSet.has(m.id)),
-    [filtered, favoriteIdSet]
-  );
-  const webchatProvider = webchatRest[0]?.provider || "Chats IA web";
-
-  // ── Échelle d'effort : portée par le modèle, repli générique ───────────
-  // Les modèles « chats IA web » ne portent ni effort ni mode expert : le
-  // tour part sur le navigateur du site, pas sur une API réglable.
-  const isWebchatCurrent = current?.webchat === true;
+/** Échelle d'effort portée par le modèle (repli générique) + valeur active. */
+function echelleEffort(current: ModelOption | null, effort: string | null) {
   const efforts = current?.efforts?.length ? current.efforts : GENERIC_EFFORTS;
   const activeEffort = effort && efforts.includes(effort) ? effort : null;
 
-  const pick = (id: string) => {
-    onSelect(id);
-    setOpen(false);
-    setQuery("");
-  };
+  return { efforts, activeEffort };
+}
 
-  const renderModel = (m: ModelOption) => {
+// ── Blocs JSX de ModelPicker en composants feuille (P4-d) : props du même
+// nom que les variables du composant, corps VERBATIM (bloc entier, DOM identique).
+
+/** Une ligne de modèle : coche, badge, étoile favori isolée de cmdk. */
+function LigneModele({
+  m,
+  selectedModel,
+  favoriteIds,
+  toggleFavorite,
+  pick,
+}: {
+  m: ModelOption;
+  selectedModel: string | null;
+  favoriteIds: string[];
+  toggleFavorite: (id: string) => void;
+  pick: (id: string) => void;
+}) {
     const isSelected = m.id === selectedModel;
     const isFavorite = favoriteIds.includes(m.id);
     const unavailable = m.available === false;
@@ -397,7 +353,240 @@ export function ModelPicker({
         </Button>
       </CommandItem>
     );
+}
+
+/** La liste : favoris, groupes par fournisseur, chats IA web en fin. */
+function ListeModeles({
+  query,
+  favorites,
+  grouped,
+  webchatRest,
+  webchatProvider,
+  renderModel,
+}: {
+  query: string;
+  favorites: ModelOption[];
+  grouped: ReturnType<typeof regrouperModeles>;
+  webchatRest: ModelOption[];
+  webchatProvider: string;
+  renderModel: (m: ModelOption) => ReactNode;
+}) {
+  return (
+          <CommandList className="max-h-[252px] overflow-y-auto p-1">
+            <CommandEmpty className="py-5 text-center text-[12.5px] text-muted-foreground">
+              Aucun modèle ne correspond à «&nbsp;{query.trim()}&nbsp;»
+            </CommandEmpty>
+
+            {favorites.length > 0 ? (
+              <CommandGroup
+                heading={
+                  <span className="flex items-center gap-1.5">
+                    <Star className="h-3 w-3 fill-warning text-warning" />
+                    Favoris
+                  </span>
+                }
+              >
+                {favorites.map(renderModel)}
+              </CommandGroup>
+            ) : null}
+
+            {grouped.map(([provider, groupModels]) =>
+              provider ? (
+                <CommandGroup key={provider} heading={provider}>
+                  {groupModels.map(renderModel)}
+                </CommandGroup>
+              ) : (
+                <CommandGroup key="__flat">{groupModels.map(renderModel)}</CommandGroup>
+              )
+            )}
+
+            {/* Chats IA web : section séparée (globe + filet) — jamais mêlée
+                aux modèles du moteur, toujours après eux. */}
+            {webchatRest.length > 0 ? (
+              <CommandGroup
+                key={`webchat-${webchatProvider}`}
+                heading={
+                  <span className="flex items-center gap-1.5">
+                    <Globe className="h-3 w-3" />
+                    {webchatProvider}
+                  </span>
+                }
+                className="mt-1 border-t border-border/60"
+              >
+                {webchatRest.map(renderModel)}
+              </CommandGroup>
+            ) : null}
+          </CommandList>
+  );
+}
+
+/** Échelle d'effort de raisonnement — ou, pour un « chat IA web », ce qu'il ne
+ *  sait pas faire (spec pilotage §6). */
+function BlocEffort({
+  bare,
+  isWebchatCurrent,
+  efforts,
+  activeEffort,
+  onEffortChange,
+}: {
+  bare: boolean;
+  isWebchatCurrent: boolean;
+  efforts: ReturnType<typeof echelleEffort>["efforts"];
+  activeEffort: string | null;
+  onEffortChange: (effort: string) => void;
+}) {
+  return (
+          <div className={bare ? "hidden" : "border-t border-border/60 px-3.5 py-2.5"}>
+            {isWebchatCurrent ? (
+              <div>
+                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                  Pilotage navigateur
+                  <InfoTip>
+                    Le tour part sur une page réelle du site, conduite par le
+                    service — pas sur une API. Effort et mode expert ne
+                    s'appliquent pas ici.
+                  </InfoTip>
+                </div>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  Réponse en un bloc (20 s à 4 min) — texte ou fichiers, selon
+                  la demande ; les fichiers produits arrivent comme pièces
+                  jointes. Sans outils ni mémoire entre deux tours : chaque
+                  tour repart d&apos;une page neuve, sans accès au dépôt.
+                  Connexion du site : une fois, à la main
+                  (Paramètres → Chats web).
+                </p>
+              </div>
+            ) : (
+              <>
+            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+              Effort de raisonnement
+              <InfoTip>
+                Échelle portée par le modèle sélectionné — repli générique
+                off·low·medium·high·max. La valeur part dans{" "}
+                <code className="rounded bg-muted px-1 font-mono text-[11px]">api_turn_v1.settings</code>
+                , ignorée sans dommage si le fournisseur ne la supporte pas.
+              </InfoTip>
+            </div>
+            <Segmented
+              ariaLabel="Effort de raisonnement"
+              options={efforts.map((e) => ({ value: e, label: e }))}
+              value={activeEffort}
+              onChange={(e) => {
+                onEffortChange(e);
+                writeClientSetting(EFFORT_KEY, e);
+              }}
+              className="w-full"
+              classNameItem="flex-1 capitalize"
+            />
+              </>
+            )}
+          </div>
+  );
+}
+
+export function ModelPicker({
+  models,
+  selectedModel,
+  source,
+  mode,
+  disabled,
+  onSelect,
+  effort,
+  onEffortChange,
+  expert,
+  onExpertChange,
+  slotLabel,
+  bare = false,
+}: ModelPickerProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  // Favoris partagés entre pickers (A/B du mode comparaison) : écriture locale
+  // + reprise sur le bus des réglages (hermes-ui:settings-changed).
+  useEffect(
+    () =>
+      onSettingsChanged(({ key, value }) => {
+        if (key === FAVORITES_KEY) setFavoriteIds(parseFavoriteIds(value));
+      }),
+    []
+  );
+
+  const toggleFavorite = (id: string) => {
+    const next = favoriteIds.includes(id)
+      ? favoriteIds.filter((f) => f !== id)
+      : [...favoriteIds, id];
+    setFavoriteIds(next);
+    writeClientSetting(FAVORITES_KEY, JSON.stringify(next));
   };
+
+  const list = useMemo(() => (Array.isArray(models) ? models : []), [models]);
+  const current = useMemo(
+    () => list.find((m) => m.id === selectedModel) ?? null,
+    [list, selectedModel]
+  );
+  const label = current?.label ?? "Modèle";
+  const busy = disabled || list.length === 0;
+
+  // ── Recherche (insensible casse + accents, sur nom / id / fournisseur) ──
+  const q = norm(query.trim());
+  const filtered = useMemo(
+    () =>
+      q
+        ? list.filter((m) => norm(`${m.label} ${m.id} ${m.provider}`).includes(q))
+        : list,
+    [list, q]
+  );
+
+  // ── Favoris (masqués si vides, ids disparus ignorés) ───────────────────
+  const favorites = useMemo(
+    () =>
+      favoriteIds
+        .map((id) => filtered.find((m) => m.id === id))
+        .filter((m): m is ModelOption => Boolean(m)),
+    [favoriteIds, filtered]
+  );
+  const favoriteIdSet = useMemo(() => new Set(favorites.map((m) => m.id)), [favorites]);
+
+  // ── Groupes : par fournisseur dès que la source les expose (gateway,
+  // pool vivant) ou qu'au moins deux fournisseurs coexistent — l'info doit
+  // rester lisible dans les titres de section, la ligne id mono est tombée.
+  const byProvider = grouperParFournisseur(source, mode, filtered);
+  const grouped = useMemo(
+    () => regrouperModeles(filtered, favoriteIdSet, byProvider),
+    [filtered, favoriteIdSet, byProvider]
+  );
+
+  // ── Chats IA web : section à part, toujours en fin de liste (spec
+  // pilotage §6 — pas des modèles du moteur, ils doivent se repérer d'un
+  // coup d'œil). Les favoris restent exclus de la section d'origine. ──
+  const webchatRest = useMemo(
+    () => filtered.filter((m) => m.webchat && !favoriteIdSet.has(m.id)),
+    [filtered, favoriteIdSet]
+  );
+  const webchatProvider = webchatRest[0]?.provider || "Chats IA web";
+
+  // ── Échelle d'effort : portée par le modèle, repli générique ───────────
+  // Les modèles « chats IA web » ne portent ni effort ni mode expert : le
+  // tour part sur le navigateur du site, pas sur une API réglable.
+  const isWebchatCurrent = current?.webchat === true;
+  const { efforts, activeEffort } = echelleEffort(current, effort);
+
+  const pick = (id: string) => {
+    onSelect(id);
+    setOpen(false);
+    setQuery("");
+  };
+
+  const renderModel = (m: ModelOption) => (
+    <LigneModele
+      key={m.id}
+      m={m}
+      selectedModel={selectedModel}
+      favoriteIds={favoriteIds}
+      toggleFavorite={toggleFavorite}
+      pick={pick}
+    />
+  );
 
   return (
     <Popover
@@ -465,51 +654,14 @@ export function ModelPicker({
               </kbd>
             </div>
           </div>
-          <CommandList className="max-h-[252px] overflow-y-auto p-1">
-            <CommandEmpty className="py-5 text-center text-[12.5px] text-muted-foreground">
-              Aucun modèle ne correspond à «&nbsp;{query.trim()}&nbsp;»
-            </CommandEmpty>
-
-            {favorites.length > 0 ? (
-              <CommandGroup
-                heading={
-                  <span className="flex items-center gap-1.5">
-                    <Star className="h-3 w-3 fill-warning text-warning" />
-                    Favoris
-                  </span>
-                }
-              >
-                {favorites.map(renderModel)}
-              </CommandGroup>
-            ) : null}
-
-            {grouped.map(([provider, groupModels]) =>
-              provider ? (
-                <CommandGroup key={provider} heading={provider}>
-                  {groupModels.map(renderModel)}
-                </CommandGroup>
-              ) : (
-                <CommandGroup key="__flat">{groupModels.map(renderModel)}</CommandGroup>
-              )
-            )}
-
-            {/* Chats IA web : section séparée (globe + filet) — jamais mêlée
-                aux modèles du moteur, toujours après eux. */}
-            {webchatRest.length > 0 ? (
-              <CommandGroup
-                key={`webchat-${webchatProvider}`}
-                heading={
-                  <span className="flex items-center gap-1.5">
-                    <Globe className="h-3 w-3" />
-                    {webchatProvider}
-                  </span>
-                }
-                className="mt-1 border-t border-border/60"
-              >
-                {webchatRest.map(renderModel)}
-              </CommandGroup>
-            ) : null}
-          </CommandList>
+          <ListeModeles
+            query={query}
+            favorites={favorites}
+            grouped={grouped}
+            webchatRest={webchatRest}
+            webchatProvider={webchatProvider}
+            renderModel={renderModel}
+          />
 
           {/* Source dégradée seulement : le catalogue statique mérite un mot
               — ni compteur ni redite dans les cas normaux (épuration). */}
@@ -523,51 +675,13 @@ export function ModelPicker({
           {/* Échelle d'effort de raisonnement — portée par le modèle sélectionné.
               Un modèle « chat IA web » n'en porte pas : à sa place, ce que ce
               modèle NE SAIT PAS faire est dit franchement (spec pilotage §6). */}
-          <div className={bare ? "hidden" : "border-t border-border/60 px-3.5 py-2.5"}>
-            {isWebchatCurrent ? (
-              <div>
-                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                  Pilotage navigateur
-                  <InfoTip>
-                    Le tour part sur une page réelle du site, conduite par le
-                    service — pas sur une API. Effort et mode expert ne
-                    s'appliquent pas ici.
-                  </InfoTip>
-                </div>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  Réponse en un bloc (20 s à 4 min) — texte ou fichiers, selon
-                  la demande ; les fichiers produits arrivent comme pièces
-                  jointes. Sans outils ni mémoire entre deux tours : chaque
-                  tour repart d&apos;une page neuve, sans accès au dépôt.
-                  Connexion du site : une fois, à la main
-                  (Paramètres → Chats web).
-                </p>
-              </div>
-            ) : (
-              <>
-            <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-              Effort de raisonnement
-              <InfoTip>
-                Échelle portée par le modèle sélectionné — repli générique
-                off·low·medium·high·max. La valeur part dans{" "}
-                <code className="rounded bg-muted px-1 font-mono text-[11px]">api_turn_v1.settings</code>
-                , ignorée sans dommage si le fournisseur ne la supporte pas.
-              </InfoTip>
-            </div>
-            <Segmented
-              ariaLabel="Effort de raisonnement"
-              options={efforts.map((e) => ({ value: e, label: e }))}
-              value={activeEffort}
-              onChange={(e) => {
-                onEffortChange(e);
-                writeClientSetting(EFFORT_KEY, e);
-              }}
-              className="w-full"
-              classNameItem="flex-1 capitalize"
-            />
-              </>
-            )}
-          </div>
+          <BlocEffort
+            bare={bare}
+            isWebchatCurrent={isWebchatCurrent}
+            efforts={efforts}
+            activeEffort={activeEffort}
+            onEffortChange={onEffortChange}
+          />
 
           {/* Mode expert (F-22) : température / plafond de sortie / graine —
               sans objet pour les modèles « chats IA web ». */}
