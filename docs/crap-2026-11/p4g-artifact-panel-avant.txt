@@ -1,0 +1,15 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ArtifactBody                   components.chat.artifact-panel        78   N/A       N/A
+ArtifactViewerDialog           components.chat.artifact-panel        26   N/A       N/A
+ArtifactPanel                  components.chat.artifact-panel        23   N/A       N/A
+useVersionHistory              components.chat.artifact-panel        13   N/A       N/A
+ArtifactHeaderActions          components.chat.artifact-panel        10   N/A       N/A
+ArtifactMetaLine               components.chat.artifact-panel         3   N/A       N/A
+useCopySource                  components.chat.artifact-panel         3   N/A       N/A
+ArtifactTurnTerminal           components.chat.artifact-panel         2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

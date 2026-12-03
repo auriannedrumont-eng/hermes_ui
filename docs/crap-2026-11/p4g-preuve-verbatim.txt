@@ -1,0 +1,4 @@
+transformation P4-g rejouée sur 8d2b70c (954 lignes) -> 1155 lignes
+15 feuilles présentes dans le rejeu : usePrevSource, corpsHtml, corpsSvg, corpsImage, corpsPdf, corpsMarkdown, corpsCsv, corpsJson, corpsCode, corpsSelonType, ArtifactLiveBody, ArtifactErrorBody, BandeauSource, ToggleVues, BarreOutils
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-g (octet par octet)

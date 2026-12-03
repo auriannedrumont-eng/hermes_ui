@@ -1,0 +1,110 @@
+== P4-g 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Suite des « hausses hors lot » après P4-f : ArtifactBody 78
+(src/components/chat/artifact-panel.tsx, 954 lignes CRLF) — le corps du panneau
+d'artefact (un rendu par type : code, image/SVG, HTML, Markdown, CSV, JSON,
+PDF ; génération en cours, erreur, bandeau de source, bascules, diff, PDF).
+
+Incident de séance : la première écriture donnait à corpsImage/corpsPdf une
+signature en objet (déstructurée) alors que la chaîne les appelle avec
+l'artefact seul — tsc front l'a pris (TS2345 ×2). Fichier remis à HEAD
+(git checkout), signatures en paramètre direct. Au dry-run, trois débits
+d'ancre avalés sans réémission (ligne d'ouverture du useMemo, `const
+hasPreviewToggle =`, `const toggle = `) ont été repérés à la relecture des
+feuilles et corrigés dans le script avant toute écriture. Les corps déplacés,
+eux, sont découpés programmatiquement — jamais touchés.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/chat/artifact-panel.tsx --
+AVANT (HEAD 8d2b70c, worktree détaché) : 0 erreur, 5 avertissements
+  20:3 'Maximize2' inutilisé · 21:3 'Minimize2' inutilisé · 101:3 'fetchVersions'
+  inutilisé (prop d'ArtifactBody) · 684:9 'selectedKey' · 685:9 'selectedHasVersions'
+  (tous antérieurs au chantier)
+APRÈS (fichier livré) : idem — 0 erreur, les MÊMES 5 avertissements (lignes
+décalées par l'insertion : 21, 22, 554, 885, 886). Aucun avertissement
+react-hooks neuf (l'effet de usePrevSource garde ses deps verbatim).
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence, worktree détaché HEAD 8d2b70c) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (arbre livré, pile vivante)            : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+13 noms d'échecs IDENTIQUES (429-reasons, agent-motor-flow, agent-starter-core,
+gateway-canonique, integration-fixes, origin-guards, providers-opencode,
+providers-wallets, providers-zai-coding, reattach-stream, render-pipeline,
+service-token, source-guards). 2 échecs NEUFS, environnement seulement :
+  scripts/test-agent-resolution.ts — EBUSY rename F:\hermes_web\hermes-agent
+  scripts/test-pool-ghost-streams.ts — EBUSY rename db\hermes-chat.sqlite
+  (fichiers tenus par la passerelle et le service de la pile vivante ; ces deux
+  tests PASSENT dans le worktree — piège connu).
+
+-- crapper (--no-coverage ; p4g-artifact-panel-{avant,apres}.txt) --
+   ArtifactBody               78 → 8
+   BarreOutils               —   13 (feuille, la plus lourde : 3 conditionnelles + 2 états)
+   ToggleVues                —   12
+   corpsSelonType            —    8 (la chaîne if / else if, 7 branches + base)
+   corpsMarkdown             —    7 · usePrevSource 7 · BandeauSource 6 · corpsHtml 6
+   ArtifactLiveBody 5 · corpsCode 5 · corpsCsv 4 · corpsJson 4
+   ArtifactErrorBody 3 · corpsSvg 3 · corpsImage 1 · corpsPdf 1
+   ArtifactViewerDialog 26 → 26 · ArtifactPanel 23 → 23 · useVersionHistory 13 → 13
+   (8 fonctions avant, 23 après)
+Aucune fonction existante n'a grossi (cliquet, comparé fonction par fonction).
+
+-- Preuve --
+preuve_p4g_verbatim.py : rejeu de la transformation sur 8d2b70c (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (954 → 1155 lignes, CRLF
+intact).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre 11:27:46 + superviseurs tués (taskkill /T : diag-lanceur 20644,
+splash-tray 21280, hermes-ui 17768), ports 3000/3003/3004/9140/81 tous fermés ;
+pas de drapeau build-echoue.flag.
+.next/build-rev = 2cf2365 ≠ HEAD (8d2b70c, commit 141) : la reconstruction
+était déjà due ; marqueur falsifié quand même (3053f7b…).
+Hermes-Web.exe 11:27:53 :
+  11:28:24   OK build production pret          (31 s)
+  11:28:25   « le marqueur des dépendances ment » → réinstallation (9 s)
+  11:28:34   dépendances installées et PROUVÉES par import (ruamel.yaml)
+  11:28:38   OK mini-service pret · 11:28:48 OK interface · 11:28:51 OK passerelle
+  11:28:52   « agent : le port 9140 est occupé mais la sonde n'a pas prouvé que
+             c'est NOTRE passerelle » — la course documentée : le mini-service a
+             lancé SA copie de l'agent pendant la sonde du lanceur.
+.next/build-rev = 8d2b70c (= HEAD). Qui tient 9140 : PID 21476 =
+desktop\runtime\python-portable\python.exe -m hermes_cli.main --profile default
+gateway run --quiet (la maison de l'app) ; mini-service.log : « agent Hermes
+détecté sur ws://127.0.0.1:9140/api/ws → mode gateway ». À l'écran : aucun
+« éteint », aucun [HERMES_OFFLINE], pastille « Hermes branché » — le verdict
+du lanceur ne prouvait rien (piège connu), le chat est vivant.
+Page http://127.0.0.1:81/ : HTTP 200, 40 038 octets ; 14 chunks /_next/static
+cités, 14/14 répondent 200 ; le chunk servi porte les clés de props des
+feuilles (setHtmlInteractive: ×4, onRetrySource: ×5, prevSource: ×6,
+canDiff: ×2 — l'ancien source en contient 0) ; les libellés du panneau
+(« Miniature », « Interactif », « Retour à la ligne on/off », « Le chargement du
+contenu de l'artefact a échoué ») sont servis comme avant.
+
+-- Rendu servi (navigateur 1440x900, clics réels souris) --
+Références capturées AVANT reconstruction sur le build HEAD 141 (ancien
+ArtifactBody), même session, mêmes données. Conversation « cree un petit jeu »
+(artefact invaders-neon.html, HTML, ready, v1, PDF 133 Ko), panneau ouvert par
+un clic réel sur sa carte dans le fil. DOM de la racine du panneau (onglets +
+actions + tabpanel : corps, terminal du tour, ligne méta) comparé octet par
+octet, même séquence de gestes avant/après :
+  Interactif (iframe /view, défaut)        : 10 857 — IDENTIQUE
+  Miniature (touche « Miniature »)         : 12 107 — IDENTIQUE
+  Code (coloration Prism, 1 … N lignes)    : 241 759 — IDENTIQUE
+  Code + retour à la ligne (bouton wrap)   : 241 811 — IDENTIQUE
+  retour Interactif                        : 10 857 — IDENTIQUE
+Boutons aria-pressed (Aperçu/Code, Interactif/Miniature), bouton « Retour à la
+ligne », bouton « PDF 133 Ko », terminal « 15 étapes » et ligne méta : mêmes
+états. NB de méthode : le premier clic « Code » avait visé le sélecteur de MODE
+du compositeur (même libellé) — les sélecteurs ont été bornés à
+#artifact-tabpanel ; la carte d'artefact est sous le pli (scrollIntoView avant
+le clic réel).
+Chemins NON exercés (corps verbatim + preuve par rejeu ; aucun artefact de la
+base ne les réunit) : génération en cours (ArtifactLiveBody : nécessite un tour
+réel produisant un artefact), rendu échoué (ArtifactErrorBody + bouton
+« Réessayer le rendu »), bandeau d'échec de source (BandeauSource), diff
+(usePrevSource + corpsMarkdown/corpsCode : aucun artefact en version > 1),
+types svg / image / pdf / markdown / csv / json (corpsXxx).

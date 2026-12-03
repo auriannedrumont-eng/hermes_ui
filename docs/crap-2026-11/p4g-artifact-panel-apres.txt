@@ -1,0 +1,30 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ArtifactViewerDialog           components.chat.artifact-panel        26   N/A       N/A
+ArtifactPanel                  components.chat.artifact-panel        23   N/A       N/A
+BarreOutils                    components.chat.artifact-panel        13   N/A       N/A
+useVersionHistory              components.chat.artifact-panel        13   N/A       N/A
+ToggleVues                     components.chat.artifact-panel        12   N/A       N/A
+ArtifactHeaderActions          components.chat.artifact-panel        10   N/A       N/A
+ArtifactBody                   components.chat.artifact-panel         8   N/A       N/A
+corpsSelonType                 components.chat.artifact-panel         8   N/A       N/A
+corpsMarkdown                  components.chat.artifact-panel         7   N/A       N/A
+usePrevSource                  components.chat.artifact-panel         7   N/A       N/A
+BandeauSource                  components.chat.artifact-panel         6   N/A       N/A
+corpsHtml                      components.chat.artifact-panel         6   N/A       N/A
+ArtifactLiveBody               components.chat.artifact-panel         5   N/A       N/A
+corpsCode                      components.chat.artifact-panel         5   N/A       N/A
+corpsCsv                       components.chat.artifact-panel         4   N/A       N/A
+corpsJson                      components.chat.artifact-panel         4   N/A       N/A
+ArtifactErrorBody              components.chat.artifact-panel         3   N/A       N/A
+ArtifactMetaLine               components.chat.artifact-panel         3   N/A       N/A
+corpsSvg                       components.chat.artifact-panel         3   N/A       N/A
+useCopySource                  components.chat.artifact-panel         3   N/A       N/A
+ArtifactTurnTerminal           components.chat.artifact-panel         2   N/A       N/A
+corpsImage                     components.chat.artifact-panel         1   N/A       N/A
+corpsPdf                       components.chat.artifact-panel         1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

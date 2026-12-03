@@ -1456,3 +1456,84 @@ Aucune fonction existante n'a grossi (cliquet, fonction par fonction).
 - Chemins NON exercés (corps verbatim + preuve par rejeu, non joués pour ne
   pas muter la configuration) : ajout réel d'un fournisseur, issues
   « Ajout impossible ».
+
+## 24 — Séance du 2026-12-03 : P4-g — ArtifactBody en feuilles (78 → 8)
+
+Demande (première des « hausses hors lot » après P4-f) : ArtifactBody 78
+(src/components/chat/artifact-panel.tsx, 954 lignes CRLF) — le corps du panneau
+d'artefact : un rendu par type (code, image/SVG, HTML, Markdown, CSV, JSON,
+PDF), la génération en cours, l'erreur de rendu, le bandeau d'échec de source,
+les bascules Aperçu/Code et Interactif/Miniature, le retour à la ligne, le
+diff et le PDF. Grossi de 72 à 78 depuis l'audit (autres chantiers).
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4g_artifact_body_feuilles.py` :
+- UN hook, usePrevSource(diff, versions, artifact) : la ligne useState de
+  prevSource, le useMemo prevArtifact et l'effet de chargement du source de la
+  version précédente, tous verbatim ; rend [prevSource, setPrevSource] — le
+  reset du corps (changement d'artefact ou de version) appelle toujours le
+  setter ;
+- CINQ composants feuille : ArtifactLiveBody · ArtifactErrorBody (les deux
+  retours anticipés, JSX verbatim, racine réémise) · BandeauSource (const
+  sourceFailed + retryBanner verbatim, `return retryBanner;`) · ToggleVues
+  (const hasPreviewToggle + toggle verbatim, `return toggle;`) · BarreOutils
+  (le div d'outils verbatim, racine réémise ; son `{toggle}` devient
+  <ToggleVues … />) ;
+- NEUF feuilles de fonction : la chaîne `let body = null; if (kind === "html")
+  { body = … } else if … else { // code … }` reste verbatim dans
+  corpsSelonType (lignes de colle, commentaires de branche), chaque
+  EXPRESSION part dans une feuille — corpsHtml · corpsSvg · corpsImage ·
+  corpsPdf · corpsMarkdown · corpsCsv · corpsJson · corpsCode — découpée telle
+  quelle, seul le `;` de fin d'instruction est retiré par le script (l'expression
+  devient `return …;`).
+
+Incident de séance : la première écriture donnait à corpsImage/corpsPdf une
+signature en objet alors que la chaîne les appelle avec l'artefact seul — tsc
+front l'a pris (TS2345 ×2) ; fichier remis à HEAD, signatures en paramètre
+direct. Au dry-run, trois débuts d'ancre avalés sans réémission (ouverture du
+useMemo, `const hasPreviewToggle =`, `const toggle = `) ont été repérés à la
+relecture des feuilles et corrigés avant toute écriture. Les corps déplacés,
+eux, sont découpés programmatiquement.
+
+`scripts/preuve_p4g_verbatim.py` : rejeu de la transformation sur 8d2b70c
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (954 → 1155 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 8d2b70c, arbre propre —
+### APRÈS = fichier réel — `p4g-artifact-panel-{avant,apres}.txt`)
+
+   ArtifactBody                78 → 8
+   BarreOutils                 —   13 (feuille, la plus lourde)
+   ToggleVues                  —   12
+   corpsSelonType              —    8
+   corpsMarkdown · usePrevSource — 7 · BandeauSource · corpsHtml 6
+   ArtifactLiveBody 5 · corpsCode 5 · corpsCsv 4 · corpsJson 4
+   ArtifactErrorBody 3 · corpsSvg 3 · corpsImage 1 · corpsPdf 1
+   ArtifactViewerDialog 26 → 26 · ArtifactPanel 23 → 23 (8 fonctions avant, 23 après)
+Aucune fonction existante n'a grossi (cliquet, fonction par fonction).
+
+### C. Vérification (`p4g-verifs.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur, 5 avertissements antérieurs (imports
+  inutilisés, prop fetchVersions, deux variables d'ArtifactPanel) avant comme
+  après (worktree détaché) ; aucun avertissement react-hooks neuf.
+- Vitest : 144/144. Suite autonome : référence worktree HEAD 24/38 (13
+  échecs) → livré 22/38 — 13 noms IDENTIQUES + 2 échecs neufs, environnement
+  seulement (EBUSY pile vivante : test-agent-resolution, test-pool-ghost-streams).
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : build production 31 s,
+  build-rev 8d2b70c (= HEAD 141), 14/14 chunks 200 sur :81, chunk servi portant
+  les clés de props des feuilles (0 dans l'ancien source). L'étape dépendances
+  du lanceur a rejoué (« le marqueur ment ») et prouvé ses imports ; au boot,
+  « le port 9140 est occupé mais la sonde n'a pas prouvé que c'est NOTRE
+  passerelle » = la course documentée : 9140 est tenu par le python-portable du
+  dossier (copie du mini-service), mini-service « mode gateway », aucun bandeau
+  à l'écran.
+- Rendu servi (1440x900, clics réels) sur la conversation « cree un petit jeu »
+  (artefact HTML invaders-neon.html, v1, PDF 133 Ko), références capturées sur
+  le build 141 avant reconstruction : DOM de la racine du panneau IDENTIQUE
+  octet par octet en Interactif (10 857), Miniature (12 107), Code (241 759),
+  Code + retour à la ligne (241 811) et au retour Interactif.
+- Chemins NON exercés (corps verbatim + preuve par rejeu ; aucun artefact de la
+  base ne les réunit) : génération en cours, rendu échoué, bandeau de source,
+  diff (aucune version > 1), types svg / image / pdf / markdown / csv / json.

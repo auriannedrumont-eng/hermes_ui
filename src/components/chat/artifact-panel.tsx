@@ -5,6 +5,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import {
   AlertTriangle,
   Check,
@@ -90,60 +91,15 @@ function ArtifactTurnTerminal({
 
 type ViewMode = "preview" | "code";
 
-function ArtifactBody({
-  artifact,
-  source,
-  sourceError,
-  onRetrySource,
-  streamingContent,
-  versions,
-  onRetry,
-  fetchVersions,
-}: {
-  artifact: Artifact;
-  source: string | null;
-  /** Lot audit passe 2 : le fetch du source a échoué (hook useArtifactSource). */
-  sourceError?: boolean;
-  /** Relance du chargement du source (bouton « Réessayer »). */
-  onRetrySource?: () => void;
-  streamingContent?: string;
-  versions: Artifact[];
-  onRetry: (id: string) => void;
-  fetchVersions: (key: string) => Promise<Artifact[]>;
-}) {
-  const [mode, setMode] = useState<ViewMode>("preview");
-  const [wrap, setWrap] = useState(false);
-  const [diff, setDiff] = useState(false);
+// ── Feuilles d'ArtifactBody (audit CRAP 2026-11, P4-g) : corps VERBATIM
+// découpés du HEAD (aucun renommage) ; les commentaires internes partent avec
+// leurs corps. Setters React et valeurs lues passés en deps explicites sous
+// le MÊME NOM (déstructurés en tête de feuille : le corps reste verbatim).
+
+/** Version précédente et son source : chargée quand le diff est activé. */
+function usePrevSource(diff: boolean, versions: Artifact[], artifact: Artifact) {
   const [prevSource, setPrevSource] = useState<string | null>(null);
-  // Vue HTML « Aperçu » : interactive (iframe sur la route /view, le jeu ou
-  // la page TOURNE) par défaut, miniature PNG (rendu Chrome) en second.
-  // Le PNG seul était la cause « le jeu ne s'ouvre pas dans l'aperçu » :
-  // un jeu n'est pas une image.
-  const [htmlInteractive, setHtmlInteractive] = useState(true);
-  // Reset des vues quand on change d'artefact (état dérivé, pattern React)
-  const [viewedKey, setViewedKey] = useState(artifact.key);
-  const [viewedVersion, setViewedVersion] = useState(artifact.version);
-  if (viewedKey !== artifact.key) {
-    setViewedKey(artifact.key);
-    setViewedVersion(artifact.version);
-    setMode("preview");
-    setDiff(false);
-    setPrevSource(null);
-    setHtmlInteractive(true);
-  } else if (viewedVersion !== artifact.version) {
-    setViewedVersion(artifact.version);
-    setDiff(false);
-    setPrevSource(null);
-  }
-  const hasPreviewToggle =
-    artifact.kind === "html" ||
-    artifact.kind === "svg" ||
-    artifact.kind === "markdown" ||
-    artifact.kind === "csv" ||
-    artifact.kind === "json";
-  const isLive = artifact.status === "generating" || artifact.status === "rendering";
-  const canDiff =
-    (artifact.kind === "code" || artifact.kind === "markdown") && artifact.version > 1;
+
   const prevArtifact = useMemo(
     () => versions.find((v) => v.version === artifact.version - 1) ?? null,
     [versions, artifact.version]
@@ -166,9 +122,208 @@ function ArtifactBody({
     };
   }, [diff, prevArtifact]);
 
-  // ── Génération / rendu en cours ────────────────────────────────────
-  if (isLive) {
-    return (
+  return [prevSource, setPrevSource] as const;
+}
+
+// ── Un rendu par type : une feuille par expression, la chaîne dans corpsSelonType ──
+
+/** HTML : aperçu interactif (iframe /view) ou miniature, sinon code. */
+function corpsHtml(deps: {
+  artifact: Artifact;
+  mode: ViewMode;
+  htmlInteractive: boolean;
+  source: string | null;
+  wrap: boolean;
+}): React.ReactNode {
+  const { artifact, mode, htmlInteractive, source, wrap } = deps;
+  return (
+      mode === "preview" ? (
+        htmlInteractive && artifact.viewUrl ? (
+          // Vue interactive : la page RENDUE (route /view publique, sans
+          // jeton — S-01 : un script de la page lit location.search) tourne
+          // dans le panneau, comme un navigateur. key par version : une
+          // nouvelle version recharge la vue.
+          <iframe
+            key={`${artifact.id}-${artifact.version}`}
+            src={serviceUrl(artifact.viewUrl, FILES_PORT, { auth: false })}
+            title={`Aperçu interactif de ${artifact.name}`}
+            allow="autoplay; fullscreen; clipboard-write"
+            className="min-h-0 flex-1 border-0 bg-background"
+          />
+        ) : artifact.thumbnailUrl ? (
+          <ImageView src={artifactUrl(artifact.thumbnailUrl)} alt={`Aperçu de ${artifact.name}`} />
+        ) : (
+          <div className="flex flex-1 items-center justify-center p-8 text-sm text-muted-foreground">
+            Miniature indisponible — la vue « Interactif » reste disponible.
+          </div>
+        )
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <CodeView source={source ?? ""} language="html" wrap={wrap} />
+        </div>
+      )
+  );
+}
+
+/** SVG : image ou code. */
+function corpsSvg(deps: {
+  artifact: Artifact;
+  mode: ViewMode;
+  source: string | null;
+  wrap: boolean;
+}): React.ReactNode {
+  const { artifact, mode, source, wrap } = deps;
+  return (
+      mode === "preview" ? (
+        <ImageView src={artifactUrl(artifact.rawUrl)} alt={`Aperçu de ${artifact.name}`} />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <CodeView source={source ?? ""} language="xml" wrap={wrap} />
+        </div>
+      )
+  );
+}
+
+/** Image : l'image elle-même. */
+function corpsImage(artifact: Artifact): React.ReactNode {
+  return <ImageView src={artifactUrl(artifact.rawUrl)} alt={artifact.name} />;
+}
+
+/** PDF : visionneuse intégrée. */
+function corpsPdf(artifact: Artifact): React.ReactNode {
+  return (
+      <iframe
+        src={artifactUrl(artifact.rawUrl)}
+        title={`PDF ${artifact.name}`}
+        className="min-h-0 flex-1 border-0 bg-muted/30"
+      />
+    );
+}
+
+/** Markdown : diff, rendu ou code. */
+function corpsMarkdown(deps: {
+  mode: ViewMode;
+  source: string | null;
+  wrap: boolean;
+  diff: boolean;
+  prevSource: string | null;
+}): React.ReactNode {
+  const { mode, source, wrap, diff, prevSource } = deps;
+  return (
+      diff && prevSource !== null ? (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <DiffView oldSource={prevSource} newSource={source ?? ""} />
+        </div>
+      ) : mode === "preview" ? (
+        <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
+          <MarkdownContent content={source ?? ""} />
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <CodeView source={source ?? ""} language="markdown" wrap={wrap} />
+        </div>
+      )
+  );
+}
+
+/** CSV : tableau ou texte. */
+function corpsCsv(deps: { mode: ViewMode; source: string | null; wrap: boolean }): React.ReactNode {
+  const { mode, source, wrap } = deps;
+  return (
+      mode === "preview" ? (
+        <CsvTableView source={source ?? ""} />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <CodeView source={source ?? ""} language="text" wrap={wrap} />
+        </div>
+      )
+  );
+}
+
+/** JSON : vue arborescente ou texte. */
+function corpsJson(deps: { mode: ViewMode; source: string | null; wrap: boolean }): React.ReactNode {
+  const { mode, source, wrap } = deps;
+  return (
+      mode === "preview" ? (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <JsonView source={source ?? ""} />
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <CodeView source={source ?? ""} language="text" wrap={wrap} />
+        </div>
+      )
+  );
+}
+
+/** Code (défaut) : diff ou code colorié. */
+function corpsCode(deps: {
+  artifact: Artifact;
+  source: string | null;
+  wrap: boolean;
+  diff: boolean;
+  prevSource: string | null;
+}): React.ReactNode {
+  const { artifact, source, wrap, diff, prevSource } = deps;
+  return diff && prevSource !== null ? (
+      <div className="min-h-0 flex-1 overflow-auto">
+        <DiffView oldSource={prevSource} newSource={source ?? ""} />
+      </div>
+    ) : (
+      <div className="min-h-0 flex-1 overflow-auto">
+        <CodeView
+          source={source ?? ""}
+          language={artifact.language}
+          wrap={wrap}
+        />
+      </div>
+    );
+}
+
+/** Le corps selon le type : la chaîne if / else if d'origine, chaque expression en feuille. */
+function corpsSelonType(deps: {
+  artifact: Artifact;
+  mode: ViewMode;
+  htmlInteractive: boolean;
+  source: string | null;
+  wrap: boolean;
+  diff: boolean;
+  prevSource: string | null;
+}): React.ReactNode {
+  const { artifact, mode, htmlInteractive, source, wrap, diff, prevSource } = deps;
+  let body: React.ReactNode = null;
+  if (artifact.kind === "html") {
+    body = corpsHtml({ artifact, mode, htmlInteractive, source, wrap });
+  } else if (artifact.kind === "svg") {
+    body = corpsSvg({ artifact, mode, source, wrap });
+  } else if (artifact.kind === "image") {
+    body = corpsImage(artifact);
+  } else if (artifact.kind === "pdf") {
+    body = corpsPdf(artifact);
+  } else if (artifact.kind === "markdown") {
+    // Revue P1-P7 (B16) : le bouton « Diff » était actif pour le Markdown
+    // (canDiff) mais seul le bloc code rendait <DiffView> — le clic ne
+    // changeait rien. Même rendu que le code quand une version précédente
+    // existe.
+    body = corpsMarkdown({ mode, source, wrap, diff, prevSource });
+  } else if (artifact.kind === "csv") {
+    body = corpsCsv({ mode, source, wrap });
+  } else if (artifact.kind === "json") {
+    body = corpsJson({ mode, source, wrap });
+  } else {
+    // code
+    body = corpsCode({ artifact, source, wrap, diff, prevSource });
+  }
+  return body;
+}
+
+// ── Blocs JSX d'ArtifactBody en composants feuille (P4-g) : props du même
+// nom que les variables du corps, corps VERBATIM — le DOM rendu est identique.
+
+/** Génération / rendu en cours : bandeau d'état, source brut ou squelette. */
+function ArtifactLiveBody(props: { artifact: Artifact; streamingContent?: string }) {
+  const { artifact, streamingContent } = props;
+  return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-3 py-2 text-[12.5px] text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-hermes-text" />
@@ -195,11 +350,13 @@ function ArtifactBody({
           </div>
         )}
       </div>
-    );
-  }
+  );
+}
 
-  if (artifact.status === "error") {
-    return (
+/** Rendu échoué : message d'erreur et relance (HTML). */
+function ArtifactErrorBody(props: { artifact: Artifact; onRetry: (id: string) => void }) {
+  const { artifact, onRetry } = props;
+  return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
         <AlertTriangle className="h-8 w-8 text-destructive" />
         <div>
@@ -220,12 +377,17 @@ function ArtifactBody({
           </Button>
         ) : null}
       </div>
-    );
-  }
+  );
+}
 
-  // ── Prêt : rendu par type ──────────────────────────────────────────
-  // Lot audit passe 2 : échec de chargement du source — bandeau explicite
-  // avec relance, à la place du panneau silencieusement vide.
+/** Bandeau d'échec de chargement du source, avec relance. */
+function BandeauSource(props: {
+  sourceError?: boolean;
+  isLive: boolean;
+  source: string | null;
+  onRetrySource?: () => void;
+}) {
+  const { sourceError, isLive, source, onRetrySource } = props;
   const sourceFailed = (sourceError ?? false) && !isLive && source === null;
   const retryBanner = sourceFailed ? (
     <div className="flex shrink-0 items-center gap-2 border-b border-border/60 bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive">
@@ -244,6 +406,24 @@ function ArtifactBody({
       ) : null}
     </div>
   ) : null;
+  return retryBanner;
+}
+
+/** Bascule Aperçu / Code, et Interactif / Miniature pour le HTML. */
+function ToggleVues(props: {
+  artifact: Artifact;
+  mode: ViewMode;
+  setMode: Dispatch<SetStateAction<ViewMode>>;
+  htmlInteractive: boolean;
+  setHtmlInteractive: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { artifact, mode, setMode, htmlInteractive, setHtmlInteractive } = props;
+  const hasPreviewToggle =
+    artifact.kind === "html" ||
+    artifact.kind === "svg" ||
+    artifact.kind === "markdown" ||
+    artifact.kind === "csv" ||
+    artifact.kind === "json";
 
   const toggle = hasPreviewToggle ? (
     <div className="flex items-center gap-1.5">
@@ -283,115 +463,43 @@ function ArtifactBody({
       ) : null}
     </div>
   ) : null;
+  return toggle;
+}
 
-  let body: React.ReactNode = null;
-  if (artifact.kind === "html") {
-    body =
-      mode === "preview" ? (
-        htmlInteractive && artifact.viewUrl ? (
-          // Vue interactive : la page RENDUE (route /view publique, sans
-          // jeton — S-01 : un script de la page lit location.search) tourne
-          // dans le panneau, comme un navigateur. key par version : une
-          // nouvelle version recharge la vue.
-          <iframe
-            key={`${artifact.id}-${artifact.version}`}
-            src={serviceUrl(artifact.viewUrl, FILES_PORT, { auth: false })}
-            title={`Aperçu interactif de ${artifact.name}`}
-            allow="autoplay; fullscreen; clipboard-write"
-            className="min-h-0 flex-1 border-0 bg-background"
-          />
-        ) : artifact.thumbnailUrl ? (
-          <ImageView src={artifactUrl(artifact.thumbnailUrl)} alt={`Aperçu de ${artifact.name}`} />
-        ) : (
-          <div className="flex flex-1 items-center justify-center p-8 text-sm text-muted-foreground">
-            Miniature indisponible — la vue « Interactif » reste disponible.
-          </div>
-        )
-      ) : (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <CodeView source={source ?? ""} language="html" wrap={wrap} />
-        </div>
-      );
-  } else if (artifact.kind === "svg") {
-    body =
-      mode === "preview" ? (
-        <ImageView src={artifactUrl(artifact.rawUrl)} alt={`Aperçu de ${artifact.name}`} />
-      ) : (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <CodeView source={source ?? ""} language="xml" wrap={wrap} />
-        </div>
-      );
-  } else if (artifact.kind === "image") {
-    body = <ImageView src={artifactUrl(artifact.rawUrl)} alt={artifact.name} />;
-  } else if (artifact.kind === "pdf") {
-    body = (
-      <iframe
-        src={artifactUrl(artifact.rawUrl)}
-        title={`PDF ${artifact.name}`}
-        className="min-h-0 flex-1 border-0 bg-muted/30"
-      />
-    );
-  } else if (artifact.kind === "markdown") {
-    // Revue P1-P7 (B16) : le bouton « Diff » était actif pour le Markdown
-    // (canDiff) mais seul le bloc code rendait <DiffView> — le clic ne
-    // changeait rien. Même rendu que le code quand une version précédente
-    // existe.
-    body =
-      diff && prevSource !== null ? (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <DiffView oldSource={prevSource} newSource={source ?? ""} />
-        </div>
-      ) : mode === "preview" ? (
-        <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
-          <MarkdownContent content={source ?? ""} />
-        </div>
-      ) : (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <CodeView source={source ?? ""} language="markdown" wrap={wrap} />
-        </div>
-      );
-  } else if (artifact.kind === "csv") {
-    body =
-      mode === "preview" ? (
-        <CsvTableView source={source ?? ""} />
-      ) : (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <CodeView source={source ?? ""} language="text" wrap={wrap} />
-        </div>
-      );
-  } else if (artifact.kind === "json") {
-    body =
-      mode === "preview" ? (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <JsonView source={source ?? ""} />
-        </div>
-      ) : (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <CodeView source={source ?? ""} language="text" wrap={wrap} />
-        </div>
-      );
-  } else {
-    // code
-    body = diff && prevSource !== null ? (
-      <div className="min-h-0 flex-1 overflow-auto">
-        <DiffView oldSource={prevSource} newSource={source ?? ""} />
-      </div>
-    ) : (
-      <div className="min-h-0 flex-1 overflow-auto">
-        <CodeView
-          source={source ?? ""}
-          language={artifact.language}
-          wrap={wrap}
-        />
-      </div>
-    );
-  }
-
+/** Barre d'outils du corps prêt : vues, retour à la ligne, diff, PDF. */
+function BarreOutils(props: {
+  artifact: Artifact;
+  mode: ViewMode;
+  setMode: Dispatch<SetStateAction<ViewMode>>;
+  htmlInteractive: boolean;
+  setHtmlInteractive: Dispatch<SetStateAction<boolean>>;
+  wrap: boolean;
+  setWrap: Dispatch<SetStateAction<boolean>>;
+  canDiff: boolean;
+  diff: boolean;
+  setDiff: Dispatch<SetStateAction<boolean>>;
+}) {
+  const {
+    artifact,
+    mode,
+    setMode,
+    htmlInteractive,
+    setHtmlInteractive,
+    wrap,
+    setWrap,
+    canDiff,
+    diff,
+    setDiff,
+  } = props;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {retryBanner}
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/60 px-3 py-2">
-        {toggle}
+        <ToggleVues
+          artifact={artifact}
+          mode={mode}
+          setMode={setMode}
+          htmlInteractive={htmlInteractive}
+          setHtmlInteractive={setHtmlInteractive}
+        />
         {artifact.kind === "code" || artifact.kind === "html" || artifact.kind === "markdown" ||
         artifact.kind === "csv" || artifact.kind === "json" || artifact.kind === "svg" ? (
           <Button
@@ -432,6 +540,99 @@ function ArtifactBody({
           </Button>
         ) : null}
       </div>
+  );
+}
+
+function ArtifactBody({
+  artifact,
+  source,
+  sourceError,
+  onRetrySource,
+  streamingContent,
+  versions,
+  onRetry,
+  fetchVersions,
+}: {
+  artifact: Artifact;
+  source: string | null;
+  /** Lot audit passe 2 : le fetch du source a échoué (hook useArtifactSource). */
+  sourceError?: boolean;
+  /** Relance du chargement du source (bouton « Réessayer »). */
+  onRetrySource?: () => void;
+  streamingContent?: string;
+  versions: Artifact[];
+  onRetry: (id: string) => void;
+  fetchVersions: (key: string) => Promise<Artifact[]>;
+}) {
+  const [mode, setMode] = useState<ViewMode>("preview");
+  const [wrap, setWrap] = useState(false);
+  const [diff, setDiff] = useState(false);
+  const [prevSource, setPrevSource] = usePrevSource(diff, versions, artifact);
+  // Vue HTML « Aperçu » : interactive (iframe sur la route /view, le jeu ou
+  // la page TOURNE) par défaut, miniature PNG (rendu Chrome) en second.
+  // Le PNG seul était la cause « le jeu ne s'ouvre pas dans l'aperçu » :
+  // un jeu n'est pas une image.
+  const [htmlInteractive, setHtmlInteractive] = useState(true);
+  // Reset des vues quand on change d'artefact (état dérivé, pattern React)
+  const [viewedKey, setViewedKey] = useState(artifact.key);
+  const [viewedVersion, setViewedVersion] = useState(artifact.version);
+  if (viewedKey !== artifact.key) {
+    setViewedKey(artifact.key);
+    setViewedVersion(artifact.version);
+    setMode("preview");
+    setDiff(false);
+    setPrevSource(null);
+    setHtmlInteractive(true);
+  } else if (viewedVersion !== artifact.version) {
+    setViewedVersion(artifact.version);
+    setDiff(false);
+    setPrevSource(null);
+  }
+  const isLive = artifact.status === "generating" || artifact.status === "rendering";
+  const canDiff =
+    (artifact.kind === "code" || artifact.kind === "markdown") && artifact.version > 1;
+
+  // ── Génération / rendu en cours ────────────────────────────────────
+  if (isLive) {
+    return (
+      <ArtifactLiveBody
+        artifact={artifact}
+        streamingContent={streamingContent}
+      />
+    );
+  }
+
+  if (artifact.status === "error") {
+    return (
+      <ArtifactErrorBody artifact={artifact} onRetry={onRetry} />
+    );
+  }
+
+  // ── Prêt : rendu par type ──────────────────────────────────────────
+  // Lot audit passe 2 : échec de chargement du source — bandeau explicite
+  // avec relance, à la place du panneau silencieusement vide.
+  const body = corpsSelonType({ artifact, mode, htmlInteractive, source, wrap, diff, prevSource });
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <BandeauSource
+        sourceError={sourceError}
+        isLive={isLive}
+        source={source}
+        onRetrySource={onRetrySource}
+      />
+      <BarreOutils
+        artifact={artifact}
+        mode={mode}
+        setMode={setMode}
+        htmlInteractive={htmlInteractive}
+        setHtmlInteractive={setHtmlInteractive}
+        wrap={wrap}
+        setWrap={setWrap}
+        canDiff={canDiff}
+        diff={diff}
+        setDiff={setDiff}
+      />
       {body}
     </div>
   );
