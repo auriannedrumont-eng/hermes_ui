@@ -1,0 +1,48 @@
+P4-v — preuve verbatim sur 5511190
+
+source HEAD : 46514 octets, 1171 lignes
+attendu     : 53273 octets (rejeu du transformer)
+livre       : 53273 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches (verification par corps) :
+  etat       lignes  522- 532 : repris (1) — present
+  load       lignes  534- 550 : repris (1) — present
+  effet_load lignes  552- 555 : OK
+  report     lignes  560- 570 : OK
+  defauts    lignes  575- 627 : OK
+  mergedVoicesFor lignes  630- 636 : OK
+  setVoices  lignes  638- 655 : OK
+  flux       lignes  660- 661 : OK
+  flush      lignes  662- 674 : OK
+  debounced  lignes  675- 688 : OK
+  effet_flush lignes  689- 698 : OK
+  edit       lignes  703- 713 : OK
+  reset      lignes  715- 733 : repris (1) — present
+  voix_chars lignes  738- 748 : OK
+  voices     lignes  753- 758 : OK
+  debateVoices lignes  760- 765 : OK
+  conseilVoix lignes  766- 774 : OK
+  autoVoices lignes  775- 782 : OK
+  banniere   lignes  796- 815 : repris (1) — present
+  general    lignes  818- 862 : OK
+  chat       lignes  865- 884 : OK
+  plan       lignes  887- 907 : OK
+  code       lignes  910- 929 : OK
+  comparer   lignes  932- 964 : OK
+  debate     lignes  967-1037 : OK
+  conseil    lignes 1040-1095 : OK
+  auto       lignes 1098-1157 : OK
+  -> 27 tranches
+
+Reprises de code (chacune attestee a l'execution, compte = 1) :
+  etat       'overridesRef.current = overrides;' -> ''
+  banniere   'onClick={loadPrompts}' -> 'onClick={onRetry}'
+  load       'setPromptsError(false);' -> ''
+  reset      'if (saveDebounceRef.current) {\n      clearTimeout(saveDeboun' -> 'annulerEnvoi();'
+
+Corps reassembles dans l'orchestrateur (verifies presents) :
+  mergedVoicesFor : OK
+  setVoices      : OK
+  voix_chars     : OK
+  voices         : OK

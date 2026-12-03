@@ -1,0 +1,105 @@
+== P4-v 2026-12-03 — verifications (tsc, eslint, Vitest, suite, crapper, pile, section servie) ==
+
+Treizieme cible du classement final (apres P4-u) : ModesSection 40
+(src/components/settings/modes-section.tsx, 1171 lignes, 46 514 octets ; blob
+LF, copie de travail CRLF) — la section « Modes de chat » des Parametres :
+defauts client (mode par defaut, deroule, modeles), sept cartes (General, Chat,
+Plan, Code, Comparer, Debat, Conseil, Auto), les voix par mode, les treize
+consignes (chargement service, edition locale, reset, sauvegarde debouncee) et
+le bandeau « service muet ». Decoupage en 12 feuilles (2 hooks, 1 fonction
+pure, 1 bandeau, 8 cartes) ; l'orchestrateur garde la coquille et 9 appels,
+CC 40 -> 6.
+
+Decisions de coupe :
+  - lireDefautsModes : l'ancien useMemo (lecture du stockage client) devient une
+    fonction pure ; les defauts passent en ETAT relu au bus
+    (`useState(lireDefautsModes)` + `onSettingsChanged(() => setDefaults(...))`)
+    — le useMemo a dependance factice `[rev]` disparait, et avec lui son
+    avertissement eslint (HEAD : 1 avertissement) ;
+  - useEnvoiConsignes : debounce 300 ms, flush au demontage et annulerEnvoi
+    (le bloc d'annulation de resetPrompt y descend : 1 reprise de code) ;
+  - useConsignesModes : surcharges, chargement, edition, reset, promptValue /
+    promptDirty ; reportSaveFailure y vit et sort pour saveVoiceChars ;
+  - BandeauConsignes : fragment (le bloc est un conteneur d'expression seul) ;
+  - huit cartes, JSX VERBATIM, contexte unique `ContexteModes` (les identifiants
+    gardent leur nom : defaults, models, voices, setVoices, promptValue…) ;
+  - deux regles react-hooks NOUVELLES une fois le code extrait (elles ne
+    voyaient rien dans l'orchestrateur de 660 lignes, faute d'analyse du
+    compilateur) : « refs pendant le rendu » (overridesRef) et « setState
+    synchrone dans un effet » (loadPrompts). Corrections de FOND, pas de
+    desactivation : le ref se synchronise dans un effet, l'effacement de
+    l'erreur passe au geste « Reessayer » (retryPrompts), et les defauts sont
+    un etat relu au bus. eslint : 1 avertissement avant -> 0 apres.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint src/components/settings/modes-section.tsx --
+AVANT (HEAD 5511190, worktree detache) : 0 erreur, 1 avertissement
+                                        (useMemo dependance inutile 'rev')
+APRES (fichier livre)                  : 0 erreur, 0 avertissement
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRETEE pour les deux runs) --
+AVANT (reference : worktree detache de HEAD 5511190) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                  : 25/38, 1 ignore, 12 echecs
+11 NOMS identiques + agent-resolution (EXDEV : rename F:\hermes_web\hermes-agent
+-> C:\...\Temp) : ecart environnemental identique a P4-m/n/o/p/q/r/s/t/u.
+(p4v-suite-{avant,apres}.txt, p4v-suite-compare.txt, scripts/p4v_suite_compare.py)
+
+-- crapper (--no-coverage ; p4v-modes-{avant,apres}.txt ; p4v-cliquet.txt OK) --
+   ModesSection               40 -> 6
+   lireDefautsModes 11 · useConsignesModes 7 · useEnvoiConsignes 7 ·
+   BandeauConsignes 4 · CarteAuto 4 · CarteChat 2 · CarteCode 2 ·
+   CarteComparer 2 · CarteConseil 2 · CarteDebat 2 · CartePlan 2 · CarteGeneral 1
+   (12 fonctions avant, 24 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 12 (crap-delta).
+Interface entiere (p4v-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+676 fonctions, 9 au-dessus de 30 (10 apres P4-u), max 39 (useChatSettings).
+
+-- Preuve verbatim --
+preuve_p4v_verbatim.py : rejeu de la transformation sur 5511190 (git show),
+fichier livre compare OCTET PAR OCTET — PREUVE OK (46 514 -> 53 273 octets,
+1171 -> 1346 lignes) ; 27 tranches (23 verbatim, 4 avec reprise) et 4 corps
+reassembles dans l'orchestrateur verifies presents (p4v-preuve-verbatim.txt).
+Reprises : overridesRef.current = overrides (sorti, remplace par un effet) ;
+setPromptsError(false) (sorti de loadPrompts) ; onClick={loadPrompts} ->
+onClick={onRetry} ; bloc d'annulation du debounce -> annulerEnvoi().
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret propre 23:39:44 -> 23:39:45 + kill des arbres de superviseur : RESTANTS=0.
+Suite (2 runs). Lancement : marqueur e1ceaf1 vs HEAD 5511190 -> reconstruction
+23:40:48 -> 23:41:13 (25 s) ; BUILD_ID ixYG8Q2SrnGB61127_ZQL (23:41:09),
+POSTERIEUR au source (23:39:09) ; mini-service 23:41:19, interface 23:41:22,
+passerelle 23:41:29, surveillance 23:41:32. build-rev = 5511190.
+Empreinte du build SERVI : le chunk qui porte la section (« Consignes — une par
+voix ») est 2v0ar5bjf_f67.js — 650 318 octets, sha256 3d91687829f7e3e2…, date
+23:40:57 (le build), UNE SEULE copie de ce texte sur disque, meme sha256 servi
+sur :81.
+
+-- Rendu servi (navigateur 1440x900 ; meme script AVANT / APRES :
+   scripts/capture_p4v_modes.py ; comparateur p4v_modes_compare.py) --
+Parametres (⚙) > « Modes de chat ». Releve DOM de la SECTION entiere (titre,
+chapeau, bandeau, 7 cartes, 13 consignes, pied). Aucune saisie, aucun bouton
+clique (aucune ecriture).
+   section : 72 162 caracteres IDENTIQUE OCTET PAR OCTET
+   marqueurs : 13 textareas des deux cotes · 0 erreur console.
+SANS OBJET avec ces gestes (dit) : banniere « service muet » (le service
+repond), etats en vol (chargement des consignes), saisie dans une consigne,
+reset, changement de mode par defaut, debounce et flush — corps verbatim +
+rejeu ; le chargement des consignes EST exerce (13 zones actives des deux
+cotes).
+
+Pieges de seance (a retenir) :
+  - extraire un hook d'un composant GEANT reveille deux regles react-hooks que
+    le composant monolithique laissait muettes (« refs pendant le rendu »,
+    « setState synchrone dans un effet ») : corriger le FOND (effet de sync du
+    ref, geste de reessai) au lieu de desactiver ;
+  - un useMemo dont la seule dependance sert de JETON DE RAFRAICHISSEMENT
+    devient « dependance inutile » des que le corps part en feuille : le
+    remplacer par un etat relu dans le callback du bus ;
+  - `git worktree remove --force` peut laisser un dossier VIDE « busy » : ne pas
+    lancer la suite ni un build avant que `ls -d` echoue (rmdir apres quelques
+    secondes suffit) ;
+  - capture d'ecran des Parametres : l'entree de navigation s'appelle « Modes de
+    chat », pas « Modes » (textContent exact).

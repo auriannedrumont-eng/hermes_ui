@@ -1,0 +1,19 @@
+avant : 12 fonctions, max 40 ; après : 24 fonctions, max 11
+GROSSIES (0) :
+BAISSES (1) :
+    40 ->    6  (-34)  ModesSection
+NOUVELLES (12) :
+    11              lireDefautsModes
+     7              useConsignesModes
+     7              useEnvoiConsignes
+     4              BandeauConsignes
+     4              CarteAuto
+     2              CarteChat
+     2              CarteCode
+     2              CarteComparer
+     2              CarteConseil
+     2              CarteDebat
+     2              CartePlan
+     1              CarteGeneral
+
+CLIQUET : aucune fonction existante n'a grossi — OK

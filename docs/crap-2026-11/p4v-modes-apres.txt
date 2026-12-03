@@ -1,0 +1,31 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+lireDefautsModes               components.settings.modes-section     11   N/A       N/A
+PromptCard                     components.settings.modes-section      9   N/A       N/A
+getServerPrompts               components.settings.modes-section      7   N/A       N/A
+useConsignesModes              components.settings.modes-section      7   N/A       N/A
+useEnvoiConsignes              components.settings.modes-section      7   N/A       N/A
+ModesSection                   components.settings.modes-section      6   N/A       N/A
+flattenPrompts                 components.settings.modes-section      6   N/A       N/A
+VoiceRow                       components.settings.modes-section      5   N/A       N/A
+getServerVoiceChars            components.settings.modes-section      5   N/A       N/A
+saveServerPrompts              components.settings.modes-section      5   N/A       N/A
+BandeauConsignes               components.settings.modes-section      4   N/A       N/A
+CarteAuto                      components.settings.modes-section      4   N/A       N/A
+ModeModelRow                   components.settings.modes-section      4   N/A       N/A
+Row                            components.settings.modes-section      3   N/A       N/A
+CarteChat                      components.settings.modes-section      2   N/A       N/A
+CarteCode                      components.settings.modes-section      2   N/A       N/A
+CarteComparer                  components.settings.modes-section      2   N/A       N/A
+CarteConseil                   components.settings.modes-section      2   N/A       N/A
+CarteDebat                     components.settings.modes-section      2   N/A       N/A
+CartePlan                      components.settings.modes-section      2   N/A       N/A
+saveServerVoiceChars           components.settings.modes-section      2   N/A       N/A
+CarteGeneral                   components.settings.modes-section      1   N/A       N/A
+ModeCard                       components.settings.modes-section      1   N/A       N/A
+Stepper                        components.settings.modes-section      1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

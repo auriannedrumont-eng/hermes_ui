@@ -54,6 +54,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4s-version-popover-avant.txt` / `-apres.txt` / `p4s-crap-interface.txt` / `p4s-cliquet.txt` / `p4s-preuve-verbatim.txt` / `p4s-preuve-popover.txt` / `p4s-popover-{avant,apres}.json` / `p4s-suite-{avant,apres}.txt` / `p4s-suite-compare.txt` / `p4s-verifs.txt` | P4-s (03/12) — classement crapper du fichier AVANT (HEAD 0b9a0b3) et APRÈS (VersionPopover 43 → 1, feuille max 14) et de l'interface entière (649 fonctions, 12 au-dessus de 30, max 43) ; preuve par rejeu sur git show (octet par octet) ; preuve du POPOVER SERVI par 5 états identiques (badge v2, liste, sélection, étiquette inline, réouverture) sur une v2 d'essai TEMPORAIRE (insérée puis supprimée, 4 → 3 vérifié) ; build servi prouvé par le sha256 du chunk et la clé `journal:` dans le minifié ; tsc ×3, eslint 0/0 avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4t-cibles-avant.txt` / `p4t-motor-card-apres.txt` / `p4t-crap-interface.txt` / `p4t-cliquet.txt` / `p4t-preuve-verbatim.txt` / `p4t-preuve-dom.txt` / `p4t-moteur-{avant,apres}.json` / `p4t-suite-{avant,apres}.txt` / `p4t-suite-compare.txt` / `p4t-verifs.txt` | P4-t (03/12) — classement crapper du fichier AVANT (HEAD ae7d69d) et APRÈS (AgentMotorEnTete 43 → 1, feuille max 14 : ActionsEntete) et de l'interface entière (655 fonctions, 11 au-dessus de 30, max 40) ; preuve par rejeu sur git show (octet par octet) ; preuve DOM de la carte moteur SERVIE : section `#t-motor` (9 889 octets) et son en-tête (2 628 octets) IDENTIQUES octet par octet AVANT/APRÈS, captures par gestes réels sur :81 ; build servi prouvé par le sha256 du chunk (ancien chunk P4-s 404) et un BUILD_ID postérieur au source ; tsc ×3, eslint 1/1 identiques et antérieurs, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4u-guard-avant.txt` / `p4u-guard-apres.txt` / `p4u-crap-interface.txt` / `p4u-cliquet.txt` / `p4u-preuve-verbatim.txt` / `p4u-preuve-garde.txt` / `p4u-garde-{avant,apres}.json` / `p4u-suite-{avant,apres}.txt` / `p4u-suite-compare.txt` / `p4u-verifs.txt` | P4-u (03/12) — classement crapper du fichier AVANT (HEAD e1ceaf1) et APRÈS (SingleTabGuard 40 → 14, feuille max 8 : creerRecharge) et de l'interface entière (664 fonctions, 10 au-dessus de 30, max 40) ; preuve par rejeu sur git show (octet par octet, 14 reprises de nom comptées) ; preuve DOM du bandeau « un seul onglet » SERVI par deux onglets réels sur :81 : 1 729 octets IDENTIQUES octet par octet à l'apparition et après la fenêtre de fermeture ; build servi prouvé par le chunk du bandeau (seule copie sur disque, même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint 0/0 avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV ; pool-ghost-streams EBUSY si la pile vit). |
+| `p4v-modes-avant.txt` / `p4v-modes-apres.txt` / `p4v-crap-interface.txt` / `p4v-cliquet.txt` / `p4v-preuve-verbatim.txt` / `p4v-preuve-modes.txt` / `p4v-modes-{avant,apres}.json` / `p4v-suite-{avant,apres}.txt` / `p4v-suite-compare.txt` / `p4v-verifs.txt` | P4-v (03/12) — classement crapper du fichier AVANT (HEAD 5511190) et APRÈS (ModesSection 40 → 6, feuille max 11 : lireDefautsModes) et de l'interface entière (676 fonctions, 9 au-dessus de 30, max 39) ; preuve par rejeu sur git show (octet par octet, 27 tranches, 4 reprises) ; preuve DOM de la section « Modes de chat » SERVIE : 72 162 caractères IDENTIQUES octet par octet, 13 textareas des deux côtés ; build servi prouvé par le chunk de la section (seule copie du texte, même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint 1 avertissement avant → 0/0 après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -94,6 +95,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | VersionPopover (chat/version-popover.tsx) | 43 | 1 | 9 feuilles VERBATIM (useJournalVersions 14 · LigneVersion 9 · PiedVersions 8 · EtiquetteVersion 5 · CorpsVersions 3 · EnteteVersions 3 · EtoileVersion 3 · appliquerEpingle 3 · appliquerEtiquette 3 — un hook qui porte les six états et les quatre callbacks (setters locaux, deps des useCallback inchangées), deux fonctions pures pour les ternaires imbriqués du journal, six composants ; `key` passé à l'appel de LigneVersion), coquille Popover + déclencheur + PopoverContent (C-04 verbatim) et deux appels, preuve par rejeu sur git show — P4-s, 03/12 |
 | AgentMotorEnTete (settings/agent-motor-card.tsx) | 43 | 1 | 5 feuilles VERBATIM (ActionsEntete 14 · FilEntete 12 · libelleEtat 9 · CauseConnue 6 · toneDuMoteur 6 — deux fonctions pures pour les chaînes de priorité de la pastille (déclaration → `return (`, ASI évitée), trois composants pour le fil, la cause connue (fragment : conteneurs d'expression seuls) et les boutons ; coquille div + h2 + Pastille et cinq appels), preuve par rejeu sur git show — P4-t, 03/12 |
 | SingleTabGuard (components/single-tab-guard.tsx) | 40 | 14 | 9 feuilles VERBATIM (creerRecharge 8 · battre 5 · creerRoles 4 · surMessageCanal 4 · BandeauDoublon 3 · battementMort 3 · poserVerrou 3 · surStorage 3 · creerCanal 2 — le `role` mutable vit dans creerRoles (claim/standBy verbatim), les compteurs de session dans creerRecharge (rechargerPrincipal verbatim, C-05), le bloc Web Locks dans poserVerrou (rendu par return), les trois écouteurs sans enveloppe ; 14 reprises de nom comptées ; BandeauDoublon = JSX inchangé, setters en props), états, effet de fermeture et coquille verbatim, preuve par rejeu sur git show — P4-u, 03/12 |
+| ModesSection (settings/modes-section.tsx) | 40 | 6 | 12 feuilles VERBATIM (lireDefautsModes 11 · useConsignesModes 7 · useEnvoiConsignes 7 · BandeauConsignes 4 · CarteAuto 4 · CarteChat/Plan/Code/Comparer/Debat/Conseil 2 · CarteGeneral 1 — les défauts passent en état relu au bus (le useMemo à dépendance factice disparaît), le débounce et le flush dans leur hook, le ref des surcharges synchronisé dans un effet, l'effacement de l'erreur au geste « Réessayer », huit cartes à contexte unique `ContexteModes`), coquille et 9 appels, preuve par rejeu sur git show — P4-v, 03/12 |
 | HermesWebPage (app/page.tsx) | 93 | 26 | partage → hook useShareConversation (nouveau fichier), 9 feuilles de module + BandeauEcranPerime (JSX verbatim), wrappers en deps explicites, renommages énumérés, preuve par rejeu page+hook — P4-a, 02/12 |
 | WebchatSection (settings/webchat-section.tsx) | 75 | 21 | 6 feuilles de module VERBATIM (valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7) + composant ReglagesAvances (JSX verbatim, 16), setters en deps explicites, dérive calculée avant les callbacks, preuve par rejeu sur git show — P4-b, 03/12 |
 | ProviderCard (settings/providers-section.tsx) | 69 | 4 | 7 feuilles de module VERBATIM (ajouterCle 11 · testerCle 8 · enregistrerAdresseAvancee 8 · reinitialiserAdresse 4 · retirerCle · retirerFournisseur · appliquerStrategie 3) + 5 composants feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 · FormulaireAjoutCle 6 · GardesDestructives 5 — JSX verbatim, fragments), api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers, preuve par rejeu sur git show — P4-c, 03/12 |
@@ -682,17 +684,42 @@ fermeture, relais après fermeture du principal, rechargement volontaire, replis
 sans BroadcastChannel / sans Web Locks, /shared, PWA — corps verbatim + rejeu.
 
 
+P4-v (2026-12-03, §40 de couverture-reelle.txt) : **ModesSection 40 → 6**
+(settings/modes-section.tsx) — la section « Modes de chat » : défauts client,
+sept cartes de mode, voix, treize consignes et bandeau « service muet » ;
+treizième cible du classement final §27. 27 tranches bornées composent douze
+feuilles : `lireDefautsModes` (l'ancien useMemo), `useEnvoiConsignes` (débounce,
+flush, annulerEnvoi), `useConsignesModes`, `BandeauConsignes` et huit cartes dont
+le JSX reste VERBATIM grâce à un contexte unique `ContexteModes` aux noms
+d'origine. Quatre reprises : le ref des surcharges sort du rendu (règle
+react-hooks/refs, apparue à l'extraction), `setPromptsError(false)` sort de
+`loadPrompts` (set-state-in-effect), `onClick={loadPrompts}` → `onClick={onRetry}`,
+le bloc d'annulation du débounce → `annulerEnvoi()`. Les défauts deviennent un
+état relu dans le callback du bus : le useMemo à dépendance factice `[rev]`
+disparaît (HEAD : 1 avertissement eslint → 0 après). Preuve par REJEU sur
+`git show` octet par octet (`preuve_p4v_verbatim.py` : 46 514 → 53 273 octets).
+**Preuve d'écran par le rendu SERVI** (Paramètres → Modes de chat, 1440x900) : la
+section entière est IDENTIQUE OCTET PAR OCTET (72 162 caractères), 13 textareas
+des deux côtés, 0 erreur console. Build servi prouvé par le chunk de la section
+(2v0ar5bjf_f67.js, 650 318 octets, sha256 3d916878…, seule copie du texte, même
+sha256 sur :81) et un BUILD_ID postérieur au source. tsc ×3, Vitest 144/144,
+suite 26/38 → 25/38 (11 noms identiques + agent-resolution EXDEV). Interface :
+676 fonctions, 9 au-dessus de 30, max 39 (useChatSettings). SANS OBJET (dit) :
+bannière « service muet », états en vol, saisie/reset/changement de mode/débounce
+— corps verbatim + rejeu ; le chargement des consignes est exercé.
+
+
 Prochaines cibles (classement final du 03/12, après le lot P4 et ses douze
 chantiers de séance — `hausses-p4-classement.txt`, delta contre
-`hotspots.json` du 25/11 ; mis à jour après P4-u) : plus aucune fonction de
+`hotspots.json` du 25/11 ; mis à jour après P4-v) : plus aucune fonction de
 production au-dessus de CC 100 ; les hooks du chat sont tous sous la barre des
 30 (useHermesChat 16 · useChatSocketEvents 10 · useTurnActions 9 ·
 useConversations 16), le hook du flux de réponse aussi (useChatStream 54 → 5),
 le fil de conversation aussi (MessageList 47 → 5), la barre de saisie aussi
 (Composer 45 → 3), la sidebar aussi (Sidebar 44 → 5), le journal des versions
 aussi (VersionPopover 43 → 1), l'en-tête de la carte Hermes aussi (AgentMotorEnTete
-43 → 1), la garde « un seul onglet » aussi (SingleTabGuard 40 → 14), la page
-d'accueil aussi (26), les six écrans du
+43 → 1), la garde « un seul onglet » aussi (SingleTabGuard 40 → 14), l'orchestrateur des
+modes aussi (ModesSection 40 → 6), la page d'accueil aussi (26), les six écrans du
 lot P4 (WebchatSection 75 → 21 · ProviderCard 69 → 4 · ModelPicker 57 → 22 ·
 ModePicker 56 → 18 · AddProviderPanel 37 → 7), le corps du panneau d'artefact
 (ArtifactBody 78 → 8), l'en-tête du chat (ChatHeader 37 → 8), la feuille
@@ -700,9 +727,9 @@ ModePicker 56 → 18 · AddProviderPanel 37 → 7), le corps du panneau d'artefa
 (AgentMotorCard 52 → 4), l'orchestrateur de la page Système (SystemSection
 55 → 2), la carte d'extension (ExtensionRow 54 → 4) et l'orchestrateur de la
 page Stockage (StorageSection 54 → 11).
-Interface (`p4u-crap-interface.txt`) : 664 fonctions, 10 au-dessus de 30 (11
-après P4-t), max 40 ; PLUS AUCUNE HAUSSE depuis l'audit dans l'interface. Par
-ordre décroissant : ModesSection 40 · useChatSettings 39 · ComposerSaisie 38.
+Interface (`p4v-crap-interface.txt`) : 676 fonctions, 9 au-dessus de 30 (10
+après P4-u), max 39 ; PLUS AUCUNE HAUSSE depuis l'audit dans l'interface. Par
+ordre décroissant : useChatSettings 39 · ComposerSaisie 38 · ProfilesSection 36.
 Côté service, hors des registres à 1 depuis P1, 24 fonctions dépassent 30
 (testProviderKey 73 · buildMessageVersionsMethods 73 · createLlmPool 69 ·
 parseModelOptions 68 ; hausses restantes : buildArtifacts 36 → 49,
@@ -840,6 +867,10 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   onze tranches bornées → rôle et compteurs dans leur fabrique, verrou Web Locks rendu
   par return, écouteurs sans enveloppe, bandeau en composant (JSX inchangé) ; preuve par
   rejeu (14 reprises comptées) ; preuve du bandeau servi par deux onglets réels).
+  `p4v_modes_section_feuilles.py` + `preuve_p4v_verbatim.py` + `p4v_modes_compare.py`
+  + `capture_p4v_modes.py` + `p4v_suite_compare.py` (P4-v 03/12 — ModesSection :
+  27 tranches → 2 hooks, 1 fonction pure, 1 bandeau et 8 cartes à contexte unique ;
+  preuve par rejeu ; preuve de la section servie : 72 162 caractères identiques).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).

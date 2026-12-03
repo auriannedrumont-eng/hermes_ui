@@ -2473,3 +2473,56 @@ fonctions, 10 au-dessus de 30 (11 après P4-t), max 40 (ModesSection).
   fenêtre des deux passes), le relais après fermeture du principal, le
   rechargement volontaire (C-05), le repli sans BroadcastChannel / sans Web
   Locks, /shared et le mode PWA — corps verbatim + rejeu.
+
+## 40 — Séance du 2026-12-03 : P4-v — ModesSection en 12 feuilles (40 → 6)
+
+Demande (treizième cible du classement final §27) : ModesSection 40
+(src/components/settings/modes-section.tsx, 1 171 lignes) — la section « Modes
+de chat » des Paramètres : défauts client, sept cartes de mode, voix par mode,
+les treize consignes (chargement service, édition, reset, sauvegarde débouncée)
+et le bandeau « service muet ».
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé)
+
+`scripts/p4v_modes_section_feuilles.py` : 27 tranches bornées (1-based, fichier
+vérifié à 1 171 lignes) composent 12 feuilles — `lireDefautsModes` (l'ancien
+useMemo), `useEnvoiConsignes` (débounce + flush + annulerEnvoi),
+`useConsignesModes` (surcharges, chargement, édition, reset, valeurs),
+`BandeauConsignes` (fragment) et huit cartes (`CarteGeneral`, `CarteChat`,
+`CartePlan`, `CarteCode`, `CarteComparer`, `CarteDebat`, `CarteConseil`,
+`CarteAuto`), JSX VERBATIM, contexte unique `ContexteModes` dont les clés portent
+les noms d'origine. Quatre reprises seulement : `overridesRef.current` sorti du
+rendu, `setPromptsError(false)` sorti de `loadPrompts`, `onClick={loadPrompts}`
+→ `onClick={onRetry}`, bloc d'annulation du débounce → `annulerEnvoi()`.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 5511190 — APRÈS = fichier
+### livré — `p4v-modes-{avant,apres}.txt`)
+
+   ModesSection               40 → 6
+   lireDefautsModes 11 · useConsignesModes 7 · useEnvoiConsignes 7 ·
+   BandeauConsignes 4 · CarteAuto 4 · CarteChat/Plan/Code/Comparer/Debat/Conseil 2 ·
+   CarteGeneral 1
+   (12 fonctions avant, 24 après) — GROSSIES 0, BAISSES 1, NOUVELLES 12
+(`p4v-cliquet.txt`). Interface entière (`p4v-crap-interface.txt`) : 676
+fonctions, 9 au-dessus de 30 (10 après P4-u), max 39 (useChatSettings).
+
+### C. Vérification (`p4v-verifs.txt`, `p4v-preuve-modes.txt`, `p4v-preuve-verbatim.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 1 avertissement avant (useMemo à dépendance
+  inutile) → 0 erreur / 0 avertissement après. Deux règles react-hooks sont
+  apparues à l'extraction (« refs pendant le rendu », « setState synchrone dans
+  un effet ») : corrigées au fond, pas désactivées.
+- Vitest : 144/144. Suite autonome : 26/38 (worktree détaché) → 25/38 pile
+  arrêtée — 11 noms identiques + agent-resolution EXDEV.
+- Preuve verbatim : rejeu sur `git show 5511190:` — OCTET PAR OCTET (46 514 →
+  53 273 octets), 27 tranches (23 verbatim, 4 reprises), 4 corps réassemblés.
+- Rendu servi (1440x900, Paramètres → Modes de chat, gestes réels) : la section
+  entière est IDENTIQUE OCTET PAR OCTET (72 162 caractères), 13 textareas des
+  deux côtés, 0 erreur console.
+- Build servi prouvé : le chunk qui porte la section (2v0ar5bjf_f67.js,
+  650 318 octets, sha256 3d916878…, daté 23:40:57) est la SEULE copie du texte
+  sur disque et se sert avec le même sha256 sur :81 ; BUILD_ID
+  ixYG8Q2SrnGB61127_ZQL postérieur au source (23:39:09).
+- SANS OBJET (dit) : bannière « service muet », états en vol, saisie/reset/
+  changement de mode/débounce — corps verbatim + rejeu ; le chargement des
+  consignes est bien exercé (13 zones actives des deux côtés).

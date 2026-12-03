@@ -1,0 +1,9 @@
+P4-v — section « Modes de chat » SERVIE, AVANT / APRES (capture_p4v_modes.py : Parametres > Modes de chat, 1440x900)
+
+  section : 72162 / 72162 caracteres — IDENTIQUE
+
+Marqueurs :
+  avant : textareas 13 · erreurs console [] · titres releves 0
+  apres : textareas 13 · erreurs console [] · titres releves 0
+
+VERDICT : SECTION IDENTIQUE OCTET PAR OCTET

@@ -14,7 +14,7 @@
 // le panneau « qui travaille » restent maîtres dans chaque conversation.
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -508,70 +508,13 @@ const MODE_META: Record<
 
 // ── La section ─────────────────────────────────────────────────────────
 
-export function ModesSection({
-  models,
-  connected = true,
-}: {
-  models: ModelOption[];
-  /** État socket transmis par le panneau racine — une section « consignes »
-   *  tout juste lue doit pouvoir dire POURQUOI elle est en attente. */
-  connected?: boolean;
-}) {
-  const { toast } = useToast();
-  const [rev, setRev] = useState(0);
-  /** Surcharges des consignes côté service (chargées à l'ouverture). */
-  const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [promptsLoaded, setPromptsLoaded] = useState(false);
-  // Lot audit 2026-11-21 : lecture jamais acquittée (service muet) —
-  // avant, 13 textareas restaient désactivés sans la moindre explication.
-  const [promptsError, setPromptsError] = useState(false);
-  // M-7 (revue 2026-11-19) : true dès la première édition locale — le
-  // chargement serveur tardif ne doit pas écraser une saisie en cours.
-  const promptsTouchedRef = useRef(false);
-  const overridesRef = useRef(overrides);
-  overridesRef.current = overrides;
+// ── Feuilles de ModesSection (audit CRAP 2026-11, P4-v) : corps VERBATIM
+// découpés du HEAD (aucun renommage sauf le bloc d'annulation du débounce de
+// resetPrompt, remplacé par annulerEnvoi()) — les commentaires qui documentent
+// un mécanisme partent AVEC lui.
 
-  const loadPrompts = useCallback(() => {
-    setPromptsError(false);
-    void getServerPrompts().then((ov) => {
-      if (ov === null) {
-        setPromptsError(true);
-        return;
-      }
-      // M-7 (revue 2026-11-19) : une saisie commencée AVANT l'arrivée du
-      // chargement ne doit pas être écrasée par l'état serveur (la frappe
-      // disparaissait). Le chargement n'installe ses valeurs que si aucune
-      // édition locale n'a eu lieu entre-temps ; l'utilisateur repart
-      // sinon de sa saisie, la sauvegarde débouncée fera converger le
-      // service.
-      if (!promptsTouchedRef.current) setOverrides(ov);
-      setPromptsLoaded(true);
-    });
-  }, []);
-
-  useEffect(() => {
-    loadPrompts();
-    return undefined;
-  }, [loadPrompts]);
-
-  /** Toast destructif commun aux échecs de sauvegarde (ack false ou
-   *  chien de garde) — avant, l'UI affichait la valeur éditée comme si
-   *  elle était enregistrée. */
-  const reportSaveFailure = useCallback(
-    (title: string) => {
-      toast({
-        title,
-        description:
-          "Le service n'a pas répondu — réessayez une fois la connexion rétablie.",
-        variant: "destructive",
-      });
-    },
-    [toast]
-  );
-
-  // Réglages client (défauts) — revus à chaque écriture du bus
-  useEffect(() => onSettingsChanged(() => setRev((r) => r + 1)), []);
-  const defaults = useMemo(() => {
+/** Défauts des modes relus du stockage client (bus de réglages). */
+function lireDefautsModes() {
     let voices: Record<string, Record<string, string | null>> = {};
     let modeModels: Record<string, string | null> = {};
     try {
@@ -625,40 +568,16 @@ export function ModesSection({
       voices,
       modeModels,
     };
-  }, [rev]);
+}
 
-  const mergedVoicesFor = useCallback(
-    (mode: ConversationMode): Record<string, string | null> => ({
-      ...(DEFAULT_VOICES[mode] ?? {}),
-      ...(defaults.voices[mode] ?? {}),
-    }),
-    [defaults.voices]
-  );
-
-  const setVoices = (mode: ConversationMode, voiceId: string, modelId: string | null) => {
-    const next = {
-      ...defaults.voices,
-      [mode]: {
-        ...(defaults.voices[mode] ?? {}),
-        [voiceId]: modelId,
-      },
-    };
-    writeClientSetting("hermes.modes.voices", JSON.stringify(next));
-  };
-
-  /** Modèle par défaut d'un mode sans voix (chat/plan/code) — registre
-   *  hermes.modes.models : le défaut rejoint chaque nouvelle conversation
-   *  qui passe sur ce mode. */
-  const setModeModelDefault = (mode: ConversationMode, modelId: string | null) => {
-    const next = { ...defaults.modeModels, [mode]: modelId };
-    writeClientSetting("hermes.modes.models", JSON.stringify(next));
-  };
-
+/** Sauvegarde débouncée des consignes (300 ms) + flush au démontage. */
+function useEnvoiConsignes(reportSaveFailure: (title: string) => void) {
   /** Débounce de la sauvegarde des consignes (300 ms) : chaque frappe dans
    *  un textarea posait une écriture SQLite + un broadcast settings:changed
    *  sur la socket (200 frappes = 200 écritures). */
   const saveDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSaveRef = useRef<Record<string, string> | null>(null);
+
   const flushPendingPrompts = useCallback(() => {
     const pending = pendingSaveRef.current;
     if (saveDebounceRef.current) {
@@ -672,6 +591,7 @@ export function ModesSection({
       });
     }
   }, [reportSaveFailure]);
+
   const debouncedSavePrompts = useCallback(
     (next: Record<string, string>) => {
       pendingSaveRef.current = next;
@@ -686,6 +606,78 @@ export function ModesSection({
     },
     [reportSaveFailure]
   );
+
+  /** Annule l'envoi en attente (reset d'une consigne : une seule écriture). */
+  const annulerEnvoi = () => {
+    if (saveDebounceRef.current) {
+      clearTimeout(saveDebounceRef.current);
+      saveDebounceRef.current = null;
+    }
+    pendingSaveRef.current = null;
+  };
+  return { flushPendingPrompts, debouncedSavePrompts, annulerEnvoi };
+}
+
+/** Consignes des modes : chargement service, édition locale, reset, valeurs. */
+function useConsignesModes() {
+  const { toast } = useToast();
+  /** Surcharges des consignes côté service (chargées à l'ouverture). */
+  const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const [promptsLoaded, setPromptsLoaded] = useState(false);
+  // Lot audit 2026-11-21 : lecture jamais acquittée (service muet) —
+  // avant, 13 textareas restaient désactivés sans la moindre explication.
+  const [promptsError, setPromptsError] = useState(false);
+  // M-7 (revue 2026-11-19) : true dès la première édition locale — le
+  // chargement serveur tardif ne doit pas écraser une saisie en cours.
+  const promptsTouchedRef = useRef(false);
+  const overridesRef = useRef(overrides);
+
+
+  // Le ref des surcharges suit l'état dans un EFFET (jamais pendant le rendu :
+  // react-hooks/refs refuse l'affectation en corps de rendu).
+  useEffect(() => {
+    overridesRef.current = overrides;
+  }, [overrides]);
+
+  const loadPrompts = useCallback(() => {
+    void getServerPrompts().then((ov) => {
+      if (ov === null) {
+        setPromptsError(true);
+        return;
+      }
+      // M-7 (revue 2026-11-19) : une saisie commencée AVANT l'arrivée du
+      // chargement ne doit pas être écrasée par l'état serveur (la frappe
+      // disparaissait). Le chargement n'installe ses valeurs que si aucune
+      // édition locale n'a eu lieu entre-temps ; l'utilisateur repart
+      // sinon de sa saisie, la sauvegarde débouncée fera converger le
+      // service.
+      if (!promptsTouchedRef.current) setOverrides(ov);
+      setPromptsLoaded(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    loadPrompts();
+    return undefined;
+  }, [loadPrompts]);
+
+
+  /** Toast destructif commun aux échecs de sauvegarde (ack false ou
+   *  chien de garde) — avant, l'UI affichait la valeur éditée comme si
+   *  elle était enregistrée. */
+  const reportSaveFailure = useCallback(
+    (title: string) => {
+      toast({
+        title,
+        description:
+          "Le service n'a pas répondu — réessayez une fois la connexion rétablie.",
+        variant: "destructive",
+      });
+    },
+    [toast]
+  );
+
+  const { flushPendingPrompts, debouncedSavePrompts, annulerEnvoi } = useEnvoiConsignes(reportSaveFailure);
   useEffect(
     () => () => {
       // Lot audit 2026-11-21 : FLUSH (et non clearTimeout) au démontage —
@@ -696,6 +688,7 @@ export function ModesSection({
     },
     [flushPendingPrompts]
   );
+
 
   /** Édite une consigne : clamp 4 000, ajout/retrait de la surcharge —
    *  l'état suit à la frappe, la sauvegarde serveur est débouncée
@@ -720,11 +713,7 @@ export function ModesSection({
     // l'ancien flushPendingPrompts() lançait l'ANCIEN état en parallèle du
     // reset : deux écritures concurrentes, et la plus ancienne pouvait
     // arriver dernière et ressusciter l'override que le reset supprimait.
-    if (saveDebounceRef.current) {
-      clearTimeout(saveDebounceRef.current);
-      saveDebounceRef.current = null;
-    }
-    pendingSaveRef.current = null;
+    annulerEnvoi();
     const ok = await saveServerPrompts(next);
     if (!ok) {
       reportSaveFailure("Consignes non enregistrées");
@@ -732,67 +721,60 @@ export function ModesSection({
     }
   };
 
-  // F-58 — longueur visée des interventions du débat : lue au montage,
-  // réécrite à chaque clic du pas ; le service relit la valeur À CHAQUE
-  // TOUR — effet immédiat, même en plein débat, sans redémarrage.
-  const [voiceChars, setVoiceChars] = useState(VOICE_CHARS_DEFAULT);
-  useEffect(() => {
-    getServerVoiceChars().then((v) => {
-      if (v !== null) setVoiceChars(v);
-    });
-  }, []);
-  const saveVoiceChars = async (v: number) => {
-    setVoiceChars(v);
-    const ok = await saveServerVoiceChars(v);
-    if (!ok) reportSaveFailure("Longueur des interventions non enregistrée");
-  };
 
   const promptValue = (key: string) => overrides[key] ?? DEFAULT_PROMPTS[key] ?? "";
   const promptDirty = (key: string) => overrides[key] !== undefined;
+  const retryPrompts = useCallback(() => {
+    setPromptsError(false);
+    loadPrompts();
+  }, [loadPrompts]);
 
-  const voices = {
-    debate: mergedVoicesFor("debate"),
-    council: mergedVoicesFor("council"),
-    auto: mergedVoicesFor("auto"),
-    compare: mergedVoicesFor("compare"),
+  return {
+    promptsLoaded,
+    promptsError,
+    loadPrompts,
+    retryPrompts,
+    editPrompt,
+    resetPrompt,
+    promptValue,
+    promptDirty,
+    reportSaveFailure,
   };
+}
 
-  const debateVoices = [
-    { id: "sceptique", name: "Sceptique", role: "cherche ce qui casse" },
-    { id: "pragmatique", name: "Pragmatique", role: "pèse le coût réel" },
-    { id: "innovateur", name: "Innovateur", role: "cherche l'angle neuf" },
-    { id: "juge", name: "Juge", role: "compare les tours, rend le verdict" },
-  ];
-  const memberLetters = ["A", "B", "C", "D", "E"].slice(0, defaults.members);
-  const councilVoices = [
-    ...memberLetters.map((L) => ({
-      id: `membre-${L.toLowerCase()}`,
-      name: `Membre ${L}`,
-      role: "lecture seule — ne voit pas les autres",
-    })),
-    { id: "president", name: "Président", role: "compare les avis anonymisés, fusionne" },
-  ];
-  const autoVoices = [
-    ...(defaults.autoDebate
-      ? [{ id: "debat", name: "Débat", role: "cadrage préalable — 3 tours" }]
-      : []),
-    { id: "plan", name: "Plan", role: "chef de projet — étapes" },
-    { id: "code", name: "Code", role: "constructeur — applique" },
-    { id: "test", name: "Test", role: "testeur — prouve" },
-  ];
+/** Ce qu'une carte de mode reçoit : réglages, modèles, voix et consignes. */
+interface ContexteModes {
+  defaults: ReturnType<typeof lireDefautsModes>;
+  models: ModelOption[];
+  voices: Record<string, Record<string, string | null>>;
+  setVoices: (mode: ConversationMode, voiceId: string, modelId: string | null) => void;
+  setModeModelDefault: (mode: ConversationMode, modelId: string | null) => void;
+  voiceChars: number;
+  saveVoiceChars: (v: number) => Promise<void>;
+  promptsLoaded: boolean;
+  loadPrompts: () => void;
+  promptValue: (key: string) => string;
+  promptDirty: (key: string) => boolean;
+  editPrompt: (key: string, text: string) => void;
+  resetPrompt: (key: string) => Promise<void>;
+}
 
+interface BandeauConsignesProps {
+  promptsLoaded: boolean;
+  promptsError: boolean;
+  connected: boolean;
+  onRetry: () => void;
+}
+
+/** Bandeau « service muet » : explication visible + réessai (lot audit). */
+function BandeauConsignes({
+  promptsLoaded,
+  promptsError,
+  connected,
+  onRetry,
+}: BandeauConsignesProps) {
   return (
-    <section>
-      <h1 className="text-[19px] font-bold tracking-tight">Modes de chat</h1>
-      <p className="mt-1 mb-3 max-w-[560px] text-[12.5px] leading-relaxed text-muted-foreground">
-        Une carte par mode, dans l&apos;ordre du sélecteur : réglages, voix et
-        modèles, puis les consignes — ce que le mode ajoute à chaque message.
-        Une conversation peut toujours changer ces réglages depuis la zone de
-        message : c&apos;est elle qui décide du traitement du prochain message.
-      </p>
-
-      {/* Lot audit : service muet = explication visible + réessai — avant,
-          les 13 zones restaient désactivées sans spinner ni raison. */}
+    <>
       {!promptsLoaded && (promptsError || !connected) ? (
         <div
           role="alert"
@@ -806,15 +788,21 @@ export function ModesSection({
           <Button
             type="button"
             variant="outline"
-            onClick={loadPrompts}
+            onClick={onRetry}
             className="h-7 flex-none cursor-pointer rounded-md border border-warning/50 px-3 text-[11px] font-semibold text-warning hover:bg-warning/10"
           >
             Réessayer
           </Button>
         </div>
       ) : null}
+    </>
+  );
+}
 
-      {/* ── Général — ce que toute nouvelle conversation utilise ──────── */}
+/** Carte « Général » : mode des nouvelles conversations, déroulé, modèles. */
+function CarteGeneral(ctx: ContexteModes) {
+  const { defaults } = ctx;
+  return (
       <ModeCard icon={Layers} title="Général" sub="ce que toute nouvelle conversation utilise">
         <Row
           label="Mode des nouvelles conversations"
@@ -860,8 +848,13 @@ export function ModesSection({
           />
         </Row>
       </ModeCard>
+  );
+}
 
-      {/* ── Chat ─────────────────────────────────────────────────────── */}
+/** Carte « Chat » : modèle du mode et consigne. */
+function CarteChat(ctx: ContexteModes) {
+  const { defaults, models, setModeModelDefault, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
+  return (
       <ModeCard {...MODE_META.chat}>
         <Row
           label="Modèle du mode"
@@ -882,8 +875,13 @@ promptKey="chat.main"
           onReset={() => void resetPrompt("chat.main")}
         />
       </ModeCard>
+  );
+}
 
-      {/* ── Plan ─────────────────────────────────────────────────────── */}
+/** Carte « Plan » : modèle du mode et consigne (+ note d'envoi). */
+function CartePlan(ctx: ContexteModes) {
+  const { defaults, models, setModeModelDefault, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
+  return (
       <ModeCard {...MODE_META.plan}>
         <Row
           label="Modèle du mode"
@@ -905,8 +903,13 @@ promptKey="plan.main"
           hint="Au premier message, le moteur est aussi prié de se mettre en mode plan — s'il ne sait pas, le message part quand même : cette consigne reste la garantie."
         />
       </ModeCard>
+  );
+}
 
-      {/* ── Code ─────────────────────────────────────────────────────── */}
+/** Carte « Code » : modèle du mode et consigne. */
+function CarteCode(ctx: ContexteModes) {
+  const { defaults, models, setModeModelDefault, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
+  return (
       <ModeCard {...MODE_META.code}>
         <Row
           label="Modèle du mode"
@@ -927,8 +930,13 @@ promptKey="code.main"
           onReset={() => void resetPrompt("code.main")}
         />
       </ModeCard>
+  );
+}
 
-      {/* ── Comparer ─────────────────────────────────────────────────── */}
+/** Carte « Comparer » : deux voix A/B et la consigne commune. */
+function CarteComparer(ctx: ContexteModes) {
+  const { voices, models, setVoices, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
+  return (
       <ModeCard {...MODE_META.compare}>
         <Row
           label="Modèles A et B"
@@ -962,8 +970,20 @@ promptKey="compare.main"
           hint="Contrairement au débat et au conseil, Comparer n'a qu'une consigne — les deux colonnes reçoivent exactement le même texte : la différence doit venir des modèles (A/B), pas des instructions."
         />
       </ModeCard>
+  );
+}
 
-      {/* ── Débat ────────────────────────────────────────────────────── */}
+/** Carte « Débat » : tours, longueur des interventions, quatre voix, consignes. */
+function CarteDebat(ctx: ContexteModes) {
+  const { defaults, voices, models, setVoices, voiceChars, saveVoiceChars, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
+  const debateVoices = [
+    { id: "sceptique", name: "Sceptique", role: "cherche ce qui casse" },
+    { id: "pragmatique", name: "Pragmatique", role: "pèse le coût réel" },
+    { id: "innovateur", name: "Innovateur", role: "cherche l'angle neuf" },
+    { id: "juge", name: "Juge", role: "compare les tours, rend le verdict" },
+  ];
+
+  return (
       <ModeCard {...MODE_META.debate}>
         <Row
           label="Tours par défaut"
@@ -1035,8 +1055,23 @@ promptKey="debate.juge"
           onReset={() => void resetPrompt("debate.juge")}
         />
       </ModeCard>
+  );
+}
 
-      {/* ── Conseil ──────────────────────────────────────────────────── */}
+/** Carte « Conseil » : membres, lecture seule, voix et consignes par rôle. */
+function CarteConseil(ctx: ContexteModes) {
+  const { defaults, voices, models, setVoices, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
+  const memberLetters = ["A", "B", "C", "D", "E"].slice(0, defaults.members);
+  const councilVoices = [
+    ...memberLetters.map((L) => ({
+      id: `membre-${L.toLowerCase()}`,
+      name: `Membre ${L}`,
+      role: "lecture seule — ne voit pas les autres",
+    })),
+    { id: "president", name: "Président", role: "compare les avis anonymisés, fusionne" },
+  ];
+
+  return (
       <ModeCard {...MODE_META.council}>
         <Row
           label="Membres par défaut"
@@ -1093,8 +1128,22 @@ promptKey="council.president"
           onReset={() => void resetPrompt("council.president")}
         />
       </ModeCard>
+  );
+}
 
-      {/* ── Auto ─────────────────────────────────────────────────────── */}
+/** Carte « Auto » : débat préalable, reprises, voix et consignes par étape. */
+function CarteAuto(ctx: ContexteModes) {
+  const { defaults, voices, models, setVoices, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
+  const autoVoices = [
+    ...(defaults.autoDebate
+      ? [{ id: "debat", name: "Débat", role: "cadrage préalable — 3 tours" }]
+      : []),
+    { id: "plan", name: "Plan", role: "chef de projet — étapes" },
+    { id: "code", name: "Code", role: "constructeur — applique" },
+    { id: "test", name: "Test", role: "testeur — prouve" },
+  ];
+
+  return (
       <ModeCard {...MODE_META.auto}>
         <Row
           label="Débat préalable"
@@ -1155,6 +1204,132 @@ promptKey="council.president"
           />
         ))}
       </ModeCard>
+  );
+}
+
+export function ModesSection({
+  models,
+  connected = true,
+}: {
+  models: ModelOption[];
+  /** État socket transmis par le panneau racine — une section « consignes »
+   *  tout juste lue doit pouvoir dire POURQUOI elle est en attente. */
+  connected?: boolean;
+}) {
+  // Réglages client (défauts) — relus à chaque écriture du bus
+  const [defaults, setDefaults] = useState(lireDefautsModes);
+  useEffect(() => onSettingsChanged(() => setDefaults(lireDefautsModes())), []);
+
+  const consignes = useConsignesModes();
+  const { reportSaveFailure } = consignes;
+
+  const mergedVoicesFor = useCallback(
+    (mode: ConversationMode): Record<string, string | null> => ({
+      ...(DEFAULT_VOICES[mode] ?? {}),
+      ...(defaults.voices[mode] ?? {}),
+    }),
+    [defaults.voices]
+  );
+
+  const setVoices = (mode: ConversationMode, voiceId: string, modelId: string | null) => {
+    const next = {
+      ...defaults.voices,
+      [mode]: {
+        ...(defaults.voices[mode] ?? {}),
+        [voiceId]: modelId,
+      },
+    };
+    writeClientSetting("hermes.modes.voices", JSON.stringify(next));
+  };
+
+  /** Modèle par défaut d'un mode sans voix (chat/plan/code) — registre
+   *  hermes.modes.models : le défaut rejoint chaque nouvelle conversation
+   *  qui passe sur ce mode. */
+  const setModeModelDefault = (mode: ConversationMode, modelId: string | null) => {
+    const next = { ...defaults.modeModels, [mode]: modelId };
+    writeClientSetting("hermes.modes.models", JSON.stringify(next));
+  };
+
+  // F-58 — longueur visée des interventions du débat : lue au montage,
+  // réécrite à chaque clic du pas ; le service relit la valeur À CHAQUE
+  // TOUR — effet immédiat, même en plein débat, sans redémarrage.
+  const [voiceChars, setVoiceChars] = useState(VOICE_CHARS_DEFAULT);
+  useEffect(() => {
+    getServerVoiceChars().then((v) => {
+      if (v !== null) setVoiceChars(v);
+    });
+  }, []);
+  const saveVoiceChars = async (v: number) => {
+    setVoiceChars(v);
+    const ok = await saveServerVoiceChars(v);
+    if (!ok) reportSaveFailure("Longueur des interventions non enregistrée");
+  };
+
+  const voices = {
+    debate: mergedVoicesFor("debate"),
+    council: mergedVoicesFor("council"),
+    auto: mergedVoicesFor("auto"),
+    compare: mergedVoicesFor("compare"),
+  };
+
+  const contexte: ContexteModes = {
+    defaults,
+    models,
+    voices,
+    setVoices,
+    setModeModelDefault,
+    voiceChars,
+    saveVoiceChars,
+    promptsLoaded: consignes.promptsLoaded,
+    loadPrompts: consignes.loadPrompts,
+    promptValue: consignes.promptValue,
+    promptDirty: consignes.promptDirty,
+    editPrompt: consignes.editPrompt,
+    resetPrompt: consignes.resetPrompt,
+  };
+
+  return (
+    <section>
+      <h1 className="text-[19px] font-bold tracking-tight">Modes de chat</h1>
+      <p className="mt-1 mb-3 max-w-[560px] text-[12.5px] leading-relaxed text-muted-foreground">
+        Une carte par mode, dans l&apos;ordre du sélecteur : réglages, voix et
+        modèles, puis les consignes — ce que le mode ajoute à chaque message.
+        Une conversation peut toujours changer ces réglages depuis la zone de
+        message : c&apos;est elle qui décide du traitement du prochain message.
+      </p>
+
+      {/* Lot audit : service muet = explication visible + réessai — avant,
+          les 13 zones restaient désactivées sans spinner ni raison. */}
+      <BandeauConsignes
+        promptsLoaded={consignes.promptsLoaded}
+        promptsError={consignes.promptsError}
+        connected={connected}
+        onRetry={consignes.retryPrompts}
+      />
+
+      {/* ── Général — ce que toute nouvelle conversation utilise ──────── */}
+      <CarteGeneral {...contexte} />
+
+      {/* ── Chat ─────────────────────────────────────────────────────── */}
+      <CarteChat {...contexte} />
+
+      {/* ── Plan ─────────────────────────────────────────────────────── */}
+      <CartePlan {...contexte} />
+
+      {/* ── Code ─────────────────────────────────────────────────────── */}
+      <CarteCode {...contexte} />
+
+      {/* ── Comparer ─────────────────────────────────────────────────── */}
+      <CarteComparer {...contexte} />
+
+      {/* ── Débat ────────────────────────────────────────────────────── */}
+      <CarteDebat {...contexte} />
+
+      {/* ── Conseil ──────────────────────────────────────────────────── */}
+      <CarteConseil {...contexte} />
+
+      {/* ── Auto ─────────────────────────────────────────────────────── */}
+      <CarteAuto {...contexte} />
 
       <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
         <Check className="mt-0.5 h-3 w-3 flex-none" />
