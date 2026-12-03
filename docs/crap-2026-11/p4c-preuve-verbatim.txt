@@ -1,0 +1,4 @@
+transformation P4-c rejouée sur 304dcdc (765 lignes) -> 1052 lignes
+12 feuilles présentes dans le rejeu : ajouterCle, testerCle, retirerCle, retirerFournisseur, appliquerStrategie, enregistrerAdresseAvancee, reinitialiserAdresse, EnTeteCarte, GardesDestructives, ListeCles, FormulaireAjoutCle, ReglagesAvancesFournisseur
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-c (octet par octet)

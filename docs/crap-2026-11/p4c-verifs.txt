@@ -1,0 +1,107 @@
+== P4-c 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Lot « termine tous les chantiers », suite de P4-b : ProviderCard 69
+(src/components/settings/providers-section.tsx, 765 lignes CRLF) — la carte
+fournisseur de Paramètres → Fournisseurs / Clés de services.
+
+Incident de séance : la première écriture a posé des EN-TÊTES de feuilles
+corrompus (frappés à la main : « keySecret: *** », « Dispat...g>> », « keySecret=*** »)
+— tsc front l'a pris à la première passe (38 erreurs de syntaxe). Fichier remis à
+HEAD (git checkout), six lignes corrigées dans le script, garde ajoutée
+(transformer avorte AVANT toute écriture si un gabarit contient « *** » ou « ... »).
+Les corps déplacés, eux, sont découpés programmatiquement — jamais touchés.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/settings/providers-section.tsx --
+AVANT (HEAD 304dcdc, worktree détaché) : 0 erreur, 1 avertissement
+  19:10  'useEffect' is defined but never used (antérieur au chantier)
+APRÈS (fichier livré)                  : idem (0 erreur, 1 avertissement, L19)
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence, worktree détaché HEAD 304dcdc, 03:32:54, 10 s) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (arbre livré, pile vivante, 03:33:43)                   : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+13 noms d'échecs IDENTIQUES (429-reasons, agent-motor-flow, agent-starter-core,
+gateway-canonique, integration-fixes, origin-guards, providers-opencode,
+providers-wallets, providers-zai-coding, reattach-stream, render-pipeline,
+service-token, source-guards). 2 échecs NEUFS, environnement seulement :
+  scripts/test-agent-resolution.ts — EBUSY rename F:\hermes_web\hermes-agent
+  scripts/test-pool-ghost-streams.ts — EBUSY rename db\hermes-chat.sqlite
+  (fichiers tenus par la passerelle et le service de la pile vivante ; ces deux
+  tests PASSENT dans le worktree, où ces dossiers n'existent pas — piège connu).
+  NB : premier essai de référence avorté « Executable not found in $PATH: bun » —
+  PATH pointé sur le tools/bun/ du worktree (binaire git-ignoré, absent) ;
+  relancé avec le tools/bun/ de l'arbre principal. Aucun lien avec le code.
+  Les 2 gardes de source échouent déjà sur main.
+
+-- crapper (--no-coverage ; p4c-providers-section-{avant,apres}.txt) --
+   ProviderCard                 69 → 4
+   ReglagesAvancesFournisseur   —   11
+   ajouterCle                   —   11
+   ListeCles                    —    8
+   enregistrerAdresseAvancee    —    8
+   testerCle                    —    8
+   EnTeteCarte                  —    7
+   FormulaireAjoutCle           —    6
+   GardesDestructives           —    5
+   reinitialiserAdresse         —    4
+   appliquerStrategie           —    3
+   retirerCle                   —    3
+   retirerFournisseur           —    3
+   AddProviderPanel             37 → 37 (inchangé, même fichier, hors périmètre)
+   ProvidersSection              9 → 9   · effectiveBaseUrl 4 → 4
+Aucune fonction existante n'a grossi (cliquet).
+
+-- Preuve --
+preuve_p4c_verbatim.py : rejeu de la transformation sur 304dcdc (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (765 → 1052 lignes, CRLF intact).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre (hermes-ui.ps1 -Action stop) + superviseurs tués (taskkill /T :
+diag-lanceur 3820 avec son enfant hermes-ui 6676, splash-tray 19304), ports
+3000/3003/3004/9140/81 tous fermés ; pas de drapeau build-echoue.flag.
+Hermes-Web.exe relancé 03:34:44 :
+  03:34:48   build de production de l'interface (1 à 3 minutes)...
+  03:35:10   OK build production pret          (22 s)
+  03:35:32   OK interface (production) pret    (:3000)
+  03:35:35   OK passerelle pret (:81) + liaison temps réel vérifiée
+  03:35:36   Hermes Web est pret : http://127.0.0.1:81/
+.next/build-rev = 304dcdc (= HEAD) ; .next/standalone/server.js 03:35.
+Ligne « le port 9140 est occupé mais la sonde n'a pas prouvé que c'est NOTRE
+passerelle » au boot = la course documentée : le PID tient de 9140 est
+F:\hermes_web\desktop\runtime\python-portable\python.exe (enfant du bun
+mini-service 8124, né 03:35:29, pendant la sonde du lanceur) ;
+mini-service.log : « agent Hermes détecté sur ws://127.0.0.1:9140/api/ws →
+mode gateway ». Aucun bandeau [HERMES_OFFLINE] à l'écran.
+Page http://127.0.0.1:81/ : HTTP 200, 40038 octets ; 14 chunks /_next/static
+cités, 14/14 répondent 200 ; le chunk 3eegb2c8-s2yb.js (632 Ko) porte les clés
+de props des composants feuille (handleResetEndpoint: ×2, setPendingRemoveProvider:
+×4, handleSaveAdvEndpoint: ×2 — props + déstructure) ; la source HEAD 304dcdc
+en contient 0.
+
+-- Rendu servi (navigateur 1440x900, clics réels souris + clavier) --
+Référence capturée AVANT reconstruction sur le build P4-b (build-rev e7567d7),
+même session, même données.
+Accueil : body 59874 caractères (identique avant/après), AUCUN bandeau.
+Paramètres (⚙) → Fournisseurs : 1 carte « z.ai Coding Plan · https://api.z.ai/
+api/coding/paas/v4 · 2 clés » ; lignes « Clé 348••••2BVw · clé valide — solde
+insuffisant » et « origin 0de••••x3yL · 13 modèles (Coding Plan) — compte actif ».
+DOM de la section <section> « Fournisseurs » comparé octet par octet :
+  replié  (carte seule)                : 11 361 caractères — IDENTIQUE avant/après
+  déplié  (+ formulaire d'ajout + réglages avancés) : 20 247 caractères — IDENTIQUE
+Gestes réels (build P4-c) :
+  frappe « Essai » dans l'étiquette → valeur affichée, « Ajouter » reste
+    désactivé (pas de clé) — état via la prop setKeyLabel de FormulaireAjoutCle ;
+  Entrée dans le champ clé vide → garde de ajouterCle (!keySecret.trim()) : aucun
+    toast, rien changé, dialogue intact ;
+  « Tester » sur la clé origin → « Test… » désactivé à 400 ms (setTesting via la
+    prop testing de ListeCles), retour à « Tester » en 1,1 s, statut inchangé
+    (« compte actif ») — chemin testerCle de bout en bout (socket comprise) ;
+  étiquette effacée (« »), Fermer → dialogue fermé, body 59874.
+Chemins NON exercés (corps verbatim + preuve par rejeu ; non joués pour ne pas
+muter la configuration de l'utilisatrice) : ajout réel de clé, retrait d'une
+clé, retrait du fournisseur, changement de stratégie, enregistrement et
+réinitialisation de l'adresse.

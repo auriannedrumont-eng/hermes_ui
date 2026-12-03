@@ -1132,3 +1132,75 @@ l'écran au-dessus de 21.
   (9222 / 240 / 5 / vide / vide) ; une frappe fait apparaître « Enregistrer »
   (draftDirty), le retour à 9222 rend « à jour » ; repli et fermeture OK ;
   rien enregistré.
+
+## 19 — Séance du 2026-12-03 : P4-c — ProviderCard en feuilles (69 → 4)
+
+Demande (suite de P4-b, lot « termine tous les chantiers ») : ProviderCard 69
+(src/components/settings/providers-section.tsx, 765 lignes CRLF) — la carte
+fournisseur de Paramètres → Fournisseurs / Clés de services : porte-clés
+multi-clés, test réel exécuté par le service, stratégie d'ordre d'utilisation,
+adresse éditable, deux gardes destructives (ConfirmDestructiveDialog).
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4c_provider_card_feuilles.py` :
+- sept feuilles de module : ajouterCle · testerCle · retirerCle ·
+  retirerFournisseur · appliquerStrategie · enregistrerAdresseAvancee ·
+  reinitialiserAdresse (async) — api, toast et setters React en deps
+  explicites sous le MÊME NOM, déstructurés en tête de feuille (le corps
+  reste verbatim) ; les handlers d'origine deviennent des wrappers d'une
+  ligne ;
+- cinq blocs JSX en composants feuille : EnTeteCarte · GardesDestructives ·
+  ListeCles · FormulaireAjoutCle · ReglagesAvancesFournisseur — props du
+  même nom que les variables de la carte, corps verbatim ; EnTeteCarte
+  réémet le <div className="flex items-center gap-2.5"> avalé par l'ancre,
+  les quatre autres rendent un fragment (aucun nœud DOM ajouté). Les
+  commentaires qui PRÉCÈDENT un bloc restent au site d'appel, ceux qui sont
+  DANS un bloc partent avec leur corps.
+
+Incident de séance : la première écriture a posé des en-têtes de feuilles
+corrompus (frappés à la main : « keySecret: *** ») — tsc front l'a pris à la
+première passe. Fichier remis à HEAD, six lignes corrigées, garde ajoutée au
+script (avorte AVANT toute écriture si un gabarit contient « *** » ou « ... »).
+Les corps déplacés, eux, sont découpés programmatiquement — jamais touchés.
+
+`scripts/preuve_p4c_verbatim.py` : rejeu de la transformation sur 304dcdc
+(git show, aucune copie nécessaire) — fichier livré comparé OCTET PAR OCTET,
+OK (765 → 1052 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 304dcdc, arbre propre —
+### APRÈS = fichier réel — `p4c-providers-section-{avant,apres}.txt`)
+
+   ProviderCard               69 → 4
+   ReglagesAvancesFournisseur —   11 (feuille, la plus lourde)
+   ajouterCle                 —   11
+   ListeCles · enregistrerAdresseAvancee · testerCle — 8
+   les autres feuilles        ≤ 7
+   AddProviderPanel           37 → 37 (inchangé, même fichier, hors périmètre)
+Aucune fonction existante n'a grossi (cliquet) ; plus aucune fonction de la
+carte au-dessus de 11.
+
+### C. Vérification (`p4c-verifs.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur, 1 avertissement antérieur (useEffect
+  inutilisé, L19) avant comme après (worktree détaché).
+- Vitest : 144/144. Suite autonome : 22/38 — les 13 noms d'échecs de la
+  référence du lot (worktree HEAD, même séance) identiques ; 2 échecs neufs,
+  environnement seulement (EBUSY : test-agent-resolution renomme
+  hermes-agent/, test-pool-ghost-streams renomme db/hermes-chat.sqlite —
+  fichiers tenus par la pile vivante, ces deux tests passent dans le worktree).
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : build production 22 s,
+  build-rev 304dcdc, 14/14 chunks 200 sur :81, chunk servi portant les clés
+  de props des feuilles (0 dans HEAD). L'avertissement 9140 au boot est la
+  course documentée (PID = python-portable du dossier, mini-service « mode
+  gateway ») — aucun bandeau [HERMES_OFFLINE].
+- Rendu servi (1440x900, clics réels) : DOM de la section Fournisseurs
+  IDENTIQUE octet par octet avant/après, replié (11 361 caractères) comme
+  déplié (20 247) ; frappe « Essai » dans l'étiquette → « Ajouter » reste
+  désactivé ; Entrée sur clé vide → garde, aucun toast ; « Tester » sur la
+  clé origin → « Test… » désactivé puis retour en 1,1 s, statut inchangé ;
+  brouillon effacé, dialogue fermé.
+- Chemins NON exercés (corps verbatim + preuve par rejeu, non joués pour ne
+  pas muter la configuration) : ajout réel de clé, retraits, stratégie,
+  enregistrement et réinitialisation d'adresse.

@@ -17,6 +17,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import {
   ChevronDown,
   Globe,
@@ -87,41 +88,41 @@ function effectiveBaseUrl(provider: ProviderView, api: ProvidersApi): string {
   );
 }
 
-// ── Une carte fournisseur (porte-clés) ───────────────────────────────
+// ── Feuilles de ProviderCard (audit CRAP 2026-11, P4-c) : corps VERBATIM
+// découpés du HEAD (aucun renommage) ; les commentaires internes
+// accompagnent leurs corps. api, toast et setters React passés en deps
+// explicites sous le même nom.
 
-function ProviderCard({ provider, api }: { provider: ProviderView; api: ProvidersApi }) {
-  const { toast } = useToast();
-  const [showAddKey, setShowAddKey] = useState(false);
-  const [keyLabel, setKeyLabel] = useState("");
-  const [keySecret, setKeySecret] = useState("");
-  const [keyEndpoint, setKeyEndpoint] = useState("");
-  const [addingKey, setAddingKey] = useState(false);
-  const [showAdv, setShowAdv] = useState(false);
-  const [advEndpoint, setAdvEndpoint] = useState("");
-  const [savingBase, setSavingBase] = useState(false);
-  const [testing, setTesting] = useState<Set<string>>(new Set());
-  // Lot audit 2026-11-21 : suppressions gardées par ConfirmDestructiveDialog.
-  const [pendingRemoveKey, setPendingRemoveKey] = useState<{ id: string; label: string } | null>(null);
-  const [pendingRemoveProvider, setPendingRemoveProvider] = useState(false);
-  const status = providerCardStatus(provider);
-  const isLlm = provider.kind === "llm";
-  const endpoint = effectiveBaseUrl(provider, api);
-  const hasDefault = api.catalog.some((c) => c.name === provider.name);
+type ToastFn = ReturnType<typeof useToast>["toast"];
 
-  // Les champs endpoint suivent le fournisseur (bascule automatique z.ai
-  // au test, édition depuis un autre champ) : ajustement d'état pendant le
-  // rendu (motif React officiel) — un effet appelant setState synchronement
-  // est interdit par la règle react-hooks/set-state-in-effect.
-  // Lot audit : un champ EN COURS D'ÉDITION (≠ ancienne valeur suivie) n'est
-  // plus écrasé par un broadcast arrivant pendant la saisie.
-  const [prevEndpoint, setPrevEndpoint] = useState(endpoint);
-  if (endpoint !== prevEndpoint) {
-    setPrevEndpoint(endpoint);
-    setKeyEndpoint((v) => (v === prevEndpoint ? endpoint : v));
-    setAdvEndpoint((v) => (v === prevEndpoint ? endpoint : v));
-  }
-
-  const handleAddKey = async () => {
+async function ajouterCle(deps: {
+  keySecret: string;
+  addingKey: boolean;
+  setAddingKey: Dispatch<SetStateAction<boolean>>;
+  keyEndpoint: string;
+  endpoint: string;
+  api: ProvidersApi;
+  provider: ProviderView;
+  toast: ToastFn;
+  keyLabel: string;
+  setKeyLabel: Dispatch<SetStateAction<string>>;
+  setKeySecret: Dispatch<SetStateAction<string>>;
+  setShowAddKey: Dispatch<SetStateAction<boolean>>;
+}): Promise<void> {
+  const {
+    keySecret,
+    addingKey,
+    setAddingKey,
+    keyEndpoint,
+    endpoint,
+    api,
+    provider,
+    toast,
+    keyLabel,
+    setKeyLabel,
+    setKeySecret,
+    setShowAddKey,
+  } = deps;
     if (!keySecret.trim() || addingKey) return;
     setAddingKey(true);
     try {
@@ -158,9 +159,19 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
     } finally {
       setAddingKey(false);
     }
-  };
+}
 
-  const handleTest = async (keyId: string) => {
+async function testerCle(
+  keyId: string,
+  deps: {
+    testing: Set<string>;
+    setTesting: Dispatch<SetStateAction<Set<string>>>;
+    api: ProvidersApi;
+    toast: ToastFn;
+    provider: ProviderView;
+  }
+): Promise<void> {
+  const { testing, setTesting, api, toast, provider } = deps;
     if (testing.has(keyId)) return;
     setTesting((s) => new Set(s).add(keyId));
     const res = await api.testKey(keyId);
@@ -185,9 +196,14 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
         description: `Votre clé répond sur l'autre portefeuille z.ai — ${provider.name} utilise maintenant ${res.provider.baseUrl}.`,
       });
     }
-  };
+}
 
-  const handleRemoveKey = async (keyId: string, label: string) => {
+async function retirerCle(
+  keyId: string,
+  label: string,
+  deps: { api: ProvidersApi; toast: ToastFn }
+): Promise<void> {
+  const { api, toast } = deps;
     const res = await api.removeKey(keyId);
     if (res === null) {
       toast({ title: "Suppression impossible", description: SILENT_SERVICE, variant: "destructive" });
@@ -198,9 +214,14 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
       return;
     }
     toast({ title: "Clé supprimée", description: `« ${label} » a été retirée du porte-clés.` });
-  };
+}
 
-  const handleRemoveProvider = async () => {
+async function retirerFournisseur(deps: {
+  api: ProvidersApi;
+  provider: ProviderView;
+  toast: ToastFn;
+}): Promise<void> {
+  const { api, provider, toast } = deps;
     const res = await api.removeProvider(provider.id);
     if (res === null) {
       toast({ title: "Suppression impossible", description: SILENT_SERVICE, variant: "destructive" });
@@ -211,9 +232,13 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
       return;
     }
     toast({ title: `${provider.name} retiré`, description: "Ses clés ont été supprimées avec lui." });
-  };
+}
 
-  const handleStrategy = async (strategy: ProviderStrategy) => {
+async function appliquerStrategie(
+  strategy: ProviderStrategy,
+  deps: { api: ProvidersApi; provider: ProviderView; toast: ToastFn }
+): Promise<void> {
+  const { api, provider, toast } = deps;
     const res = await api.setStrategy(provider.id, strategy);
     if (res === null) {
       toast({ title: "Réglage non enregistré", description: SILENT_SERVICE, variant: "destructive" });
@@ -222,9 +247,18 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
     if (res.error) {
       toast({ title: "Réglage impossible", description: res.error, variant: "destructive" });
     }
-  };
+}
 
-  const handleSaveAdvEndpoint = async () => {
+async function enregistrerAdresseAvancee(deps: {
+  savingBase: boolean;
+  advEndpoint: string;
+  endpoint: string;
+  setSavingBase: Dispatch<SetStateAction<boolean>>;
+  api: ProvidersApi;
+  provider: ProviderView;
+  toast: ToastFn;
+}): Promise<void> {
+  const { savingBase, advEndpoint, endpoint, setSavingBase, api, provider, toast } = deps;
     if (savingBase) return;
     const next = advEndpoint.trim();
     if (!next || next === endpoint) return;
@@ -243,9 +277,16 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
       title: "Adresse enregistrée",
       description: res.provider?.baseUrl ?? `${provider.name} revient à son adresse par défaut.`,
     });
-  };
+}
 
-  const handleResetEndpoint = async () => {
+async function reinitialiserAdresse(deps: {
+  savingBase: boolean;
+  setSavingBase: Dispatch<SetStateAction<boolean>>;
+  api: ProvidersApi;
+  provider: ProviderView;
+  toast: ToastFn;
+}): Promise<void> {
+  const { savingBase, setSavingBase, api, provider, toast } = deps;
     if (savingBase) return;
     setSavingBase(true);
     const res = await api.setProviderBase(provider.id, "");
@@ -262,13 +303,23 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
       title: "Adresse par défaut rétablie",
       description: `${provider.name} revient à son adresse d'origine.`,
     });
-  };
+}
 
-  const keyCount = provider.keys.length;
+// ── Blocs JSX de ProviderCard en composants feuille (P4-c) : props du même
+// nom que les variables de la carte, corps VERBATIM — les fragments n'ajoutent
+// aucun nœud, le DOM rendu est identique.
 
+/** En-tête : icône + nom + pastille + endpoint. */
+function EnTeteCarte(props: {
+  isLlm: boolean;
+  provider: ProviderView;
+  status: ReturnType<typeof providerCardStatus>;
+  endpoint: string;
+  keyCount: number;
+  setPendingRemoveProvider: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { isLlm, provider, status, endpoint, keyCount, setPendingRemoveProvider } = props;
   return (
-    <div className="mb-2.5 rounded-xl border border-border bg-card px-4 py-3.5">
-      {/* En-tête : icône + nom + pastille + endpoint */}
       <div className="flex items-center gap-2.5">
         <span className="flex size-[30px] flex-none items-center justify-center rounded-md bg-muted">
           {isLlm ? (
@@ -301,7 +352,32 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
           <Trash2 className="size-[13px]" strokeWidth={2} />
         </Button>
       </div>
-      {/* Garde destructive — retire le fournisseur ET toutes ses clés. */}
+  );
+}
+
+/** Gardes destructives : retirer le fournisseur (et ses clés), supprimer une clé. */
+function GardesDestructives(props: {
+  pendingRemoveProvider: boolean;
+  setPendingRemoveProvider: Dispatch<SetStateAction<boolean>>;
+  provider: ProviderView;
+  keyCount: number;
+  handleRemoveProvider: () => Promise<void>;
+  pendingRemoveKey: { id: string; label: string } | null;
+  setPendingRemoveKey: Dispatch<SetStateAction<{ id: string; label: string } | null>>;
+  handleRemoveKey: (keyId: string, label: string) => Promise<void>;
+}) {
+  const {
+    pendingRemoveProvider,
+    setPendingRemoveProvider,
+    provider,
+    keyCount,
+    handleRemoveProvider,
+    pendingRemoveKey,
+    setPendingRemoveKey,
+    handleRemoveKey,
+  } = props;
+  return (
+    <>
       <ConfirmDestructiveDialog
         open={pendingRemoveProvider}
         onOpenChange={setPendingRemoveProvider}
@@ -328,8 +404,20 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
           if (k) void handleRemoveKey(k.id, k.label);
         }}
       />
+    </>
+  );
+}
 
-      {/* Porte-clés */}
+/** Porte-clés : une ligne par clé (tester, supprimer). */
+function ListeCles(props: {
+  provider: ProviderView;
+  testing: Set<string>;
+  handleTest: (keyId: string) => Promise<void>;
+  setPendingRemoveKey: Dispatch<SetStateAction<{ id: string; label: string } | null>>;
+}) {
+  const { provider, testing, handleTest, setPendingRemoveKey } = props;
+  return (
+    <>
       {provider.keys.length > 0 ? (
         <div className="mt-2.5">
           {provider.keys.map((k, i) => {
@@ -378,8 +466,39 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
           })}
         </div>
       ) : null}
+    </>
+  );
+}
 
-      {/* + Ajouter une clé — avec le détail éditable de l'endpoint */}
+/** + Ajouter une clé — avec le détail éditable de l'adresse. */
+function FormulaireAjoutCle(props: {
+  provider: ProviderView;
+  showAddKey: boolean;
+  setShowAddKey: Dispatch<SetStateAction<boolean>>;
+  keyLabel: string;
+  setKeyLabel: Dispatch<SetStateAction<string>>;
+  keySecret: string;
+  setKeySecret: Dispatch<SetStateAction<string>>;
+  handleAddKey: () => Promise<void>;
+  addingKey: boolean;
+  keyEndpoint: string;
+  setKeyEndpoint: Dispatch<SetStateAction<string>>;
+}) {
+  const {
+    provider,
+    showAddKey,
+    setShowAddKey,
+    keyLabel,
+    setKeyLabel,
+    keySecret,
+    setKeySecret,
+    handleAddKey,
+    addingKey,
+    keyEndpoint,
+    setKeyEndpoint,
+  } = props;
+  return (
+    <>
       {!provider.keyless ? (
         <>
           <div className="mt-2">
@@ -442,8 +561,41 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
           ) : null}
         </>
       ) : null}
+    </>
+  );
+}
 
-      {/* Réglages avancés : endpoint + ordre d'utilisation des clés */}
+/** Réglages avancés : adresse + ordre d'utilisation des clés. */
+function ReglagesAvancesFournisseur(props: {
+  showAdv: boolean;
+  setShowAdv: Dispatch<SetStateAction<boolean>>;
+  advEndpoint: string;
+  setAdvEndpoint: Dispatch<SetStateAction<string>>;
+  handleSaveAdvEndpoint: () => Promise<void>;
+  savingBase: boolean;
+  endpoint: string;
+  hasDefault: boolean;
+  provider: ProviderView;
+  handleResetEndpoint: () => Promise<void>;
+  isLlm: boolean;
+  handleStrategy: (strategy: ProviderStrategy) => Promise<void>;
+}) {
+  const {
+    showAdv,
+    setShowAdv,
+    advEndpoint,
+    setAdvEndpoint,
+    handleSaveAdvEndpoint,
+    savingBase,
+    endpoint,
+    hasDefault,
+    provider,
+    handleResetEndpoint,
+    isLlm,
+    handleStrategy,
+  } = props;
+  return (
+    <>
       <Button
         type="button"
         variant="ghost"
@@ -528,6 +680,141 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
           ) : null}
         </div>
       ) : null}
+    </>
+  );
+}
+
+// ── Une carte fournisseur (porte-clés) ───────────────────────────────
+
+function ProviderCard({ provider, api }: { provider: ProviderView; api: ProvidersApi }) {
+  const { toast } = useToast();
+  const [showAddKey, setShowAddKey] = useState(false);
+  const [keyLabel, setKeyLabel] = useState("");
+  const [keySecret, setKeySecret] = useState("");
+  const [keyEndpoint, setKeyEndpoint] = useState("");
+  const [addingKey, setAddingKey] = useState(false);
+  const [showAdv, setShowAdv] = useState(false);
+  const [advEndpoint, setAdvEndpoint] = useState("");
+  const [savingBase, setSavingBase] = useState(false);
+  const [testing, setTesting] = useState<Set<string>>(new Set());
+  // Lot audit 2026-11-21 : suppressions gardées par ConfirmDestructiveDialog.
+  const [pendingRemoveKey, setPendingRemoveKey] = useState<{ id: string; label: string } | null>(null);
+  const [pendingRemoveProvider, setPendingRemoveProvider] = useState(false);
+  const status = providerCardStatus(provider);
+  const isLlm = provider.kind === "llm";
+  const endpoint = effectiveBaseUrl(provider, api);
+  const hasDefault = api.catalog.some((c) => c.name === provider.name);
+
+  // Les champs endpoint suivent le fournisseur (bascule automatique z.ai
+  // au test, édition depuis un autre champ) : ajustement d'état pendant le
+  // rendu (motif React officiel) — un effet appelant setState synchronement
+  // est interdit par la règle react-hooks/set-state-in-effect.
+  // Lot audit : un champ EN COURS D'ÉDITION (≠ ancienne valeur suivie) n'est
+  // plus écrasé par un broadcast arrivant pendant la saisie.
+  const [prevEndpoint, setPrevEndpoint] = useState(endpoint);
+  if (endpoint !== prevEndpoint) {
+    setPrevEndpoint(endpoint);
+    setKeyEndpoint((v) => (v === prevEndpoint ? endpoint : v));
+    setAdvEndpoint((v) => (v === prevEndpoint ? endpoint : v));
+  }
+
+  const handleAddKey = async () =>
+    ajouterCle({
+      keySecret,
+      addingKey,
+      setAddingKey,
+      keyEndpoint,
+      endpoint,
+      api,
+      provider,
+      toast,
+      keyLabel,
+      setKeyLabel,
+      setKeySecret,
+      setShowAddKey,
+    });
+
+  const handleTest = async (keyId: string) =>
+    testerCle(keyId, { testing, setTesting, api, toast, provider });
+
+  const handleRemoveKey = async (keyId: string, label: string) =>
+    retirerCle(keyId, label, { api, toast });
+
+  const handleRemoveProvider = async () =>
+    retirerFournisseur({ api, provider, toast });
+
+  const handleStrategy = async (strategy: ProviderStrategy) =>
+    appliquerStrategie(strategy, { api, provider, toast });
+
+  const handleSaveAdvEndpoint = async () =>
+    enregistrerAdresseAvancee({ savingBase, advEndpoint, endpoint, setSavingBase, api, provider, toast });
+
+  const handleResetEndpoint = async () =>
+    reinitialiserAdresse({ savingBase, setSavingBase, api, provider, toast });
+
+  const keyCount = provider.keys.length;
+
+  return (
+    <div className="mb-2.5 rounded-xl border border-border bg-card px-4 py-3.5">
+      {/* En-tête : icône + nom + pastille + endpoint */}
+      <EnTeteCarte
+        isLlm={isLlm}
+        provider={provider}
+        status={status}
+        endpoint={endpoint}
+        keyCount={keyCount}
+        setPendingRemoveProvider={setPendingRemoveProvider}
+      />
+      {/* Garde destructive — retire le fournisseur ET toutes ses clés. */}
+      <GardesDestructives
+        pendingRemoveProvider={pendingRemoveProvider}
+        setPendingRemoveProvider={setPendingRemoveProvider}
+        provider={provider}
+        keyCount={keyCount}
+        handleRemoveProvider={handleRemoveProvider}
+        pendingRemoveKey={pendingRemoveKey}
+        setPendingRemoveKey={setPendingRemoveKey}
+        handleRemoveKey={handleRemoveKey}
+      />
+
+      {/* Porte-clés */}
+      <ListeCles
+        provider={provider}
+        testing={testing}
+        handleTest={handleTest}
+        setPendingRemoveKey={setPendingRemoveKey}
+      />
+
+      {/* + Ajouter une clé — avec le détail éditable de l'endpoint */}
+      <FormulaireAjoutCle
+        provider={provider}
+        showAddKey={showAddKey}
+        setShowAddKey={setShowAddKey}
+        keyLabel={keyLabel}
+        setKeyLabel={setKeyLabel}
+        keySecret={keySecret}
+        setKeySecret={setKeySecret}
+        handleAddKey={handleAddKey}
+        addingKey={addingKey}
+        keyEndpoint={keyEndpoint}
+        setKeyEndpoint={setKeyEndpoint}
+      />
+
+      {/* Réglages avancés : endpoint + ordre d'utilisation des clés */}
+      <ReglagesAvancesFournisseur
+        showAdv={showAdv}
+        setShowAdv={setShowAdv}
+        advEndpoint={advEndpoint}
+        setAdvEndpoint={setAdvEndpoint}
+        handleSaveAdvEndpoint={handleSaveAdvEndpoint}
+        savingBase={savingBase}
+        endpoint={endpoint}
+        hasDefault={hasDefault}
+        provider={provider}
+        handleResetEndpoint={handleResetEndpoint}
+        isLlm={isLlm}
+        handleStrategy={handleStrategy}
+      />
     </div>
   );
 }

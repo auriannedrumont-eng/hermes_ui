@@ -32,6 +32,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p3d-turn-actions-avant.txt` / `-apres.txt` / `p3d-preuve-verbatim.txt` | P3-d (02/12) — classement crapper du fichier AVANT (HEAD 9dd3786, arbre propre) et APRÈS (useTurnActions 70 → 9, regenererTour 19 max) ; preuve par rejeu (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144 (rendu servi vérifié à la clôture du lot). |
 | `p4a-page-avant.txt` / `-apres.txt` / `p4a-preuve-verbatim.txt` | P4-a (02/12) — classement crapper de la page AVANT (HEAD 39f48ef) et APRÈS (HermesWebPage 93 → 26, gesteClavier 17 max) ; preuve par rejeu page + hook (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144. |
 | `p4b-webchat-section-avant.txt` / `-apres.txt` / `p4b-preuve-verbatim.txt` / `p4b-verifs.txt` | P4-b (03/12) — classement crapper de l'écran AVANT (HEAD e7567d7) et APRÈS (WebchatSection 75 → 21, valeursFormulaires 20 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (14 noms identiques + 1 échec environnement), pile relevée par Hermes-Web.exe, rendu servi (Réglages avancés, clics réels). |
+| `p4c-providers-section-avant.txt` / `-apres.txt` / `p4c-preuve-verbatim.txt` / `p4c-verifs.txt` | P4-c (03/12) — classement crapper du fichier AVANT (HEAD 304dcdc) et APRÈS (ProviderCard 69 → 4, ReglagesAvancesFournisseur 11 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0 erreur (1 avertissement antérieur), Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe, rendu servi (DOM identique avant/après, clics réels). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -60,6 +61,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | useTurnActions (use-turn-actions.ts) | 70 | 9 | 8 feuilles de module VERBATIM (regenererTour 19 · envoyerMessage 17 · modifierMessage 10), wrappers en deps explicites (tableaux inchangés), corps découpés programmatiquement, preuve par rejeu — P3-d, 02/12 |
 | HermesWebPage (app/page.tsx) | 93 | 26 | partage → hook useShareConversation (nouveau fichier), 9 feuilles de module + BandeauEcranPerime (JSX verbatim), wrappers en deps explicites, renommages énumérés, preuve par rejeu page+hook — P4-a, 02/12 |
 | WebchatSection (settings/webchat-section.tsx) | 75 | 21 | 6 feuilles de module VERBATIM (valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7) + composant ReglagesAvances (JSX verbatim, 16), setters en deps explicites, dérive calculée avant les callbacks, preuve par rejeu sur git show — P4-b, 03/12 |
+| ProviderCard (settings/providers-section.tsx) | 69 | 4 | 7 feuilles de module VERBATIM (ajouterCle 11 · testerCle 8 · enregistrerAdresseAvancee 8 · reinitialiserAdresse 4 · retirerCle · retirerFournisseur · appliquerStrategie 3) + 5 composants feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 · FormulaireAjoutCle 6 · GardesDestructives 5 — JSX verbatim, fragments), api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers, preuve par rejeu sur git show — P4-c, 03/12 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -199,6 +201,22 @@ octet par octet (`preuve_p4b_verbatim.py`) ; tsc ×3, eslint 0/0, Vitest
 144/144, suite 22/38 (14 noms identiques + 1 échec environnement), pile
 relevée par Hermes-Web.exe, rendu servi vérifié (clics réels).
 
+P4-c (2026-12-03, §19 de couverture-reelle.txt) : **ProviderCard
+69 → 4** (settings/providers-section.tsx) — la carte fournisseur de
+Paramètres. Sept feuilles de module (ajouterCle 11 · testerCle 8 ·
+enregistrerAdresseAvancee 8 · reinitialiserAdresse · retirerCle ·
+retirerFournisseur · appliquerStrategie) et cinq blocs JSX en composants
+feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 ·
+FormulaireAjoutCle 6 · GardesDestructives 5) ; api, toast et setters en deps
+explicites sous le même nom, handlers d'origine réduits à des wrappers ;
+corps CALCULÉS (HEAD découpé), preuve par REJEU sur git show, octet par
+octet (`preuve_p4c_verbatim.py`) ; tsc ×3, eslint 0 erreur (1 avertissement
+antérieur), Vitest 144/144, suite 22/38 (13 noms identiques + 2 EBUSY pile
+vivante), pile relevée par Hermes-Web.exe, rendu servi IDENTIQUE avant/après
+(DOM octet pour octet, clics réels). Incident : en-têtes frappés à la main
+corrompus à la première écriture — fichier remis à HEAD, garde ajoutée au
+script.
+
 P3-c (2026-12-02, §15 de couverture-reelle.txt) : **useChatSocketEvents
 81 → 10** (use-chat-socket-events.ts) — 24 feuilles de module pures, corps
 VERBATIM découpés programmatiquement (max surHello 11), deps déstructuré
@@ -215,8 +233,9 @@ la demande (HermesWebPage 82 · WebchatSection 75 côté UI ; côté service, le
 registres de conversations.ts sont à 1 depuis P1, useHermesChat 16 depuis
 P3-b, useChatSocketEvents 10 depuis P3-c, useTurnActions 9 depuis P3-d —
 les hooks du chat sont tous sous la barre des 30, la page d'accueil
-aussi (26) ; reste côté production : les grands écrans (WebchatSection 75 ·
-ProviderCard 69 · ModelPicker 57 · ModePicker 56), traités dans la même
+aussi (26) ; reste côté production : les grands écrans (WebchatSection 21
+depuis P4-b · ProviderCard 4 depuis P4-c ; reste ModelPicker 57 · ModePicker
+56), traités dans la même
 séance —
 le chantier CRAP atteint son objectif posé à l'ouverture.
 
@@ -266,6 +285,10 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   `p4b_webchat_feuilles.py` + `preuve_p4b_verbatim.py` (P4-b 03/12 —
   WebchatSection : 6 feuilles de module + composant ReglagesAvances, corps
   verbatim découpés du HEAD, preuve par rejeu sur git show, octet par octet).
+  `p4c_provider_card_feuilles.py` + `preuve_p4c_verbatim.py` (P4-c 03/12 —
+  ProviderCard : 7 feuilles de module + 5 composants feuille, corps
+  verbatim découpés du HEAD, garde anti-gabarit-corrompu, preuve par rejeu
+  sur git show, octet par octet).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).
