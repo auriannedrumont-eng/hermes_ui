@@ -1,0 +1,15 @@
+avant : 586 fonctions, max 54 ; après : 592 fonctions, max 54
+GROSSIES (0) :
+BAISSES (1) :
+      54 ->   11  (-43)  StorageSection
+NOUVELLES (6) :
+      12              annulerSuppression
+      11              supprimerVersion
+      10              nettoyerProjet
+       8              chargerInventaire
+       4              resultatsDuGroupe
+       4              totauxDe
+au-dessus de 30 (>= 30) : 19 -> 18 ; max : 54 -> 54
+top 10 après : useChatStream 54 · AgentMotorCard 52 · MessageList 47 · Composer 45 · Sidebar 44 · VersionPopover 43 · AgentMotorEnTete 43 · ModesSection 40 · SingleTabGuard 40 · useChatSettings 39
+
+CLIQUET : aucune fonction existante n'a grossi — OK

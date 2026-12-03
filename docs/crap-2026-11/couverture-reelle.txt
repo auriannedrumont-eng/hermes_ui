@@ -1924,3 +1924,73 @@ useChatStream).
 - Observation nouvelle hors périmètre : ligne secondaire d'une carte serveur
   en double « serveur ajouté · serveur ajouté » (description du service +
   typeLabel) — antérieur.
+
+## 31 — Séance du 2026-12-03 : P4-m — StorageSection en 6 feuilles de fonction (54 → 11)
+
+Demande (quatrième cible du classement final §27) : StorageSection 54
+(src/components/settings/storage-section.tsx, 1014 lignes CRLF) — l'orchestrateur
+de la page Paramètres > Stockage : demande d'inventaire (storage:list, chien de
+garde 8 s), filtres, compteurs, trois mutations (undo, deleteVersion,
+cleanProject) et rendu. Sur les 54 points, 33 venaient des trois mutations, 8 de
+la demande d'inventaire, 5 des deux calculs dérivés.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4m_storage_section_feuilles.py` : six corps coupés par ancres (lignes
+de corps assertées : 23 / 2 / 10 / 31 / 50 / 50), signature et fermeture avalées
+(patron P4-h) ; les valeurs de l'orchestrateur passent en deps déstructurés sous
+le MÊME NOM (types Dispatch / SetStateAction / RefObject déjà importés), le
+useCallback / useMemo d'origine devient un wrapper — tableau de deps INCHANGÉ
+(eslint exhaustive-deps muet). Les noms des feuilles diffèrent des consts locales
+(une feuille homonyme serait masquée par la const : appel récursif). Six
+feuilles : chargerInventaire 8 (demandeInventaire) · resultatsDuGroupe 4
+(useCallback à expression : l'ancre avale `),` et la feuille réémet la
+parenthèse avant de fermer son `return (`) · totauxDe 4 (useMemo) ·
+annulerSuppression 12 (undo) · supprimerVersion 11 (deleteVersion) ·
+nettoyerProjet 10 (cleanProject). pushToast, fetchEntries, l'effet de montage,
+finFiltrage, les dérivations à CC ≤ 1 et le JSX restent verbatim. Le bandeau
+« Découpage en feuilles » reçoit une note P4-m (commentaire). Quatre aborts
+d'ancre au dry-run (aucun n'écrit) et 1 erreur tsc TS1005 à la première écriture
+(parenthèse non réémise) : fichier remis à HEAD, gabarit corrigé, réécrit —
+tsc ×3 propre à la deuxième écriture.
+
+`scripts/preuve_p4m_verbatim.py` : rejeu de la transformation sur f5de2ac
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (1014 → 1097 lignes,
+1097 CRLF / 1097 LF).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD f5de2ac, arbre propre —
+### APRÈS = fichier réel — `p4m-storage-section-{avant,apres}.txt`)
+
+   StorageSection             54 → 11
+   StorageGroupe — 28 (max, inchangée) · annulerSuppression 12 · supprimerVersion 11
+   nettoyerProjet 10 · chargerInventaire 8 · resultatsDuGroupe 4 · totauxDe 4
+   (14 fonctions avant, 20 après) — GROSSIES 0, BAISSES 1, NOUVELLES 6
+(`p4m_cliquet.py`, `p4m-cliquet.txt`). Interface entière (`p4m-crap-interface.txt`,
+≥ 30 = convention des comptes rendus) : 592 fonctions, 18 au-dessus de 30
+(19 après P4-l), max 54 (useChatStream).
+
+### C. Vérification (`p4m-verifs.txt`, `p4m-preuve-dom.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 1 erreur avant comme après, identique et
+  antérieure (react-hooks/refs, `finFiltrage(inputRef.current)` dans
+  StorageBandeau, l. 384 → 391).
+- Vitest : 144/144. Suite autonome : worktree détaché de HEAD 25/38 (12 échecs)
+  → livré 24/38 (13 échecs) — 12 noms identiques ; le 13e, agent-resolution,
+  est environnemental (EXDEV : renommage de hermes-agent/ de F: vers la temp de
+  C:, dossier absent du worktree). Pile arrêtée pour les deux runs.
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : arrêt propre + 3
+  superviseurs tués par taskkill /T (RESTANTS=0, 0 port) ; HEAD = marqueur après
+  l'édition → marqueur FALSIFIÉ pour reconstruire (25 s), BUILD_ID
+  Lfwl__aky24dSblCWPqo5 postérieur au source, 14/14 chunks 200, chunk principal
+  changé, empreinte des deps `setBusy:t,setFreedTotal:r,pushToast:n,mountedRef:s`
+  lisible dans le chunk. Lanceur : Python portable réinstallé en entier +
+  dépendances de l'agent (≈ 3 min 10 s).
+- Rendu servi (1440x900, clics réels), 7 états (défaut, recherche avec et sans
+  résultat, clic en-tête « Hors projet », tri par nom au clavier, filtre type,
+  filtre + tri taille) capturés avant ET après : 14/14 IDENTIQUES OCTET POUR
+  OCTET (page + dialogue), 0 écart.
+- Chemins NON exercés (corps verbatim + preuve par rejeu ; rien supprimé) :
+  undo, deleteVersion, cleanProject, état « service muet », « Réessayer ».
+- Observation hors périmètre : l'en-tête « Hors projet » ne déplie rien (id nul
+  exigé non nul par le déroulé hors filtrage) — antérieur.

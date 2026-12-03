@@ -188,6 +188,13 @@ function VersionTag({ entry, isLast }: { entry: StorageEntry; isLast: boolean })
 // StorageSection inchangées. Les feuilles à plusieurs enfants racine (un
 // commentaire JSX compte comme un enfant) sont enveloppées dans un
 // fragment — aucun nœud DOM ajouté.
+//
+// P4-m (audit CRAP 2026-11, 03/12) : les corps des callbacks lourds de
+// l'orchestrateur partent en six feuilles de fonction (chargerInventaire,
+// resultatsDuGroupe, totauxDe, annulerSuppression, supprimerVersion,
+// nettoyerProjet) — corps VERBATIM, valeurs de l'orchestrateur en deps
+// déstructurés sous le même nom, useCallback / useMemo d'origine en wrappers
+// à deps inchangés. Tout l'état reste dans StorageSection ; DOM inchangé.
 
 /** Feuille 1 — le bandeau des compteurs globaux (§4.1). Corps déplacé
  *  VERBATIM de l'orchestrateur (chantier CRAP vague 7 UI, 2026-11-24). */
@@ -618,6 +625,247 @@ function StorageToasts({ toasts, undo }: StorageToastsProps) {
   );
 }
 
+// ── Feuilles de fonction de StorageSection (audit CRAP 2026-11, P4-m) ──────
+// Corps VERBATIM déplacés de l'orchestrateur (aucun renommage) ; les
+// commentaires qui PRÉCÈDENT un callback restent au site d'appel, ceux qui
+// sont DANS un corps partent avec lui. Tout l'état reste dans StorageSection :
+// ses valeurs passent en deps déstructurés sous le MÊME NOM, le useCallback /
+// useMemo d'origine devient un wrapper — tableau de deps inchangé. Les noms
+// des feuilles diffèrent des consts de l'orchestrateur : une feuille homonyme
+// serait masquée par la const locale (appel récursif).
+//   chargerInventaire   — la demande d'inventaire au service (chien de garde 8 s) ;
+//   resultatsDuGroupe   — les lignes d'un groupe sous le filtre courant (§4.2) ;
+//   totauxDe            — les compteurs globaux (docs, octets, récupérables) ;
+//   annulerSuppression  — storage:undo (bandeau « Annuler » 7 s, §4.5) ;
+//   supprimerVersion    — storage:deleteVersion (verrou global, chien de garde) ;
+//   nettoyerProjet      — storage:cleanProject (verrou global, chien de garde).
+
+/** Une ligne des bandeaux d'annulation (même forme que l'état toasts). */
+type ToastStockage = StorageToastsProps["toasts"][number];
+
+type DepsInventaire = {
+  mountedRef: RefObject<boolean>;
+  reqSeqRef: RefObject<number>;
+  setLoading: Dispatch<SetStateAction<boolean>>;
+  setError: Dispatch<SetStateAction<string | null>>;
+  setEntries: Dispatch<SetStateAction<StorageEntry[] | null>>;
+};
+
+/** Corps VERBATIM du useCallback demandeInventaire (P4-m). */
+function chargerInventaire(
+  { mountedRef, reqSeqRef, setLoading, setError, setEntries }: DepsInventaire,
+  silencieux: boolean
+) {
+    const seq = ++reqSeqRef.current;
+    const garde = window.setTimeout(() => {
+      if (!mountedRef.current || seq !== reqSeqRef.current) return;
+      setLoading(false);
+      setError(
+        `Le service n'a pas répondu (${STORAGE_WATCHDOG_MS / 1000} s).`
+      );
+    }, STORAGE_WATCHDOG_MS);
+    getSocket().emit(
+      "storage:list",
+      (res: { entries?: StorageEntry[] } | { error?: string } = {}) => {
+        window.clearTimeout(garde);
+        if (!mountedRef.current || seq !== reqSeqRef.current) return;
+        setLoading(false);
+        if ("entries" in res && Array.isArray(res.entries)) {
+          setEntries(res.entries);
+          setError(null);
+        } else {
+          setError("L'inventaire n'a pas pu être lu — un outil de nettoyage n'affiche jamais de données périmées.");
+          if (!silencieux) setEntries(null);
+        }
+      }
+    );
+}
+
+/** Corps VERBATIM du useCallback resultatsDe (P4-m) : l'appel filter, tel quel. */
+function resultatsDuGroupe(qNorm: string, type: string, g: ProjectGroup) {
+  return (
+      g.entries.filter(
+        (e) => (qNorm === "" || norm(e.name).includes(qNorm)) && (type === "Tous" || e.kind.toUpperCase() === type)
+    )
+  );
+}
+
+/** Corps VERBATIM du useMemo totaux (P4-m). */
+function totauxDe(groupes: ProjectGroup[], entries: StorageEntry[] | null, maxByDoc: Map<string, number>) {
+    let bytes = 0;
+    let cleanable = 0;
+    for (const g of groupes) {
+      bytes += g.bytes;
+      const maxDoc = maxByDoc;
+      cleanable += g.entries
+        .filter((e) => isStorageCleanable(e, maxDoc.get(`${e.conversationId}\u0000${e.key}`) ?? 0))
+        .reduce((s, e) => s + e.size, 0);
+    }
+    return { docs: (entries ?? []).length, bytes, cleanable };
+}
+
+type DepsAnnulation = {
+  mountedRef: RefObject<boolean>;
+  setFreedTotal: Dispatch<SetStateAction<{ n: number; bytes: number }>>;
+  pushToast: (t: Omit<ToastStockage, "key" | "expireAt">) => void;
+};
+
+type DepsMutationStockage = {
+  busy: string | null;
+  setBusy: Dispatch<SetStateAction<string | null>>;
+  setFreedTotal: Dispatch<SetStateAction<{ n: number; bytes: number }>>;
+  pushToast: (t: Omit<ToastStockage, "key" | "expireAt">) => void;
+  mountedRef: RefObject<boolean>;
+};
+
+/** Corps VERBATIM du useCallback undo (P4-m). */
+function annulerSuppression(
+  { mountedRef, setFreedTotal, pushToast }: DepsAnnulation,
+  token: string,
+  bytes: number,
+  n: number
+) {
+      getSocket().emit(
+        "storage:undo",
+        { token },
+        (res: StorageUndoResult | StorageMutationError = {} as StorageMutationError) => {
+          if (!mountedRef.current) return;
+          if ("ok" in res && res.ok) {
+            setFreedTotal((t) => ({ n: t.n - n, bytes: t.bytes - bytes }));
+            pushToast({
+              title: "Annulation faite",
+              description: n + " version" + (n > 1 ? "s" : "") + " restaurée" + (n > 1 ? "s" : "") + ".",
+              tone: "ok",
+            });
+          } else {
+            // Lot audit : ne plus annoncer « fenêtre expirée » pour TOUT
+            // échec — seul l'échec d'expiration a ce message.
+            const expired =
+              "error" in res && /expir/i.test(res.error ?? "");
+            pushToast({
+              title: expired
+                ? "Fenêtre d'annulation expirée"
+                : "Annulation impossible",
+              description: expired
+                ? `Les ${STORAGE_UNDO_MS / 1000} secondes sont passées — la suppression est définitive.`
+                : "error" in res && res.error
+                  ? res.error
+                  : "La suppression reste en place.",
+              tone: "warn",
+            });
+          }
+        }
+      );
+}
+
+/** Corps VERBATIM de deleteVersion (P4-m). */
+function supprimerVersion({ busy, setBusy, setFreedTotal, pushToast, mountedRef }: DepsMutationStockage, e: StorageEntry) {
+    // Revue P1-P7 : verrou GLOBAL — l'ancien test (busy === e.id) autorisait
+    // deux suppressions parallèles sur deux lignes, et l'ack de la première
+    // libérait le verrou pendant que la seconde volait encore.
+    if (busy) return;
+    setBusy(e.id);
+    // Chien de garde : sans ack, le bouton restait en échec silencieux et
+    // la ligne re-supprimable en double-clic.
+    const garde = window.setTimeout(() => {
+      if (!mountedRef.current) return;
+      setBusy(null);
+      pushToast({
+        title: "Le service n'a pas répondu",
+        description: `Suppression non confirmée (${STORAGE_WATCHDOG_MS / 1000} s) — réessayez.`,
+        tone: "warn",
+      });
+    }, STORAGE_WATCHDOG_MS);
+    getSocket().emit(
+      "storage:deleteVersion",
+      { id: e.id },
+      (res: StorageMutationResult | StorageMutationError = {} as StorageMutationError) => {
+        window.clearTimeout(garde);
+        if (!mountedRef.current) return;
+        setBusy(null);
+        if ("ok" in res && res.ok) {
+          setFreedTotal((t) => ({ n: t.n + res.removed, bytes: t.bytes + res.bytesFreed }));
+          pushToast({
+            title: "« " + e.name + " » (v" + e.version + ") supprimée",
+            description:
+              formatArtifactBytes(res.bytesFreed) +
+              " libérés — annulable pendant " + STORAGE_UNDO_MS / 1000 + " secondes.",
+            tone: "ok",
+            undo: res.undoToken ? { token: res.undoToken, bytes: res.bytesFreed, n: res.removed } : undefined,
+          });
+          // Le refetch silencieux suit l'ack (C3) ; le broadcast
+          // storage:changed déclenchera une réinventaire idempotente (F2).
+        } else {
+          // Échec par ligne : message ciblé, ligne conservée, compteurs
+          // intacts (§4.5 — jamais de demi-suppression comptée comme succès).
+          pushToast({
+            title:
+              "code" in res && res.code === "pinned"
+                ? "Version épinglée — la suppression est refusée."
+                : "Échec de la suppression",
+            description:
+              "error" in res && res.error ? res.error : "La ligne est conservée, rien n'a été décompté.",
+            tone: "err",
+          });
+        }
+      }
+    );
+}
+
+/** Corps VERBATIM de cleanProject (P4-m). */
+function nettoyerProjet({ busy, setBusy, setFreedTotal, pushToast, mountedRef }: DepsMutationStockage, g: ProjectGroup) {
+    const k = groupKey(g);
+    // Revue P1-P7 : même verrou global que deleteVersion — une seule
+    // mutation de stockage à la fois, quel que soit le groupe.
+    if (busy) return;
+    setBusy(k);
+    // Lot audit : chien de garde — « Nettoyage… » ne reste plus figé pour
+    // toujours si le service n'acquitte pas.
+    const garde = window.setTimeout(() => {
+      if (!mountedRef.current) return;
+      setBusy(null);
+      pushToast({
+        title: "Le service n'a pas répondu",
+        description: `Nettoyage non confirmé (${STORAGE_WATCHDOG_MS / 1000} s) — réessayez.`,
+        tone: "warn",
+      });
+    }, STORAGE_WATCHDOG_MS);
+    getSocket().emit(
+      "storage:cleanProject",
+      { projectId: g.id },
+      (res: StorageMutationResult | StorageMutationError = {} as StorageMutationError) => {
+        window.clearTimeout(garde);
+        if (!mountedRef.current) return;
+        setBusy(null);
+        if ("ok" in res && res.ok) {
+          if (res.removed === 0) {
+            pushToast({
+              title: "Rien à nettoyer dans « " + g.name + " »",
+              description: "Les dernières versions de chaque document sont conservées — seules les versions dépassées partent.",
+              tone: "ok",
+            });
+            return;
+          }
+          setFreedTotal((t) => ({ n: t.n + res.removed, bytes: t.bytes + res.bytesFreed }));
+          pushToast({
+            title: res.removed + " versions supprimées dans « " + g.name + " »",
+            description:
+              formatArtifactBytes(res.bytesFreed) +
+              " libérés (mesuré) — annulable pendant " + STORAGE_UNDO_MS / 1000 + " secondes.",
+            tone: "ok",
+            undo: res.undoToken ? { token: res.undoToken, bytes: res.bytesFreed, n: res.removed } : undefined,
+          });
+        } else {
+          pushToast({
+            title: "Le nettoyage de « " + g.name + " » a échoué.",
+            description: "error" in res && res.error ? res.error : "Aucune ligne n'a été touchée.",
+            tone: "err",
+          });
+        }
+      }
+    );
+}
+
 export function StorageSection({ initialProject }: { initialProject?: string | null }) {
   const [entries, setEntries] = useState<StorageEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -674,31 +922,11 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
    * Chien de garde 8 s dans TOUS les cas (C5 + F1) : un service muet
    * aboutit à l'écran d'erreur, jamais à un chargement éternel.
    */
-  const demandeInventaire = useCallback((silencieux: boolean) => {
-    const seq = ++reqSeqRef.current;
-    const garde = window.setTimeout(() => {
-      if (!mountedRef.current || seq !== reqSeqRef.current) return;
-      setLoading(false);
-      setError(
-        `Le service n'a pas répondu (${STORAGE_WATCHDOG_MS / 1000} s).`
-      );
-    }, STORAGE_WATCHDOG_MS);
-    getSocket().emit(
-      "storage:list",
-      (res: { entries?: StorageEntry[] } | { error?: string } = {}) => {
-        window.clearTimeout(garde);
-        if (!mountedRef.current || seq !== reqSeqRef.current) return;
-        setLoading(false);
-        if ("entries" in res && Array.isArray(res.entries)) {
-          setEntries(res.entries);
-          setError(null);
-        } else {
-          setError("L'inventaire n'a pas pu être lu — un outil de nettoyage n'affiche jamais de données périmées.");
-          if (!silencieux) setEntries(null);
-        }
-      }
-    );
-  }, []);
+  const demandeInventaire = useCallback(
+    (silencieux: boolean) =>
+      chargerInventaire({ mountedRef, reqSeqRef, setLoading, setError, setEntries }, silencieux),
+    []
+  );
 
   /** Réessayer (écran d'erreur) : rechargement complet avec squelette. */
   const fetchEntries = useCallback(() => demandeInventaire(false), [demandeInventaire]);
@@ -737,26 +965,12 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
 
   /** Résultats d'un groupe sous le filtre courant (§4.2). */
   const resultatsDe = useCallback(
-    (g: ProjectGroup) =>
-      g.entries.filter(
-        (e) => (qNorm === "" || norm(e.name).includes(qNorm)) && (type === "Tous" || e.kind.toUpperCase() === type)
-      ),
+    (g: ProjectGroup) => resultatsDuGroupe(qNorm, type, g),
     [qNorm, type]
   );
 
   // ── Compteurs globaux (en-tête de page — §4.1) ─────────────────────────
-  const totaux = useMemo(() => {
-    let bytes = 0;
-    let cleanable = 0;
-    for (const g of groupes) {
-      bytes += g.bytes;
-      const maxDoc = maxByDoc;
-      cleanable += g.entries
-        .filter((e) => isStorageCleanable(e, maxDoc.get(`${e.conversationId}\u0000${e.key}`) ?? 0))
-        .reduce((s, e) => s + e.size, 0);
-    }
-    return { docs: (entries ?? []).length, bytes, cleanable };
-  }, [groupes, entries, maxByDoc]);
+  const totaux = useMemo(() => totauxDe(groupes, entries, maxByDoc), [groupes, entries, maxByDoc]);
 
   /** Fin de filtrage : retour au repli + focus au déclencheur (§4.4). */
   const finFiltrage = (focus: HTMLElement | null) => {
@@ -771,147 +985,16 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
   // service) ; le volume annoncé est le delta MESURÉ renvoyé par l'opération.
 
   const undo = useCallback(
-    (token: string, bytes: number, n: number) => {
-      getSocket().emit(
-        "storage:undo",
-        { token },
-        (res: StorageUndoResult | StorageMutationError = {} as StorageMutationError) => {
-          if (!mountedRef.current) return;
-          if ("ok" in res && res.ok) {
-            setFreedTotal((t) => ({ n: t.n - n, bytes: t.bytes - bytes }));
-            pushToast({
-              title: "Annulation faite",
-              description: n + " version" + (n > 1 ? "s" : "") + " restaurée" + (n > 1 ? "s" : "") + ".",
-              tone: "ok",
-            });
-          } else {
-            // Lot audit : ne plus annoncer « fenêtre expirée » pour TOUT
-            // échec — seul l'échec d'expiration a ce message.
-            const expired =
-              "error" in res && /expir/i.test(res.error ?? "");
-            pushToast({
-              title: expired
-                ? "Fenêtre d'annulation expirée"
-                : "Annulation impossible",
-              description: expired
-                ? `Les ${STORAGE_UNDO_MS / 1000} secondes sont passées — la suppression est définitive.`
-                : "error" in res && res.error
-                  ? res.error
-                  : "La suppression reste en place.",
-              tone: "warn",
-            });
-          }
-        }
-      );
-    },
+    (token: string, bytes: number, n: number) =>
+      annulerSuppression({ mountedRef, setFreedTotal, pushToast }, token, bytes, n),
     [pushToast]
   );
 
-  const deleteVersion = (e: StorageEntry) => {
-    // Revue P1-P7 : verrou GLOBAL — l'ancien test (busy === e.id) autorisait
-    // deux suppressions parallèles sur deux lignes, et l'ack de la première
-    // libérait le verrou pendant que la seconde volait encore.
-    if (busy) return;
-    setBusy(e.id);
-    // Chien de garde : sans ack, le bouton restait en échec silencieux et
-    // la ligne re-supprimable en double-clic.
-    const garde = window.setTimeout(() => {
-      if (!mountedRef.current) return;
-      setBusy(null);
-      pushToast({
-        title: "Le service n'a pas répondu",
-        description: `Suppression non confirmée (${STORAGE_WATCHDOG_MS / 1000} s) — réessayez.`,
-        tone: "warn",
-      });
-    }, STORAGE_WATCHDOG_MS);
-    getSocket().emit(
-      "storage:deleteVersion",
-      { id: e.id },
-      (res: StorageMutationResult | StorageMutationError = {} as StorageMutationError) => {
-        window.clearTimeout(garde);
-        if (!mountedRef.current) return;
-        setBusy(null);
-        if ("ok" in res && res.ok) {
-          setFreedTotal((t) => ({ n: t.n + res.removed, bytes: t.bytes + res.bytesFreed }));
-          pushToast({
-            title: "« " + e.name + " » (v" + e.version + ") supprimée",
-            description:
-              formatArtifactBytes(res.bytesFreed) +
-              " libérés — annulable pendant " + STORAGE_UNDO_MS / 1000 + " secondes.",
-            tone: "ok",
-            undo: res.undoToken ? { token: res.undoToken, bytes: res.bytesFreed, n: res.removed } : undefined,
-          });
-          // Le refetch silencieux suit l'ack (C3) ; le broadcast
-          // storage:changed déclenchera une réinventaire idempotente (F2).
-        } else {
-          // Échec par ligne : message ciblé, ligne conservée, compteurs
-          // intacts (§4.5 — jamais de demi-suppression comptée comme succès).
-          pushToast({
-            title:
-              "code" in res && res.code === "pinned"
-                ? "Version épinglée — la suppression est refusée."
-                : "Échec de la suppression",
-            description:
-              "error" in res && res.error ? res.error : "La ligne est conservée, rien n'a été décompté.",
-            tone: "err",
-          });
-        }
-      }
-    );
-  };
+  const deleteVersion = (e: StorageEntry) =>
+    supprimerVersion({ busy, setBusy, setFreedTotal, pushToast, mountedRef }, e);
 
-  const cleanProject = (g: ProjectGroup) => {
-    const k = groupKey(g);
-    // Revue P1-P7 : même verrou global que deleteVersion — une seule
-    // mutation de stockage à la fois, quel que soit le groupe.
-    if (busy) return;
-    setBusy(k);
-    // Lot audit : chien de garde — « Nettoyage… » ne reste plus figé pour
-    // toujours si le service n'acquitte pas.
-    const garde = window.setTimeout(() => {
-      if (!mountedRef.current) return;
-      setBusy(null);
-      pushToast({
-        title: "Le service n'a pas répondu",
-        description: `Nettoyage non confirmé (${STORAGE_WATCHDOG_MS / 1000} s) — réessayez.`,
-        tone: "warn",
-      });
-    }, STORAGE_WATCHDOG_MS);
-    getSocket().emit(
-      "storage:cleanProject",
-      { projectId: g.id },
-      (res: StorageMutationResult | StorageMutationError = {} as StorageMutationError) => {
-        window.clearTimeout(garde);
-        if (!mountedRef.current) return;
-        setBusy(null);
-        if ("ok" in res && res.ok) {
-          if (res.removed === 0) {
-            pushToast({
-              title: "Rien à nettoyer dans « " + g.name + " »",
-              description: "Les dernières versions de chaque document sont conservées — seules les versions dépassées partent.",
-              tone: "ok",
-            });
-            return;
-          }
-          setFreedTotal((t) => ({ n: t.n + res.removed, bytes: t.bytes + res.bytesFreed }));
-          pushToast({
-            title: res.removed + " versions supprimées dans « " + g.name + " »",
-            description:
-              formatArtifactBytes(res.bytesFreed) +
-              " libérés (mesuré) — annulable pendant " + STORAGE_UNDO_MS / 1000 + " secondes.",
-            tone: "ok",
-            undo: res.undoToken ? { token: res.undoToken, bytes: res.bytesFreed, n: res.removed } : undefined,
-          });
-        } else {
-          pushToast({
-            title: "Le nettoyage de « " + g.name + " » a échoué.",
-            description: "error" in res && res.error ? res.error : "Aucune ligne n'a été touchée.",
-            tone: "err",
-          });
-        }
-      }
-    );
-  };
+  const cleanProject = (g: ProjectGroup) =>
+    nettoyerProjet({ busy, setBusy, setFreedTotal, pushToast, mountedRef }, g);
 
   // ── Rendu ────────────────────────────────────────────────────────────────
   return (

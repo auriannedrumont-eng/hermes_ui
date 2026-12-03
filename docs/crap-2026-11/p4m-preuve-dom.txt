@@ -1,0 +1,16 @@
+== clic-entete-hors-projet / app : 12558 -> 12558 car. (+0) ; 122 -> 122 segments, 122 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== clic-entete-hors-projet / page : 28652 -> 28652 car. (+0) ; 287 -> 287 segments, 287 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== defaut / app : 12558 -> 12558 car. (+0) ; 122 -> 122 segments, 122 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== defaut / page : 28652 -> 28652 car. (+0) ; 287 -> 287 segments, 287 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== filtre-type / app : 13400 -> 13400 car. (+0) ; 127 -> 127 segments, 127 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== filtre-type / page : 29494 -> 29494 car. (+0) ; 292 -> 292 segments, 292 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== filtre-type-tri-taille / app : 13400 -> 13400 car. (+0) ; 127 -> 127 segments, 127 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== filtre-type-tri-taille / page : 29494 -> 29494 car. (+0) ; 292 -> 292 segments, 292 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== recherche-a / app : 10152 -> 10152 car. (+0) ; 84 -> 84 segments, 84 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== recherche-a / page : 26246 -> 26246 car. (+0) ; 249 -> 249 segments, 249 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== recherche-aucun / app : 8194 -> 8194 car. (+0) ; 61 -> 61 segments, 61 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== recherche-aucun / page : 24288 -> 24288 car. (+0) ; 226 -> 226 segments, 226 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== tri-nom / app : 12558 -> 12558 car. (+0) ; 122 -> 122 segments, 122 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+== tri-nom / page : 28652 -> 28652 car. (+0) ; 287 -> 287 segments, 287 identiques, 0 écart(s) ; IDENTIQUE octet pour octet
+
+TOTAL écarts : 0 ; captures identiques octet pour octet : 14/14

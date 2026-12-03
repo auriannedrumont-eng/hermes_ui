@@ -1,0 +1,27 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+StorageGroupe                  components.settings.storage-section   28   N/A       N/A
+annulerSuppression             components.settings.storage-section   12   N/A       N/A
+StorageSection                 components.settings.storage-section   11   N/A       N/A
+supprimerVersion               components.settings.storage-section   11   N/A       N/A
+nettoyerProjet                 components.settings.storage-section   10   N/A       N/A
+StorageBandeau                 components.settings.storage-section    9   N/A       N/A
+StorageBarreFiltres            components.settings.storage-section    9   N/A       N/A
+chargerInventaire              components.settings.storage-section    8   N/A       N/A
+sortEntries                    components.settings.storage-section    8   N/A       N/A
+StorageToasts                  components.settings.storage-section    7   N/A       N/A
+groupByProject                 components.settings.storage-section    6   N/A       N/A
+StorageCompteurs               components.settings.storage-section    4   N/A       N/A
+maxByDocOf                     components.settings.storage-section    4   N/A       N/A
+parseDate                      components.settings.storage-section    4   N/A       N/A
+resultatsDuGroupe              components.settings.storage-section    4   N/A       N/A
+totauxDe                       components.settings.storage-section    4   N/A       N/A
+KindBadge                      components.settings.storage-section    2   N/A       N/A
+VersionTag                     components.settings.storage-section    2   N/A       N/A
+groupKey                       components.settings.storage-section    2   N/A       N/A
+norm                           components.settings.storage-section    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

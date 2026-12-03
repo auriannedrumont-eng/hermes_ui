@@ -1,0 +1,5 @@
+transformation P4-m rejouée sur f5de2ac (1014 lignes) -> 1097 lignes
+6 feuilles présentes dans le rejeu : chargerInventaire, resultatsDuGroupe, totauxDe, annulerSuppression, supprimerVersion, nettoyerProjet
+fichier livré : 49663 octets, CRLF 1097 / LF 1097
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-m (octet par octet)

@@ -1,0 +1,109 @@
+== P4-m 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendus) ==
+
+Quatrième cible du classement final : StorageSection 54
+(src/components/settings/storage-section.tsx, 1014 lignes CRLF) — l'orchestrateur
+de la page Paramètres > Stockage : inventaire (storage:list, chien de garde 8 s),
+filtres, compteurs, trois mutations (undo, deleteVersion, cleanProject) et le
+rendu. Découpage en 6 feuilles de fonction, corps VERBATIM découpés du HEAD
+f5de2ac ; StorageSection garde signature, props, tout l'état, pushToast,
+fetchEntries, l'effet de montage, finFiltrage et le JSX (CC 11).
+Incidents de séance côté code : 4 aborts d'ancre au dry-run (ils avortent AVANT
+toute écriture) — compte du corps d'undo 31 et non 32 (la lecture du fichier
+avait replié une longue ligne en deux), signature de StorageSection sur une
+ligne, parenthèse de filter avalée par l'ancre de resultatsDe et non réémise ->
+1 erreur tsc TS1005 à la première écriture : fichier remis à HEAD, gabarit
+corrigé, réécrit ; setFreedTotal manquant des deps des deux mutations, vu à la
+relecture du dry-run avant la première écriture. tsc ×3 propre à la 2e écriture.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/settings/storage-section.tsx --
+AVANT (HEAD f5de2ac, fichier en place)  : 1 erreur, 0 avertissement
+APRÈS (fichier livré)                   : 1 erreur, 0 avertissement
+Identique et antérieur : react-hooks/refs « Cannot access refs during render »
+(`onClick={() => finFiltrage(inputRef.current)}`, StorageBandeau, non touchée) —
+ligne 384 → 391 (décalage de la note P4-m, 7 lignes).
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence : worktree détaché de HEAD f5de2ac, même séance, pile arrêtée) : 25/38, 1 ignoré, 12 échecs
+APRÈS (arbre livré, pile arrêtée)                                                  : 24/38, 1 ignoré, 13 échecs
+12 NOMS D'ÉCHECS IDENTIQUES (comparaison d'ensembles : 0 disparu) :
+429-reasons, agent-motor-flow, agent-starter-core, gateway-canonique,
+integration-fixes, origin-guards, providers-opencode, providers-wallets,
+providers-zai-coding, reattach-stream, service-token, source-guards.
+1 écart, environnemental : agent-resolution échoue dans l'arbre principal par
+EXDEV (« cross-device link not permitted » : le test renomme F:\hermes_web\hermes-agent
+vers la temp de C:) et n'a rien à renommer dans le worktree (dossier non suivi,
+absent). Aucun lien avec un fichier .tsx du front. Pile arrêtée : les 2 EBUSY
+des comptes rendus précédents ne reproduisent pas — pool-ghost-streams passe.
+
+-- crapper (--no-coverage ; p4m-storage-section-{avant,apres}.txt ; p4m-cliquet.txt OK) --
+   StorageSection             54 → 11
+   StorageGroupe — 28 (max, inchangée) · annulerSuppression 12 · supprimerVersion 11
+   nettoyerProjet 10 · chargerInventaire 8 · resultatsDuGroupe 4 · totauxDe 4
+   (14 fonctions avant, 20 après) — GROSSIES 0, BAISSES 1, NOUVELLES 6.
+Interface entière (p4m-crap-interface.txt ; « au-dessus de 30 » = ≥ 30,
+convention des comptes rendus précédents) : 592 fonctions, 18 au-dessus de 30
+(19 après P4-l), max 54 (useChatStream).
+
+-- Preuve --
+preuve_p4m_verbatim.py : rejeu de la transformation sur f5de2ac (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (1014 → 1097 lignes, CRLF
+intact : 1097 CRLF / 1097 LF).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+AVANT : marqueur 2c9118c ≠ HEAD f5de2ac → reconstruction NATURELLE. Lancement
+19:20:37, build 19:20:52 → 19:22:01 (BUILD_ID z7uSnPWiRMn_l9wvQ7KaJ), 19:22:47
+pile prête (5 ports), agent branché (copie du mini-service). 7 états capturés
+19:23-19:25. Arrêt propre 19:26:20-24 (hermes-ui.ps1 stop : tours clôturés,
+composants arrêtés) ; 3 superviseurs (17404, 11196, 4808) tués par taskkill /T /F
+— RESTANTS=0, 0 port en écoute.
+APRÈS : HEAD inchangé (f5de2ac) = marqueur → marqueur FALSIFIÉ (« falsifie-p4m »,
+19:35) pour forcer la reconstruction ; Hermes-Web.exe 19:35:43 :
+  19:35:46   « construite sur la revision falsifi et le dossier est en f5de2ac → reconstruction »
+  19:35:50   build de production… 19:36:15 OK (25 s), BUILD_ID Lfwl__aky24dSblCWPqo5
+             (19:36:11) — POSTÉRIEUR à la modification du source (19:32:13)
+  19:36:16   installation du Python portable de l'application (refaite, 20 s)
+  19:36:38   « le marqueur des dépendances ment » → réinstallation des dépendances
+             python de l'agent (≈ 2 min)
+  19:38:44   OK passerelle · 19:38:53 OK agent branché (9140, moteur local)
+.next/build-rev = f5de2ac (= HEAD). Page http://127.0.0.1:81/ : HTTP 200,
+40 038 octets ; 14 chunks cités, 14/14 → 200 ; chunk principal changé
+(1_pqklvz_pnej.js → 29i1bmd2h9bdb.js, 640 775 octets). Empreinte de la structure
+NEUVE dans ce chunk : `setBusy:t,setFreedTotal:r,pushToast:n,mountedRef:s}` =
+deps déstructurés des wrappers supprimerVersion / nettoyerProjet ; `reqSeqRef`
+et `storage:deleteVersion` présents. Pas de drapeau build-echoue.flag.
+
+-- Rendu servi (navigateur 1440x900, clics réels souris) --
+Inventaire réel : 3 versions HTML dans « Hors projet » (39 Ko, 0 o récupérable).
+Captures AVANT (19:23-19:25, build f5de2ac ancien) et APRÈS (19:41, build P4-m) de
+la page Stockage (section[aria-label="Stockage des documents générés"]) et du
+dialogue Paramètres entier, 7 états par gestes réels : défaut (page 12 558 car. ·
+dialogue 28 652), recherche « a » (1 fichier correspond : 10 152 · 26 246),
+recherche sans résultat (8 194 · 24 288), retour par « effacer les filtres » puis
+clic en-tête « Hors projet » (12 558 · 28 652), tri par nom au clavier (12 558 ·
+28 652, ordre des lignes changé), filtre type HTML (13 400 · 29 494), filtre +
+tri par taille (13 400 · 29 494). Comparaison (p4m_dom_compare.py,
+p4m-preuve-dom.txt) : 14/14 IDENTIQUES OCTET POUR OCTET — 122/122, 287/287,
+84/84, 249/249, 61/61, 226/226, 127/127, 292/292 segments, 0 écart.
+Chemins exercés pour de vrai : chargerInventaire (storage:list au montage),
+resultatsDuGroupe (filtres), totauxDe (compteurs), finFiltrage, tri.
+Chemins NON exercés à l'écran (corps verbatim + preuve par rejeu ; non joués pour
+ne rien supprimer) : annulerSuppression, supprimerVersion, nettoyerProjet, état
+« service muet » (chien de garde 8 s), écran d'erreur « Réessayer ».
+
+Observations hors périmètre (à part) :
+  1. L'en-tête du groupe « Hors projet » ne déplie rien (aria-expanded reste
+     false au clic) : hors filtrage, le déroulé exige g.id !== null et ce groupe
+     a un id nul (StorageGroupe, l. 433-435 à HEAD) ; ses lignes ne se voient
+     que pendant un filtrage. Antérieur, non touché.
+  2. eslint : 1 erreur react-hooks/refs antérieure dans StorageBandeau (voir
+     plus haut) — le fichier n'était pas propre à HEAD.
+  3. Lanceur : « le marqueur des dépendances ment » à chaque démarrage, et cette
+     fois réinstallation COMPLÈTE du Python portable + des dépendances de
+     l'agent (≈ 3 min 10 s de démarrage) ; agent branché sans casse cette fois.
+  4. « Contrôle automatique de l'interface » et « Cause connue » : non re-testés
+     cette séance.
