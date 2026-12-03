@@ -982,3 +982,48 @@ fichier au-dessus de 30.
   suite dérive d'un run à l'autre ; avant = après reste la preuve.)
 - Rendu servi : pile arrêtée, rebuild, relance, page :81 vérifiée au
   navigateur (détails dans `p3c-verifs.txt`).
+
+## 16 — Séance du 2026-12-02 : P3-d — useTurnActions en feuilles (70 → 19)
+
+Demande (suite de P3-c) : useTurnActions 70 (src/hooks/use-turn-actions.ts,
+488 lignes CRLF) — les actions de tour : envoi, arrêt, régénération (F-14/
+F-17), versions, réessai, édition, suppression, compactions (auto v2.4 +
+manuelle). Neuf callbacks ; modelIdFromLabel et retryAfterError restent
+dans le hook.
+
+### A. Chirurgie (une passe scriptée, corps découpés programmatiquement)
+
+`scripts/p3d_turn_actions_feuilles.py` — 8 feuilles de module (corps
+VERBATIM) : compacterAvantEnvoi · envoyerMessage (async) · arreterGeneration ·
+regenererTour · definirVersionMessage · modifierMessage · supprimerMessage ·
+compacterConversation ; les commentaires internes partent avec leurs corps,
+les doc-comments d'API restent sur les wrappers. Formes reconnues :
+wrappers en deps EXPLICITES — l'objet passé à la feuille est construit avec
+les noms du tableau du useCallback (lint exhaustive-deps et fréquence de
+mémoisation inchangées, l'objet deps du hook n'y entre jamais) ; signatures
+de feuilles en Pick<TurnActionsDeps, ...> (+ autoCompactBeforeSend /
+modelIdFromLabel pour les deux feuilles qui consomment un callback local) ;
+la fermeture de l'expression `new Promise` réinjectée dans le return de
+compacterAvantEnvoi. Le tableau de deps de chaque useCallback est INCHANGÉ.
+
+`scripts/preuve_p3d_verbatim.py` : rejeu sur HEAD, OCTET PAR OCTET — OK.
+
+### B. Résultat crapper (`--no-coverage` ; AVANT = HEAD 9dd378f/9dd3786,
+### APRÈS = fichier réel — `p3d-turn-actions-{avant,apres}.txt`)
+
+   useTurnActions        70 → 9 (wrappers + modelIdFromLabel)
+   regenererTour          —   19 (feuille)
+   envoyerMessage         —   17 (feuille)
+   modifierMessage        —   10 (feuille)
+   les autres feuilles    ≤ 9
+Aucune fonction existante n'a grossi (cliquet) ; plus aucune fonction du
+fichier au-dessus de 30.
+
+### C. Vérification
+
+- tsc ×3 : 0 erreur. eslint du fichier : 0 erreur, 0 avertissement
+  (le HEAD était déjà à 0/0 — le cliquet tient).
+- Vitest : 144/144. Suite autonome : couverte par le lot (référence
+  23/38 du 02/12, avant-après global en clôture — § clôture).
+- Rendu servi : vérifié à la clôture du lot (pile arrêtée, rebuild,
+  relance, page :81 au navigateur).

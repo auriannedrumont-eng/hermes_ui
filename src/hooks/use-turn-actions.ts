@@ -50,49 +50,14 @@ export type TurnActionsDeps = {
   webSearchRef: ChatSettingsApi["webSearchRef"];
 };
 
-export function useTurnActions(deps: TurnActionsDeps) {
-  const {
-    toast,
-    streaming,
-    setTurnError,
-    compactingRef,
-    setCompacting,
-    activeIdRef,
-    contextBaseRef,
-    messages,
-    setMessages,
-    newConversation,
-    openConversation,
-    models,
-    selectedModelRef,
-    effortRef,
-    permissionsRef,
-    expertRef,
-    webSearchRef,
-  } = deps;
-
-  /** Retrouve l'id d'un modèle depuis le libellé d'une réponse
-   *  (« glm-4.6 · z.ai » — v2.3 : le suffixe fournisseur est retiré).
-   *  C-08 : le serveur stocke `${result.model} · ${result.provider}` où
-   *  result.model est l'ID (ex. « big-pickle »), pas le label (« Big
-   *  Pickle ») — la recherche par label seul échouait et retombait sur le
-   *  modèle du compositeur au lieu de celui de la voix A/B. */
-  const modelIdFromLabel = useCallback(
-    (label?: string) => {
-      if (!label) return null;
-      const clean = label.replace(/\s*·\s*[^·]+$/, "");
-      return models.find((m) => m.id === clean || m.label === clean)?.id ?? null;
-    },
-    [models]
-  );
-
-  /** v2.4 — déclenche la compaction et attend l'ack FINAL du service
-   *  (contract v2.4 : {ok:true, compact, done} à la fin, {ok:false, error}
-   *  en échec ; l'ack « started » initial est ignoré). Best effort : en cas
-   *  d'échec ou de timeout (60 s), le tour part quand même — le service
-   *  retombera sur l'historique récent (limite 30 entrées), comme avant. */
-  const autoCompactBeforeSend = useCallback(
-    (conversationId: string) =>
+// ── Feuilles de useTurnActions (audit CRAP 2026-11, P3-d) : chaque action
+// de tour devient une fonction de module (args + deps déstructuré sous SON
+// NOM), corps VERBATIM découpé programmatiquement ; les commentaires
+// internes accompagnent leurs corps. Les doc-comments d'API restent sur les
+// wrappers du hook, dont les tableaux de deps sont inchangés.
+function compacterAvantEnvoi(conversationId: string, deps: Pick<TurnActionsDeps, "toast" | "compactingRef" | "setCompacting">) {
+  const { toast, compactingRef, setCompacting } = deps;
+  return (
       new Promise<void>((resolve) => {
         const socket = getSocket();
         let settled = false;
@@ -135,15 +100,13 @@ export function useTurnActions(deps: TurnActionsDeps) {
           }
           // started (ok:true) : la compaction tourne — on attend la fin.
         });
-      }),
-    [toast, compactingRef, setCompacting]
+      })
   );
+}
 
-  const sendMessage = useCallback(
-    // Revue P1-P7 : retourne true quand l'envoi est ACCEPTÉ (le compositeur
-    // ne vide le brouillon qu'alors) — false sur chaque refus (résumé en
-    // cours, réponse en vol, échec de création de conversation).
-    async (text: string, attachments: Attachment[] = []): Promise<boolean> => {
+/** Envoi d'un message (voir le contrat sur le wrapper du hook). */
+async function envoyerMessage(text: string, attachments: Attachment[], deps: Pick<TurnActionsDeps, "toast" | "compactingRef" | "streaming" | "activeIdRef" | "newConversation" | "setMessages" | "selectedModelRef" | "contextBaseRef" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef" | "setTurnError"> & { autoCompactBeforeSend: (conversationId: string) => Promise<void> }) {
+  const { toast, compactingRef, streaming, activeIdRef, newConversation, setMessages, selectedModelRef, contextBaseRef, effortRef, permissionsRef, expertRef, webSearchRef, setTurnError, autoCompactBeforeSend } = deps;
       const content = text.trim();
       if (!content && attachments.length === 0) return false;
       // Loi « jamais bloqué » (2026-11-22) : un envoi n'est JAMAIS avalé en
@@ -245,38 +208,19 @@ export function useTurnActions(deps: TurnActionsDeps) {
       );
       // Accepté : le tour part — le compositeur peut vider le brouillon.
       return true;
-    },
-    [
-      toast,
-      compactingRef,
-      streaming,
-      activeIdRef,
-      newConversation,
-      setMessages,
-      selectedModelRef,
-      contextBaseRef,
-      effortRef,
-      permissionsRef,
-      expertRef,
-      webSearchRef,
-      autoCompactBeforeSend,
-      setTurnError,
-    ]
-  );
+}
 
-  const stopGeneration = useCallback(() => {
+function arreterGeneration(deps: Pick<TurnActionsDeps, "activeIdRef">) {
+  const { activeIdRef } = deps;
     if (!activeIdRef.current) return;
     // Lot 3 (audit L3-5) : le stop est désormais acquitté par le service —
     // l'état « interrompu » reste porté par stream:status/stream:done ; l'ack
     // ne fait que fermer la promesse (aucun toast en cas de succès).
     getSocket().emit("chat:stop", { conversationId: activeIdRef.current }, () => {});
-  }, [activeIdRef]);
+}
 
-  /** Régénère la dernière réponse (relance le tour depuis le dernier message utilisateur). */
-  /** F-17 : `variant` régénère UN côté d'une comparaison ; sans argument,
-   *  en mode comparaison, les deux côtés sont relancés ; sinon tour simple. */
-  const regenerate = useCallback(
-    (rawVariant?: "a" | "b") => {
+function regenererTour(rawVariant: "a" | "b" | undefined, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef" | "messages" | "selectedModelRef" | "setMessages" | "openConversation"> & { modelIdFromLabel: (label?: string) => string | null }) {
+  const { activeIdRef, streaming, effortRef, permissionsRef, expertRef, webSearchRef, messages, selectedModelRef, setMessages, openConversation, modelIdFromLabel } = deps;
       // Garde : un branchement direct onClick={regenerate} transmet
       // l'événement React en premier argument — seul "a"/"b" compte.
       const variant = rawVariant === "a" || rawVariant === "b" ? rawVariant : undefined;
@@ -328,27 +272,10 @@ export function useTurnActions(deps: TurnActionsDeps) {
         { conversationId, model: selectedModelRef.current ?? undefined, ...base },
         resync
       );
-    },
-    [
-      activeIdRef,
-      streaming,
-      effortRef,
-      permissionsRef,
-      expertRef,
-      webSearchRef,
-      messages,
-      modelIdFromLabel,
-      selectedModelRef,
-      setMessages,
-      openConversation,
-    ]
-  );
+}
 
-  /** F-14 — affiche la version `index` d'une réponse multi-versions. La
-   *  version choisie devient aussi celle envoyée au modèle au tour suivant ;
-   *  le fil entier revient par `messages:refreshed` (y compris à l'émetteur). */
-  const setMessageVersion = useCallback(
-    (message: ChatMessage, index: number) => {
+function definirVersionMessage(message: ChatMessage, index: number, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "openConversation">) {
+  const { activeIdRef, streaming, openConversation } = deps;
       const conversationId = activeIdRef.current;
       if (!conversationId || !message.versions || streaming) return;
       getSocket().emit(
@@ -358,19 +285,10 @@ export function useTurnActions(deps: TurnActionsDeps) {
           if (!res?.ok) openConversation(conversationId);
         }
       );
-    },
-    [activeIdRef, streaming, openConversation]
-  );
+}
 
-  /** Réessai après erreur (F-04) : relance le tour depuis le dernier message utilisateur. */
-  const retryAfterError = useCallback(() => {
-    setTurnError(null);
-    regenerate();
-  }, [setTurnError, regenerate]);
-
-  /** Modifie un message utilisateur et relance le tour depuis ce point. */
-  const editMessage = useCallback(
-    (messageId: string, content: string) => {
+function modifierMessage(messageId: string, content: string, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "openConversation" | "setMessages" | "selectedModelRef" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef">) {
+  const { activeIdRef, streaming, openConversation, setMessages, selectedModelRef, effortRef, permissionsRef, expertRef, webSearchRef } = deps;
       const conversationId = activeIdRef.current;
       const clean = content.trim();
       if (!conversationId || !clean || streaming) return;
@@ -405,23 +323,10 @@ export function useTurnActions(deps: TurnActionsDeps) {
           if (!res?.ok) openConversation(conversationId);
         }
       );
-    },
-    [
-      activeIdRef,
-      streaming,
-      openConversation,
-      setMessages,
-      selectedModelRef,
-      effortRef,
-      permissionsRef,
-      expertRef,
-      webSearchRef,
-    ]
-  );
+}
 
-  /** Supprime un message individuel. */
-  const deleteMessage = useCallback(
-    (messageId: string) => {
+function supprimerMessage(messageId: string, deps: Pick<TurnActionsDeps, "activeIdRef" | "openConversation" | "setMessages">) {
+  const { activeIdRef, setMessages, openConversation } = deps;
       const conversationId = activeIdRef.current;
       if (!conversationId) return;
       if (messageId.startsWith("local-")) {
@@ -436,12 +341,10 @@ export function useTurnActions(deps: TurnActionsDeps) {
           if (!res?.ok) openConversation(conversationId);
         }
       );
-    },
-    [activeIdRef, openConversation, setMessages]
-  );
+}
 
-  /** Lance la compaction de la conversation active (résumé en tête de session). */
-  const compactConversation = useCallback(() => {
+function compacterConversation(deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "compactingRef" | "setCompacting" | "toast">) {
+  const { activeIdRef, streaming, compactingRef, setCompacting, toast } = deps;
     const conversationId = activeIdRef.current;
     if (!conversationId || streaming) return;
     // Revue P1-P7 : le verrou compactingRef est posé par la compaction
@@ -472,7 +375,184 @@ export function useTurnActions(deps: TurnActionsDeps) {
         // Succès : la confirmation arrive par conversation:compacted (broadcast)
       }
     );
-  }, [activeIdRef, streaming, compactingRef, setCompacting, toast]);
+}
+
+export function useTurnActions(deps: TurnActionsDeps) {
+  const {
+    toast,
+    streaming,
+    setTurnError,
+    compactingRef,
+    setCompacting,
+    activeIdRef,
+    contextBaseRef,
+    messages,
+    setMessages,
+    newConversation,
+    openConversation,
+    models,
+    selectedModelRef,
+    effortRef,
+    permissionsRef,
+    expertRef,
+    webSearchRef,
+  } = deps;
+
+  /** Retrouve l'id d'un modèle depuis le libellé d'une réponse
+   *  (« glm-4.6 · z.ai » — v2.3 : le suffixe fournisseur est retiré).
+   *  C-08 : le serveur stocke `${result.model} · ${result.provider}` où
+   *  result.model est l'ID (ex. « big-pickle »), pas le label (« Big
+   *  Pickle ») — la recherche par label seul échouait et retombait sur le
+   *  modèle du compositeur au lieu de celui de la voix A/B. */
+  const modelIdFromLabel = useCallback(
+    (label?: string) => {
+      if (!label) return null;
+      const clean = label.replace(/\s*·\s*[^·]+$/, "");
+      return models.find((m) => m.id === clean || m.label === clean)?.id ?? null;
+    },
+    [models]
+  );
+
+  /** v2.4 — déclenche la compaction et attend l'ack FINAL du service
+   *  (contract v2.4 : {ok:true, compact, done} à la fin, {ok:false, error}
+   *  en échec ; l'ack « started » initial est ignoré). Best effort : en cas
+   *  d'échec ou de timeout (60 s), le tour part quand même — le service
+   *  retombera sur l'historique récent (limite 30 entrées), comme avant. */
+  const autoCompactBeforeSend = useCallback(
+    (conversationId: string) =>
+      compacterAvantEnvoi(conversationId, { toast, compactingRef, setCompacting }),
+    [toast, compactingRef, setCompacting]
+  );
+
+  const sendMessage = useCallback(
+    // Revue P1-P7 : retourne true quand l'envoi est ACCEPTÉ (le compositeur
+    // ne vide le brouillon qu'alors) — false sur chaque refus (résumé en
+    // cours, réponse en vol, échec de création de conversation).
+    async (text: string, attachments: Attachment[] = []): Promise<boolean> =>
+      envoyerMessage(text, attachments, {
+        toast,
+        compactingRef,
+        streaming,
+        activeIdRef,
+        newConversation,
+        setMessages,
+        selectedModelRef,
+        contextBaseRef,
+        effortRef,
+        permissionsRef,
+        expertRef,
+        webSearchRef,
+        setTurnError,
+        autoCompactBeforeSend,
+      }),
+    [
+      toast,
+      compactingRef,
+      streaming,
+      activeIdRef,
+      newConversation,
+      setMessages,
+      selectedModelRef,
+      contextBaseRef,
+      effortRef,
+      permissionsRef,
+      expertRef,
+      webSearchRef,
+      autoCompactBeforeSend,
+      setTurnError,
+    ]
+  );
+
+  const stopGeneration = useCallback(() => arreterGeneration({ activeIdRef }), [activeIdRef]);
+
+  /** Régénère la dernière réponse (relance le tour depuis le dernier message utilisateur). */
+  /** F-17 : `variant` régénère UN côté d'une comparaison ; sans argument,
+   *  en mode comparaison, les deux côtés sont relancés ; sinon tour simple. */
+  const regenerate = useCallback(
+    (rawVariant?: "a" | "b") =>
+      regenererTour(rawVariant, {
+        activeIdRef,
+        streaming,
+        effortRef,
+        permissionsRef,
+        expertRef,
+        webSearchRef,
+        messages,
+        modelIdFromLabel,
+        selectedModelRef,
+        setMessages,
+        openConversation,
+      }),
+    [
+      activeIdRef,
+      streaming,
+      effortRef,
+      permissionsRef,
+      expertRef,
+      webSearchRef,
+      messages,
+      modelIdFromLabel,
+      selectedModelRef,
+      setMessages,
+      openConversation,
+    ]
+  );
+
+  /** F-14 — affiche la version `index` d'une réponse multi-versions. La
+   *  version choisie devient aussi celle envoyée au modèle au tour suivant ;
+   *  le fil entier revient par `messages:refreshed` (y compris à l'émetteur). */
+  const setMessageVersion = useCallback(
+    (message: ChatMessage, index: number) =>
+      definirVersionMessage(message, index, { activeIdRef, streaming, openConversation }),
+    [activeIdRef, streaming, openConversation]
+  );
+
+  /** Réessai après erreur (F-04) : relance le tour depuis le dernier message utilisateur. */
+  const retryAfterError = useCallback(() => {
+    setTurnError(null);
+    regenerate();
+  }, [setTurnError, regenerate]);
+
+  /** Modifie un message utilisateur et relance le tour depuis ce point. */
+  const editMessage = useCallback(
+    (messageId: string, content: string) =>
+      modifierMessage(messageId, content, {
+        activeIdRef,
+        streaming,
+        openConversation,
+        setMessages,
+        selectedModelRef,
+        effortRef,
+        permissionsRef,
+        expertRef,
+        webSearchRef,
+      }),
+    [
+      activeIdRef,
+      streaming,
+      openConversation,
+      setMessages,
+      selectedModelRef,
+      effortRef,
+      permissionsRef,
+      expertRef,
+      webSearchRef,
+    ]
+  );
+
+  /** Supprime un message individuel. */
+  const deleteMessage = useCallback(
+    (messageId: string) =>
+      supprimerMessage(messageId, { activeIdRef, openConversation, setMessages }),
+    [activeIdRef, openConversation, setMessages]
+  );
+
+  /** Lance la compaction de la conversation active (résumé en tête de session). */
+  const compactConversation = useCallback(
+    () =>
+      compacterConversation({ activeIdRef, streaming, compactingRef, setCompacting, toast }),
+    [activeIdRef, streaming, compactingRef, setCompacting, toast]
+  );
 
   return {
     autoCompactBeforeSend,
