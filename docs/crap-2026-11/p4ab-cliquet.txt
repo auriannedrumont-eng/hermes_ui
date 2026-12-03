@@ -1,0 +1,11 @@
+avant : 4 fonctions, max 30 ; après : 8 fonctions, max 13
+GROSSIES (0) :
+BAISSES (1) :
+    30 ->    4  (-26)  ArtifactCard
+NOUVELLES (4) :
+    13              ZoneApercu
+     8              StatutArtefact
+     7              ActionsArtefact
+     2              EnTeteArtefact
+
+CLIQUET : aucune fonction existante n'a grossi — OK

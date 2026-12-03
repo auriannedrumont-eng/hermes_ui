@@ -1,0 +1,11 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ArtifactCard                   components.chat.artifact-card         30   N/A       N/A
+KindIcon                       components.chat.artifact-card          8   N/A       N/A
+codePreviewTail                components.chat.artifact-card          2   N/A       N/A
+timeLabel                      components.chat.artifact-card          2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

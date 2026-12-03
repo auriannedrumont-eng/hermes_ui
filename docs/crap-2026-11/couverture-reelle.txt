@@ -2819,3 +2819,58 @@ Les deux dernières cibles du classement : ArtifactCard 30
 (chat/artifact-card.tsx) et AgentMotorReplis 30 (settings/agent-motor-card.tsx).
 Après elles, la seconde zone est le service (mini-services/hermes-chat), jamais
 mesurée dans ce chantier d'interface.
+## 46 — Séance du 2026-12-04 : P4-ab — ArtifactCard 30 → 4
+
+Demande (vingt-et-unième cible du classement final §27) : ArtifactCard 30
+(chat/artifact-card.tsx) — la carte artefact du fil.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé)
+
+1. `p4ab_artifact_card_feuilles.py` : quatre tranches verbatim — en-tête
+   (103-204, 102 lignes), ligne de statut (119-147, 29), actions (165-203, 39),
+   zone d'aperçu (207-261, 55).
+2. Les deux sous-blocs de l'en-tête sont remplacés DANS l'en-tête par bornes
+   TEXTUELLES (préfixe de ligne unique), jamais recopiés : c'est ce qui évite de
+   retaper 68 lignes. L'en-tête devient `EnTeteArtefact` 2 et appelle ses deux
+   feuilles.
+3. `StatutArtefact` 8, `ActionsArtefact` 7, `ZoneApercu` 13 (chaîne de cinq états
+   rendue dans un FRAGMENT — nue dans `return ( … )`, elle serait une erreur de
+   syntaxe). `setImgError` entre en prop sous son nom, `onError` reste verbatim.
+   La coquille garde l'état `imgError`, les cinq dérivations, la coquille de
+   carte et les deux appels de feuille. CC 4.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 736a7a1 — APRÈS = fichier
+### livré — `p4ab-artifact-card-{avant,apres}.txt`)
+
+   ArtifactCard      30 → 4   (ZoneApercu 13 · StatutArtefact 8 ·
+                               ActionsArtefact 7 · EnTeteArtefact 2)
+   (4 fonctions avant, 8 après) — GROSSIES 0, BAISSES 1, NOUVELLES 4
+(`p4ab-cliquet.txt`). Interface entière (`p4ab-crap-interface.txt`) : 735
+fonctions, 1 au-dessus de 30 (AgentMotorReplis 30, la dernière cible), max 30.
+
+### C. Vérification (`p4ab-verifs.txt`, `p4ab-artifact-card-preuve-verbatim.txt`,
+### `p4ab-ecrans-compare.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0/0 avant ET après. Vitest : 144/144. Suite
+  autonome : 26/38 (worktree détaché) → 24/38 — 18 noms identiques, les deux de
+  plus sont la paire EBUSY (agent-resolution, pool-ghost-streams), pile VIVANTE
+  pendant les deux runs.
+- Preuve verbatim : rejeu sur `git show 736a7a1:` — OCTET PAR OCTET (10 597 →
+  13 551 octets), 6 tranches verbatim + 2 substitutions de bloc comptées.
+- Rendu servi (1440x900, 2 conversations) : cartes de 3 993 et 3 972 caractères
+  IDENTIQUES en brut ET en forme canonique (3 965 et 3 944). Branches exercées :
+  statut « prêt », « Ouvrir dans un nouvel onglet », « Télécharger », aperçu.
+- Build servi prouvé : le chunk qui porte la carte (0ue0donxf6rnk.js, 657 377
+  octets, sha256 23096259…, daté 00:52:35) porte les clés de prop NOUVELLES
+  `isGenerating:` et `setImgError:` ; c'est la seule copie de ce texte sur disque
+  et il se sert avec le même sha256 sur :81 ; BUILD_ID sWsBsod7u8w7mBzqF4hm_
+  postérieur au source (00:51:44).
+- SANS OBJET (dit) : génération en vol, rendu Chrome en cours, erreur avec
+  « Réessayer », badge de version, surcharge PDF — ils exigeraient un artefact
+  fabriqué ; leurs blocs sont verbatim, prouvés par le rejeu.
+
+### D. Suite
+
+Dernière cible de l'interface : AgentMotorReplis 30
+(settings/agent-motor-card.tsx). Après elle, la seconde zone est le service
+(mini-services/hermes-chat), jamais mesurée dans ce chantier d'interface.

@@ -85,37 +85,46 @@ interface ArtifactCardProps {
   onRetry: (artifactId: string) => void;
 }
 
-export function ArtifactCard({ artifact, streamingContent, onOpen, onRetry }: ArtifactCardProps) {
-  const [imgError, setImgError] = useState(false);
-  const isGenerating = artifact.status === "generating";
-  const isRendering = artifact.status === "rendering";
-  const isError = artifact.status === "error";
-  const showStream =
-    isGenerating && streamingContent !== undefined && streamingContent.length > 0;
-  const hasThumb = !!artifact.thumbnailUrl && !imgError;
+// ── Feuilles d'ArtifactCard (audit CRAP 2026-11, P4-ab) : en-tête, statut,
+// actions et zone d'aperçu en composants. Corps VERBATIM : seules les
+// références sorties de portée sont reprises (liste dans la preuve).
 
+interface EnTeteArtefactProps {
+  artifact: Artifact;
+  isGenerating: boolean;
+  isRendering: boolean;
+  isError: boolean;
+  onOpen: (artifact: Artifact) => void;
+  onRetry: (artifactId: string) => void;
+}
+
+interface StatutArtefactProps {
+  artifact: Artifact;
+  isGenerating: boolean;
+  isRendering: boolean;
+  isError: boolean;
+}
+
+interface ActionsArtefactProps {
+  artifact: Artifact;
+  isError: boolean;
+  onRetry: (artifactId: string) => void;
+}
+
+interface ZoneApercuProps {
+  artifact: Artifact;
+  isError: boolean;
+  isGenerating: boolean;
+  isRendering: boolean;
+  hasThumb: boolean;
+  showStream: boolean;
+  streamingContent?: string;
+  setImgError: (valeur: boolean) => void;
+}
+
+/** Ligne de statut : génération, rendu, erreur, ou type · taille · heure. */
+function StatutArtefact({ artifact, isGenerating, isRendering, isError }: StatutArtefactProps) {
   return (
-    <div className="group/art w-full max-w-[420px] overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all hover:border-hermes/50 hover:shadow-md">
-      {/* En-tête : icône, nom, version, statut — Revue P1-P7 : la zone
-          cliquable est un VRAI bouton qui ne contient plus les actions —
-          l'ancien <div role="button"> englobait des <Button> (contrôles
-          interactifs imbriqués). Les actions sont des SŒURS. */}
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <button
-          type="button"
-          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-          aria-label={`Artefact ${artifact.name} — ${artifactKindLabel(artifact.kind)}`}
-          onClick={() => onOpen(artifact)}
-        >
-          <span
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${KIND_TINT[artifact.kind]}`}
-          >
-            <KindIcon kind={artifact.kind} className="h-4.5 w-4.5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5">
-              <span className="truncate font-mono text-[12.5px] font-medium">{artifact.name}</span>
-            </span>
             <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-muted-foreground">
               {isGenerating || isRendering ? (
                 <>
@@ -145,23 +154,12 @@ export function ArtifactCard({ artifact, streamingContent, onOpen, onRetry }: Ar
                 </>
               )}
             </span>
-          </span>
-        </button>
-        {artifact.version > 1 ? (
-          // F-26 : le badge EST la porte du journal des versions (design
-          // validé : un seul point d'entrée, pas de bouton de plus) —
-          // SŒUR du bouton principal, plus aucun imbriquement.
-          <VersionPopover artifact={artifact}>
-            <Badge
-              variant="outline"
-              className="h-4 shrink-0 cursor-pointer rounded px-1 font-mono text-[11px] text-hermes-text transition-colors hover:border-hermes/60 hover:bg-hermes/10"
-              title="Historique des versions"
-            >
-              v{artifact.version}
-            </Badge>
-          </VersionPopover>
-        ) : null}
-        {/* Actions */}
+  );
+}
+
+/** Actions de la carte (réessayer, ouvrir dans un onglet, télécharger). */
+function ActionsArtefact({ artifact, isError, onRetry }: ActionsArtefactProps) {
+  return (
         <div className="flex shrink-0 items-center gap-0.5">
           {isError ? (
             <Button
@@ -201,9 +199,80 @@ export function ArtifactCard({ artifact, streamingContent, onOpen, onRetry }: Ar
             </Button>
           ) : null}
         </div>
-      </div>
+  );
+}
 
-      {/* Zone d'aperçu */}
+/** En-tête : bouton d'ouverture, badge de version et actions. */
+function EnTeteArtefact({
+  artifact,
+  isGenerating,
+  isRendering,
+  isError,
+  onOpen,
+  onRetry,
+}: EnTeteArtefactProps) {
+  return (
+      <div className="flex items-center gap-2.5 px-3 py-2.5">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+          aria-label={`Artefact ${artifact.name} — ${artifactKindLabel(artifact.kind)}`}
+          onClick={() => onOpen(artifact)}
+        >
+          <span
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${KIND_TINT[artifact.kind]}`}
+          >
+            <KindIcon kind={artifact.kind} className="h-4.5 w-4.5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5">
+              <span className="truncate font-mono text-[12.5px] font-medium">{artifact.name}</span>
+            </span>
+            <StatutArtefact
+              artifact={artifact}
+              isGenerating={isGenerating}
+              isRendering={isRendering}
+              isError={isError}
+            />
+          </span>
+        </button>
+        {artifact.version > 1 ? (
+          // F-26 : le badge EST la porte du journal des versions (design
+          // validé : un seul point d'entrée, pas de bouton de plus) —
+          // SŒUR du bouton principal, plus aucun imbriquement.
+          <VersionPopover artifact={artifact}>
+            <Badge
+              variant="outline"
+              className="h-4 shrink-0 cursor-pointer rounded px-1 font-mono text-[11px] text-hermes-text transition-colors hover:border-hermes/60 hover:bg-hermes/10"
+              title="Historique des versions"
+            >
+              v{artifact.version}
+            </Badge>
+          </VersionPopover>
+        ) : null}
+        {/* Actions */}
+        <ActionsArtefact
+          artifact={artifact}
+          isError={isError}
+          onRetry={onRetry}
+        />
+      </div>
+  );
+}
+
+/** Zone d'aperçu : erreur, vignette, source en vol, attente, extrait. */
+function ZoneApercu({
+  artifact,
+  isError,
+  isGenerating,
+  isRendering,
+  hasThumb,
+  showStream,
+  streamingContent,
+  setImgError,
+}: ZoneApercuProps) {
+  return (
+    <>
       {isError ? (
         <div className="flex items-center gap-2 border-t border-border/60 bg-destructive/5 px-3 py-2 text-[12.5px] text-destructive">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -259,6 +328,45 @@ export function ArtifactCard({ artifact, streamingContent, onOpen, onRetry }: Ar
           </pre>
         </div>
       ) : null}
+    </>
+  );
+}
+
+export function ArtifactCard({ artifact, streamingContent, onOpen, onRetry }: ArtifactCardProps) {
+  const [imgError, setImgError] = useState(false);
+  const isGenerating = artifact.status === "generating";
+  const isRendering = artifact.status === "rendering";
+  const isError = artifact.status === "error";
+  const showStream =
+    isGenerating && streamingContent !== undefined && streamingContent.length > 0;
+  const hasThumb = !!artifact.thumbnailUrl && !imgError;
+
+  return (
+    <div className="group/art w-full max-w-[420px] overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all hover:border-hermes/50 hover:shadow-md">
+      {/* En-tête : icône, nom, version, statut — Revue P1-P7 : la zone
+          cliquable est un VRAI bouton qui ne contient plus les actions —
+          l'ancien <div role="button"> englobait des <Button> (contrôles
+          interactifs imbriqués). Les actions sont des SŒURS. */}
+      <EnTeteArtefact
+        artifact={artifact}
+        isGenerating={isGenerating}
+        isRendering={isRendering}
+        isError={isError}
+        onOpen={onOpen}
+        onRetry={onRetry}
+      />
+
+      {/* Zone d'aperçu */}
+      <ZoneApercu
+        artifact={artifact}
+        isError={isError}
+        isGenerating={isGenerating}
+        isRendering={isRendering}
+        hasThumb={hasThumb}
+        showStream={showStream}
+        streamingContent={streamingContent}
+        setImgError={setImgError}
+      />
     </div>
   );
 }

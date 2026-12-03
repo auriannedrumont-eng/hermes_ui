@@ -1,0 +1,91 @@
+== P4-ab 2026-12-04 — verifications (tsc, eslint, Vitest, suite, crapper, pile, cartes servies) ==
+
+Vingt-et-unième cible du classement final (apres P4-aa) : ArtifactCard 30
+(src/components/chat/artifact-card.tsx, 264 lignes, 10 597 octets, CRLF) — la
+carte artefact inline du fil (statut, badge de version, actions, apercu).
+
+1) Quatre tranches coupees du HEAD et posees VERBATIM en composants feuille :
+   en-tete (103-204, 102 lignes), ligne de statut (119-147, 29), actions
+   (165-203, 39), zone d'apercu (207-261, 55).
+
+2) Les deux sous-blocs de l'en-tete sont remplaces DANS l'en-tete par bornes
+   TEXTUELLES (prefixe de ligne unique : `            <span className="mt-0.5`,
+   `        <div className="flex shrink-0 items-center`), jamais recopies —
+   c'est ce qui evite de retaper 68 lignes. L'en-tete devient EnTeteArtefact 2
+   et appelle StatutArtefact 8 et ActionsArtefact 7.
+
+3) ZoneApercu 13 : la chaine de cinq etats (erreur, vignette, source en vol,
+   attente, extrait) est rendue dans un FRAGMENT — nue dans `return ( … )`,
+   une chaine de conteneurs d'expression serait une erreur de syntaxe.
+   setImgError entre en prop sous SON NOM (`onError={() => setImgError(true)}`
+   reste verbatim).
+
+   La coquille ArtifactCard ne garde que l'etat `imgError`, les cinq
+   derivations (isGenerating, isRendering, isError, showStream, hasThumb), la
+   coquille de carte et les deux appels de feuille : CC 30 -> 4.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint --
+src/components/chat/artifact-card.tsx
+  AVANT (HEAD 736a7a1, worktree detache) : 0 erreur / 0 avertissement
+  APRES (fichier livre)                  : 0 erreur / 0 avertissement
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (reference : worktree detache de HEAD 736a7a1) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                  : 24/38, 1 ignore, 13 echecs
+18 noms d'echec IDENTIQUES ; les deux de plus sont la meme paire EBUSY qu'en
+P4-aa, la pile etant VIVANTE pendant les deux runs : test-agent-resolution.ts
+(renomme hermes-agent/, tenu par la passerelle sur 9140) et
+test-pool-ghost-streams.ts (renomme db/hermes-chat.sqlite, tenu par le
+mini-service). Aucun echec propre au diff.
+(p4ab-suite-{avant,apres}.txt)
+
+-- crapper (--no-coverage ; p4ab-artifact-card-{avant,apres}.txt ; p4ab-cliquet.txt) --
+   ArtifactCard      30 -> 4   (ZoneApercu 13 · StatutArtefact 8 ·
+                                ActionsArtefact 7 · EnTeteArtefact 2)
+   Les trois fonctions de module deja presentes (KindIcon 8, KIND_TINT sans CC,
+   timeLabel 2, codePreviewTail 2) ne bougent pas.
+   (4 fonctions avant, 8 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 4.
+Interface entiere (p4ab-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+735 fonctions, 1 au-dessus de 30 (AgentMotorReplis 30, la derniere cible),
+max 30 (731 fonctions, 2 au-dessus de 30 apres P4-aa).
+
+-- Preuve verbatim (rejeu du transformer sur `git show 736a7a1:`, OCTET PAR OCTET) --
+preuve_p4ab_verbatim.py : 10 597 -> 13 551 octets, IDENTIQUE OCTET PAR OCTET ;
+6 tranches VERBATIM (statut 29 lignes, actions 39, apercu 55, en-tete avant
+statut 16, en-tete entre statut et actions 17, en-tete apres actions 1) ;
+2 substitutions de bloc comptees (statut, actions).
+(p4ab-artifact-card-preuve-verbatim.txt)
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret : taskkill /T /F du superviseur (22592 hermes-ui.ps1 start) — 5 ports
+fermes (3000/3003/3004/9140/81). Build manuel avec le jeton de service, copies du
+lanceur (.next/static et public dans standalone, .next/service-token), marqueur
+.next/build-rev ecrit a HEAD 736a7a1 (source modifie sans commit : falsification
+documentee). BUILD_ID sWsBsod7u8w7mBzqF4hm_, ecrit a 00:52:35 — POSTERIEUR au
+source (00:51:44) ; 5 ports ouverts apres relance.
+Empreinte du build SERVI : le chunk qui porte la carte
+(_next/static/chunks/0ue0donxf6rnk.js, 657 377 octets, sha256
+23096259047b828c7b86b3da82403e1c095babc5a78c90edffb805c0447c8da1) est la SEULE
+copie de ce texte sur disque et il se sert avec le MEME sha256 sur :81 ; il
+contient les cles de prop NOUVELLES des feuilles (`isGenerating:` x7,
+`setImgError:` x2) — impossible avant le decoupage, ou la zone d'apercu etait du
+JSX inline de la coquille.
+
+-- Rendu servi (navigateur 1440x900 ; capture par gestes reels, comparateur
+   scripts/p4ab_ecrans_compare.py) --
+AVANT = build P4-aa encore servi (capture faite pile vivante, avant l'arret) ;
+APRES = build P4-ab. Deux conversations, une carte chacune :
+   « cree un petit jeu »            carte 3 993 car. IDENTIQUE
+   « crée-moi un petit jeu en html » carte 3 972     IDENTIQUE
+   IDENTIQUES en brut ET en forme canonique (attributs tries : 3 965 et 3 944).
+Branches exercees : statut « prêt » (type · taille · heure), bouton « Ouvrir dans
+un nouvel onglet », bouton « Télécharger », aperçu.
+SANS OBJET ou non exerce a l'ecran (dit) : generation en vol (squelette + source
+qui streame), rendu Chrome en cours, etat d'erreur avec « Réessayer », badge de
+version (artifact.version > 1), surcharge PDF — ils exigeraient un artefact
+fabrique ; leurs blocs sont VERBATIM (preuve par rejeu).

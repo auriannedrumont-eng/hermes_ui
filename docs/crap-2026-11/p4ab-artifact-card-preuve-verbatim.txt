@@ -1,0 +1,27 @@
+P4-ab — preuve verbatim sur 736a7a1
+
+source HEAD : 10597 octets, 264 lignes
+attendu     : 13551 octets (rejeu du transformer)
+livre       : 13551 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches presentes TELLES QUELLES dans le fichier livre :
+  statut (119-147)                          29 lignes : VERBATIM
+  actions (165-203)                         39 lignes : VERBATIM
+  apercu (207-261)                          55 lignes : VERBATIM
+  entete : avant statut (103-118)           16 lignes : VERBATIM
+  entete : entre statut et actions (148-164)  17 lignes : VERBATIM
+  entete : apres actions (204)               1 lignes : VERBATIM
+
+Reprises (deux sous-blocs remplaces DANS l'en-tete, bornes
+textuelles, compte = 1 chacun) :
+  entete  <span class=« mt-0.5 … »> (119-147) -> <StatutArtefact … />
+  entete  <div class=« flex shrink-0 … »> (165-203) -> <ActionsArtefact … />
+
+Feuilles presentes dans le fichier livre :
+  EnTeteArtefact     : OUI
+  StatutArtefact     : OUI
+  ActionsArtefact    : OUI
+  ZoneApercu         : OUI
+
+Fichier livre : 372 lignes (+108 par rapport au HEAD).

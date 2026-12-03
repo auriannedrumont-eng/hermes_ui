@@ -1,0 +1,13 @@
+P4-ab — cartes artefact servies AVANT (build P4-aa) / APRES (build P4-ab)
+
+  'cree un petit jeu'                carte 1 : brut  3993/ 3993 IDENTIQUE | canonique  3965/ 3965 IDENTIQUE
+  'crée-moi un petit jeu en html'    carte 1 : brut  3972/ 3972 IDENTIQUE | canonique  3944/ 3944 IDENTIQUE
+
+Branches d'affichage exercees : statut « prêt » (type · taille · heure),
+bouton « Ouvrir dans un nouvel onglet », bouton « Télécharger », aperçu.
+NON exercees a l'ecran : génération en vol (squelette + source), rendu Chrome
+en cours, erreur avec « Réessayer », badge de version (artifact.version > 1),
+surcharge PDF — elles exigeraient un artefact fabrique ; leurs blocs sont
+VERBATIM (preuve par rejeu).
+
+VERDICT : les cartes sont IDENTIQUES en forme canonique
