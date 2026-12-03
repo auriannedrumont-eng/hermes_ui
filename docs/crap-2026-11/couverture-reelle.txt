@@ -1848,3 +1848,79 @@ des comptes rendus) : 577 fonctions, 20 au-dessus de 30 (21 après P4-j), max 54
   antérieur, disparaît à la re-sonde.
 - Chemins NON exercés (corps verbatim + preuve par rejeu) : « Mettre à jour »,
   fil live d'une mise à jour en cours, état « erreur » (service muet).
+
+## 30 — Séance du 2026-12-03 : P4-l — ExtensionRow en 5 feuilles + 1 pure + 3 composants (54 → 4)
+
+Demande (troisième cible du classement final §27) : ExtensionRow 54
+(src/components/settings/extensions-section.tsx, 318 lignes CRLF) — la carte
+d'une extension de la page Paramètres > Outils & extensions : bascule, Vérifier,
+Mettre à jour, Épingler, Retirer sous garde destructive, corps déplié.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4l_extension_row_feuilles.py` (gabarits p4c + décisions p4k) : les
+cinq handlers (signature et fermeture `};` avalées, lignes de corps assertées :
+15 / 22 / 16 / 14 / 9) partent en feuilles de module — basculerExtension 5 ·
+verifierExtension 9 · mettreAJourExtension 7 · epinglerExtension 5 ·
+retirerExtension 3 — api, toast et setters React en deps déstructurés sous le
+MÊME NOM en tête de signature (`Setter<T>`, `ToastFn`) ; les handleX d'origine
+deviennent des wrappers d'une ligne, même signature. Les quatre dérivations
+(tone, statusLabel, typeLabel, sub — 10 lignes) partent dans la fonction pure
+libellesExtension (type de retour explicite : `tone: PastilleTone`), la carte
+ne déstructure que tone, statusLabel et sub ; isRepo (CC 1) reste. Trois blocs
+JSX coupés ligne à ligne deviennent des composants feuille — ExtensionEntete
+(38 lignes, réémet son <div>), ActionsExtension (53 lignes, réémet son <div>),
+DernieresModifications (20 lignes, `{isRepo ? … : null}` rendu dans un
+fragment) — props du même nom que les variables de la carte ; les commentaires
+qui précèdent restent au site d'appel. La boîte « Retirer … ? » et le
+conteneur du corps déplié restent dans ExtensionRow (CC 4).
+Incident : 1 erreur tsc à la première écriture (TS2322, élargissement de
+`tone` en string) — fichier remis à HEAD, type de retour explicite, réécrit.
+
+`scripts/preuve_p4l_verbatim.py` : rejeu de la transformation sur 2c9118c
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (318 → 462 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 2c9118c, arbre propre —
+### APRÈS = fichier réel — `p4l-extension-row-{avant,apres}.txt`)
+
+   ExtensionRow               54 → 4
+   ActionsExtension 11 (max) · libellesExtension 10 · verifierExtension 9
+   mettreAJourExtension 7 · ExtensionEntete · basculerExtension · epinglerExtension 5
+   DernieresModifications 4 · retirerExtension 3 · timeAgo 4 (inchangée)
+   (2 fonctions avant, 11 après) — GROSSIES 0, BAISSES 1, NOUVELLES 9
+Aucune fonction existante n'a grossi (cliquet `p4l-cliquet.txt`). Interface
+entière (`p4l-crap-interface.txt`, ≥ 30 = convention des comptes rendus) : 586
+fonctions, 19 au-dessus de 30 (20 après P4-k), max 54 (StorageSection,
+useChatStream).
+
+### C. Vérification (`p4l-verifs.txt`, `p4l-preuve-dom.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur / 0 avertissement avant comme après.
+- Vitest : 144/144. Suite autonome : référence du jour (HEAD, arbre propre,
+  pile vivante) 22/38 (15 échecs) → livré 22/38 — 15 NOMS identiques
+  (comparaison d'ensembles), dont les 2 EBUSY de la pile vivante.
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : arrêt propre + 1
+  superviseur tué par taskkill /T (RESTANTS=0, 5 ports fermés), marqueur
+  8303d87 ≠ HEAD → reconstruction NATURELLE, 14/14 chunks 200, chunk principal
+  changé, BUILD_ID postérieur à la modification du source, empreintes de
+  basculerExtension (deps déstructurés), du wrapper handleToggle et du retour
+  de libellesExtension lisibles dans le chunk. Dépendances : marqueur déclaré
+  menteur → réinstallation, qui a CASSÉ dotenv (dist-info sans dossier, 4e
+  fois) → agent « ModuleNotFoundError » au boot ; réparé par force-reinstall
+  ciblé, imports prouvés, passerelle allumée à la main avec la commande du
+  lanceur, mode gateway retrouvé, tour réel « pong » par la gateway.
+- Rendu servi (1440x900, clics réels) : la base n'a aucune extension — la
+  sonde `db/sonde-p4l-extensions.mjs` pose deux lignes temporaires (serveur
+  MCP : INSERT seul ; dépôt : API GitHub en lecture seule) et les retire.
+  Page Outils & extensions + conteneur des cartes, 4 états (replié, dépôt
+  déplié, serveur déplié, boîte « Retirer ? ») : 8/8 IDENTIQUES OCTET POUR
+  OCTET avant/après, 0 écart. En supplément après seulement : clic réel
+  « Vérifier » → en vol (bouton grisé + Loader2), liste des 5 derniers commits
+  et toast « Vérification faite » — verifierExtension et la branche liste de
+  DernieresModifications exercées pour de vrai.
+- Chemins NON exercés (corps verbatim + preuve par rejeu) : « Mettre à jour »,
+  « Épingler », bascule, retrait confirmé, état « service muet ».
+- Observation nouvelle hors périmètre : ligne secondaire d'une carte serveur
+  en double « serveur ajouté · serveur ajouté » (description du service +
+  typeLabel) — antérieur.

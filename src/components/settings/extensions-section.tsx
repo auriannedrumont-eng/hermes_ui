@@ -16,7 +16,7 @@ import {
 import type { ProvidersApi } from "@/hooks/use-providers";
 import type { ExtensionCommit, ExtensionView } from "@/lib/chat-types";
 import { ConfirmDestructiveDialog } from "@/components/shared/confirm-destructive-dialog";
-import { Pastille } from "@/components/settings/bits";
+import { Pastille, type PastilleTone } from "@/components/settings/bits";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -34,29 +34,29 @@ function timeAgo(iso: string): string {
   return `il y a ${Math.floor(s / 86400)} j`;
 }
 
-// ── Une extension (dépôt importé ou serveur) ─────────────────────────
+// ── Feuilles d'ExtensionRow (audit CRAP 2026-11, P4-l) : corps VERBATIM
+// découpés du HEAD (aucun renommage). api, toast et setters React passent en
+// deps déstructurés sous le MÊME NOM en tête de signature — le corps reste
+// verbatim ; les handlers d'origine deviennent des wrappers d'une ligne.
 
-export function ExtensionRow({
-  ext,
-  api,
-  commits,
-  onCommits,
-}: {
+/** Setter d'état React (valeur ou fonctionnelle) — même forme que Dispatch<SetStateAction<T>>. */
+type Setter<T> = (v: T | ((prev: T) => T)) => void;
+
+type ToastFn = ReturnType<typeof useToast>["toast"];
+
+type DepsBasculer = {
   ext: ExtensionView;
   api: ProvidersApi;
-  commits: ExtensionCommit[] | null;
-  onCommits: (id: string, commits: ExtensionCommit[] | null) => void;
-}) {
-  const { toast } = useToast();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState<"check" | "update" | null>(null);
-  // Lot audit : garde sur la bascule (double-bascule rapide = deux événements
-  // contradictoires) + garde destructive sur la suppression.
-  const [toggling, setToggling] = useState(false);
-  const [pendingRemove, setPendingRemove] = useState(false);
-  const isRepo = ext.kind === "repo";
+  toast: ToastFn;
+  toggling: boolean;
+  setToggling: Setter<boolean>;
+};
 
-  const handleToggle = async (enabled: boolean) => {
+/** Bascule de l'extension (garde double-bascule, chien de garde 8 s). */
+async function basculerExtension(
+  { ext, api, toast, toggling, setToggling }: DepsBasculer,
+  enabled: boolean
+): Promise<void> {
     if (toggling) return;
     setToggling(true);
     const res = await api.toggleExtension(ext.id, enabled);
@@ -73,9 +73,26 @@ export function ExtensionRow({
       title: enabled ? `${ext.name} activée` : `${ext.name} désactivée`,
       description: "Pris en compte au prochain redémarrage — les sessions en cours seront prévenues.",
     });
-  };
+}
 
-  const handleCheck = async () => {
+type DepsActionDepot = {
+  ext: ExtensionView;
+  api: ProvidersApi;
+  toast: ToastFn;
+  busy: "check" | "update" | null;
+  setBusy: Setter<"check" | "update" | null>;
+  onCommits: (id: string, commits: ExtensionCommit[] | null) => void;
+};
+
+/** « Vérifier » : dernier commit distant, épingle retirée pour vérifier. */
+async function verifierExtension({
+  ext,
+  api,
+  toast,
+  busy,
+  setBusy,
+  onCommits,
+}: DepsActionDepot): Promise<void> {
     if (busy) return;
     setBusy("check");
     const res = await api.checkExtension(ext.id);
@@ -99,9 +116,17 @@ export function ExtensionRow({
     } else {
       toast({ title: "Vérification faite", description: "Rien à signaler." });
     }
-  };
+}
 
-  const handleUpdate = async () => {
+/** « Mettre à jour » : suit le dernier commit distant. */
+async function mettreAJourExtension({
+  ext,
+  api,
+  toast,
+  busy,
+  setBusy,
+  onCommits,
+}: DepsActionDepot): Promise<void> {
     if (busy) return;
     setBusy("update");
     const res = await api.updateExtension(ext.id);
@@ -119,9 +144,16 @@ export function ExtensionRow({
       title: "Mise à jour appliquée",
       description: `${ext.name} suit désormais ${res.extension?.version ?? "la dernière version"}.`,
     });
-  };
+}
 
-  const handlePin = async () => {
+type DepsFiche = {
+  ext: ExtensionView;
+  api: ProvidersApi;
+  toast: ToastFn;
+};
+
+/** Épingle la version courante (ou la détache). */
+async function epinglerExtension({ ext, api, toast }: DepsFiche): Promise<void> {
     const res = await api.pinExtension(ext.id, !ext.pinned);
     if (res === null) {
       toast({ title: "Action impossible", description: SILENT_SERVICE, variant: "destructive" });
@@ -137,9 +169,10 @@ export function ExtensionRow({
         ? "Les vérifications reprennent."
         : "Plus de mises à jour automatiques.",
     });
-  };
+}
 
-  const handleRemove = async () => {
+/** Retire l'extension d'Hermes (irréversible — la carte passe par la garde). */
+async function retirerExtension({ ext, api, toast }: DepsFiche): Promise<void> {
     const res = await api.removeExtension(ext.id);
     if (res === null) {
       toast({ title: "Suppression impossible", description: SILENT_SERVICE, variant: "destructive" });
@@ -150,8 +183,13 @@ export function ExtensionRow({
       return;
     }
     toast({ title: "Extension retirée d'Hermes" });
-  };
+}
 
+/** Libellés de la carte : ton de pastille, statut et ligne secondaire. */
+function libellesExtension(
+  ext: ExtensionView,
+  isRepo: boolean
+): { tone: PastilleTone; statusLabel: string | undefined; sub: string } {
   const tone = !ext.enabled ? "off" : ext.updateAvailable ? "warn" : "ok";
   const statusLabel = ext.updateAvailable ? `${ext.updateAvailable} disponible` : undefined;
   const typeLabel = isRepo ? "dépôt importé" : "serveur ajouté";
@@ -162,16 +200,27 @@ export function ExtensionRow({
   ]
     .filter(Boolean)
     .join(" · ");
+  return { tone, statusLabel, sub };
+}
 
+// ── Blocs JSX d'ExtensionRow en composants feuille (P4-l) : props du même
+// nom que les variables de la carte, corps VERBATIM — aucun nœud DOM ajouté.
+
+/** En-tête : bouton d'ouverture (icône, nom, épingle, ligne secondaire,
+ *  pastille, chevron) et Switch HORS du bouton. */
+function ExtensionEntete(props: {
+  ext: ExtensionView;
+  isRepo: boolean;
+  sub: string;
+  tone: PastilleTone;
+  statusLabel: string | undefined;
+  open: boolean;
+  setOpen: Setter<boolean>;
+  handleToggle: (enabled: boolean) => Promise<void>;
+  toggling: boolean;
+}) {
+  const { ext, isRepo, sub, tone, statusLabel, open, setOpen, handleToggle, toggling } = props;
   return (
-    <div
-      className={cn(
-        "mb-2.5 overflow-hidden rounded-xl border border-border bg-card",
-        !ext.enabled && "opacity-40"
-      )}
-    >
-      {/* En-tête : une zone d'ouverture dédiée, le Switch HORS du bouton —
-          plus de double annonce, une seule tabulation par fonction. */}
       <div className="flex w-full items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60">
         <Button
           type="button"
@@ -212,10 +261,21 @@ export function ExtensionRow({
           aria-label={ext.enabled ? `Désactiver ${ext.name}` : `Activer ${ext.name}`}
         />
       </div>
+  );
+}
 
-      {/* Corps déplié : actions + dernières modifications */}
-      {open ? (
-        <div className="border-t border-border px-4 pt-2.5 pb-3.5">
+/** Actions du corps déplié : Mettre à jour, Vérifier, Épingler, Retirer. */
+function ActionsExtension(props: {
+  isRepo: boolean;
+  ext: ExtensionView;
+  busy: "check" | "update" | null;
+  handleUpdate: () => Promise<void>;
+  handleCheck: () => Promise<void>;
+  handlePin: () => Promise<void>;
+  setPendingRemove: Setter<boolean>;
+}) {
+  const { isRepo, ext, busy, handleUpdate, handleCheck, handlePin, setPendingRemove } = props;
+  return (
           <div className="flex flex-wrap items-center gap-2">
             {isRepo && ext.updateAvailable ? (
               <Button
@@ -271,8 +331,15 @@ export function ExtensionRow({
               Retirer
             </Button>
           </div>
+  );
+}
 
-          {/* Dernières modifications (dépôts) */}
+/** Dernières modifications du dépôt (5 derniers commits), ou la relance
+ *  « Vérifier » si aucune n'est encore rapatriée. */
+function DernieresModifications(props: { isRepo: boolean; commits: ExtensionCommit[] | null }) {
+  const { isRepo, commits } = props;
+  return (
+    <>
           {isRepo ? (
             commits && commits.length > 0 ? (
               <div className="mt-3">
@@ -294,6 +361,83 @@ export function ExtensionRow({
               </p>
             )
           ) : null}
+    </>
+  );
+}
+
+// ── Une extension (dépôt importé ou serveur) ─────────────────────────
+
+export function ExtensionRow({
+  ext,
+  api,
+  commits,
+  onCommits,
+}: {
+  ext: ExtensionView;
+  api: ProvidersApi;
+  commits: ExtensionCommit[] | null;
+  onCommits: (id: string, commits: ExtensionCommit[] | null) => void;
+}) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState<"check" | "update" | null>(null);
+  // Lot audit : garde sur la bascule (double-bascule rapide = deux événements
+  // contradictoires) + garde destructive sur la suppression.
+  const [toggling, setToggling] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState(false);
+  const isRepo = ext.kind === "repo";
+
+  const handleToggle = async (enabled: boolean) =>
+    basculerExtension({ ext, api, toast, toggling, setToggling }, enabled);
+
+  const handleCheck = async () =>
+    verifierExtension({ ext, api, toast, busy, setBusy, onCommits });
+
+  const handleUpdate = async () =>
+    mettreAJourExtension({ ext, api, toast, busy, setBusy, onCommits });
+
+  const handlePin = async () => epinglerExtension({ ext, api, toast });
+
+  const handleRemove = async () => retirerExtension({ ext, api, toast });
+
+  const { tone, statusLabel, sub } = libellesExtension(ext, isRepo);
+
+  return (
+    <div
+      className={cn(
+        "mb-2.5 overflow-hidden rounded-xl border border-border bg-card",
+        !ext.enabled && "opacity-40"
+      )}
+    >
+      {/* En-tête : une zone d'ouverture dédiée, le Switch HORS du bouton —
+          plus de double annonce, une seule tabulation par fonction. */}
+      <ExtensionEntete
+        ext={ext}
+        isRepo={isRepo}
+        sub={sub}
+        tone={tone}
+        statusLabel={statusLabel}
+        open={open}
+        setOpen={setOpen}
+        handleToggle={handleToggle}
+        toggling={toggling}
+      />
+
+      {/* Corps déplié : actions + dernières modifications */}
+      {open ? (
+        <div className="border-t border-border px-4 pt-2.5 pb-3.5">
+          <ActionsExtension
+            isRepo={isRepo}
+            ext={ext}
+            busy={busy}
+            handleUpdate={handleUpdate}
+            handleCheck={handleCheck}
+            handlePin={handlePin}
+            setPendingRemove={setPendingRemove}
+          />
+
+          {/* Dernières modifications (dépôts) */}
+          <DernieresModifications isRepo={isRepo} commits={commits} />
         </div>
       ) : null}
 

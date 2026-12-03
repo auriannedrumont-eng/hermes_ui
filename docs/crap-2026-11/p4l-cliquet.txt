@@ -1,0 +1,16 @@
+avant : 577 fonctions, max 54 ; après : 586 fonctions, max 54
+GROSSIES (0) :
+BAISSES (1) :
+    54 ->    4  (-50)  ExtensionRow
+NOUVELLES (9) :
+    11              ActionsExtension
+    10              libellesExtension
+     9              verifierExtension
+     7              mettreAJourExtension
+     5              ExtensionEntete
+     5              basculerExtension
+     5              epinglerExtension
+     4              DernieresModifications
+     3              retirerExtension
+
+CLIQUET : aucune fonction existante n'a grossi — OK

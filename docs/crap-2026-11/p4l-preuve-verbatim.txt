@@ -1,0 +1,4 @@
+transformation P4-l rejouée sur 2c9118c (318 lignes) -> 462 lignes
+9 feuilles présentes dans le rejeu : basculerExtension, verifierExtension, mettreAJourExtension, epinglerExtension, retirerExtension, libellesExtension, ExtensionEntete, ActionsExtension, DernieresModifications
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-l (octet par octet)

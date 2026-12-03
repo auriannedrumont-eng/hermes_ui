@@ -1,0 +1,10 @@
+== replie / app : 6001 -> 6001 car. (+0) ; 62 -> 62 segments, 62 identiques, 0 écart(s)
+== replie / page : 11323 -> 11323 car. (+0) ; 120 -> 120 segments, 120 identiques, 0 écart(s)
+== depot-deplie / app : 9549 -> 9549 car. (+0) ; 88 -> 88 segments, 88 identiques, 0 écart(s)
+== depot-deplie / page : 14871 -> 14871 car. (+0) ; 146 -> 146 segments, 146 identiques, 0 écart(s)
+== serveur-deplie / app : 7340 -> 7340 car. (+0) ; 79 -> 79 segments, 79 identiques, 0 écart(s)
+== serveur-deplie / page : 12662 -> 12662 car. (+0) ; 137 -> 137 segments, 137 identiques, 0 écart(s)
+== retirer / app : 2491 -> 2491 car. (+0) ; 10 -> 10 segments, 10 identiques, 0 écart(s)
+== retirer / page : 12662 -> 12662 car. (+0) ; 137 -> 137 segments, 137 identiques, 0 écart(s)
+
+TOTAL écarts : 0
