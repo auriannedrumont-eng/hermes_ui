@@ -1,0 +1,127 @@
+== P4-o 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, DOM servi, clic réel) ==
+
+Sixième cible du classement final : AgentMotorCard 52
+(src/components/settings/agent-motor-card.tsx, 1 102 lignes CRLF) — l'orchestrateur
+de la carte Hermes (Paramètres > Système) : 9 états (source unique), relais socket
+(snapshot au montage, changements, fil live), champs dérivés, libellé « vérifiée »,
+scénario problème, trois demandes (mise à jour, retour arrière, revérification) et
+le JSX (les trois feuilles de P4-j + le dialog de confirmation). Découpage en 9
+feuilles de fonction, corps VERBATIM découpés du HEAD 2b444e1 ; l'orchestrateur
+garde états, useEffect (deps verbatim), demander, et JSX (CC 4).
+
+Incidents de séance (aucun n'a laissé de fichier à moitié coupé) :
+  1. dry-run : ancre gardée fausse (l. 98 = docblock de demander, le useCallback
+     est l. 104) — abort AVANT écriture, assertion corrigée.
+  2. gabarit frappé à la main : un triple guillemet à la place de « /** » (docblock
+     JS dans la chaîne Python) — vu par le lint du patch, corrigé avant tout dry-run.
+  3. PREMIÈRE écriture (21:08:55) : le useEffect entier partait dans un hook
+     useMotorWire(deps) — tsc 0 erreur, mais eslint +1 avertissement
+     react-hooks/exhaustive-deps (« missing dependencies: setState, setJournal ») :
+     reçus par deps, la règle ne sait plus qu'ils sont les setters useState (stables).
+     Une désactivation de lint a été REFUSÉE : fichier remis à HEAD (git checkout),
+     script adapté au patron P4-n (le useEffect reste dans l'orchestrateur, deps
+     `[appliqueLog]` verbatim ; ses deux callbacks en enveloppes d'une ligne au même
+     paramètre → surEtatMoteur, surChangementMoteur). Deuxième écriture : tsc 0,
+     eslint identique à l'avant.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/settings/agent-motor-card.tsx --
+AVANT (HEAD 2b444e1, worktree détaché) : 1 erreur, 1 avertissement
+APRÈS (fichier livré)                   : 1 erreur, 1 avertissement
+IDENTIQUES et antérieurs : erreur « Compilation Skipped: Existing memoization could
+not be preserved » (l. 937 → 952 : le useMemo verifieLabel, déplacé tel quel dans
+useVerifieLabel — même trouvaille, même règle) ; avertissement « 'logAt' is assigned
+a value but never used » (l. 872 → 1063 : état mort antérieur, resté verbatim).
+Aucune entrée nouvelle.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRÊTÉE pour les deux runs) --
+AVANT (référence : worktree détaché de HEAD 2b444e1) : 26/38, 1 ignoré, 11 échecs
+APRÈS (arbre livré)                                  : 25/38, 1 ignoré, 12 échecs
+11 NOMS D'ÉCHECS IDENTIQUES ; 1 écart environnemental, identique à P4-m/P4-n :
+agent-resolution (EXDEV, renommage F:\hermes_web\hermes-agent vers la temp de C: —
+le worktree n'a pas de hermes-agent/). test-agent-starter-core OK des deux côtés
+(le correctif (151) tient). Portable intact après les deux runs : 10 966 fichiers.
+
+-- crapper (--no-coverage ; p4o-agent-motor-card-{avant,apres}.txt ; p4o-cliquet.txt OK) --
+   AgentMotorCard             52 → 4
+   useMotorChamps 11 · surEtatMoteur 9 · appliquerJournalLog 7 · problemeDetecte 7
+   useVerifieLabel 6 · demanderMiseAJour 5 · demanderRetourArriere 5
+   demanderVerification 5 · surChangementMoteur 2
+   (11 fonctions avant, 20 après) — GROSSIES 0, BAISSES 1, NOUVELLES 9 (crap-delta.py).
+Interface entière (p4o-crap-interface.txt ; « au-dessus de 30 » = ≥ 30) :
+611 fonctions, 16 au-dessus de 30 (17 après P4-n), max 47 (MessageList).
+
+-- Preuve --
+preuve_p4o_verbatim.py : rejeu de la transformation sur 2b444e1 (git show), fichier
+livré comparé OCTET PAR OCTET — PREUVE OK (1 102 → 1 206 lignes, CRLF intact :
+1 206 CRLF / 1 206 LF).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+AVANT : pile levée à 20:40:03 (build (151) RMCLB3laGaQv0XyxZfmsE = HEAD 2b444e1
+pour src/) ; capture DOM AVANT à 21:05 sur ce build. Arrêt propre 21:10:31, 3
+superviseurs tués (RESTANTS=0, 5 ports fermés). Suite autonome deux fois.
+Marqueur .next/build-rev FALSIFIÉ (HEAD = marqueur après l'édition : sans cela
+l'ancien build serait servi). Lancement 21:11:21 :
+  21:12:08   phase 0 OK — Python portable présent (3.14.3), aucune réinstallation
+  21:12:03   BUILD_ID 5-Aj_HU2RXB_Rjj3A2ro-, POSTÉRIEUR au source (21:08:55)
+  21:12:14   OK mini-service · 21:12:22 OK interface · 21:12:25 OK passerelle
+  21:12:35   OK agent branché (9140) — la copie du mini-service (course au port (124))
+build-rev = 2b444e1 ; pas de drapeau build-echoue.flag ; page 40 038 octets.
+Empreinte du build SERVI (les deps passés en objets littéraux sont MANGÉS par le
+minifieur en noms de variables, pas en CLÉS — les clés restent lisibles) : le chunk
+qui porte « agent:motor-state » est 29i1bmd2h9bdb.js (640 775 octets, sha256
+e06c96df…) AVANT et 1tmbeeq2x993x.js (641 635 octets, sha256 3c62dd5e…) APRÈS ;
+`appliqueLog:` 0 → 6, `setRequesting:` 0 → 4 ; extrait : `{socket:r,setState:n,
+setJournal:s,appliqueLog:a}=e` (surEtatMoteur), `{…requesting:t,setRequesting:r,
+demander:n,toast:s,appliqueLog:a}=e` (demanderMiseAJour). Le chunk servi sur :81
+a le MÊME sha256 que le fichier du build. NB : les 14 chunks de la page initiale
+ne contiennent pas la carte (panneau chargé à la demande) — chercher dans
+.next/static/chunks (339 fichiers).
+
+-- Rendu servi (navigateur 1440x900, clics souris RÉELS : ⚙ Paramètres → onglet
+   Système → replis) ; même script rejoué AVANT et APRÈS --
+4 états de la carte (capture_p4o_dom.py) : défaut 9 737 car. ; historique ouvert
+(<details> natif) 9 745 ; « autre poste » ouvert 13 330 ; notes « Toute la liste
+(+14) » 12 259.
+APRÈS au boot (21:14, p4o-dom-apres-boot.json) : +849 car. dans les 4 états =
+UN insert identique, le bloc « Cause connue » d'AgentMotorEnTete (feuille NON
+touchée par P4-o) : « …python.exe: Error while finding module specification for
+'hermes_cli.main' (ModuleNotFoundError: No module named 'hermes_cli') » — ligne de
+la course au port entre les deux copies de l'agent au boot, lue depuis le journal
+et gardée jusqu'à la re-sonde > 15 min (comportement du service, déjà vu en P4-j
+avec une autre cause). Segments : 93/93, 93/93, 107/107, 109/109 identiques.
+Chat prouvé vivant malgré ce libellé : tour WS réel (db/ws-turn-probe.py) →
+message.delta pong → message.complete.
+APRÈS re-sonde (21:29, 16 min après le boot, p4o-dom-apres.json) : 4/4 états
+IDENTIQUES OCTET PAR OCTET à l'AVANT, 0 écart (p4o_dom_compare.py,
+p4o-preuve-dom.txt).
+Clic réel « Revérifier » 21:29 (APRÈS la comparaison — il ajoute une entrée
+d'historique) : historique « 9 étapes » → « 10 étapes », 1re entrée « 03/12 21:29 ·
+Contrôle automatique de l'interface » (✕ : état antérieur depuis le 21/11) → chemin
+requestCheck → demanderVerification exercé pour de vrai ; toast non saisi (délai de
+lecture). « Mettre Hermes à jour » NON cliqué : il déclencherait une vraie mise à
+jour de l'agent. Le dialogue de retour arrière exige pbDetecte : non ouvert.
+Chemins exercés pour de vrai : surEtatMoteur (montage de la carte → agent:motor-state),
+useMotorChamps, useVerifieLabel (libellé « vérifiée » rendu), problemeDetecte (rendu
+sans problème), demanderVerification. Chemins NON exercés (corps verbatim + preuve
+par rejeu) : demanderMiseAJour, demanderRetourArriere, surChangementMoteur (aucun
+changement moteur pendant la séance), appliquerJournalLog (aucun relais de fil),
+branches « 8 s sans réponse » des toasts.
+
+Pièges de séance (à retenir) :
+  - après chaque relance de la pile le démon du harnais meurt : 1er browser_exec en
+    PermissionError bu-default.port, le 2e passe (connu) ;
+  - un onglet harnais laissé ouvert déclenche la garde « déjà ouvert dans un autre
+    onglet » : fermer les cibles 127.0.0.1:81 avant la capture, et chercher le
+    bouton « Garder cette page ouverte » sur TOUTE la page, pas dans la carte ;
+  - curl.exe (natif) n'écrit pas sous /tmp MSYS : cible native F:/… ;
+  - l'Historique de la carte est un <details> natif (summary), pas un <button>.
+
+Observations hors périmètre (à part) :
+  1. État mort `logAt` (l. 1063 après livraison) : déclaré, jamais lu — antérieur.
+  2. eslint « memoization could not be preserved » sur le useMemo verifieLabel :
+     antérieur, même règle avant/après.

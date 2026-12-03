@@ -1,0 +1,10 @@
+== defaut : 9737 -> 10586 car. (+849) ; 93 -> 96 segments, 93 identiques, 1 écart(s)
+   insert : -0 / +3 segment(s) ; +849 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: F:\hermes_web\desktop\runtime\python-portable\python.exe: Error while finding module specification for 'hermes »
+== historique-ouvert : 9745 -> 10594 car. (+849) ; 93 -> 96 segments, 93 identiques, 1 écart(s)
+   insert : -0 / +3 segment(s) ; +849 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: F:\hermes_web\desktop\runtime\python-portable\python.exe: Error while finding module specification for 'hermes »
+== autre-poste-ouvert : 13330 -> 14179 car. (+849) ; 107 -> 110 segments, 107 identiques, 1 écart(s)
+   insert : -0 / +3 segment(s) ; +849 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: F:\hermes_web\desktop\runtime\python-portable\python.exe: Error while finding module specification for 'hermes »
+== notes-toutes : 12259 -> 13108 car. (+849) ; 109 -> 112 segments, 109 identiques, 1 écart(s)
+   insert : -0 / +3 segment(s) ; +849 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: F:\hermes_web\desktop\runtime\python-portable\python.exe: Error while finding module specification for 'hermes »
+
+TOTAL écarts : 4

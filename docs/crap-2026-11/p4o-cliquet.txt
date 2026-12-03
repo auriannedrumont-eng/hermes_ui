@@ -1,0 +1,16 @@
+avant : 11 fonctions, max 52 ; après : 20 fonctions, max 43
+GROSSIES (0) :
+BAISSES (1) :
+    52 ->    4  (-48)  AgentMotorCard
+NOUVELLES (9) :
+    11              useMotorChamps
+     9              surEtatMoteur
+     7              appliquerJournalLog
+     7              problemeDetecte
+     6              useVerifieLabel
+     5              demanderMiseAJour
+     5              demanderRetourArriere
+     5              demanderVerification
+     2              surChangementMoteur
+
+CLIQUET : aucune fonction existante n'a grossi — OK

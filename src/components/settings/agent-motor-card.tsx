@@ -861,6 +861,197 @@ function AgentMotorReplis({
   );
 }
 
+// ── Feuilles d'AgentMotorCard (audit CRAP 2026-11, P4-o) : corps VERBATIM
+// découpés du HEAD (aucun renommage) ; les commentaires qui PRÉCÈDENT un bloc
+// restent au site d'appel, ceux qui sont DANS un bloc partent avec leur corps.
+// Les états et le JSX restent dans l'orchestrateur (source unique) ; chaque
+// feuille reçoit ses valeurs par un objet `deps` déstructuré sous le MÊME nom.
+
+type JournalLogSnap = { exists?: boolean; text?: string; mtimeMs?: number };
+type AppliqueLog = (snap?: JournalLogSnap) => void;
+type ToastFn = ReturnType<typeof useToast>["toast"];
+type Demander = (
+  event: string,
+  payload: Record<string, unknown> | undefined,
+  onRes: (res: { ok?: boolean; error?: string; started?: boolean } | null) => void
+) => void;
+
+/** Corps d'appliqueLog : applique un snapshot du journal (toujours réel). */
+function appliquerJournalLog(
+  deps: { setLog: Dispatch<SetStateAction<string | null>>; setLogAt: Dispatch<SetStateAction<number>> },
+  snap: JournalLogSnap = {},
+) {
+  const { setLog, setLogAt } = deps;
+    if (!snap?.exists || typeof snap.text !== "string" || !snap.text.trim()) return;
+    setLog(snap.text);
+    if (typeof snap.mtimeMs === "number" && snap.mtimeMs > 0) setLogAt(snap.mtimeMs);
+}
+
+/** Corps du callback « agent:motor-state » : snapshot au montage, puis fil si frais. */
+function surEtatMoteur(
+  deps: {
+    socket: ReturnType<typeof getSocket>;
+    setState: Dispatch<SetStateAction<MotorState | null>>;
+    setJournal: Dispatch<SetStateAction<JournalWire[]>>;
+    appliqueLog: AppliqueLog;
+  },
+  res: (MotorState & { journal?: JournalWire[] }) | { installed?: string | null; journal?: JournalWire[] },
+) {
+  const { socket, setState, setJournal, appliqueLog } = deps;
+        const st = res as MotorState;
+        setState(st);
+        setJournal(res.journal ?? []);
+        // Le fil de l'opération au (re)montage : vécu si une opération est
+        // EN COURS (le service la connaît en mémoire) ou si le journal est
+        // frais (< 10 min) — sinon un verdict d'hier ne doit pas
+        // ressusciter « Terminé » (v0.5.1, même garde que la carte
+        // application ; l'âge porte sur mtimeMs, horloge du service A-2).
+        socket.emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) => {
+          if (!r?.exists || typeof r.text !== "string" || !r.text.trim()) return;
+          const frais =
+            typeof r.mtimeMs === "number" &&
+            Date.now() - r.mtimeMs < 10 * 60_000;
+          if (st.op || frais) appliqueLog(r);
+        });
+}
+
+/** Corps de onState (agent:motor-changed) : nouvel état + carnet. */
+function surChangementMoteur(
+  deps: {
+    socket: ReturnType<typeof getSocket>;
+    setState: Dispatch<SetStateAction<MotorState | null>>;
+    setJournal: Dispatch<SetStateAction<JournalWire[]>>;
+  },
+  s: MotorState,
+) {
+  const { socket, setState, setJournal } = deps;
+      setState(s);
+      socket.emit("agent:journal", (r: { journal?: JournalWire[] } = {}) =>
+        setJournal(r.journal ?? [])
+      );
+}
+
+/** Champs dérivés de l'état moteur : opération, versions, contrôle, état connu. */
+function useMotorChamps(state: MotorState | null) {
+  const op = state?.op ?? null;
+  const installed = state?.installed ?? null;
+  const release: AgentRelease | null = state?.release ?? null;
+  const previous = state?.previousVersion ?? null;
+  const control = state?.lastControl ?? null;
+  /** État moteur reçu au moins une fois — distingue « chargement » de
+   *  « Hermes non détecté » (v0.5.1 : le bouton Revérifier suit). */
+  const stateConnu = state !== null;
+  return { op, installed, release, previous, control, stateConnu };
+}
+
+/** Libellé « vérifiée » : la vraie date si ce n'est pas aujourd'hui. */
+function useVerifieLabel(state: MotorState | null) {
+  // Lot audit : « vérifiée aujourd'hui à … » n'est plus affirmé quelle que
+  // soit l'ancienneté — le libellé porte la vraie date si ce n'est pas
+  // aujourd'hui (checkedAt est persisté côté service).
+  const verifieLabel = useMemo(() => {
+    if (!state?.checkedAt) return null;
+    const d = new Date(state.checkedAt);
+    if (Number.isNaN(d.getTime())) return null;
+    const heure = hf.format(d);
+    const memeJour = new Date().toDateString() === d.toDateString();
+    return memeJour
+      ? `vérifiée aujourd'hui à ${heure}`
+      : `vérifiée le ${df.format(d)}`;
+  }, [state?.checkedAt]);
+  return verifieLabel;
+}
+
+/** Scénario problème : mise à jour récente réussie + contrôle en échec, hors opération. */
+function problemeDetecte(journal: JournalWire[], control: MotorControl | null, op: MotorOp) {
+  /** Mise à jour récente (< 24 h) vue par l'interface : distingue « Hermes
+   *  n'est pas lancé » (neutre) de « ça a cassé depuis la mise à jour »
+   *  (rouge + retour arrière) — le carnet fait foi. */
+  const majRecente = journal.some(
+    (e) =>
+      e.type === "maj" &&
+      e.resultat !== "echec" &&
+      Date.now() - new Date(e.at).getTime() < 24 * 3600_000
+  );
+  const pbDetecte =
+    !!control && !control.ok && !!control.versionLue && majRecente && !op;
+  return pbDetecte;
+}
+
+/** Corps de requestUpdate : demande de mise à jour (garde requesting, toasts, fil). */
+function demanderMiseAJour(deps: {
+  requesting: boolean;
+  setRequesting: Dispatch<SetStateAction<boolean>>;
+  demander: Demander;
+  toast: ToastFn;
+  appliqueLog: AppliqueLog;
+}) {
+  const { requesting, setRequesting, demander, toast, appliqueLog } = deps;
+    if (requesting) return;
+    setRequesting(true);
+    demander("agent:update-request", undefined, (res) => {
+      setRequesting(false);
+      if (res === null) {
+        toast({ title: "Demande non transmise", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
+      } else if (!res.ok && res.error) {
+        // window.alert remplacé par le système de toasts (cohérence volet).
+        toast({ title: "Mise à jour impossible", description: res.error, variant: "destructive" });
+      }
+      // L'opération vient d'être demandée : son journal est vivant.
+      getSocket().emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) =>
+        appliqueLog(r)
+      );
+    });
+}
+
+/** Corps de requestRollback : retour arrière demandé depuis la confirmation. */
+function demanderRetourArriere(deps: {
+  setConfirmOpen: Dispatch<SetStateAction<boolean>>;
+  requesting: boolean;
+  setRequesting: Dispatch<SetStateAction<boolean>>;
+  demander: Demander;
+  toast: ToastFn;
+  appliqueLog: AppliqueLog;
+}) {
+  const { setConfirmOpen, requesting, setRequesting, demander, toast, appliqueLog } = deps;
+    setConfirmOpen(false);
+    if (requesting) return;
+    setRequesting(true);
+    demander("agent:rollback-request", undefined, (res) => {
+      setRequesting(false);
+      if (res === null) {
+        toast({ title: "Demande non transmise", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
+      } else if (!res.ok && res.error) {
+        toast({ title: "Retour arrière impossible", description: res.error, variant: "destructive" });
+      }
+      getSocket().emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) =>
+        appliqueLog(r)
+      );
+    });
+}
+
+/** Corps de requestCheck : revérification (garde checking, toasts). */
+function demanderVerification(deps: {
+  checking: boolean;
+  setChecking: Dispatch<SetStateAction<boolean>>;
+  demander: Demander;
+  toast: ToastFn;
+}) {
+  const { checking, setChecking, demander, toast } = deps;
+    if (checking) return;
+    setChecking(true);
+    demander("agent:check-request", undefined, (res) => {
+      setChecking(false);
+      if (res === null) {
+        toast({ title: "Vérification impossible", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
+      } else if (res.ok) {
+        toast({ title: "Vérification lancée", duration: 2500 });
+      } else if (res.error) {
+        toast({ title: "Vérification impossible", description: res.error, variant: "destructive" });
+      }
+    });
+}
+
 export function AgentMotorCard({ connected = true, onNavigateStorage, onConnectGateway }: AgentMotorCardProps) {
   const { toast } = useToast();
   // État de la carte : la source unique reste dans l'orchestrateur ; les
@@ -880,9 +1071,7 @@ export function AgentMotorCard({ connected = true, onNavigateStorage, onConnectG
   /** Applique un snapshot du journal d'opération (toujours réel — appelé
    *  par le relais en direct ou après une demande explicite). */
   const appliqueLog = useCallback((snap: { exists?: boolean; text?: string; mtimeMs?: number } = {}) => {
-    if (!snap?.exists || typeof snap.text !== "string" || !snap.text.trim()) return;
-    setLog(snap.text);
-    if (typeof snap.mtimeMs === "number" && snap.mtimeMs > 0) setLogAt(snap.mtimeMs);
+    appliquerJournalLog({ setLog, setLogAt }, snap);
   }, []);
 
   useEffect(() => {
@@ -890,29 +1079,11 @@ export function AgentMotorCard({ connected = true, onNavigateStorage, onConnectG
     socket.emit(
       "agent:motor-state",
       (res: (MotorState & { journal?: JournalWire[] }) | { installed?: string | null; journal?: JournalWire[] } = {}) => {
-        const st = res as MotorState;
-        setState(st);
-        setJournal(res.journal ?? []);
-        // Le fil de l'opération au (re)montage : vécu si une opération est
-        // EN COURS (le service la connaît en mémoire) ou si le journal est
-        // frais (< 10 min) — sinon un verdict d'hier ne doit pas
-        // ressusciter « Terminé » (v0.5.1, même garde que la carte
-        // application ; l'âge porte sur mtimeMs, horloge du service A-2).
-        socket.emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) => {
-          if (!r?.exists || typeof r.text !== "string" || !r.text.trim()) return;
-          const frais =
-            typeof r.mtimeMs === "number" &&
-            Date.now() - r.mtimeMs < 10 * 60_000;
-          if (st.op || frais) appliqueLog(r);
-        });
+        surEtatMoteur({ socket, setState, setJournal, appliqueLog }, res);
       }
     );
-    const onState = (s: MotorState) => {
-      setState(s);
-      socket.emit("agent:journal", (r: { journal?: JournalWire[] } = {}) =>
-        setJournal(r.journal ?? [])
-      );
-    };
+    const onState = (s: MotorState) =>
+      surChangementMoteur({ socket, setState, setJournal }, s);
     // Le relais ne diffuse que sur changement réel (signature service) :
     // toute ligne reçue ici est vivante.
     const onLog = (snap: { text?: string; mtimeMs?: number } = {}) => {
@@ -926,39 +1097,10 @@ export function AgentMotorCard({ connected = true, onNavigateStorage, onConnectG
     };
   }, [appliqueLog]);
 
-  const op = state?.op ?? null;
-  const installed = state?.installed ?? null;
-  const release: AgentRelease | null = state?.release ?? null;
-  const previous = state?.previousVersion ?? null;
-  const control = state?.lastControl ?? null;
-  // Lot audit : « vérifiée aujourd'hui à … » n'est plus affirmé quelle que
-  // soit l'ancienneté — le libellé porte la vraie date si ce n'est pas
-  // aujourd'hui (checkedAt est persisté côté service).
-  const verifieLabel = useMemo(() => {
-    if (!state?.checkedAt) return null;
-    const d = new Date(state.checkedAt);
-    if (Number.isNaN(d.getTime())) return null;
-    const heure = hf.format(d);
-    const memeJour = new Date().toDateString() === d.toDateString();
-    return memeJour
-      ? `vérifiée aujourd'hui à ${heure}`
-      : `vérifiée le ${df.format(d)}`;
-  }, [state?.checkedAt]);
-  /** État moteur reçu au moins une fois — distingue « chargement » de
-   *  « Hermes non détecté » (v0.5.1 : le bouton Revérifier suit). */
-  const stateConnu = state !== null;
+  const { op, installed, release, previous, control, stateConnu } = useMotorChamps(state);
+  const verifieLabel = useVerifieLabel(state);
 
-  /** Mise à jour récente (< 24 h) vue par l'interface : distingue « Hermes
-   *  n'est pas lancé » (neutre) de « ça a cassé depuis la mise à jour »
-   *  (rouge + retour arrière) — le carnet fait foi. */
-  const majRecente = journal.some(
-    (e) =>
-      e.type === "maj" &&
-      e.resultat !== "echec" &&
-      Date.now() - new Date(e.at).getTime() < 24 * 3600_000
-  );
-  const pbDetecte =
-    !!control && !control.ok && !!control.versionLue && majRecente && !op;
+  const pbDetecte = problemeDetecte(journal, control, op);
 
   /** Revue P1-P7 (B4) : émission via emitAck — omet le payload quand il
    *  vaut undefined. Sinon le sérialiseur socket.io transforme l'argument
@@ -978,51 +1120,13 @@ export function AgentMotorCard({ connected = true, onNavigateStorage, onConnectG
   );
 
   const requestUpdate = () => {
-    if (requesting) return;
-    setRequesting(true);
-    demander("agent:update-request", undefined, (res) => {
-      setRequesting(false);
-      if (res === null) {
-        toast({ title: "Demande non transmise", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
-      } else if (!res.ok && res.error) {
-        // window.alert remplacé par le système de toasts (cohérence volet).
-        toast({ title: "Mise à jour impossible", description: res.error, variant: "destructive" });
-      }
-      // L'opération vient d'être demandée : son journal est vivant.
-      getSocket().emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) =>
-        appliqueLog(r)
-      );
-    });
+    demanderMiseAJour({ requesting, setRequesting, demander, toast, appliqueLog });
   };
   const requestRollback = () => {
-    setConfirmOpen(false);
-    if (requesting) return;
-    setRequesting(true);
-    demander("agent:rollback-request", undefined, (res) => {
-      setRequesting(false);
-      if (res === null) {
-        toast({ title: "Demande non transmise", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
-      } else if (!res.ok && res.error) {
-        toast({ title: "Retour arrière impossible", description: res.error, variant: "destructive" });
-      }
-      getSocket().emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) =>
-        appliqueLog(r)
-      );
-    });
+    demanderRetourArriere({ setConfirmOpen, requesting, setRequesting, demander, toast, appliqueLog });
   };
   const requestCheck = () => {
-    if (checking) return;
-    setChecking(true);
-    demander("agent:check-request", undefined, (res) => {
-      setChecking(false);
-      if (res === null) {
-        toast({ title: "Vérification impossible", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
-      } else if (res.ok) {
-        toast({ title: "Vérification lancée", duration: 2500 });
-      } else if (res.error) {
-        toast({ title: "Vérification impossible", description: res.error, variant: "destructive" });
-      }
-    });
+    demanderVerification({ checking, setChecking, demander, toast });
   };
 
   return (

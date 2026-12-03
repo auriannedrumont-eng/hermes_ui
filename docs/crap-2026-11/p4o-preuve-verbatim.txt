@@ -1,0 +1,4 @@
+transformation P4-o rejouée sur 2b444e1 (1102 lignes) -> 1206 lignes
+9 feuilles présentes dans le rejeu : appliquerJournalLog, surEtatMoteur, surChangementMoteur, useMotorChamps, useVerifieLabel, problemeDetecte, demanderMiseAJour, demanderRetourArriere, demanderVerification
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-o (octet par octet)

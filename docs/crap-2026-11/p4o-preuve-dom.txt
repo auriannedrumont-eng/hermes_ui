@@ -1,0 +1,11 @@
+== defaut : 9737 -> 9737 car. (+0) ; 93 -> 93 segments, 93 identiques, 0 écart(s)
+== historique-ouvert : 9745 -> 9745 car. (+0) ; 93 -> 93 segments, 93 identiques, 0 écart(s)
+== autre-poste-ouvert : 13330 -> 13330 car. (+0) ; 107 -> 107 segments, 107 identiques, 0 écart(s)
+== notes-toutes : 12259 -> 12259 car. (+0) ; 109 -> 109 segments, 109 identiques, 0 écart(s)
+
+TOTAL écarts : 0
+defaut IDENTIQUE octet par octet
+historique-ouvert IDENTIQUE octet par octet
+autre-poste-ouvert IDENTIQUE octet par octet
+notes-toutes IDENTIQUE octet par octet
+etats: 4 | tous identiques: True
