@@ -1,0 +1,6 @@
+AVANT (worktree HEAD e1ceaf1) : 26/38 passé(s), 1 ignoré(s), 11 échec(s) — 11 échecs : test-429-reasons.ts, test-agent-motor-flow.ts, test-gateway-canonique.ts, test-integration-fixes.ts, test-origin-guards.ts, test-providers-opencode.ts, test-providers-wallets.ts, test-providers-zai-coding.ts, test-reattach-stream.ts, test-service-token.ts, test-source-guards.ts
+APRES (arbre livré)           : 25/38 passé(s), 1 ignoré(s), 12 échec(s) — 12 échecs : test-429-reasons.ts, test-agent-motor-flow.ts, test-agent-resolution.ts, test-gateway-canonique.ts, test-integration-fixes.ts, test-origin-guards.ts, test-providers-opencode.ts, test-providers-wallets.ts, test-providers-zai-coding.ts, test-reattach-stream.ts, test-service-token.ts, test-source-guards.ts
+SEULEMENT AVANT : []
+SEULEMENT APRES : ['test-agent-resolution.ts']
+NOMS DIFFÉRENTS
+  AVANT OK    / APRES ÉCHEC  test-agent-resolution.ts

@@ -1,0 +1,22 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+SingleTabGuard                 components.single-tab-guard           14   N/A       N/A
+creerRecharge                  components.single-tab-guard            8   N/A       N/A
+readHeartbeat                  components.single-tab-guard            6   N/A       N/A
+battre                         components.single-tab-guard            5   N/A       N/A
+creerRoles                     components.single-tab-guard            4   N/A       N/A
+surMessageCanal                components.single-tab-guard            4   N/A       N/A
+BandeauDoublon                 components.single-tab-guard            3   N/A       N/A
+battementMort                  components.single-tab-guard            3   N/A       N/A
+otherIsPrimary                 components.single-tab-guard            3   N/A       N/A
+poserVerrou                    components.single-tab-guard            3   N/A       N/A
+surStorage                     components.single-tab-guard            3   N/A       N/A
+tabId                          components.single-tab-guard            3   N/A       N/A
+creerCanal                     components.single-tab-guard            2   N/A       N/A
+isStandalone                   components.single-tab-guard            2   N/A       N/A
+writeHeartbeat                 components.single-tab-guard            2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

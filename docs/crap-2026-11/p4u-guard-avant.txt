@@ -1,0 +1,6 @@
+SingleTabGuard                 components.single-tab-guard                     40   N/A       N/A
+readHeartbeat                  components.single-tab-guard                      6   N/A       N/A
+otherIsPrimary                 components.single-tab-guard                      3   N/A       N/A
+tabId                          components.single-tab-guard                      3   N/A       N/A
+isStandalone                   components.single-tab-guard                      2   N/A       N/A
+writeHeartbeat                 components.single-tab-guard                      2   N/A       N/A

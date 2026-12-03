@@ -2411,3 +2411,65 @@ max 40 (SingleTabGuard, ModesSection).
 - SANS OBJET avec ces données (dit) : les autres états de l'en-tête — Hermes non
   détecté, opération en cours (mise à jour / retour), « Revenir à la version
   d'avant », fil de secours ; corps verbatim + rejeu.
+
+## 39 — Séance du 2026-12-03 : P4-u — SingleTabGuard en 9 feuilles (40 → 14)
+
+Demande (douzième cible du classement final §27) : SingleTabGuard 40
+(src/components/single-tab-guard.tsx, 311 lignes ; blob LF, copie de travail
+CRLF) — la garde « un seul
+onglet » : battement localStorage (2 s), rôle principal / doublon, relais à la
+disparition du principal, verrou Web Locks, rechargement volontaire du principal
+(C-05) et bandeau plein écran du doublon.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, reprises
+### comptées)
+
+`scripts/p4u_single_tab_guard_feuilles.py` : onze tranches par bornes assertées
+(1-based, longueur du fichier vérifiée à 311 lignes). Descendent VERBATIM :
+le bloc des compteurs de session (135-148), `claim` (151-156), `standBy`
+(157-174), le nettoyage de l'effet (260-273) et le JSX du bandeau (279-309).
+Quatre tranches partent sans leur enveloppe (le wrapper reste à l'appel) :
+le callback du battement, les trois écouteurs. Cinq tranches subissent une ou
+plusieurs reprises de nom COMPTÉES (14 au total, listées par la preuve) :
+`role` → `estPrincipal()` / `role =` (dans creerRoles, le rôle y vit),
+`locksApi` → `aLocks`, `if (locksApi) { … }` → `if (!locksApi) return null;`
+(le verrou se rend par `return notifyRelease`), `reloadPrimary` →
+`rechargerPrincipal`, `unmounted` → `estDemonte`, `isReloading` →
+`enRechargement()`. Le bandeau devient `BandeauDoublon`, JSX INCHANGÉ, setters
+reçus en props.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD e1ceaf1 — APRÈS = fichier
+### livré — `p4u-guard-{avant,apres}.txt`)
+
+   SingleTabGuard             40 → 14
+   creerRecharge 8 · battre 5 · creerRoles 4 · surMessageCanal 4 ·
+   BandeauDoublon 3 · battementMort 3 · poserVerrou 3 · surStorage 3 · creerCanal 2
+   (6 fonctions avant, 15 après) — GROSSIES 0, BAISSES 1, NOUVELLES 9
+(`p4u-cliquet.txt`). Interface entière (`p4u-crap-interface.txt`) : 664
+fonctions, 10 au-dessus de 30 (11 après P4-t), max 40 (ModesSection).
+
+### C. Vérification (`p4u-verifs.txt`, `p4u-preuve-garde.txt`, `p4u-preuve-verbatim.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur / 0 avertissement avant ET après.
+  Vitest : 144/144. Suite autonome : 26/38 (worktree détaché de HEAD) → 25/38
+  pile arrêtée — 11 noms identiques + agent-resolution EXDEV. Le run pile
+  vivante ajoute pool-ghost-streams (EBUSY sur db/hermes-chat.sqlite) : rejoué
+  arrêté, dit.
+- Preuve verbatim : rejeu sur `git show e1ceaf1:` — OCTET PAR OCTET (12 335 →
+  15 354 octets), 6 tranches verbatim, 5 tranches reprises (14 reprises
+  comptées).
+- Rendu servi (1440x900, deux onglets réels sur :81, même script AVANT /
+  APRÈS) : le bandeau du doublon est IDENTIQUE OCTET PAR OCTET à l'apparition
+  (1 729 octets) et après la fenêtre de fermeture ; rôles primary/duplicate,
+  deux boutons, battement présent, 0 erreur console.
+- Build servi prouvé : le chunk qui porte le bandeau (3t8yc414fhrp7.js,
+  25 642 octets, sha256 491018056b3e9d8c…) est daté du build (23:28:00), cité
+  par la page servie et servi avec le MÊME sha256 sur :81 ; AUCUNE autre copie
+  du texte du bandeau sur disque ; BUILD_ID uZexcRBSCWCYx9DqxsEPx postérieur au
+  source (23:25:45) ; marqueur ae7d69d ≠ HEAD e1ceaf1 → reconstruction par le
+  lanceur (25 s). Le contrôle « ancien chunk 404 » n'est pas utilisable (les
+  chunks inchangés gardent leur nom, la copie standalone garde les anciens).
+- SANS OBJET (dit) : le texte de refus de fermeture (non atteint dans la
+  fenêtre des deux passes), le relais après fermeture du principal, le
+  rechargement volontaire (C-05), le repli sans BroadcastChannel / sans Web
+  Locks, /shared et le mode PWA — corps verbatim + rejeu.

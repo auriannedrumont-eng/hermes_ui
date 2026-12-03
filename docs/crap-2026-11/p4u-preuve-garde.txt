@@ -1,0 +1,10 @@
+P4-u — bandeau « un seul onglet » SERVI, AVANT / APRES (capture_p4u_garde.py : deux onglets reels sur :81, 1440x900)
+
+  premier :  1729 /  1729 octets — IDENTIQUE
+  second  :  1729 /  1729 octets — IDENTIQUE
+
+Marqueurs :
+  avant : roles primary/duplicate · boutons ['Fermer cette page', 'Garder cette page ouverte'] · refus affiche False · battement present · erreurs console []
+  apres : roles primary/duplicate · boutons ['Fermer cette page', 'Garder cette page ouverte'] · refus affiche False · battement present · erreurs console []
+
+VERDICT : BANDEAU IDENTIQUE OCTET PAR OCTET

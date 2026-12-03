@@ -1,0 +1,16 @@
+avant : 6 fonctions, max 40 ; après : 15 fonctions, max 14
+GROSSIES (0) :
+BAISSES (1) :
+    40 ->   14  (-26)  SingleTabGuard
+NOUVELLES (9) :
+     8              creerRecharge
+     5              battre
+     4              creerRoles
+     4              surMessageCanal
+     3              BandeauDoublon
+     3              battementMort
+     3              poserVerrou
+     3              surStorage
+     2              creerCanal
+
+CLIQUET : aucune fonction existante n'a grossi — OK

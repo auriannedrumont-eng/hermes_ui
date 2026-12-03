@@ -1,0 +1,36 @@
+P4-u — preuve verbatim sur e1ceaf1
+
+source HEAD : 12335 octets, 311 lignes
+attendu     : 15354 octets (rejeu du transformer)
+livre       : 15354 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches (verification par corps) :
+  reload     lignes 135-148 : OK
+  claim      lignes 151-156 : OK
+  standby    lignes 157-174 : OK
+  locks      lignes 179-212 : repris (voir script)
+  beat       lignes 214-228 : repris (voir script)
+  recharger  lignes 230-241 : repris (voir script)
+  onmsg      lignes 242-245 : repris (voir script)
+  onstorage  lignes 246-248 : repris (voir script)
+  onpagehide lignes 249-255 : repris (voir script)
+  cleanup    lignes 260-273 : OK
+  jsx        lignes 279-309 : OK
+  -> 11 tranches
+
+Reprises de nom (chacune attestee a l'execution, compte = 1) :
+  recharger  'const reloadPrimary = () => {' -> 'const rechargerPrincipal = () => {'
+  locks      '// Revue 2026-11-19 — Web Locks en primaire : le verrou' -> '// Revue 2026-11-19 — Web Locks en primaire : le verrou'
+  locks      'const locksApi = (navigator as' -> 'const locksApi = (navigator as'
+  locks      'let releaseWebLock: (() => void) | null = null;' -> ''
+  locks      'if (locksApi) {' -> 'if (!locksApi) return null;'
+  locks      'releaseWebLock = notifyRelease;' -> ''
+  locks      'if (!unmounted) claim();' -> 'if (!estDemonte()) claim();'
+  locks      '}' -> 'return notifyRelease;'
+  beat       'if (locksApi) {' -> 'if (aLocks) {'
+  beat       'if (role === "primary")' -> 'if (estPrincipal())'
+  beat       'if (role === "primary") {' -> 'if (estPrincipal()) {'
+  onmsg      'if (data?.type === "hermes-dup" && role === "primary") reloadPrimary()' -> 'if (data?.type === "hermes-dup" && estPrincipal()) recharger();'
+  onstorage  'if (event.key === DUP_SIGNAL_KEY && role === "primary") reloadPrimary(' -> 'if (event.key === DUP_SIGNAL_KEY && estPrincipal()) recharger();'
+  onpagehide 'if (role === "primary" && !isReloading) writeHeartbeat(ownId, 0);' -> 'if (estPrincipal() && !enRechargement()) writeHeartbeat(ownId, 0);'

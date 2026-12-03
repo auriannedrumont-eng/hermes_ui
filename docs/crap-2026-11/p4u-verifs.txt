@@ -1,0 +1,109 @@
+== P4-u 2026-12-03 — verifications (tsc, eslint, Vitest, suite, crapper, pile, bandeau servi) ==
+
+Douzieme cible du classement final (apres P4-t) : SingleTabGuard 40
+(src/components/single-tab-guard.tsx, 311 lignes, 12 335 octets ; blob LF,
+copie de travail CRLF — core.autocrlf du depot) — la garde
+« un seul onglet » : battement de coeur localStorage (2 s), role principal ou
+doublon, relais a la disparition du principal, verrou Web Locks, rechargement
+volontaire du principal (C-05), bandeau plein ecran du doublon. Decoupage en
+9 feuilles (1 composant, 8 fonctions de module), corps VERBATIM decoupes du
+HEAD e1ceaf1 ; l'orchestrateur garde ses trois etats, son pathname, l'effet de
+fermeture automatique et la coquille (CC 40 -> 14).
+
+Decisions de coupe :
+  - creerRoles porte le `role` mutable : claim et standBy descendent VERBATIM
+    (aucune reprise), et le role se lit par estPrincipal() ;
+  - creerRecharge porte reloadCount / lastReloadAt / isReloading : les compteurs
+    de session et rechargerPrincipal descendent VERBATIM (C-05 compris) ;
+  - poserVerrou : le bloc Web Locks descend avec son commentaire d'origine ;
+    `if (locksApi) { ... }` devient `if (!locksApi) return null;` et le
+    `releaseWebLock = notifyRelease;` disparait (le verrou se rend par retour) ;
+  - battre : `locksApi` devient `aLocks` (debattu a l'appel par
+    `releaseWebLock !== null`), `role === "primary"` devient estPrincipal() ;
+  - les trois ecouteurs deviennent surMessageCanal / surStorage / battementMort
+    (enveloppes levees : le corps de handler part, la signature reste) ;
+  - BandeauDoublon : JSX VERBATIM, les setters passent en props (aucune ligne
+    de JSX touchee) ; l'orchestrateur garde `if (!duplicate || dismissed)
+    return null;`.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint src/components/single-tab-guard.tsx --
+AVANT (HEAD e1ceaf1, worktree detache) : 0 erreur, 0 avertissement
+APRES (fichier livre)                  : 0 erreur, 0 avertissement
+IDENTIQUE.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (reference : worktree detache de HEAD e1ceaf1, pile vivante) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre, pile VIVANTE)  : 24/38, 13 echecs — deux ecarts de plus :
+       test-pool-ghost-streams (EBUSY : la pile tient db/hermes-chat.sqlite) et
+       test-agent-resolution (EXDEV).
+APRES (arbre livre, pile ARRETEE — run retenu) : 25/38, 1 ignore, 12 echecs.
+11 NOMS identiques a la reference + agent-resolution (EXDEV : rename
+F:\hermes_web\hermes-agent -> C:\...\Temp) : ecart environnemental identique a
+P4-m/n/o/p/q/r/s/t. Le run « pile vivante » n'est pas une regression : le test
+EBUSY renomme une base que le service tient (piege connu de la skill).
+(p4u-suite-{avant,apres}.txt, p4u-suite-compare.txt, scripts/p4u_suite_compare.py)
+
+-- crapper (--no-coverage ; p4u-guard-{avant,apres}.txt ; p4u-cliquet.txt OK) --
+   SingleTabGuard             40 -> 14
+   creerRecharge 8 · battre 5 · creerRoles 4 · surMessageCanal 4 ·
+   BandeauDoublon 3 · battementMort 3 · poserVerrou 3 · surStorage 3 ·
+   creerCanal 2   (isStandalone 2, writeHeartbeat 2, tabId 3, otherIsPrimary 3,
+   readHeartbeat 6 : inchangees)
+   (6 fonctions avant, 15 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 9 (crap-delta).
+Interface entiere (p4u-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+664 fonctions, 10 au-dessus de 30 (11 apres P4-t), max 40 (ModesSection).
+
+-- Preuve verbatim --
+preuve_p4u_verbatim.py : rejeu de la transformation sur e1ceaf1 (git show),
+fichier livre compare OCTET PAR OCTET — PREUVE OK (12 335 -> 15 354 octets,
+311 -> 394 lignes) ; 6 tranches verbatim retrouvees telles quelles (reload,
+claim, standby, cleanup, jsx + les corps sans enveloppe), 5 tranches reprises
+avec les 14 reprises de nom listees et comptees (p4u-preuve-verbatim.txt).
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret propre 23:26:59 -> 23:27:01 + kill des arbres de superviseur : RESTANTS=0
+sur les 5 ports. Suite (2 runs). Lancement 23:27:5x : le lanceur voit le
+marqueur ae7d69d et HEAD e1ceaf1 -> reconstruction (23:27:51 -> 23:28:16,
+25 s) ; BUILD_ID uZexcRBSCWCYx9DqxsEPx (23:28:12), POSTERIEUR au source
+(23:25:45) ; mini-service 23:28:22, interface 23:28:25, passerelle 23:28:32,
+surveillance 23:28:35. build-rev = e1ceaf1.
+Empreinte du build SERVI : le chunk qui porte le bandeau est 3t8yc414fhrp7.js
+— 25 642 octets, sha256 491018056b3e9d8c…, date 23:28:00 (le build), cite par
+la page servie, meme sha256 servi sur :81 ; AUCUN autre chunk sur disque ne
+contient le texte du bandeau (une seule copie, celle du nouveau build). Le
+controle « ancien chunk en 404 » n'est PAS utilisable ici : les chunks
+inchanges gardent leur nom et d'anciens fichiers restent dans la copie
+standalone (constate : 3-4jom683ml_g.js repond 200, regenere a 23:28:00).
+
+-- Rendu servi (navigateur 1440x900 ; meme script AVANT / APRES :
+   scripts/capture_p4u_garde.py ; comparateur p4u_garde_compare.py) --
+Deux onglets REELS sur :81 : le premier revendique (window.__hermesTabRole =
+primary), le second devient doublon et affiche le bandeau. Releves a
+l'apparition (1,4 s) et apres la fenetre de fermeture (4,2 s). Aucun bouton
+clique (aucune mutation : ni « Fermer cette page », ni « Garder cette page
+ouverte »).
+   bandeau a l'apparition : 1 729 octets IDENTIQUE OCTET PAR OCTET
+   bandeau apres la fenetre : 1 729 octets IDENTIQUE OCTET PAR OCTET
+   marqueurs identiques : roles primary/duplicate · deux boutons (Fermer cette
+   page, Garder cette page ouverte) · battement localStorage present · 0 erreur
+   console.
+SANS OBJET avec ces gestes (dit) : le texte « Le navigateur refuse de la fermer
+tout seul » (setCloseRefused apres window.close(), non atteint dans la fenetre
+de capture des deux passes — refus_affiche False des deux cotes) ; le relais
+apres fermeture du principal ; le rechargement volontaire du principal
+(C-05) ; le repli sans BroadcastChannel ou sans Web Locks ; /shared et le mode
+PWA — corps verbatim + rejeu.
+
+Pieges de seance (a retenir) :
+  - deux `new_tab` consecutifs : le second devient la cible de js() et de
+    click_at_xy — c'est ce qui permet de relever le bandeau DU DOUBLON ;
+  - un test EBUSY (pool-ghost-streams) apparait quand la suite tourne pile
+    vivante : rejouer pile arretee avant de conclure, et comparer les NOMS ;
+  - .wt-avant vide apres `git worktree remove --force` : `rmdir` peut echouer
+    sans un mot (Permission denied avale) — verifier par `ls -d`, puis
+    `rm -rf` ; ne jamais lancer la suite avec le worktree encore present.
