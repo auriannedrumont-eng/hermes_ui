@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { Brain, Check, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Pastille } from "@/components/settings/bits";
+import { Pastille, type PastilleTone } from "@/components/settings/bits";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -23,12 +23,36 @@ interface MemoryCardProps {
   onSaveNotes: (value: string) => Promise<boolean>;
 }
 
-export function MemoryCard({
-  state,
-  onSetEnabled,
-  onSetAuto,
-  onSaveNotes,
-}: MemoryCardProps) {
+// ── Feuilles de MemoryCard (audit CRAP 2026-11, P4-aa) : état et gestes dans
+// un hook, blocs d'affichage en composants. Corps VERBATIM : seules les
+// références sorties de portée sont reprises (liste dans la preuve).
+
+/** Tonalité de la pastille : un état vide est NEUTRE. */
+function tonaliteMemoire(enabled: boolean, notesValue: string): PastilleTone {
+  return (
+              !enabled
+                ? "off"
+                : notesValue.trim()
+                  ? "ok"
+                  : // Audit design §6.2 : un état vide est NEUTRE (off),
+                    // pas un avertissement — l'orange alarmait à tort.
+                    "off"
+  );
+}
+
+/** Libellé de la pastille, même règle que la tonalité. */
+function libelleMemoire(enabled: boolean, notesValue: string): string {
+  return (
+              !enabled
+                ? "désactivée"
+                : notesValue.trim()
+                  ? "active"
+                  : "vide"
+  );
+}
+
+/** Brouillon, compteur et gestes de la mémoire (bascules verrouillées). */
+function useMemoireChamps({ state, onSetEnabled, onSetAuto, onSaveNotes }: MemoryCardProps) {
   // Lot 3 (audit L3-2) : brouillon matérialisé UNIQUEMENT sur frappe —
   // l'initialisation par effet figeait « "" » avant la réponse socket et la
   // valeur serveur n'était plus jamais suivie (effacement involontaire au
@@ -73,13 +97,33 @@ export function MemoryCard({
     if (ok) setDraft(null); // re-suit la valeur du service ("" confirmé)
   };
 
+  return {
+    setDraft,
+    saving,
+    toggling,
+    notesValue,
+    maxChars,
+    remaining,
+    dirty,
+    enabled,
+    autoLearn,
+    toggleEnabled,
+    toggleAuto,
+    saveNotes,
+    erase,
+  };
+}
+
+interface EnteteMemoireProps {
+  enabled: boolean;
+  notesValue: string;
+  toggling: boolean;
+  toggleEnabled: (v: boolean) => Promise<void>;
+}
+
+/** En-tête : icône, pastille d'état et interrupteur. */
+function EnteteMemoire({ enabled, notesValue, toggling, toggleEnabled }: EnteteMemoireProps) {
   return (
-    <div
-      className={cn(
-        "rounded-xl border px-4 py-3 transition-colors",
-        enabled ? "border-border" : "border-border/60 opacity-70"
-      )}
-    >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[14px] font-semibold">
@@ -92,22 +136,8 @@ export function MemoryCard({
         </div>
         <div className="flex flex-none items-center gap-2">
           <Pastille
-            tone={
-              !enabled
-                ? "off"
-                : notesValue.trim()
-                  ? "ok"
-                  : // Audit design §6.2 : un état vide est NEUTRE (off),
-                    // pas un avertissement — l'orange alarmait à tort.
-                    "off"
-            }
-            label={
-              !enabled
-                ? "désactivée"
-                : notesValue.trim()
-                  ? "active"
-                  : "vide"
-            }
+            tone={tonaliteMemoire(enabled, notesValue)}
+            label={libelleMemoire(enabled, notesValue)}
           />
           {/* Interrupteur activer/désactiver — le Switch Radix unique du repo */}
           <Switch
@@ -118,9 +148,19 @@ export function MemoryCard({
           />
         </div>
       </div>
+  );
+}
 
-      {/* Apprentissage automatique : préférence enregistrée — le contrat
-          gateway ne porte pas de réglage d'apprentissage (audit 25/11) */}
+interface LigneApprentissageProps {
+  enabled: boolean;
+  autoLearn: boolean;
+  toggling: boolean;
+  toggleAuto: (v: boolean) => Promise<void>;
+}
+
+/** Préférence d'apprentissage automatique (inerte si la mémoire est éteinte). */
+function LigneApprentissage({ enabled, autoLearn, toggling, toggleAuto }: LigneApprentissageProps) {
+  return (
       <Label
         htmlFor="memory-auto-learn"
         className="mt-3 flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border/70 bg-muted/30 px-3 py-2"
@@ -143,16 +183,32 @@ export function MemoryCard({
           aria-label="Apprentissage automatique"
         />
       </Label>
+  );
+}
 
-      <Textarea
-        value={notesValue}
-        onChange={(e) => setDraft(e.target.value)}
-        aria-label="Contenu de la mémoire"
-        placeholder="Ex. : Je m'appelle… Je préfère… Mon projet actuel est…"
-        spellCheck={false}
-        disabled={!enabled}
-        className="mt-2.5 min-h-[96px] w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-[12.5px] leading-relaxed outline-none placeholder:text-muted-foreground/70 focus-visible:border-hermes/60 focus-visible:ring-2 focus-visible:ring-hermes/30 disabled:cursor-not-allowed disabled:opacity-40"
-      />
+interface PiedMemoireProps {
+  enabled: boolean;
+  notesValue: string;
+  maxChars: number;
+  remaining: number;
+  dirty: boolean;
+  saving: boolean;
+  erase: () => Promise<void>;
+  saveNotes: () => Promise<void>;
+}
+
+/** Pied : effacement, compteur de caractères et enregistrement. */
+function PiedMemoire({
+  enabled,
+  notesValue,
+  maxChars,
+  remaining,
+  dirty,
+  saving,
+  erase,
+  saveNotes,
+}: PiedMemoireProps) {
+  return (
       <div className="mt-1.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <ConfirmDestructiveDialog
@@ -193,6 +249,74 @@ export function MemoryCard({
           Enregistrer · prochain tour
         </Button>
       </div>
+  );
+}
+
+export function MemoryCard({
+  state,
+  onSetEnabled,
+  onSetAuto,
+  onSaveNotes,
+}: MemoryCardProps) {
+  const {
+    setDraft,
+    saving,
+    toggling,
+    notesValue,
+    maxChars,
+    remaining,
+    dirty,
+    enabled,
+    autoLearn,
+    toggleEnabled,
+    toggleAuto,
+    saveNotes,
+    erase,
+  } = useMemoireChamps({ state, onSetEnabled, onSetAuto, onSaveNotes });
+
+  return (
+    <div
+      className={cn(
+        "rounded-xl border px-4 py-3 transition-colors",
+        enabled ? "border-border" : "border-border/60 opacity-70"
+      )}
+    >
+      <EnteteMemoire
+        enabled={enabled}
+        notesValue={notesValue}
+        toggling={toggling}
+        toggleEnabled={toggleEnabled}
+      />
+
+      {/* Apprentissage automatique : préférence enregistrée — le contrat
+          gateway ne porte pas de réglage d'apprentissage (audit 25/11) */}
+      <LigneApprentissage
+        enabled={enabled}
+        autoLearn={autoLearn}
+        toggling={toggling}
+        toggleAuto={toggleAuto}
+      />
+
+      <Textarea
+        value={notesValue}
+        onChange={(e) => setDraft(e.target.value)}
+        aria-label="Contenu de la mémoire"
+        placeholder="Ex. : Je m'appelle… Je préfère… Mon projet actuel est…"
+        spellCheck={false}
+        disabled={!enabled}
+        className="mt-2.5 min-h-[96px] w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-[12.5px] leading-relaxed outline-none placeholder:text-muted-foreground/70 focus-visible:border-hermes/60 focus-visible:ring-2 focus-visible:ring-hermes/30 disabled:cursor-not-allowed disabled:opacity-40"
+      />
+
+      <PiedMemoire
+        enabled={enabled}
+        notesValue={notesValue}
+        maxChars={maxChars}
+        remaining={remaining}
+        dirty={dirty}
+        saving={saving}
+        erase={erase}
+        saveNotes={saveNotes}
+      />
     </div>
   );
 }

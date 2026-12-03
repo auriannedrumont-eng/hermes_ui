@@ -999,6 +999,11 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   2 hooks + 6 feuilles pour le panneau du prompt, 11 feuilles pour la modale
   d'ajout ; preuve par rejeu des trois fichiers ; preuve des sept etats servis,
   forme canonique des attributs).
+  `p4aa_memory_card_feuilles.py` + `preuve_p4aa_verbatim.py` + `p4aa_ecrans_compare.py`
+  (P4-aa 04/12 — MemoryCard : bloc etat+gestes en UN hook, trois feuilles a props nommees
+  comme les variables du corps, deux fonctions pures pour les cadrans de la pastille ;
+  preuve par rejeu ; preuve de la carte servie par 3 etats identiques en brut et en forme
+  canonique).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

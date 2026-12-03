@@ -1,0 +1,30 @@
+P4-aa — preuve verbatim sur e1eb9d0
+
+source HEAD : 8083 octets, 198 lignes
+attendu     : 11318 octets (rejeu du transformer)
+livre       : 11318 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches presentes TELLES QUELLES dans le fichier livre :
+  champs (32-74)                    43 lignes : VERBATIM
+  pastille : ton (96-102)            7 lignes : VERBATIM
+  pastille : libelle (105-109)       5 lignes : VERBATIM
+  entete : avant pastille (83-94)   12 lignes : VERBATIM
+  entete : apres pastille (111-120)  10 lignes : VERBATIM
+  apprentissage (124-145)           22 lignes : VERBATIM
+  pied (156-195)                    40 lignes : VERBATIM
+
+Reprises (deux cadrans de la pastille : corps extrait ligne a ligne,
+bordures de declaration seules ; compte = 1) :
+  entete  « tone={ » + 7 lignes + « } »   -> tone={tonaliteMemoire(enabled, notesValue)}
+  entete  « label={ » + 5 lignes + « } »  -> label={libelleMemoire(enabled, notesValue)}
+
+Feuilles presentes dans le fichier livre :
+  useMemoireChamps     : OUI
+  tonaliteMemoire      : OUI
+  libelleMemoire       : OUI
+  EnteteMemoire        : OUI
+  LigneApprentissage   : OUI
+  PiedMemoire          : OUI
+
+Coquille : MemoryCard et sa signature intacts, corps reduit a 322 lignes au total pour le fichier.

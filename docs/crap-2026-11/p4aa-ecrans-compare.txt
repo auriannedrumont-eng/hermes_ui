@@ -1,0 +1,14 @@
+P4-aa — carte Memoire servie AVANT (build P4-y) / APRES (build P4-aa)
+
+  memoire          brut   7051/  7051 IDENTIQUE | canonique   7021/  7021 IDENTIQUE
+  memoire_frappe   brut   7034/  7034 IDENTIQUE | canonique   7004/  7004 IDENTIQUE
+  memoire_efface   brut   7051/  7051 IDENTIQUE | canonique   7021/  7021 IDENTIQUE
+
+Branches d'affichage exercees par la sonde :
+  pastille « vide » (tonalite off, libelle vide) : etat memoire et memoire_efface
+  pastille « active » (tonalite ok) : etat memoire_frappe (frappe locale, aucune sauvegarde)
+  compteur : 0 / 12 000 puis 4 / 12 000 puis 0 / 12 000
+  NON exercee a l'ecran : pastille « desactivee » (exigerait de couper la memoire,
+  donc d'ecrire un reglage) — couverte par la preuve verbatim (termaire identique).
+
+VERDICT : les trois etats sont IDENTIQUES en forme canonique

@@ -2759,3 +2759,63 @@ Les trois cibles restantes sont à CC 30 : MemoryCard (settings/memory-card.tsx)
 ArtifactCard (chat/artifact-card.tsx) et AgentMotorReplis
 (settings/agent-motor-card.tsx). Après elles, la seconde zone est le service
 (mini-services/hermes-chat), jamais mesurée dans ce chantier d'interface.
+## 45 — Séance du 2026-12-04 : P4-aa — MemoryCard 30 → 2
+
+Demande (vingtième cible du classement final §27) : MemoryCard 30
+(settings/memory-card.tsx) — la carte « Mémoire » de la section Hermes, première
+des trois dernières cibles.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé)
+
+1. `p4aa_memory_card_feuilles.py` : une tranche de 43 lignes (bloc 32-74 :
+   commentaires d'intention, trois `useState`, six dérivations `??` / `&&`,
+   quatre gestes async avec verrou de bascule) posée VERBATIM dans
+   `useMemoireChamps` 17 ; la liste de retour est la seule ligne ajoutée.
+2. Trois composants feuille, corps verbatim, props nommées comme les variables
+   du corps (zéro reprise) : `EnteteMemoire` 2, `LigneApprentissage` 2,
+   `PiedMemoire` 7.
+3. Deux fonctions pures pour les cadrans de la pastille, corps verbatim rendu
+   par `return (` (ASI évitée), 2 reprises comptées : `tonaliteMemoire` 3,
+   `libelleMemoire` 3.
+   La coquille ne garde que le hook, la coquille de carte (`cn` et son
+   ternaire), le textarea des notes et les quatre appels de feuille. CC 2.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD e1eb9d0 — APRÈS = fichier
+### livré — `p4aa-memory-card-{avant,apres}.txt`)
+
+   MemoryCard        30 → 2   (useMemoireChamps 17 · PiedMemoire 7 ·
+                               libelleMemoire 3 · tonaliteMemoire 3 ·
+                               EnteteMemoire 2 · LigneApprentissage 2)
+   (1 fonction avant, 7 après) — GROSSIES 0, BAISSES 1, NOUVELLES 6
+(`p4aa-cliquet.txt`). Interface entière (`p4aa-crap-interface.txt`) : 731
+fonctions, 2 au-dessus de 30 (ArtifactCard 30, AgentMotorReplis 30 — les deux
+cibles restantes), max 30 (725 fonctions, 3 au-dessus de 30 après P4-z).
+
+### C. Vérification (`p4aa-verifs.txt`, `p4aa-memory-card-preuve-verbatim.txt`,
+### `p4aa-ecrans-compare.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0/0 avant ET après. Vitest : 144/144. Suite
+  autonome : 26/38 (worktree détaché) → 24/38 — 18 noms identiques, les deux de
+  plus sont la paire EBUSY (agent-resolution, pool-ghost-streams) due à la pile
+  VIVANTE pendant les deux runs.
+- Preuve verbatim : rejeu sur `git show e1eb9d0:` — OCTET PAR OCTET (8 083 →
+  11 318 octets), 7 tranches verbatim + 2 reprises (tone, label).
+- Rendu servi (1440x900, 3 états par gestes réels) : carte au repos 7 051
+  caractères, frappe locale 7 034, retour à vide 7 051 — IDENTIQUES en brut ET
+  en forme canonique (7 021 / 7 004 / 7 021). Aucune écriture : la frappe ne
+  touche que le brouillon local.
+- Build servi prouvé : le chunk qui porte la carte (1sbigwttmnb43.js, 656 682
+  octets, sha256 111dc5d1…, daté 00:41:21) porte les clés de prop NOUVELLES
+  `toggleEnabled:`, `saveNotes:` et `erase:` ; c'est la seule copie de ce texte
+  sur disque et il se sert avec le même sha256 sur :81 ; BUILD_ID
+  nmEVYQ-jOOwEn2NSypZlU postérieur au source (00:39:02).
+- SANS OBJET (dit) : pastille « désactivée » (exigerait d'écrire un réglage),
+  apprentissage automatique et effacement (écrivent un réglage ou la mémoire) —
+  ternaires identiques ligne pour ligne, prouvés par le rejeu.
+
+### D. Suite
+
+Les deux dernières cibles du classement : ArtifactCard 30
+(chat/artifact-card.tsx) et AgentMotorReplis 30 (settings/agent-motor-card.tsx).
+Après elles, la seconde zone est le service (mini-services/hermes-chat), jamais
+mesurée dans ce chantier d'interface.

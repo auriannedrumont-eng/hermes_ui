@@ -1,0 +1,98 @@
+== P4-aa 2026-12-04 — verifications (tsc, eslint, Vitest, suite, crapper, pile, carte servie) ==
+
+Vingtieme cible du classement final (apres P4-z) : MemoryCard 30
+(src/components/settings/memory-card.tsx, 198 lignes, 8 083 octets, CRLF) —
+la carte « Memoire » de la section Hermes des Parametres.
+
+1) Etat et gestes dans un hook : useMemoireChamps 17. Le bloc 32-74 du HEAD
+   (commentaires d'intention compris, trois useState, les six derivations
+   `??` / `&&` et les quatre gestes async aux verrous de bascule) est coupe
+   EN UNE TRANCHE et pose VERBATIM dans le hook ; seule la liste de retour
+   est ajoutee (setDraft, saving, toggling, notesValue, maxChars, remaining,
+   dirty, enabled, autoLearn, toggleEnabled, toggleAuto, saveNotes, erase).
+
+2) Blocs d'affichage en trois composants feuille, corps VERBATIM :
+   EnteteMemoire 2 (icone, Pastille, Switch), LigneApprentissage 2 (Label et
+   son Switch), PiedMemoire 7 (effacement confirme, compteur, enregistrement).
+   Les props portent les NOMS des variables du corps : zero reprise dans les
+   trois blocs.
+
+3) Deux cadrans de la pastille en fonctions pures, corps VERBATIM :
+   tonaliteMemoire 3 et libelleMemoire 3 (chaine de ternaires rendue par
+   `return (` — ASI evitee ; le commentaire « audit design 6.2 » voyage avec
+   le corps). Deux reprises, comptees : `tone={...}` -> appel, `label={...}`
+   -> appel.
+
+   La coquille MemoryCard ne garde que l'appel du hook, la coquille de carte
+   (`cn(...)` et son ternaire), le textarea des notes et les quatre appels de
+   feuille : CC 30 -> 2.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint --
+src/components/settings/memory-card.tsx
+  AVANT (HEAD e1eb9d0, worktree detache) : 0 erreur / 0 avertissement
+  APRES (fichier livre)                  : 0 erreur / 0 avertissement
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (reference : worktree detache de HEAD e1eb9d0) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                  : 24/38, 1 ignore, 13 echecs
+18 noms d'echec IDENTIQUES ; les deux de plus sont exactement la paire EBUSY
+documentee, la pile etant VIVANTE pendant les deux runs (elle l'etait deja pour
+la preuve d'ecran) : test-agent-resolution.ts (renomme hermes-agent/, tenu par
+la passerelle sur 9140) et test-pool-ghost-streams.ts (renomme
+db/hermes-chat.sqlite, tenu par le mini-service). Aucun echec propre au diff.
+(p4aa-suite-{avant,apres}.txt)
+
+-- crapper (--no-coverage ; p4aa-memory-card-{avant,apres}.txt ; p4aa-cliquet.txt) --
+   MemoryCard        30 -> 2   (useMemoireChamps 17 · PiedMemoire 7 ·
+                                libelleMemoire 3 · tonaliteMemoire 3 ·
+                                EnteteMemoire 2 · LigneApprentissage 2)
+   (1 fonction avant, 7 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 6.
+Interface entiere (p4aa-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+731 fonctions, 2 au-dessus de 30 (ArtifactCard 30, AgentMotorReplis 30 — les
+deux dernieres cibles), max 30 (725 fonctions, 3 au-dessus de 30 apres P4-z).
+
+-- Preuve verbatim (rejeu du transformer sur `git show e1eb9d0:`, OCTET PAR OCTET) --
+preuve_p4aa_verbatim.py : 8 083 -> 11 318 octets, IDENTIQUE OCTET PAR OCTET ;
+7 tranches VERBATIM (champs 43 lignes, ton 7, libelle 5, entete avant pastille
+12, entete apres pastille 10, apprentissage 22, pied 40) ; 2 reprises comptees
+(p4aa-memory-card-preuve-verbatim.txt).
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret : taskkill /T /F des superviseurs (3696 diag-lanceur, 24468 hermes-ui.ps1
+start) — 5 ports fermes (3000/3003/3004/9140/81). Build manuel avec le jeton de
+service (NEXT_PUBLIC_SERVICE_TOKEN + HERMES_SERVICE_TOKEN, 32 caracteres), copies
+du lanceur (.next/static et public dans standalone, .next/service-token),
+marqueur .next/build-rev ecrit a HEAD e1eb9d0 (le source est modifie sans commit :
+c'est la falsification documentee, sinon le lanceur reconstruirait l'ancien).
+BUILD_ID nmEVYQ-jOOwEn2NSypZlU, ecrit a 00:41:21 — POSTERIEUR au source
+(00:39:02) ; 5 ports ouverts apres relance.
+Empreinte du build SERVI : le chunk qui porte la carte
+(_next/static/chunks/1sbigwttmnb43.js, 656 682 octets, sha256
+111dc5d1b12ac729d48f5e974180d4325b0bf88bf9a18c8072d3aa073dd15ddd) est la SEULE
+copie de ce texte sur disque et il se sert avec le MEME sha256 sur :81 ; il
+contient les cles de prop NOUVELLES passees aux feuilles (`toggleEnabled:` x4,
+`saveNotes:` x5, `erase:` x4) — impossible avant le decoupage, ou ces gestes
+etaient des variables de la coquille.
+
+-- Rendu servi (navigateur 1440x900 ; capture par gestes reels, comparateur
+   scripts/p4aa_ecrans_compare.py) --
+AVANT = build P4-y encore servi (capture faite pile vivante, avant l'arret) ;
+APRES = build P4-aa. Trois etats :
+   memoire          (carte au repos, pastille « vide », 0 / 12 000)   7 051 car. IDENTIQUE
+   memoire_frappe   (frappe locale « abcd », pastille « active », 4)  7 034       IDENTIQUE
+   memoire_efface   (effacement par Backspace reels, retour a vide)   7 051       IDENTIQUE
+   IDENTIQUES en brut ET en forme canonique (attributs tries :
+   7 021 / 7 004 / 7 021). Branches exercees : pastille « vide » (tonalite
+   off), « active » (tonalite ok), compteur 0 -> 4 -> 0.
+   Aucune ecriture : la frappe ne touche que le brouillon local, rien n'est
+   enregistre, la memoire n'est ni activee ni desactivee.
+SANS OBJET ou non exerce a l'ecran (dit) : la pastille « desactivee » et le
+libelle « desactivee » exigeraient de couper la memoire, donc d'ecrire un
+reglage — le ternaire est identique ligne pour ligne (preuve verbatim) ;
+l'apprentissage automatique et l'effacement ne sont pas declenches (ils
+ecrivent un reglage ou la memoire).

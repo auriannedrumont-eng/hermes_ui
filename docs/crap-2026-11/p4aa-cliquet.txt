@@ -1,0 +1,13 @@
+avant : 1 fonctions, max 30 ; après : 7 fonctions, max 17
+GROSSIES (0) :
+BAISSES (1) :
+    30 ->    2  (-28)  MemoryCard
+NOUVELLES (6) :
+    17              useMemoireChamps
+     7              PiedMemoire
+     3              libelleMemoire
+     3              tonaliteMemoire
+     2              EnteteMemoire
+     2              LigneApprentissage
+
+CLIQUET : aucune fonction existante n'a grossi — OK

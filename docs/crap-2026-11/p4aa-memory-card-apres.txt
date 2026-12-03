@@ -1,0 +1,14 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+useMemoireChamps               components.settings.memory-card       17   N/A       N/A
+PiedMemoire                    components.settings.memory-card        7   N/A       N/A
+libelleMemoire                 components.settings.memory-card        3   N/A       N/A
+tonaliteMemoire                components.settings.memory-card        3   N/A       N/A
+EnteteMemoire                  components.settings.memory-card        2   N/A       N/A
+LigneApprentissage             components.settings.memory-card        2   N/A       N/A
+MemoryCard                     components.settings.memory-card        2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
