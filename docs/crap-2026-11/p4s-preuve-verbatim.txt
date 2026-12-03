@@ -1,0 +1,5 @@
+transformation P4-s rejouée sur 0b9a0b3 (328 lignes) -> 425 lignes
+9 feuilles présentes dans le rejeu : appliquerEtiquette, appliquerEpingle, useJournalVersions, EnteteVersions, CorpsVersions, LigneVersion, EtoileVersion, EtiquetteVersion, PiedVersions
+20 tranches verbatim retrouvées telles quelles dans le fichier livré
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-s (octet par octet)

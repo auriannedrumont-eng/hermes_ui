@@ -1,0 +1,138 @@
+== P4-s 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, crapper, pile, popover servi) ==
+
+Dixième cible du classement final (après P4-r) : VersionPopover 43
+(src/components/chat/version-popover.tsx, 328 lignes, CRLF) — LE composant du
+versionnage (F-26) : ouverture du popover et chargement du journal
+(artifact:versions), sélection d'une version, étiquette inline (double-clic),
+épinglage, restauration (crée v(n+1)), téléchargement, et la liste
+(étoile / ↩ / vN / date relative / étiquette) avec son pied à deux actions.
+Découpage en 9 feuilles, corps VERBATIM découpés du HEAD 0b9a0b3 (aucun
+renommage) ; l'orchestrateur ne garde que sa coquille Popover + déclencheur +
+PopoverContent (attributs et commentaire C-04 verbatim) et deux appels (CC 1).
+
+Décisions de coupe :
+  - UN hook `useJournalVersions(artifact)` porte les six états (open, versions,
+    selectedId, editingId, draft, restoring), le fetch, l'ouverture, selected /
+    current et les QUATRE callbacks (commitLabel, togglePin, restore, download) :
+    les setters sont créés DANS le hook, donc les tableaux de deps des useCallback
+    restent INCHANGÉS et exhaustive-deps reste muet (leçon P4-o/6f : ne jamais
+    faire passer un setter par deps) ; useToast est appelé dans le hook ;
+  - deux fonctions pures pour les expressions lourdes : appliquerEtiquette et
+    appliquerEpingle (les deux ternaires imbriqués `prev ? prev.map(…) : prev`) ;
+    les callbacks ne gardent que leur garde d'erreur ;
+  - six composants feuille : EnteteVersions 3 · CorpsVersions 3 (listbox :
+    chargement, journal vide, lignes) · LigneVersion 9 (dérivations + rangée) ·
+    EtoileVersion 3 · EtiquetteVersion 5 (fragment : un conteneur d'expression
+    seul n'est pas un retour JSX valide, règle 6b) · PiedVersions 8 ;
+  - la ligne devient un composant : `key` passe à l'appel
+    (`<LigneVersion key={v.id} … />`), seule ligne frappée à la main de la boucle ;
+  - commentaires : ceux qui documentent un bloc déplacé partent avec lui (les
+    JSDoc des callbacks, le C-04 de PopoverContent reste au site) ; ceux qui
+    précèdent un bloc resté en place restent (En-tête / Journal / Pied dans
+    l'orchestrateur, Étoile / ↩ / Étiquette dans la ligne).
+
+Incidents de séance (aucun fichier laissé cassé, tsc 0 à la seconde écriture) :
+  1. dry-run : le garde « … » du gabarit attrapait les SPREADS légitimes
+     (`{ ...v }`, `[...versions]`) — précisé (formes de spread autorisées, tout
+     autre « … » avorte) ;
+  2. dry-run : trois préfixes d'indentation faux (fermeture du if d'erreur à
+     10 espaces, fermeture de callback à 8, `);` de la rangée à 14) ;
+  3. dry-run : `ouvrant` déclarée en tranche alors qu'elle RESTE au site (aucun
+     marqueur) — retirée de la liste ;
+  4. écriture réelle : UNE erreur tsc (LigneVersion utilise aussi setEditingId
+     et setDraft pour le double-clic, absents de sa déstructuration) — fichier
+     rendu à HEAD (`git checkout --`), une correction ciblée du gabarit, tsc 0.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/chat/version-popover.tsx --
+AVANT (HEAD 0b9a0b3, worktree détaché) : 0 erreur, 0 avertissement
+APRÈS (fichier livré)                  : 0 erreur, 0 avertissement
+IDENTIQUE.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRÊTÉE pour le run APRÈS) --
+AVANT (référence : worktree détaché de HEAD 0b9a0b3, pile vivante) : 26/38, 1 ignoré, 11 échecs
+APRÈS (arbre livré)                                               : 25/38, 1 ignoré, 12 échecs
+Les 11 NOMS identiques (test-429-reasons, agent-motor-flow, gateway-canonique,
+integration-fixes, origin-guards, providers-opencode, providers-wallets,
+providers-zai-coding, reattach-stream, service-token, source-guards) + 1 écart
+environnemental identique à P4-m/n/o/p/q/r : agent-resolution (EXDEV : rename
+F:\hermes_web\hermes-agent → C:\...\Temp, cross-device).
+(p4s-suite-{avant,apres}.txt, p4s-suite-compare.txt, scripts/p4s_suite_compare.py)
+
+-- crapper (--no-coverage ; p4s-version-popover-{avant,apres}.txt ; p4s-cliquet.txt OK) --
+   VersionPopover             43 → 1
+   useJournalVersions 14 · LigneVersion 9 · PiedVersions 8 · EtiquetteVersion 5 ·
+   CorpsVersions 3 · EnteteVersions 3 · EtoileVersion 3 · appliquerEpingle 3 ·
+   appliquerEtiquette 3   (relativeDate 7, inchangée)
+   (2 fonctions avant, 11 après) — GROSSIES 0, BAISSES 1, NOUVELLES 9 (crap-delta).
+Interface entière (p4s-crap-interface.txt ; « au-dessus de 30 » = ≥ 30) :
+649 fonctions, 12 au-dessus de 30 (13 après P4-r), max 43 (AgentMotorEnTete).
+
+-- Preuve --
+preuve_p4s_verbatim.py : rejeu de la transformation sur 0b9a0b3 (git show), fichier
+livré comparé OCTET PAR OCTET — PREUVE OK (328 → 425 lignes) ; les 20 tranches
+verbatim retrouvées telles quelles dans le fichier livré
+(p4s-preuve-verbatim.txt).
+
+-- Pile (entrée réelle : Hermes-Web.exe via Start-Process, appel séparé) --
+AVANT : pile levée à 22:28:23 (build P4-r, BUILD_ID IQOmPOavVLvB1XFv3i4py 22:27:59,
+build-rev 0b9a0b3, chunk principal 2tpy-_rmxhstb.js 646 321 octets sha256 33e73a75…) ;
+capture AVANT à 22:47:06. Arrêt propre 22:48:42 → 22:48:56 (stop code 0, RESTANTS=0,
+5 ports fermés). Suite autonome APRÈS. build-rev FALSIFIÉ. Lancement 22:51:24 :
+  22:51:37-22:52:03  build de production (26 s) — BUILD_ID GCOF5ytU7pUPZKzOp36KX
+                     (22:51:46), POSTÉRIEUR au source (22:44:20)
+  22:51:57           OK mini-service · 22:51:59 OK interface · 22:52:07 OK passerelle
+  22:52:10           Surveillance active
+build-rev = 0b9a0b3 ; pas de drapeau build-echoue.flag ; page > 0.
+Empreinte du build SERVI : chunk principal 2tpy-_rmxhstb (646 321, sha256 33e73a75…) AVANT → 3h6vkntxdydqg (647 325, sha256 67a772c1…) APRÈS ; le chunk
+servi sur :81 a le MÊME sha256 67a772c1… ; clé de prop des composants `journal:`
+0 → 14 dans le minifié (les NOMS de feuilles sont mangés, la prop JSX survit).
+Ligne du lanceur « le port 9140 est occupé mais la sonde n'a pas prouvé que c'est
+NOTRE passerelle » : course connue ((124)) — la page servie ne porte AUCUN bandeau
+[HERMES_OFFLINE] (relevé dans les deux captures).
+
+-- Rendu servi (navigateur 1440x900 ; même script AVANT / APRÈS :
+   scripts/capture_p4s_version_popover.py ; comparateur p4s_version_popover_compare.py) --
+   données : une v2 TEMPORAIRE a été insérée le temps des deux captures (id
+   `p4s-sonde-…`, ↩ de v1, étiquette « essai sonde ») pour que le badge existe
+   (il ne s'affiche que si version > 1) ; SUPPRIMÉE ensuite, 4 → 3 lignes vérifié
+   en lecture SQL, la seule autre version de compteur-clics.html est la v1
+   d'origine. Aucune mutation par l'interface : restauration, épinglage,
+   étiquette validée et téléchargement ne sont PAS cliqués.
+   5 états IDENTIQUES après neutralisation (Radix, styles de positionnement,
+   libellés de date relative) : carte (badge v2) · ouvert (liste « v2 ↩ essai
+   sonde » + « v1 », en-tête « compteur-clics.html ») · sélection de la version
+   NON courante (bouton « Restaurer v1 » actif) · double-clic d'étiquette
+   (champ « essai sonde », aria « Étiquette de v2 ») · réouverture. Drapeaux
+   identiques (lignes, en-tête, sélection, bouton, valeurs) ; 0 erreur console.
+   ÉCART DE DONNÉE, dit : le libellé relatif de v1 est passé de « il y a 3 j » à
+   « il y a 4 j » entre les deux passes (limite de 4 jours franchie à 22:51:58 ;
+   captures 22:47:06 et 22:53:44) — seule différence brute des 5 états (1
+   caractère), neutralisée dans le comparateur (`normalise_dates`).
+   Observation antérieure, identique AVANT/APRÈS : Échap dans le champ
+   d'étiquette annule l'édition ET ferme le popover (Radix écoute le document ;
+   le stopPropagation C-04 de PopoverContent ne l'empêche pas) — comportement
+   d'origine, pas une régression.
+SANS OBJET avec ces données (dit, corps verbatim + rejeu) : restaurer réellement
+(artifact:restore crée v(n+1)), épingler (artifact:pin), valider une étiquette
+(artifact:label), télécharger (window.open), l'état « Aucune version
+enregistrée. » et l'indicateur de chargement (réponse locale trop rapide),
+le journal de plus de deux versions.
+
+Pièges de séance (à retenir) :
+  - le badge du journal ne s'affiche que si `artifact.version > 1` : une sonde
+    de popover exige une v2 — insérer une ligne TEMPORAIRE et la retirer (données
+    rendues, compte vérifié), jamais restaurer/épingler pour « fabriquer » l'état ;
+  - la liste reconstruit `[...versions].reverse()` : la ligne la plus récente est
+    en HAUT, la version courante peut être n'importe où — sélectionner par
+    `[role="option"]` d'index, pas par position sémantique ;
+  - le premier bouton du contenu est l'ÉTOILE de la première ligne : cibler
+    « Restaurer » par son texte (`/^Restaurer/`), pas « le premier bouton » ;
+  - `relativeDate` rend un libellé qui vieillit (« il y a 3 j » → « 4 j » à la
+    limite) : normaliser les dates relatives dans tout comparateur AVANT/APRÈS ;
+  - Échap ferme le popover Radix même quand le champ avale le clavier (liste
+    native du document) — ne pas en conclure une régression du stopPropagation.

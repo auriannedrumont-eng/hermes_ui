@@ -1,0 +1,16 @@
+avant : 2 fonctions, max 43 ; après : 11 fonctions, max 14
+GROSSIES (0) :
+BAISSES (1) :
+    43 ->    1  (-42)  VersionPopover
+NOUVELLES (9) :
+    14              useJournalVersions
+     9              LigneVersion
+     8              PiedVersions
+     5              EtiquetteVersion
+     3              CorpsVersions
+     3              EnteteVersions
+     3              EtoileVersion
+     3              appliquerEpingle
+     3              appliquerEtiquette
+
+CLIQUET : aucune fonction existante n'a grossi — OK

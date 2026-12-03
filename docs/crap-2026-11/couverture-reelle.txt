@@ -2294,3 +2294,61 @@ retrouvées telles quelles.
   le seul dossier), archives, création / renommage / déplacement réels, sélecteur
   natif. Observation antérieure : le focus revient au bouton ⋯ après « Renommer »
   (Échap sans effet avant un clic dans le champ).
+## 37 — Séance du 2026-12-03 : P4-s — VersionPopover en 9 feuilles (43 → 1)
+
+Demande (dixième cible du classement final §27) : VersionPopover 43
+(src/components/chat/version-popover.tsx, 328 lignes, CRLF) — LE composant du
+versionnage (F-26) : ouverture et journal (artifact:versions), sélection,
+étiquette inline, épinglage, restauration, téléchargement, liste et pied.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4s_version_popover_feuilles.py` : le corps du composant (l. 55-326)
+pris en UN bloc (fin de signature → l. 327), puis TRANCHÉ PAR LIGNES (bordures
+assertées) en 20 tranches composant 2 fonctions pures (appliquerEtiquette,
+appliquerEpingle), 1 hook (useJournalVersions : six états + fetch + ouverture +
+selected/current + les quatre callbacks, deps des useCallback INCHANGÉES car
+les setters naissent dans le hook) et 6 composants (EnteteVersions 3 ·
+CorpsVersions 3 · LigneVersion 9 · EtoileVersion 3 · EtiquetteVersion 5 ·
+PiedVersions 8) ; l'orchestrateur garde CC 1 (coquille Popover + déclencheur +
+PopoverContent verbatim, deux appels). Quatre retouches au dry-run (garde « … »
+vs spreads, trois préfixes d'indentation, tranche sans marqueur) et UNE erreur
+tsc à la première écriture (deux setters manquants dans la déstructuration de
+LigneVersion) : fichier rendu à HEAD, une correction ciblée, tsc 0.
+
+`scripts/preuve_p4s_verbatim.py` : rejeu sur 0b9a0b3 (git show) — fichier livré
+comparé OCTET PAR OCTET, OK (328 → 425 lignes), 20 tranches verbatim retrouvées
+telles quelles.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 0b9a0b3, worktree détaché —
+### APRÈS = fichier réel — `p4s-version-popover-{avant,apres}.txt`)
+
+   VersionPopover             43 → 1
+   useJournalVersions 14 · LigneVersion 9 · PiedVersions 8 · EtiquetteVersion 5 ·
+   CorpsVersions 3 · EnteteVersions 3 · EtoileVersion 3 · appliquerEpingle 3 ·
+   appliquerEtiquette 3   (relativeDate 7, inchangée)
+   (2 fonctions avant, 11 après) — GROSSIES 0, BAISSES 1, NOUVELLES 9
+(`p4s-cliquet.txt`, crap-delta.py du skill crapper). Interface entière
+(`p4s-crap-interface.txt`, ≥ 30 = convention des comptes rendus) : 649
+fonctions, 12 au-dessus de 30 (13 après P4-r), max 43 (AgentMotorEnTete).
+
+### C. Vérification (`p4s-verifs.txt`, `p4s-preuve-popover.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur / 0 avertissement avant ET après. Vitest :
+  144/144. Suite autonome : worktree détaché de HEAD 26/38 (11 échecs) → livré
+  25/38 (12) — 11 noms identiques + agent-resolution EXDEV environnemental.
+- Rendu servi (1440x900, même script AVANT / APRÈS) : 5 états du popover
+  IDENTIQUES après neutralisation (carte badge v2 · ouvert avec la liste v2 ↩
+  « essai sonde » + v1 · sélection d'une version non courante, « Restaurer v1 »
+  actif · double-clic d'étiquette avec le champ prérempli · réouverture) ;
+  drapeaux identiques, 0 erreur console. La v2 d'essai était TEMPORAIRE
+  (insérée pour que le badge existe, supprimée ensuite, 4 → 3 vérifié) ; aucune
+  mutation par l'interface. Seul écart brut : le libellé relatif « il y a 3 j »
+  → « 4 j » (limite de 4 jours franchie entre les deux passes) — neutralisé.
+  Échap dans le champ ferme aussi le popover (Radix, comportement d'origine).
+- Build servi prouvé : chunk principal 2tpy-_rmxhstb → 3h6vkntxdydqg (sha256
+  33e73a75… → 67a772c1…, même sha256 servi sur :81), clé de prop `journal:`
+  0 → 14 dans le minifié, BUILD_ID GCOF5ytU7pUPZKzOp36KX postérieur au source.
+  SANS OBJET (dit) : restauration / épinglage / étiquette validée /
+  téléchargement réels, journal vide, chargement, plus de deux versions.

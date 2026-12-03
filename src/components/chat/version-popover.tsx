@@ -51,7 +51,24 @@ interface VersionPopoverProps {
   children: React.ReactNode;
 }
 
-export function VersionPopover({ artifact, children }: VersionPopoverProps) {
+type JournalVersions = ReturnType<typeof useJournalVersions>;
+
+/** Applique une étiquette à une version du journal (les autres lignes restent identiques). */
+function appliquerEtiquette(
+  prev: Artifact[] | null,
+  id: string,
+  label: string | undefined
+): Artifact[] | null {
+  return prev ? prev.map((v) => (v.id === id ? { ...v, label } : v)) : prev;
+}
+
+/** Applique l'épingle d'une version au journal. */
+function appliquerEpingle(prev: Artifact[] | null, updated: Artifact): Artifact[] | null {
+  return prev ? prev.map((v) => (v.id === updated.id ? { ...v, pinned: updated.pinned } : v)) : prev;
+}
+
+/** Journal des versions : ouverture, chargement, sélection, étiquette, épingle, restauration, téléchargement. */
+function useJournalVersions(artifact: Artifact) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [versions, setVersions] = useState<Artifact[] | null>(null);
@@ -102,11 +119,7 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
             toast({ title: "Étiquette refusée", description: res.error });
             return;
           }
-          setVersions((prev) =>
-            prev
-              ? prev.map((v) => (v.id === target.id ? { ...v, label: res.artifact!.label } : v))
-              : prev
-          );
+          setVersions((prev) => appliquerEtiquette(prev, target.id, res.artifact!.label));
         }
       );
       setEditingId(null);
@@ -126,11 +139,7 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
             return;
           }
           const updated = res.artifact!;
-          setVersions((prev) =>
-            prev
-              ? prev.map((v) => (v.id === updated.id ? { ...v, pinned: updated.pinned } : v))
-              : prev
-          );
+          setVersions((prev) => appliquerEpingle(prev, updated));
         }
       );
     },
@@ -166,21 +175,30 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
     window.open(artifactUrl(target.url), "_blank", "noopener");
   }, [selected, artifact]);
 
+  return {
+    open,
+    versions,
+    selectedId,
+    setSelectedId,
+    editingId,
+    setEditingId,
+    draft,
+    setDraft,
+    restoring,
+    selected,
+    current,
+    handleOpenChange,
+    commitLabel,
+    togglePin,
+    restore,
+    download,
+  };
+}
+
+/** En-tête : nom du fichier, nombre de versions, rappel du double-clic. */
+function EnteteVersions({ artifact, journal }: { artifact: Artifact; journal: JournalVersions }) {
+  const { versions } = journal;
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-        {children}
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-80 p-0"
-        onClick={(e) => e.stopPropagation()}
-        // C-04 : sans ça, la barre d'espace tapée dans l'Input d'étiquette
-        // remonte l'arbre React jusqu'au onKeyDown de la carte parente, qui
-        // preventDefault() et ouvre l'artefact au lieu d'insérer l'espace.
-        onKeyDown={(e) => e.stopPropagation()}
-      >
-        {/* En-tête : nom du fichier + règle discrète */}
         <div className="border-b border-border/60 px-3 py-2">
           <p className="truncate font-mono text-[12.5px] font-medium">{artifact.name}</p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -189,8 +207,13 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
             double-clic pour étiqueter
           </p>
         </div>
+  );
+}
 
-        {/* Journal : une ligne = étoile / ↩ / vN / date / étiquette */}
+/** Corps du popover : chargement, journal vide, ou lignes (la plus récente en tête). */
+function CorpsVersions({ artifact, journal }: { artifact: Artifact; journal: JournalVersions }) {
+  const { versions } = journal;
+  return (
         <div
           role="listbox"
           aria-label={`Versions de ${artifact.name}`}
@@ -205,7 +228,25 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
               Aucune version enregistrée.
             </p>
           ) : (
-            [...versions].reverse().map((v) => {
+            [...versions].reverse().map((v) => (
+              <LigneVersion key={v.id} v={v} artifact={artifact} journal={journal} />
+            ))
+          )}
+        </div>
+  );
+}
+
+/** Une ligne du journal : étoile, ↩ de restauration, version, date relative, étiquette. */
+function LigneVersion({
+  v,
+  artifact,
+  journal,
+}: {
+  v: Artifact;
+  artifact: Artifact;
+  journal: JournalVersions;
+}) {
+  const { selectedId, editingId, setSelectedId, setEditingId, setDraft } = journal;
               const isCurrent = v.version === artifact.version;
               const isSelected = v.id === selectedId;
               const isEditing = v.id === editingId;
@@ -230,25 +271,7 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
                   }}
                 >
                   {/* Étoile = épinglée (jamais purgée) */}
-                  <button
-                    type="button"
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded"
-                    aria-label={v.pinned ? `Détacher v${v.version}` : `Épingler v${v.version}`}
-                    aria-pressed={!!v.pinned}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      togglePin(v);
-                    }}
-                  >
-                    <Star
-                      className={cn(
-                        "h-3.5 w-3.5 transition-colors",
-                        v.pinned
-                          ? "fill-warning text-warning"
-                          : "text-muted-foreground/40 opacity-0 group-hover/row:opacity-100"
-                      )}
-                    />
-                  </button>
+                  <EtoileVersion v={v} journal={journal} />
                   {/* ↩ = née d'une restauration */}
                   {v.restoredFrom != null ? (
                     <CornerDownRight
@@ -268,6 +291,50 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
                     {relativeDate(v.createdAt)}
                   </span>
                   {/* Étiquette : texte ou édition inline (double-clic) */}
+                  <EtiquetteVersion v={v} isEditing={isEditing} journal={journal} />
+                </div>
+              );
+}
+
+/** Étoile d'épinglage : le clic ne remonte pas à la ligne (stopPropagation). */
+function EtoileVersion({ v, journal }: { v: Artifact; journal: JournalVersions }) {
+  const { togglePin } = journal;
+  return (
+                  <button
+                    type="button"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded"
+                    aria-label={v.pinned ? `Détacher v${v.version}` : `Épingler v${v.version}`}
+                    aria-pressed={!!v.pinned}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      togglePin(v);
+                    }}
+                  >
+                    <Star
+                      className={cn(
+                        "h-3.5 w-3.5 transition-colors",
+                        v.pinned
+                          ? "fill-warning text-warning"
+                          : "text-muted-foreground/40 opacity-0 group-hover/row:opacity-100"
+                      )}
+                    />
+                  </button>
+  );
+}
+
+/** Étiquette d'une ligne : texte entre guillemets, ou champ d'édition inline. */
+function EtiquetteVersion({
+  v,
+  isEditing,
+  journal,
+}: {
+  v: Artifact;
+  isEditing: boolean;
+  journal: JournalVersions;
+}) {
+  const { draft, setDraft, setEditingId, commitLabel } = journal;
+  return (
+    <>
                   {isEditing ? (
                     <Input
                       autoFocus
@@ -288,13 +355,14 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
                       <span className="truncate italic text-muted-foreground">« {v.label} »</span>
                     ) : null
                   )}
-                </div>
-              );
-            })
-          )}
-        </div>
+    </>
+  );
+}
 
-        {/* Pied : les deux seules actions — restaurer et télécharger */}
+/** Pied : restaurer la version sélectionnée, ou télécharger. */
+function PiedVersions({ journal }: { journal: JournalVersions }) {
+  const { selected, current, restoring, restore, download } = journal;
+  return (
         <div className="flex items-center justify-between gap-2 border-t border-border/60 px-3 py-2">
           <Button
             size="sm"
@@ -322,6 +390,35 @@ export function VersionPopover({ artifact, children }: VersionPopoverProps) {
             Télécharger
           </Button>
         </div>
+  );
+}
+
+export function VersionPopover({ artifact, children }: VersionPopoverProps) {
+  const journal = useJournalVersions(artifact);
+  const { open, handleOpenChange } = journal;
+
+  return (
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
+        {children}
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-80 p-0"
+        onClick={(e) => e.stopPropagation()}
+        // C-04 : sans ça, la barre d'espace tapée dans l'Input d'étiquette
+        // remonte l'arbre React jusqu'au onKeyDown de la carte parente, qui
+        // preventDefault() et ouvre l'artefact au lieu d'insérer l'espace.
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        {/* En-tête : nom du fichier + règle discrète */}
+          <EnteteVersions artifact={artifact} journal={journal} />
+
+        {/* Journal : une ligne = étoile / ↩ / vN / date / étiquette */}
+          <CorpsVersions artifact={artifact} journal={journal} />
+
+        {/* Pied : les deux seules actions — restaurer et télécharger */}
+          <PiedVersions journal={journal} />
       </PopoverContent>
     </Popover>
   );

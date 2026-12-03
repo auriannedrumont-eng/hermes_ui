@@ -1,0 +1,19 @@
+horodatage : 2026-12-03 22:47:06 vs 2026-12-03 22:53:44
+== carte : 4071 -> 4071 car. ; brut IDENTIQUE ; neutralisé 51 -> 51 segments, 0 écart(s)
+== ouvert : 6708 -> 6707 car. ; brut différent ; neutralisé 59 -> 59 segments, 0 écart(s)
+== selection : 6689 -> 6688 car. ; brut différent ; neutralisé 59 -> 59 segments, 0 écart(s)
+== edition : 7374 -> 7373 car. ; brut différent ; neutralisé 59 -> 59 segments, 0 écart(s)
+== rouvert : 6708 -> 6707 car. ; brut différent ; neutralisé 59 -> 59 segments, 0 écart(s)
+badge : 'v2' vs 'v2' -> OK
+en_tete : 'compteur-clics.html | ' vs 'compteur-clics.html | ' -> OK
+lignes : '["v2 | à l\'instant | « essai sonde »", \'v1 | il y a 3 j\']' vs '["v2 | à l\'instant | « essai sonde »", \'v1 | il y a 4 j\']' -> OK
+selectionnes : "['v1 | il y a 3 j']" vs "['v1 | il y a 4 j']" -> OK
+restaurer : "{'texte': 'Restaurer v1', 'desactive': False}" vs "{'texte': 'Restaurer v1', 'desactive': False}" -> OK
+edition_valeur : 'essai sonde' vs 'essai sonde' -> OK
+edition_aria : 'Étiquette de v2' vs 'Étiquette de v2' -> OK
+apres_echap_popover_absent : 'True' vs 'True' -> OK
+apres_echap_champ_absent : 'True' vs 'True' -> OK
+ferme_absent : 'True' vs 'True' -> OK
+erreurs : '[]' vs '[]' -> OK
+
+VERDICT : STRUCTURE IDENTIQUE — 5/5 états identiques après neutralisation (Radix, style), drapeaux identiques, 0 erreur console

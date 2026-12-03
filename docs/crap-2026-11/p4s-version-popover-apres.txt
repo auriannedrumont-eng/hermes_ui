@@ -1,0 +1,18 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+useJournalVersions             components.chat.version-popover       14   N/A       N/A
+LigneVersion                   components.chat.version-popover        9   N/A       N/A
+PiedVersions                   components.chat.version-popover        8   N/A       N/A
+relativeDate                   components.chat.version-popover        7   N/A       N/A
+EtiquetteVersion               components.chat.version-popover        5   N/A       N/A
+CorpsVersions                  components.chat.version-popover        3   N/A       N/A
+EnteteVersions                 components.chat.version-popover        3   N/A       N/A
+EtoileVersion                  components.chat.version-popover        3   N/A       N/A
+appliquerEpingle               components.chat.version-popover        3   N/A       N/A
+appliquerEtiquette             components.chat.version-popover        3   N/A       N/A
+VersionPopover                 components.chat.version-popover        1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
