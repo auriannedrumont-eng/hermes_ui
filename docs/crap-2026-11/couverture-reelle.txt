@@ -2526,3 +2526,50 @@ fonctions, 9 au-dessus de 30 (10 après P4-u), max 39 (useChatSettings).
 - SANS OBJET (dit) : bannière « service muet », états en vol, saisie/reset/
   changement de mode/débounce — corps verbatim + rejeu ; le chargement des
   consignes est bien exercé (13 zones actives des deux côtés).
+
+## 41 — Séance du 2026-12-03 : P4-w — useChatSettings en 5 feuilles (39 → 7)
+
+Demande (quatorzième cible du classement final §27) : useChatSettings 39
+(src/hooks/use-chat-settings.ts, 252 lignes) — les réglages du compositeur :
+modèles, effort résolu par l'échelle du modèle, mode expert (F-22), autorisations,
+recherche web (F-09/F-12) et le bus `hermes-ui:settings-changed`.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé)
+
+`scripts/p4w_chat_settings_feuilles.py` : cinq tranches bornées (fichier vérifié
+à 252 lignes) — `lireExpertPersiste` (l'initialiseur du state expert),
+`fusionnerReglageExpert` (le corps de l'updateur du bus), `appliquerReglageReglages`
+(la chaîne if / else if du bus, setters par `deps` déstructuré),
+`cranEffortPourEchelle` (le corps du useMemo) et `persisterCranEffort` (le corps
+de l'effet de persistance). Une seule reprise : l'updateur expert délègue à
+`fusionnerReglageExpert`. Le hook garde ses états, ses six effets de refs,
+l'ajustement d'état au rendu et `toggleWebSearch`.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD a0c8047 — APRÈS = fichier
+### livré — `p4w-settings-{avant,apres}.txt`)
+
+   useChatSettings            39 → 7
+   appliquerReglageReglages 11 · cranEffortPourEchelle 11 ·
+   fusionnerReglageExpert 7 · lireExpertPersiste 4 · persisterCranEffort 4
+   (1 fonction avant, 6 après) — GROSSIES 0, BAISSES 1, NOUVELLES 5
+(`p4w-cliquet.txt`). Interface entière (`p4w-crap-interface.txt`) : 681
+fonctions, 8 au-dessus de 30 (9 après P4-v), max 38 (ComposerSaisie).
+
+### C. Vérification (`p4w-verifs.txt`, `p4w-preuve-reglages.txt`, `p4w-preuve-verbatim.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur / 0 avertissement avant ET après.
+  Vitest : 144/144. Suite autonome : 26/38 (worktree détaché) → 25/38 pile
+  arrêtée — 11 noms identiques + agent-resolution EXDEV.
+- Preuve verbatim : rejeu sur `git show a0c8047:` — OCTET PAR OCTET (10 693 →
+  12 945 octets), 4 tranches verbatim + 1 reprise attestée.
+- Rendu servi (1440x900, clic réel sur le sélecteur) : compositeur (10 739
+  caractères) et popover du sélecteur (50 291 caractères) IDENTIQUES OCTET PAR
+  OCTET, 7 lignes de modèle, 32 marqueurs d'effort, 0 erreur console.
+- Build servi prouvé : le chunk qui porte le hook (241t_703ua0c6.js, 116 482
+  octets, sha256 c39ccdff…, daté 23:48:45) est cité par la page et servi avec le
+  même sha256 sur :81 ; BUILD_ID DjYXZjK6OGMowEiEiD5-7 postérieur au source
+  (23:47:02) ; le chunk de la section Modes garde son nom et son sha (contenu
+  inchangé).
+- SANS OBJET (dit) : changement de modèle / d'effort / de permissions, bascule
+  recherche web, saisie d'un champ expert — aucune écriture faite ; la chaîne du
+  bus est exercée au chargement (valeurs issues du stockage client).

@@ -1,0 +1,12 @@
+avant : 1 fonctions, max 39 ; après : 6 fonctions, max 11
+GROSSIES (0) :
+BAISSES (1) :
+    39 ->    7  (-32)  useChatSettings
+NOUVELLES (5) :
+    11              appliquerReglageReglages
+    11              cranEffortPourEchelle
+     7              fusionnerReglageExpert
+     4              lireExpertPersiste
+     4              persisterCranEffort
+
+CLIQUET : aucune fonction existante n'a grossi — OK

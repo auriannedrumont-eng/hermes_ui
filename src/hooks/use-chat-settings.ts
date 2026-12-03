@@ -6,7 +6,7 @@
 // ce hook fournit l'état et les setters.
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   deleteClientSetting,
   onSettingsChanged,
@@ -28,6 +28,103 @@ const EXPERT_TEMPERATURE_KEY = "hermes.expert.temperature";
 const EXPERT_MAX_TOKENS_KEY = "hermes.expert.maxTokens";
 const EXPERT_SEED_KEY = "hermes.expert.seed";
 
+// ── Feuilles de useChatSettings (audit CRAP 2026-11, P4-w) : corps VERBATIM
+// découpés du HEAD ; les setters du bus arrivent par un objet `deps` déstructuré
+// sous le MÊME nom, les autres valeurs sont des paramètres.
+
+/** Réglages expert persistés (champs absents = valeur par défaut). */
+function lireExpertPersiste(): ExpertSettings {
+    // Mode expert (F-22) : champs individuels, absents = défaut du fournisseur
+    const savedTemperature = readClientSetting<number | null>(EXPERT_TEMPERATURE_KEY);
+    const savedMaxTokens = readClientSetting<number | null>(EXPERT_MAX_TOKENS_KEY);
+    const savedSeed = readClientSetting<number | null>(EXPERT_SEED_KEY);
+    return {
+      ...(savedTemperature !== null ? { temperature: savedTemperature } : {}),
+      ...(savedMaxTokens !== null ? { maxTokens: savedMaxTokens } : {}),
+      ...(savedSeed !== null ? { seed: savedSeed } : {}),
+    };
+}
+
+/** Applique un réglage expert venu du bus : chaque champ vit sa clé (null = retiré). */
+function fusionnerReglageExpert(prev: ExpertSettings, key: string, value: unknown): ExpertSettings {
+          const next = { ...prev };
+          if (key === EXPERT_TEMPERATURE_KEY)
+            next.temperature = typeof value === "number" ? value : undefined;
+          if (key === EXPERT_MAX_TOKENS_KEY)
+            next.maxTokens = typeof value === "number" ? value : undefined;
+          if (key === EXPERT_SEED_KEY)
+            next.seed = typeof value === "number" ? value : undefined;
+          return next;
+}
+
+/** Réglages modifiés depuis le sheet Paramètres (hermes-ui:settings-changed). */
+function appliquerReglageReglages(
+  key: string,
+  value: unknown,
+  deps: {
+    setSelectedModelState: Dispatch<SetStateAction<string | null>>;
+    setEffortState: Dispatch<SetStateAction<string | null>>;
+    setPermissionsMode: Dispatch<SetStateAction<PermissionsMode>>;
+    setExpertState: Dispatch<SetStateAction<ExpertSettings>>;
+    setWebSearchState: Dispatch<SetStateAction<boolean>>;
+  }
+): void {
+  const { setSelectedModelState, setEffortState, setPermissionsMode, setExpertState, setWebSearchState } = deps;
+      if (key === MODEL_SETTING_KEY && typeof value === "string") {
+        setSelectedModelState(value);
+      } else if (key === EFFORT_SETTING_KEY && typeof value === "string") {
+        setEffortState(value);
+      } else if (key === PERMISSIONS_SETTING_KEY) {
+        setPermissionsMode(value === "auto" ? "auto" : "ask");
+      } else if (
+        key === EXPERT_TEMPERATURE_KEY ||
+        key === EXPERT_MAX_TOKENS_KEY ||
+        key === EXPERT_SEED_KEY
+      ) {
+        // Mode expert (F-22) : chaque champ vit sa clé (null = retiré)
+        setExpertState((prev) => fusionnerReglageExpert(prev, key, value));
+      } else if (key === "hermes.tools.web") {
+        // v2.4 : appliqué par un profil — la bascule du composer suit en direct.
+        setWebSearchState(value === true);
+      }
+}
+
+/** Cran d'effort résolu pour l'échelle du modèle choisi (standard > medium > milieu). */
+function cranEffortPourEchelle(
+  models: ModelOption[],
+  selectedModel: string | null,
+  effort: string | null
+): string | null {
+    if (!models.length || !selectedModel) return effort;
+    const model = models.find((m) => m.id === selectedModel);
+    if (!model) return effort;
+    const scale = model.efforts?.length ? model.efforts : ["off", "low", "medium", "high", "max"];
+    if (effort && scale.includes(effort)) return effort;
+    return (
+      scale.find((e) => e === "standard") ??
+      scale.find((e) => e === "medium") ??
+      scale[Math.floor((scale.length - 1) / 2)] ??
+      effort
+    );
+}
+
+/** Persiste le cran résolu (comparé à la valeur PERSISTÉE, B17). */
+function persisterCranEffort(
+  effortResolvedFor: string | null,
+  effortForScale: string | null
+): void {
+    if (effortResolvedFor === null) return; // premier rendu : rien à écrire
+    if (effortForScale == null) return;
+    // Revue P1-P7 (B17) : comparer à l'état `effort` était TOUJOURS faux à
+    // ce stade — le setState du rendu (effortForScale) re-rend AVANT les
+    // effets : effort === effortForScale, writeClientSetting ne partait
+    // jamais et le cran résolu n'était jamais persisté. La comparaison se
+    // fait contre la valeur PERSISTÉE (localStorage).
+    if (readClientSetting<string>(EFFORT_SETTING_KEY) !== effortForScale) {
+      writeClientSetting(EFFORT_SETTING_KEY, effortForScale);
+    }
+}
+
 export function useChatSettings() {
   const [models, setModels] = useState<ModelOption[]>([]);
   const [modelsSource, setModelsSource] = useState<ModelsResult["source"] | null>(null);
@@ -40,17 +137,7 @@ export function useChatSettings() {
   );
   // ── Mode expert (F-22) : température, plafond de sortie, graine ─────
   /** Réglages expert persistés (champs absents = valeur par défaut). */
-  const [expert, setExpertState] = useState<ExpertSettings>(() => {
-    // Mode expert (F-22) : champs individuels, absents = défaut du fournisseur
-    const savedTemperature = readClientSetting<number | null>(EXPERT_TEMPERATURE_KEY);
-    const savedMaxTokens = readClientSetting<number | null>(EXPERT_MAX_TOKENS_KEY);
-    const savedSeed = readClientSetting<number | null>(EXPERT_SEED_KEY);
-    return {
-      ...(savedTemperature !== null ? { temperature: savedTemperature } : {}),
-      ...(savedMaxTokens !== null ? { maxTokens: savedMaxTokens } : {}),
-      ...(savedSeed !== null ? { seed: savedSeed } : {}),
-    };
-  });
+  const [expert, setExpertState] = useState<ExpertSettings>(lireExpertPersiste);
   /** Autorisations : reset sur « ask » à chaque session — jamais restauré. */
   const [permissionsMode, setPermissionsMode] = useState<PermissionsMode>("ask");
   /** F-09/F-12 — recherche web du tour (Tavily/Exa), persistée (hermes.tools.web). */
@@ -99,34 +186,15 @@ export function useChatSettings() {
   // ── Application immédiate : réglages modifiés depuis le sheet Paramètres ─
   // (modèle, effort, permissions — le bus hermes-ui:settings-changed, FORK.md §7.4)
   useEffect(() => {
-    return onSettingsChanged(({ key, value }) => {
-      if (key === MODEL_SETTING_KEY && typeof value === "string") {
-        setSelectedModelState(value);
-      } else if (key === EFFORT_SETTING_KEY && typeof value === "string") {
-        setEffortState(value);
-      } else if (key === PERMISSIONS_SETTING_KEY) {
-        setPermissionsMode(value === "auto" ? "auto" : "ask");
-      } else if (
-        key === EXPERT_TEMPERATURE_KEY ||
-        key === EXPERT_MAX_TOKENS_KEY ||
-        key === EXPERT_SEED_KEY
-      ) {
-        // Mode expert (F-22) : chaque champ vit sa clé (null = retiré)
-        setExpertState((prev) => {
-          const next = { ...prev };
-          if (key === EXPERT_TEMPERATURE_KEY)
-            next.temperature = typeof value === "number" ? value : undefined;
-          if (key === EXPERT_MAX_TOKENS_KEY)
-            next.maxTokens = typeof value === "number" ? value : undefined;
-          if (key === EXPERT_SEED_KEY)
-            next.seed = typeof value === "number" ? value : undefined;
-          return next;
-        });
-      } else if (key === "hermes.tools.web") {
-        // v2.4 : appliqué par un profil — la bascule du composer suit en direct.
-        setWebSearchState(value === true);
-      }
-    });
+    return onSettingsChanged(({ key, value }) =>
+      appliquerReglageReglages(key, value, {
+        setSelectedModelState,
+        setEffortState,
+        setPermissionsMode,
+        setExpertState,
+        setWebSearchState,
+      })
+    );
   }, []);
 
   const setSelectedModel = useCallback((id: string) => {
@@ -169,19 +237,10 @@ export function useChatSettings() {
   // que l'effort courant n'existe pas dans la nouvelle échelle, on retombe
   // sur le cran équivalent le plus proche (standard > medium > milieu).
   // Synchronisation au rendu (pas d'effet) : le cran résolu EST l'état dérivé.
-  const effortForScale = useMemo(() => {
-    if (!models.length || !selectedModel) return effort;
-    const model = models.find((m) => m.id === selectedModel);
-    if (!model) return effort;
-    const scale = model.efforts?.length ? model.efforts : ["off", "low", "medium", "high", "max"];
-    if (effort && scale.includes(effort)) return effort;
-    return (
-      scale.find((e) => e === "standard") ??
-      scale.find((e) => e === "medium") ??
-      scale[Math.floor((scale.length - 1) / 2)] ??
-      effort
-    );
-  }, [models, selectedModel, effort]);
+  const effortForScale = useMemo(
+    () => cranEffortPourEchelle(models, selectedModel, effort),
+    [models, selectedModel, effort]
+  );
   // (audit 2026-11-21) La ref qui part dans chat:send / chat:regenerate /
   // message:edit suit TOUJOURS le cran résolu AFFICHÉ — jamais le brut
   // obsolète (l'UI montrait « medium », le tour partait avec « minimal »).
@@ -206,16 +265,7 @@ export function useChatSettings() {
   // while rendering a different component »). L'effet ne part que sur
   // CHANGEMENT du cran résolu, exactement quand l'ancien code écrivait.
   useEffect(() => {
-    if (effortResolvedFor === null) return; // premier rendu : rien à écrire
-    if (effortForScale == null) return;
-    // Revue P1-P7 (B17) : comparer à l'état `effort` était TOUJOURS faux à
-    // ce stade — le setState du rendu (effortForScale) re-rend AVANT les
-    // effets : effort === effortForScale, writeClientSetting ne partait
-    // jamais et le cran résolu n'était jamais persisté. La comparaison se
-    // fait contre la valeur PERSISTÉE (localStorage).
-    if (readClientSetting<string>(EFFORT_SETTING_KEY) !== effortForScale) {
-      writeClientSetting(EFFORT_SETTING_KEY, effortForScale);
-    }
+    persisterCranEffort(effortResolvedFor, effortForScale);
   }, [effortResolvedFor, effortForScale]);
 
   /** F-09/F-12 — bascule la recherche web du tour (persistée hermes.tools.web). */

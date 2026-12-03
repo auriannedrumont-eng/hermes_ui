@@ -1,0 +1,81 @@
+== P4-w 2026-12-03 — verifications (tsc, eslint, Vitest, suite, crapper, pile, reglages servis) ==
+
+Quatorzieme cible du classement final (apres P4-v) : useChatSettings 39
+(src/hooks/use-chat-settings.ts, 252 lignes, 10 693 octets ; blob LF, copie de
+travail CRLF) — le hook des reglages du compositeur : modeles, effort de
+raisonnement (cran resolu par l'echelle du modele), mode expert F-22
+(temperature / plafond / graine), autorisations, recherche web F-09/F-12, et le
+bus hermes-ui:settings-changed. Decoupage en 5 feuilles de module ; le hook
+garde ses etats, ses six effets de refs, l'ajustement d'etat au rendu, la
+bascule web et son retour : CC 39 -> 7.
+
+Decisions de coupe :
+  - lireExpertPersiste : l'initialiseur du state expert (lecture des trois
+    champs persistes, absents = defaut) ;
+  - fusionnerReglageExpert : le corps de l'updateur du bus (un champ par cle,
+    null = retire), extrait pour que la chaine reste sous 15 ;
+  - appliquerReglageReglages : la chaine if / else if du bus, VERBATIM ; les
+    cinq setters arrivent par un objet `deps` destructure sous le MEME nom ;
+  - cranEffortPourEchelle : le corps du useMemo (standard > medium > milieu) ;
+  - persisterCranEffort : le corps de l'effet de persistance (compare a la
+    valeur PERSISTEE, revue B17), appele par un effet de deux lignes.
+Aucune regle de lint reveillee (contrairement a P4-v) : eslint 0/0 avant et
+apres, aucun `refs` ni `setState` deplace dans un effet.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint src/hooks/use-chat-settings.ts --
+AVANT (HEAD a0c8047, worktree detache) : 0 erreur, 0 avertissement
+APRES (fichier livre)                  : 0 erreur, 0 avertissement
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRETEE pour les deux runs) --
+AVANT (reference : worktree detache de HEAD a0c8047) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                  : 25/38, 1 ignore, 12 echecs
+11 NOMS identiques + agent-resolution (EXDEV) : ecart environnemental identique
+a P4-m/n/o/p/q/r/s/t/u/v.
+(p4w-suite-{avant,apres}.txt, p4w-suite-compare.txt, scripts/p4w_suite_compare.py)
+
+-- crapper (--no-coverage ; p4w-settings-{avant,apres}.txt ; p4w-cliquet.txt OK) --
+   useChatSettings            39 -> 7
+   appliquerReglageReglages 11 · cranEffortPourEchelle 11 ·
+   fusionnerReglageExpert 7 · lireExpertPersiste 4 · persisterCranEffort 4
+   (1 fonction avant, 6 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 5 (crap-delta).
+Interface entiere (p4w-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+681 fonctions, 8 au-dessus de 30 (9 apres P4-v), max 38 (ComposerSaisie).
+
+-- Preuve verbatim --
+preuve_p4w_verbatim.py : rejeu de la transformation sur a0c8047 (git show),
+fichier livre compare OCTET PAR OCTET — PREUVE OK (10 693 -> 12 945 octets,
+252 -> 302 lignes) ; 4 tranches verbatim + 1 tranche reprise (l'updateur expert
+delegue a fusionnerReglageExpert), attestee a l'execution
+(p4w-preuve-verbatim.txt).
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret propre 23:47:34 -> 23:47:35 + kill des arbres de superviseur : RESTANTS=0.
+Suite (2 runs). Lancement : marqueur 5511190 vs HEAD a0c8047 -> reconstruction
+23:48:31 -> 23:48:59 (28 s) ; BUILD_ID DjYXZjK6OGMowEiEiD5-7 (23:48:56),
+POSTERIEUR au source (23:47:02) ; mini-service 23:49:05, interface 23:49:13,
+passerelle 23:49:16, surveillance 23:49:19. build-rev = a0c8047.
+Empreinte du build SERVI : le chunk qui porte le hook (« hermes.expert.maxTokens »)
+et que la page cite est 241t_703ua0c6.js — 116 482 octets, sha256
+c39ccdff807fd1b1…, date 23:48:45, MEME sha256 servi sur :81. (Le chunk
+2v0ar5bjf_f67.js de la section Modes garde son nom et son sha : contenu
+inchange, ce qui confirme la stabilite des noms haches.)
+
+-- Rendu servi (navigateur 1440x900 ; meme script AVANT / APRES :
+   scripts/capture_p4w_reglages.py ; comparateur p4w_reglages_compare.py) --
+Releve du compositeur (mode, modele, recherche web, autorisations, jauge de
+contexte) puis du POPOVER du selecteur de modele ouvert par un clic reel —
+la liste des modeles et le bloc « effort » y affichent le cran RESOLU par le
+hook ; popover referme par Echap, aucun reglage change (aucune ecriture).
+   compositeur : 10 739 caracteres IDENTIQUE OCTET PAR OCTET
+   popover     : 50 291 caracteres IDENTIQUE OCTET PAR OCTET
+   marqueurs identiques : 7 lignes de modele · 32 marqueurs d'effort
+   (aria-pressed / aria-checked) · 0 erreur console.
+SANS OBJET avec ces gestes (dit) : changement de modele, d'effort, de
+permissions, bascule recherche web, saisie d'un champ expert (aucune ecriture
+faite) ; la chaine du bus EST exercee au chargement (les valeurs affichees
+viennent du stockage client) — corps verbatim + rejeu.

@@ -1,0 +1,13 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+appliquerReglageReglages       hooks.use-chat-settings               11   N/A       N/A
+cranEffortPourEchelle          hooks.use-chat-settings               11   N/A       N/A
+fusionnerReglageExpert         hooks.use-chat-settings                7   N/A       N/A
+useChatSettings                hooks.use-chat-settings                7   N/A       N/A
+lireExpertPersiste             hooks.use-chat-settings                4   N/A       N/A
+persisterCranEffort            hooks.use-chat-settings                4   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

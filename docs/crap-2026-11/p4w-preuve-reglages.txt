@@ -1,0 +1,10 @@
+P4-w — réglages du compositeur SERVI, AVANT / APRES (capture_p4w_reglages.py : , 1440x900)
+
+  compositeur : 10739 / 10739 caracteres — IDENTIQUE
+  popover     : 50291 / 50291 caracteres — IDENTIQUE
+
+Marqueurs :
+  avant : 7 lignes de modele · effort 32 marqueurs · erreurs console []
+  apres : 7 lignes de modele · effort 32 marqueurs · erreurs console []
+
+VERDICT : COMPOSITEUR ET POPOVER IDENTIQUES OCTET PAR OCTET

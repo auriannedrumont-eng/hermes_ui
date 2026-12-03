@@ -1,0 +1,16 @@
+P4-w — preuve verbatim sur a0c8047
+
+source HEAD : 10693 octets, 252 lignes
+attendu     : 12945 octets (rejeu du transformer)
+livre       : 12945 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches (verification par corps) :
+  expertInit  lignes  44- 52 : OK
+  chain       lignes 103-128 : repris (1) — present
+  fusion      lignes 116-123 : OK
+  memo        lignes 173-183 : OK
+  persister   lignes 209-218 : OK
+
+Reprises de code (attestees a l'execution, compte = 1) :
+  chain       'setExpertState((prev) => {\n          const next = { ...prev ' -> 'setExpertState((prev) => fusionnerReglageExpert(prev, key, v'
