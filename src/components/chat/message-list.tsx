@@ -192,65 +192,22 @@ function buildRows(messages: ChatMessage[], streams: StreamingState[]): Row[] {
   return rows;
 }
 
-export function MessageList({
-  messages,
-  streams,
-  loadingHistory,
-  isBusy,
-  turnError,
-  stallNotice,
-  artifacts,
-  artifactStreams,
-  onSuggestion,
-  onRegenerate,
-  onRegenerateVariant,
-  onSetVersion,
-  onRetryError,
-  onDismissError,
-  onOpenSettings,
-  gatewayMode = null,
-  engineProviders = null,
-  onEdit,
-  onDelete,
-  onFork,
-  onOpenArtifact,
-  onRetryArtifact,
-  conversationMode = "chat",
-  modeFlowLive = null,
-}: MessageListProps) {
+// ── Feuilles de MessageList (audit CRAP 2026-11, P4-p) : corps VERBATIM découpés
+// du HEAD (aucun renommage) ; les commentaires qui PRÉCÈDENT un bloc restent au
+// site d'appel, ceux qui sont DANS un bloc partent avec leur corps. Les blocs JSX
+// sont des composants en fragment (aucun nœud DOM ajouté) qui RÉÉMETTENT leur
+// ouvrant `{cond ? (` ; les valeurs passent par un objet `deps` déstructuré sous
+// le MÊME NOM. Les refs du suivi du bas restent créés DANS leur hook.
+
+type Flux = { effectiveStreams: StreamingState[] };
+type DepsFil = Pick<MessageListProps, "messages" | "loadingHistory"> & Flux;
+
+/** Suivi du bas de fil : refs, bouton « revenir au dernier message », saut direct et rAF. */
+function useSuiviBas(deps: DepsFil) {
+  const { messages, loadingHistory, effectiveStreams } = deps;
   const scrollRef = useRef<HTMLDivElement>(null);
   const pinnedRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
-  /** Tour simple (sans variante) — la bulle de stream en bas de fil. */
-  // Store de stream (bonus perf) : la page ne transporte plus les deltas.
-  const storeStreams = useStreamsRecord();
-  // Mémorisé (revue 95) : Object.values crée un NOUVEAU tableau à chaque
-  // rendu — l'effet de suivi du bas, dépendant de [effectiveStreams],
-  // repartait à chaque rendu même sans delta.
-  const effectiveStreams = useMemo(
-    () => streams ?? Object.values(storeStreams),
-    [streams, storeStreams]
-  );
-  const streaming = effectiveStreams.find((st) => !st.variant) ?? null;
-  // F-30 — réglages du déroulé (hermes.modes.showFlow / showModels) : lus
-  // au rendu et suivis par le bus des réglages (idiome InterfacePane).
-  const [flowRev, setFlowRev] = useState(0);
-  const showFlow = useMemo(
-    () => readClientSetting<boolean>("hermes.modes.showFlow") !== false,
-    [flowRev]
-  );
-  const showFlowModels = useMemo(
-    () => readClientSetting<boolean>("hermes.modes.showModels") !== false,
-    [flowRev]
-  );
-  useEffect(() => onSettingsChanged(() => setFlowRev((r) => r + 1)), []);
-
-  // Déroulé vivant : rendu dans la bulle du stream si elle existe déjà,
-  // sinon tout seul en bas de fil (la première ligne suffit à l'ouvrir).
-  const liveFlowStreaming =
-    modeFlowLive && effectiveStreams.some((s) => s.messageId === modeFlowLive.messageId);
-  const liveFlowPending = modeFlowLive && !liveFlowStreaming;
-
   // Perf 2026-11-19 — suivi du bas throttlé : l'ancien effet posait
   // scrollTop = scrollHeight à CHAQUE delta (~60 Hz), forçant un layout
   // complet du fil à chaque fois. Pendant un tour, le suivi passe par un
@@ -298,13 +255,53 @@ export function MessageList({
     pinnedRef.current = true;
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   };
+  return { scrollRef, showJump, handleScroll, jumpToBottom };
+}
 
+/** Réglages du déroulé (hermes.modes.showFlow / showModels), suivis par le bus des réglages. */
+function useReglagesDeroule() {
+  // F-30 — réglages du déroulé (hermes.modes.showFlow / showModels) : lus
+  // au rendu et suivis par le bus des réglages (idiome InterfacePane).
+  const [flowRev, setFlowRev] = useState(0);
+  const showFlow = useMemo(
+    () => readClientSetting<boolean>("hermes.modes.showFlow") !== false,
+    [flowRev]
+  );
+  const showFlowModels = useMemo(
+    () => readClientSetting<boolean>("hermes.modes.showModels") !== false,
+    [flowRev]
+  );
+  useEffect(() => onSettingsChanged(() => setFlowRev((r) => r + 1)), []);
+  return { showFlow, showFlowModels };
+}
+
+/** Déroulé vivant : dans la bulle du stream si elle existe déjà, sinon seul en bas de fil. */
+function etatDeroule(
+  modeFlowLive: NonNullable<MessageListProps["modeFlowLive"]> | null,
+  effectiveStreams: StreamingState[],
+) {
+  // Déroulé vivant : rendu dans la bulle du stream si elle existe déjà,
+  // sinon tout seul en bas de fil (la première ligne suffit à l'ouvrir).
+  const liveFlowStreaming =
+    modeFlowLive && effectiveStreams.some((s) => s.messageId === modeFlowLive.messageId);
+  const liveFlowPending = modeFlowLive && !liveFlowStreaming;
+  return { liveFlowStreaming, liveFlowPending };
+}
+type DerouleVivant = ReturnType<typeof etatDeroule>;
+
+/** Identifiant de la dernière réponse assistant (pour « Régénérer »). */
+function dernierIdAssistant(messages: ChatMessage[]) {
   // Identifiant de la dernière réponse assistant (pour « Régénérer »)
   let lastAssistantId: string | null = null;
   for (const m of messages) {
     if (m.role === "assistant") lastAssistantId = m.id;
   }
+  return lastAssistantId;
+}
 
+/** État du fil : vide (accueil) et bandeau d'avance hors ligne. */
+function etatDuFil(deps: DepsFil & Pick<MessageListProps, "gatewayMode">) {
+  const { loadingHistory, messages, effectiveStreams, gatewayMode } = deps;
   const isEmpty = !loadingHistory && messages.length === 0 && effectiveStreams.length === 0;
   // Bandeau d'avance (loi « une seule voix », 24/11) : affiché dès l'ouverture
   // quand le service n'est PAS branché à la gateway — l'utilisateur sait AVANT
@@ -315,10 +312,13 @@ export function MessageList({
   // [HERMES_OFFLINE] sans gateway) : montrer le bandeau tant que la
   // gateway n'est pas branchée, même avec des clés locales configurées.
   const horsLigne = gatewayMode !== null && gatewayMode !== "gateway";
+  return { isEmpty, horsLigne };
+}
 
+/** Bandeau d'avance : la gateway n'est pas branchée — ouvre Paramètres. */
+function BandeauHorsLigne(props: Pick<MessageListProps, "onOpenSettings">) {
+  const { onOpenSettings } = props;
   return (
-    <div className="relative min-h-0 flex-1">
-      {horsLigne ? (
         <button
           type="button"
           onClick={onOpenSettings}
@@ -333,16 +333,13 @@ export function MessageList({
             Paramètres
           </span>
         </button>
-      ) : null}
-      <div
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className="h-full overflow-y-auto"
-        role="log"
-        aria-live="polite"
-        aria-label="Fil de conversation"
-      >
-        {isEmpty ? (
+  );
+}
+
+/** Accueil vide : logo, « Bonjour », suggestions. */
+function AccueilVide(props: Pick<MessageListProps, "onSuggestion">) {
+  const { onSuggestion } = props;
+  return (
           <div className="mx-auto flex h-full max-w-3xl flex-col items-center justify-center px-4 py-10">
             <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-hermes text-hermes-foreground">
               <HermesLogo className="h-9 w-9" />
@@ -373,8 +370,14 @@ export function MessageList({
               ))}
             </div>
           </div>
-        ) : (
-          <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+  );
+}
+
+/** Squelette de chargement de l'historique. */
+function SkeletonChargement(props: Pick<MessageListProps, "loadingHistory">) {
+  const { loadingHistory } = props;
+  return (
+    <>
             {loadingHistory ? (
               <div className="space-y-6" aria-label="Chargement de la conversation">
                 <Skeleton className="ml-auto h-10 w-2/5 rounded-3xl" />
@@ -387,6 +390,52 @@ export function MessageList({
                 </div>
               </div>
             ) : null}
+
+    </>
+  );
+}
+
+/** Lignes du fil : une bulle par message, ou une paire de comparaison. */
+function LignesFil(deps: {
+  messages: ChatMessage[];
+  effectiveStreams: StreamingState[];
+  isBusy: boolean;
+  lastAssistantId: string | null;
+  onRegenerate: () => void;
+  onRegenerateVariant: (variant: "a" | "b") => void;
+  onSetVersion: (message: ChatMessage, index: number) => void;
+  onEdit: (messageId: string, content: string) => void;
+  onDelete: (messageId: string) => void;
+  onFork: (messageId: string) => void;
+  artifacts: Artifact[];
+  artifactStreams: Record<string, string>;
+  onOpenArtifact: (artifact: Artifact) => void;
+  onRetryArtifact: (artifactId: string) => void;
+  showFlow: boolean;
+  showFlowModels: boolean;
+  conversationMode: ConversationMode;
+}) {
+  const {
+    messages,
+    effectiveStreams,
+    isBusy,
+    lastAssistantId,
+    onRegenerate,
+    onRegenerateVariant,
+    onSetVersion,
+    onEdit,
+    onDelete,
+    onFork,
+    artifacts,
+    artifactStreams,
+    onOpenArtifact,
+    onRetryArtifact,
+    showFlow,
+    showFlowModels,
+    conversationMode,
+  } = deps;
+  return (
+    <>
             {buildRows(messages, effectiveStreams).map((row, i) =>
               row.kind === "single" ? (
                 <div key={row.message.id} className="group/msg">
@@ -430,6 +479,40 @@ export function MessageList({
                 />
               )
             )}
+
+    </>
+  );
+}
+
+/** En vol : la bulle du stream simple, puis l'encart du déroulé vivant sans bulle. */
+function EnVol(deps: {
+  streaming: StreamingState | null;
+  artifacts: Artifact[];
+  artifactStreams: Record<string, string>;
+  onOpenArtifact: (artifact: Artifact) => void;
+  onRetryArtifact: (artifactId: string) => void;
+  liveFlowStreaming: DerouleVivant["liveFlowStreaming"];
+  liveFlowPending: DerouleVivant["liveFlowPending"];
+  showFlow: boolean;
+  showFlowModels: boolean;
+  modeFlowLive: NonNullable<MessageListProps["modeFlowLive"]> | null;
+  conversationMode: ConversationMode;
+}) {
+  const {
+    streaming,
+    artifacts,
+    artifactStreams,
+    onOpenArtifact,
+    onRetryArtifact,
+    liveFlowStreaming,
+    liveFlowPending,
+    showFlow,
+    showFlowModels,
+    modeFlowLive,
+    conversationMode,
+  } = deps;
+  return (
+    <>
             {streaming ? (
               <div className="group/msg">
                 <MessageBubble
@@ -471,6 +554,15 @@ export function MessageList({
               />
             ) : null}
 
+    </>
+  );
+}
+
+/** F-31 — notice de silence : le tour n'émet plus rien depuis 60 s. */
+function NoticeSilence(props: Pick<MessageListProps, "stallNotice">) {
+  const { stallNotice } = props;
+  return (
+    <>
             {/* F-31 — notice de silence : le tour n'émet plus rien depuis
                 60 s. Non destructif — le tour peut encore aboutir (gardes
                 côté service), mais l'attente est expliquée, pas muette. */}
@@ -486,6 +578,18 @@ export function MessageList({
               </div>
             ) : null}
 
+    </>
+  );
+}
+
+/** Erreur persistante du dernier tour (F-04) : carte [HERMES_OFFLINE] ou échec brut. */
+function CarteErreurTour(
+  deps: Flux &
+    Pick<MessageListProps, "turnError" | "onOpenSettings" | "onRetryError" | "onDismissError" | "isBusy">,
+) {
+  const { effectiveStreams, turnError, onOpenSettings, onRetryError, onDismissError, isBusy } = deps;
+  return (
+    <>
             {/* Erreur persistante du dernier tour (F-04) : le partiel éventuel
                 est déjà dans le fil au-dessus — ici, la cause et la sortie.
                 Loi « une seule voix » (24/11) : l'erreur [HERMES_OFFLINE]
@@ -569,11 +673,16 @@ export function MessageList({
               </div>
               )
             ) : null}
-            <div className="h-2" />
-          </div>
-        )}
-      </div>
 
+    </>
+  );
+}
+
+/** Bouton « revenir au dernier message » quand le fil n'est pas suivi. */
+function BoutonRetourBas(props: { showJump: boolean; jumpToBottom: () => void }) {
+  const { showJump, jumpToBottom } = props;
+  return (
+    <>
       {/* Bouton retour en bas */}
       {showJump ? (
         <button
@@ -585,7 +694,127 @@ export function MessageList({
           <ArrowDown className="h-4.5 w-4.5" />
         </button>
       ) : null}
+
+    </>
+  );
+}
+
+export function MessageList({
+  messages,
+  streams,
+  loadingHistory,
+  isBusy,
+  turnError,
+  stallNotice,
+  artifacts,
+  artifactStreams,
+  onSuggestion,
+  onRegenerate,
+  onRegenerateVariant,
+  onSetVersion,
+  onRetryError,
+  onDismissError,
+  onOpenSettings,
+  gatewayMode = null,
+  engineProviders = null,
+  onEdit,
+  onDelete,
+  onFork,
+  onOpenArtifact,
+  onRetryArtifact,
+  conversationMode = "chat",
+  modeFlowLive = null,
+}: MessageListProps) {
+  /** Tour simple (sans variante) — la bulle de stream en bas de fil. */
+  // Store de stream (bonus perf) : la page ne transporte plus les deltas.
+  const storeStreams = useStreamsRecord();
+  // Mémorisé (revue 95) : Object.values crée un NOUVEAU tableau à chaque
+  // rendu — l'effet de suivi du bas, dépendant de [effectiveStreams],
+  // repartait à chaque rendu même sans delta.
+  const effectiveStreams = useMemo(
+    () => streams ?? Object.values(storeStreams),
+    [streams, storeStreams]
+  );
+  const streaming = effectiveStreams.find((st) => !st.variant) ?? null;
+  const { showFlow, showFlowModels } = useReglagesDeroule();
+
+  const { liveFlowStreaming, liveFlowPending } = etatDeroule(modeFlowLive, effectiveStreams);
+
+  const { scrollRef, showJump, handleScroll, jumpToBottom } = useSuiviBas({ messages, loadingHistory, effectiveStreams });
+
+  const lastAssistantId = dernierIdAssistant(messages);
+
+  const { isEmpty, horsLigne } = etatDuFil({ loadingHistory, messages, effectiveStreams, gatewayMode });
+
+  return (
+    <div className="relative min-h-0 flex-1">
+      {horsLigne ? (
+        <BandeauHorsLigne onOpenSettings={onOpenSettings} />
+      ) : null}
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="h-full overflow-y-auto"
+        role="log"
+        aria-live="polite"
+        aria-label="Fil de conversation"
+      >
+        {isEmpty ? (
+          <AccueilVide onSuggestion={onSuggestion} />
+        ) : (
+          <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+            <SkeletonChargement loadingHistory={loadingHistory} />
+            <LignesFil
+              messages={messages}
+              effectiveStreams={effectiveStreams}
+              isBusy={isBusy}
+              lastAssistantId={lastAssistantId}
+              onRegenerate={onRegenerate}
+              onRegenerateVariant={onRegenerateVariant}
+              onSetVersion={onSetVersion}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onFork={onFork}
+              artifacts={artifacts}
+              artifactStreams={artifactStreams}
+              onOpenArtifact={onOpenArtifact}
+              onRetryArtifact={onRetryArtifact}
+              showFlow={showFlow}
+              showFlowModels={showFlowModels}
+              conversationMode={conversationMode}
+            />
+            <EnVol
+              streaming={streaming}
+              artifacts={artifacts}
+              artifactStreams={artifactStreams}
+              onOpenArtifact={onOpenArtifact}
+              onRetryArtifact={onRetryArtifact}
+              liveFlowStreaming={liveFlowStreaming}
+              liveFlowPending={liveFlowPending}
+              showFlow={showFlow}
+              showFlowModels={showFlowModels}
+              modeFlowLive={modeFlowLive}
+              conversationMode={conversationMode}
+            />
+
+            <NoticeSilence stallNotice={stallNotice} />
+
+            <CarteErreurTour
+              effectiveStreams={effectiveStreams}
+              turnError={turnError}
+              onOpenSettings={onOpenSettings}
+              onRetryError={onRetryError}
+              onDismissError={onDismissError}
+              isBusy={isBusy}
+            />
+            <div className="h-2" />
+          </div>
+        )}
+      </div>
+
+      <BoutonRetourBas showJump={showJump} jumpToBottom={jumpToBottom} />
     </div>
+
   );
 }
 

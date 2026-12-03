@@ -1,0 +1,20 @@
+avant : 4 fonctions, max 47 ; après : 17 fonctions, max 19
+GROSSIES (0) :
+BAISSES (1) :
+    47 ->    5  (-42)  MessageList
+NOUVELLES (13) :
+    12              useSuiviBas
+    10              EnVol
+     9              LignesFil
+     5              CarteErreurTour
+     4              etatDuFil
+     3              dernierIdAssistant
+     3              etatDeroule
+     2              BoutonRetourBas
+     2              NoticeSilence
+     2              SkeletonChargement
+     1              AccueilVide
+     1              BandeauHorsLigne
+     1              useReglagesDeroule
+
+CLIQUET : aucune fonction existante n'a grossi — OK

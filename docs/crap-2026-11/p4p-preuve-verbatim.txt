@@ -1,0 +1,4 @@
+transformation P4-p rejouée sur acbe5f7 (713 lignes) -> 942 lignes
+13 feuilles présentes dans le rejeu : useSuiviBas, useReglagesDeroule, etatDeroule, dernierIdAssistant, etatDuFil, BandeauHorsLigne, AccueilVide, SkeletonChargement, LignesFil, EnVol, NoticeSilence, CarteErreurTour, BoutonRetourBas
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-p (octet par octet)

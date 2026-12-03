@@ -1,0 +1,133 @@
+== P4-p 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, fil servi, tour réel) ==
+
+Sixième cible du classement final (après P4-o) : MessageList 47
+(src/components/chat/message-list.tsx, 713 lignes, LF) — le composant du fil de
+conversation : suivi du bas (3 refs, état showJump, 3 effets, handleScroll,
+jumpToBottom), store de streams, réglages du déroulé, déroulé vivant, dernier id
+assistant, état du fil (vide / hors ligne), et le JSX : bandeau hors ligne, fil
+déroulant, accueil (Bonjour + suggestions), squelette, lignes (bulles / paires de
+comparaison), bulle de stream + encart du déroulé, notice de silence, carte
+d'erreur, bouton retour en bas. Découpage en 13 feuilles, corps VERBATIM découpés
+du HEAD acbe5f7 ; l'orchestrateur garde store de streams, streaming et la trame
+JSX (CC 5).
+
+Décisions de coupe :
+  - les refs du suivi du bas (scroll, pinned, frame) restent créés DANS le hook
+    useSuiviBas — un hook externe les recevant par deps ferait crier
+    react-hooks/exhaustive-deps (leçon P4-o) ; les trois tableaux de deps sont
+    verbatim ;
+  - les blocs `{cond ? ( … ) : null}` deviennent des composants en FRAGMENT qui
+    RÉÉMETTENT leur ouvrant : aucun nœud DOM ajouté, mêmes conditions ;
+  - types des deps par Pick<MessageListProps, …> ; les valeurs calculées
+    (effectiveStreams, lastAssistantId, showFlow…) typées explicitement.
+
+Incidents de séance (aucun fichier à moitié coupé, aucune réécriture) : trois
+aborts au dry-run avant écriture — compte de lignes décalé de un (l'ancre de fin
+`  );` COMMENCE à la ligne 589), deux marques collées donnant une marque vide,
+fusion des deux tranches du suivi sous une seule marque. tsc 0 à la première
+écriture.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/chat/message-list.tsx --
+AVANT (HEAD acbe5f7, worktree détaché) : 0 erreur, 5 avertissements
+APRÈS (fichier livré)                   : 0 erreur, 5 avertissements
+IDENTIQUES et antérieurs : import GitBranch inutilisé, prop engineProviders
+inutilisée, deps `flowRev` jugées inutiles sur les deux useMemo (l. 240/244 →
+268/272 : tableaux verbatim), argument `i` inutilisé de la map. Aucune entrée
+nouvelle (les refs créés dans useSuiviBas y restent reconnus stables).
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRÊTÉE pour les deux runs) --
+AVANT (référence : worktree détaché de HEAD acbe5f7) : 26/38, 1 ignoré, 11 échecs
+APRÈS (arbre livré)                                  : 25/38, 1 ignoré, 12 échecs
+11 NOMS D'ÉCHECS IDENTIQUES ; 1 écart environnemental, identique à P4-m/n/o :
+agent-resolution (EXDEV, renommage F:\hermes_web\hermes-agent vers la temp de C: —
+le worktree n'a pas de hermes-agent/). Portable intact : 10 966 fichiers.
+
+-- crapper (--no-coverage ; p4p-message-list-{avant,apres}.txt ; p4p-cliquet.txt OK) --
+   MessageList                47 → 5
+   useSuiviBas 12 · EnVol 10 · LignesFil 9 · CarteErreurTour 5 · etatDuFil 4
+   dernierIdAssistant 3 · etatDeroule 3 · BoutonRetourBas 2 · NoticeSilence 2
+   SkeletonChargement 2 · AccueilVide 1 · BandeauHorsLigne 1 · useReglagesDeroule 1
+   (4 fonctions avant, 17 après) — GROSSIES 0, BAISSES 1, NOUVELLES 13 (crap-delta.py).
+Interface entière (p4p-crap-interface.txt ; « au-dessus de 30 » = ≥ 30) :
+624 fonctions, 15 au-dessus de 30 (16 après P4-o), max 45 (Composer).
+
+-- Preuve --
+preuve_p4p_verbatim.py : rejeu de la transformation sur acbe5f7 (git show), fichier
+livré comparé OCTET PAR OCTET — PREUVE OK (713 → 942 lignes, LF intact : 0 CRLF,
+le fichier est en LF contrairement à agent-motor-card.tsx).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+AVANT : pile levée à 21:12:35 (build P4-o 5-Aj_HU2RXB_Rjj3A2ro- = HEAD acbe5f7
+pour src/) ; capture du fil AVANT à 21:43:06 sur ce build. Arrêt propre 21:43:44,
+3 superviseurs tués (RESTANTS=0, 5 ports fermés). Suite autonome deux fois.
+Marqueur .next/build-rev FALSIFIÉ (HEAD = marqueur après l'édition). Lancement
+21:44:32 :
+  21:44:46-45:16   build de production (30 s) — BUILD_ID iAO3da5DupbLyrdgIb3dE
+                   (21:45:13), POSTÉRIEUR au source (21:38:57)
+  21:45:17         phase 0 OK — Python portable présent, aucune réinstallation
+  21:45:23         OK mini-service · 21:45:33 OK interface · 21:45:36 OK passerelle
+  21:45:40         Surveillance active
+build-rev = acbe5f7 ; pas de drapeau build-echoue.flag ; page 40 038 octets.
+Empreinte du build SERVI : le fil vit dans le chunk principal (même que la carte
+moteur) — 1tmbeeq2x993x.js (641 635 octets, sha256 3c62dd5e…) AVANT,
+15s1c5fh7qnhl.js (644 014 octets, sha256 c5854137…) APRÈS ; clés des objets deps
+lisibles dans le minifié : `liveFlowPending:` 0 → 4, `jumpToBottom:` 0 → 4,
+`lastAssistantId:` 0 → 2 ; le chunk servi sur :81 a le MÊME sha256.
+
+-- Rendu servi (navigateur 1440x900, gestes RÉELS ; même script rejoué AVANT et
+   APRÈS : capture_p4p_fil.py, 3 états) --
+1. Accueil vide (Bonjour + suggestions) : 4 544 car. AVANT et APRÈS —
+   IDENTIQUE OCTET PAR OCTET.
+2. Conversation existante « cree un petit jeu » (lecture seule, 2 bulles) :
+   21 833 → 21 831 car. ; 2 écarts bruts = identifiants Radix auto-générés
+   (radix-_r_16_ / _r_17_ → _r_r_ / _r_s_) ; neutralisés : 311/311 segments
+   IDENTIQUES.
+3. Tour réel « Reponds uniquement par le mot pong, sans point, rien d autre. »
+   depuis une conversation neuve (+ → modale → Créer), frappe + Entrée réelles,
+   relevés du fil à +0,3 / 1 / 2,5 / 5 s puis à la fin (stabilité 2,5 s) :
+   AVANT 10,5 s, APRÈS 14,7 s (latence du modèle : donnée). Contrôle d'arrêt
+   présent à +0,3 s et +1 s les deux fois ; 2 bulles dès +0,3 s ; réponse « pong »
+   (bloc Raisonnement, « ≈ 2 jetons ») les deux fois ; 0 erreur console.
+   Bulle utilisateur IDENTIQUE même brute (51/51 segments, 4 880 car.). Bulle
+   assistant : 1 identifiant Radix, neutralisée identique. Squelette FIN IDENTIQUE
+   MÊME BRUT (176/176 segments, 14 136 car.). En vol : AVANT 2 squelettes distincts
+   (trois points 6 018 car. / raisonnement 14 136), APRÈS 1 (trois points : la
+   réponse est arrivée après le relevé de 5 s) — le squelette « raisonnement »
+   d'AVANT en vol est IDENTIQUE au squelette FIN, lui-même identique AVANT/APRÈS ;
+   le squelette « trois points » est commun. Règle du comparateur : chaque
+   squelette vu d'un côté est vu de l'autre, ou identique au squelette FIN de
+   l'autre (p4p_fil_compare.py, p4p-preuve-fil.txt : VERDICT STRUCTURE IDENTIQUE).
+   Conversation de sonde supprimée après chaque tour par le menu ⋯ (ciblée par
+   titre) : lignes de la barre latérale 10 → 11 → 10 les deux fois.
+Premier run de la capture AVANT (21:3x) : trois défauts de SCRIPT (la 1re rangée
+« Options pour » est le DOSSIER du projet ; détection de fin fondée sur le texte
+du bouton d'arrêt, qui porte un aria-label ; suppression lancée avant la mise à
+jour du titre de la rangée) — conversation de sonde supprimée à la main
+(11 → 10), script corrigé, capture AVANT refaite proprement (21:43).
+Chemins exercés pour de vrai : AccueilVide (rendu + envoi d'un message),
+LignesFil (bulles utilisateur et assistant, isLastAssistant), EnVol (bulle de
+stream : trois points puis raisonnement), useSuiviBas (suivi du bas pendant le
+tour), useReglagesDeroule / etatDeroule / etatDuFil / dernierIdAssistant (rendu).
+Chemins NON exercés à l'écran (corps verbatim + preuve par rejeu) : BandeauHorsLigne
+(gateway branchée), SkeletonChargement (historique déjà chargé), NoticeSilence,
+CarteErreurTour (aucune erreur), paire de comparaison (mode chat), encart du
+déroulé vivant seul, BoutonRetourBas (fil court, jamais défilé), réglages
+showFlow / showModels hors valeurs par défaut.
+
+Pièges de séance (à retenir) :
+  - sidebar : la 1re rangée « Options pour … » est le dossier du PROJET — cibler
+    une conversation par le TITRE de son menu, jamais « la première rangée » ;
+  - le bouton d'arrêt d'un tour porte un aria-label (le textContent ne suffit pas) ;
+  - le titre de la rangée d'une conversation neuve suit la FIN du tour : attendre
+    avant de cibler sa suppression ;
+  - un sélecteur JS avec guillemets imbriqués passe par des échappements doubles
+    (\" et \\) dans la chaîne Python qui le construit.
+
+Observations hors périmètre (à part) :
+  1. 4 conversations vides « Nouvelle conversation » dans la sidebar (antérieures).
+  2. eslint : import GitBranch et prop engineProviders inutilisés — antérieurs.

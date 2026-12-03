@@ -1,0 +1,11 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+MessageList                    components.chat.message-list          47   N/A       N/A
+buildRows                      components.chat.message-list          19   N/A       N/A
+ComparePair                    components.chat.message-list          13   N/A       N/A
+cardsForMessage                components.chat.message-list          12   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

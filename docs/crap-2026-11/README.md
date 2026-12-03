@@ -48,6 +48,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4n-use-chat-stream-avant.txt` / `-apres.txt` / `p4n-crap-interface.txt` / `p4n-cliquet.txt` / `p4n-preuve-verbatim.txt` / `p4n-preuve-tour.txt` / `p4n-tour-{avant,apres}.json` / `p4n-verifs.txt` | P4-n (03/12) — classement crapper du fichier AVANT (HEAD 9156204) et APRÈS (useChatStream 54 → 5, feuille max 14) et de l'interface entière (602 fonctions, 17 au-dessus de 30, max 52) ; preuve par rejeu sur git show (octet par octet) ; preuve par DEUX TOURS RÉELS du chat (message « pong », avant/après) : squelettes de page relevés pendant le vol, identiques après neutralisation des identifiants auto-générés, bulle utilisateur identique octet pour octet, 0 erreur console ; tsc ×3, eslint 2 erreurs / 5 avertissements (antérieurs), Vitest 144/144, suite (12 noms identiques + agent-resolution EXDEV), pile relevée par Hermes-Web.exe après l'échec phase 0 du lanceur (Python portable effacé par la suite — cause tracée). |
 | `fix151-verifs.txt` | Correctif (151) (03/12) — lanceur/tests : la suite autonome n'efface plus le Python portable (pythonCandidates(agentDir, portableRoot?), épreuve sur dossier temporaire + empreinte du vrai portable) et le drapeau portable-python.flag n'interdit plus rien (règle (83), ps1 et sh) — tsc ×3, eslint, gardes (20 noms identiques + 3 gardes [151]), test seul 4 ECHEC + crash → 15/15, suite 25/38 avant/après, preuve lanceur par Hermes-Web.exe (drapeau frais + portable absent → réinstallation) |
 | `p4o-agent-motor-card-avant.txt` / `-apres.txt` / `p4o-crap-interface.txt` / `p4o-cliquet.txt` / `p4o-preuve-verbatim.txt` / `p4o-preuve-dom.txt` / `p4o-preuve-dom-boot.txt` / `p4o-dom-{avant,apres,apres-boot}.json` / `p4o-suite-{avant,apres}.txt` / `p4o-suite-compare.txt` / `p4o-verifs.txt` | P4-o (03/12) — classement crapper du fichier AVANT (HEAD 2b444e1) et APRÈS (AgentMotorCard 52 → 4, feuille max 11) et de l'interface entière (611 fonctions, 16 au-dessus de 30, max 47) ; preuve par rejeu sur git show (octet par octet) ; preuve DOM par 4 états de la carte Hermes capturés par clics souris réels, AVANT et APRÈS IDENTIQUES octet par octet après la re-sonde (au boot : seul insert = bloc « Cause connue », donnée) ; build servi prouvé par l'empreinte des clés de deps dans le chunk ; clic réel « Revérifier » ; tsc ×3, eslint identique à l'avant, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
+| `p4p-message-list-avant.txt` / `-apres.txt` / `p4p-crap-interface.txt` / `p4p-cliquet.txt` / `p4p-preuve-verbatim.txt` / `p4p-preuve-fil.txt` / `p4p-fil-{avant,apres}.json` / `p4p-suite-{avant,apres}.txt` / `p4p-suite-compare.txt` / `p4p-verifs.txt` | P4-p (03/12) — classement crapper du fichier AVANT (HEAD acbe5f7) et APRÈS (MessageList 47 → 5, feuille max 12) et de l'interface entière (624 fonctions, 15 au-dessus de 30, max 45) ; preuve par rejeu sur git show (octet par octet) ; preuve du FIL SERVI par 3 états à gestes réels (accueil identique octet par octet, conversation existante identique après neutralisation de 2 identifiants Radix, tour réel « pong » : bulle utilisateur et squelette FIN identiques même bruts, 0 erreur console) ; build servi prouvé par l'empreinte des clés de deps dans le chunk ; tsc ×3, eslint identique à l'avant, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -82,6 +83,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | StorageSection (settings/storage-section.tsx) | 54 | 11 | 6 feuilles de fonction VERBATIM (annulerSuppression 12 · supprimerVersion 11 · nettoyerProjet 10 · chargerInventaire 8 · resultatsDuGroupe 4 · totauxDe 4 — corps de callbacks, deps déstructurés sous le même nom, wrappers à deps inchangés), état, pushToast, effet de montage et JSX verbatim, preuve par rejeu sur git show — P4-m, 03/12 |
 | useChatStream (hooks/use-chat-stream.ts) | 54 | 5 | 10 feuilles de fonction VERBATIM (echouerStream 14 · cloreStream 8 · ajouterEvenementOutil 7 · pousserDeroule 7 · declarerTourMort 5 · noticeDeSilence 5 · poserStatutStream 5 · accumulerDelta 3 · accumulerRaisonnement 3 · ouvrirStream 2 — corps des handlers socket stream:* / mode:flow, de la notice de silence et du release de la vigie ; deps déstructurés sous le même nom, enveloppes d'une ligne au même paramètre, types de payload recopiés par le script), état, effets et retour de même forme, preuve par rejeu sur git show — P4-n, 03/12 |
 | AgentMotorCard (settings/agent-motor-card.tsx) | 52 | 4 | 9 feuilles de fonction VERBATIM (useMotorChamps 11 · surEtatMoteur 9 · appliquerJournalLog 7 · problemeDetecte 7 · useVerifieLabel 6 · demanderMiseAJour 5 · demanderRetourArriere 5 · demanderVerification 5 · surChangementMoteur 2 — corps du useCallback appliqueLog, des deux callbacks socket du useEffect (resté dans l'orchestrateur, deps verbatim), du useMemo verifieLabel, des dérivations et des trois demandes ; deps déstructurés sous le même nom, enveloppes d'une ligne au même paramètre), états, useEffect, demander et JSX verbatim, preuve par rejeu sur git show — P4-o, 03/12 |
+| MessageList (chat/message-list.tsx) | 47 | 5 | 13 feuilles VERBATIM (useSuiviBas 12 · EnVol 10 · LignesFil 9 · CarteErreurTour 5 · etatDuFil 4 · dernierIdAssistant 3 · etatDeroule 3 · BoutonRetourBas 2 · NoticeSilence 2 · SkeletonChargement 2 · AccueilVide 1 · BandeauHorsLigne 1 · useReglagesDeroule 1 — 5 feuilles de fonction pour la logique d'avant le return, refs du suivi du bas créés dans leur hook ; 8 composants en fragment pour les blocs `{cond ? (` qui réémettent leur ouvrant ; deps par Pick<MessageListProps>, …>), store de streams et trame JSX verbatim, preuve par rejeu sur git show — P4-p, 03/12 |
 | HermesWebPage (app/page.tsx) | 93 | 26 | partage → hook useShareConversation (nouveau fichier), 9 feuilles de module + BandeauEcranPerime (JSX verbatim), wrappers en deps explicites, renommages énumérés, preuve par rejeu page+hook — P4-a, 02/12 |
 | WebchatSection (settings/webchat-section.tsx) | 75 | 21 | 6 feuilles de module VERBATIM (valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7) + composant ReglagesAvances (JSX verbatim, 16), setters en deps explicites, dérive calculée avant les callbacks, preuve par rejeu sur git show — P4-b, 03/12 |
 | ProviderCard (settings/providers-section.tsx) | 69 | 4 | 7 feuilles de module VERBATIM (ajouterCle 11 · testerCle 8 · enregistrerAdresseAvancee 8 · reinitialiserAdresse 4 · retirerCle · retirerFournisseur · appliquerStrategie 3) + 5 composants feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 · FormulaireAjoutCle 6 · GardesDestructives 5 — JSX verbatim, fragments), api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers, preuve par rejeu sur git show — P4-c, 03/12 |
@@ -351,6 +353,35 @@ Interface : 577 fonctions, 20 au-dessus de 30, max 54. Aucun incident de séance
 côté code.
 
 
+P4-p (2026-12-03, §34 de couverture-reelle.txt) : **MessageList
+47 → 5** (chat/message-list.tsx) — le composant du fil de conversation : suivi du
+bas, store de streams, réglages du déroulé, déroulé vivant, état du fil, et le JSX
+(bandeau, fil, accueil, squelette, lignes, bulle de stream, notice, carte d'erreur,
+bouton bas) ; septième cible du classement final §27. Le corps du composant pris
+en UN bloc puis tranché par lignes (bordures assertées 3 / 12 / 5 / 47 / 5 / 10 /
+14 / 30 / 12 / 43 / 40 / 14 / 83 / 11) part en treize feuilles (useSuiviBas 12 ·
+EnVol 10 · LignesFil 9 · CarteErreurTour 5 · etatDuFil 4 · dernierIdAssistant 3 ·
+etatDeroule 3 · BoutonRetourBas 2 · NoticeSilence 2 · SkeletonChargement 2 ·
+AccueilVide 1 · BandeauHorsLigne 1 · useReglagesDeroule 1) : les refs du suivi du
+bas restent créés DANS leur hook (un hook externe les recevant ferait crier
+exhaustive-deps — leçon P4-o), tableaux de deps verbatim, blocs `{cond ? (` en
+composants FRAGMENTS qui réémettent leur ouvrant (aucun nœud DOM ajouté), deps par
+`Pick<MessageListProps, …>`. Corps CALCULÉS, preuve par REJEU sur git show, octet
+par octet (`preuve_p4p_verbatim.py`). **Preuve d'écran par le rendu SERVI**
+(1440x900, gestes réels, même script AVANT / APRÈS) : accueil IDENTIQUE OCTET PAR
+OCTET ; conversation existante identique après neutralisation de 2 identifiants
+Radix (311/311) ; tour réel « pong » depuis une conversation neuve : contrôle
+d'arrêt à +0,3 s, 2 bulles, même réponse, 0 erreur console ; bulle utilisateur
+identique même brute, bulle assistant et squelette FIN identiques (FIN même brut,
+176/176) ; en vol, squelette « trois points » commun et squelette « raisonnement »
+d'AVANT = squelette FIN (latence du modèle : donnée) (`p4p_fil_compare.py`).
+Build servi prouvé par l'empreinte des clés de deps dans le chunk minifié
+(`liveFlowPending:` 0 → 4) et BUILD_ID postérieur au source ; conversations de
+sonde supprimées après chaque tour (10 → 11 → 10 lignes). tsc ×3, Vitest 144/144,
+suite 25/38 (11 noms identiques + agent-resolution EXDEV), eslint 5 avertissements
+identiques et antérieurs. Interface : 624 fonctions, 15 au-dessus de 30, max 45.
+
+
 P4-o (2026-12-03, §33 de couverture-reelle.txt) : **AgentMotorCard
 52 → 4** (settings/agent-motor-card.tsx) — l'orchestrateur de la carte Hermes
 (Paramètres > Système) : 9 états, relais socket, champs dérivés, libellé « vérifiée »,
@@ -501,24 +532,24 @@ eslint 1 avertissement (déps partielles volontaires ; le HEAD en comptait
 2), Vitest 144/144, suite 23/38 avec les MÊMES 14 échecs avant/après le
 jour même, rendu servi vérifié au navigateur.
 
-Prochaines cibles (classement final du 03/12, après le lot P4 et ses huit
+Prochaines cibles (classement final du 03/12, après le lot P4 et ses neuf
 chantiers de séance — `hausses-p4-classement.txt`, delta contre
-`hotspots.json` du 25/11 ; mis à jour après P4-o) : plus aucune fonction de
+`hotspots.json` du 25/11 ; mis à jour après P4-p) : plus aucune fonction de
 production au-dessus de CC 100 ; les hooks du chat sont tous sous la barre des
 30 (useHermesChat 16 · useChatSocketEvents 10 · useTurnActions 9 ·
 useConversations 16), le hook du flux de réponse aussi (useChatStream 54 → 5),
-la page d'accueil aussi (26), les six écrans du lot P4 (WebchatSection 75 → 21
-· ProviderCard 69 → 4 · ModelPicker 57 → 22 · ModePicker 56 → 18 ·
-AddProviderPanel 37 → 7), le corps du panneau d'artefact (ArtifactBody 78 → 8),
-l'en-tête du chat (ChatHeader 37 → 8), la feuille « blocs » de la carte Hermes
-(AgentMotorBlocs 57 → 1) et son orchestrateur (AgentMotorCard 52 → 4),
-l'orchestrateur de la page Système (SystemSection 55 → 2), la carte d'extension
-(ExtensionRow 54 → 4) et l'orchestrateur de la page Stockage (StorageSection
-54 → 11).
-Interface (`p4o-crap-interface.txt`) : 611 fonctions, 16 au-dessus de 30 (17
-après P4-n), max 47 ; PLUS AUCUNE HAUSSE depuis l'audit dans l'interface. Par
-ordre décroissant : MessageList 47 · Composer 45 · Sidebar 44 · VersionPopover
-43 · AgentMotorEnTete 43 · SingleTabGuard 40 · ModesSection 40. Côté service, hors
+le fil de conversation aussi (MessageList 47 → 5), la page d'accueil aussi (26),
+les six écrans du lot P4 (WebchatSection 75 → 21 · ProviderCard 69 → 4 ·
+ModelPicker 57 → 22 · ModePicker 56 → 18 · AddProviderPanel 37 → 7), le corps
+du panneau d'artefact (ArtifactBody 78 → 8), l'en-tête du chat (ChatHeader
+37 → 8), la feuille « blocs » de la carte Hermes (AgentMotorBlocs 57 → 1) et son
+orchestrateur (AgentMotorCard 52 → 4), l'orchestrateur de la page Système
+(SystemSection 55 → 2), la carte d'extension (ExtensionRow 54 → 4) et
+l'orchestrateur de la page Stockage (StorageSection 54 → 11).
+Interface (`p4p-crap-interface.txt`) : 624 fonctions, 15 au-dessus de 30 (16
+après P4-o), max 45 ; PLUS AUCUNE HAUSSE depuis l'audit dans l'interface. Par
+ordre décroissant : Composer 45 · Sidebar 44 · VersionPopover 43 ·
+AgentMotorEnTete 43 · ModesSection 40 · SingleTabGuard 40. Côté service, hors
 des registres à 1 depuis P1, 24 fonctions dépassent 30 (testProviderKey 73 ·
 buildMessageVersionsMethods 73 · createLlmPool 69 · parseModelOptions 68 ;
 hausses restantes : buildArtifacts 36 → 49, parseModelOptions 66 → 68). La
@@ -625,6 +656,11 @@ posé à l'ouverture.
   lignes → 9 feuilles de fonction à deps déstructurés, callbacks du useEffect en
   enveloppes d'une ligne, preuve par rejeu sur git show ; preuve DOM par 4 états de la
   carte capturés par clics réels, identiques octet par octet après la re-sonde).
+  `p4p_message_list_feuilles.py` + `preuve_p4p_verbatim.py` + `p4p_fil_compare.py`
+  (P4-p 03/12 — MessageList : corps du composant pris en un bloc, tranché par lignes →
+  13 feuilles, 5 de fonction (refs du suivi créés dans leur hook) et 8 composants en
+  fragment ; preuve par rejeu sur git show ; preuve du fil servi par 3 états à gestes
+  réels dont un tour « pong », identiques après neutralisation des identifiants auto-générés).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).

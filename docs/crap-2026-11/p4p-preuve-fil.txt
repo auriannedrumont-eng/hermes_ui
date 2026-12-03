@@ -1,0 +1,44 @@
+horodatage : 2026-12-03 21:43:06 vs 2026-12-03 21:46:29
+lignes_avant : 10 vs 10
+lignes_apres_creation : 11 vs 11
+suppression : {'menu': True, 'item': True, 'dialogue': True, 'lignes_apres': 10} vs {'menu': True, 'item': True, 'dialogue': True, 'lignes_apres': 10}
+
+== 1-2. Accueil et conversation existante : octet par octet, puis identifiants neutralisés ==
+-- accueil : brut IDENTIQUE (4544 -> 4544 car.)
+== accueil (neutralisé) : 3990 -> 3990 car. (+0) ; 86 -> 86 segments, 86 identiques, 0 écart(s)
+-- conversation : brut différent (21833 -> 21831 car.)
+== conversation (brut) : 21833 -> 21831 car. (-2) ; 250 -> 250 segments, 248 identiques, 2 écart(s)
+   replace : « <div data-state="closed" id="radix-_r_16_" hidden="" data-slot="collapsible-content" style=""> »
+            -> « <div data-state="closed" id="radix-_r_r_" hidden="" data-slot="collapsible-content" style=""> »
+   replace : « <div data-state="closed" id="radix-_r_17_" hidden="" data-slot="collapsible-content" style=""> »
+            -> « <div data-state="closed" id="radix-_r_s_" hidden="" data-slot="collapsible-content" style=""> »
+== conversation (neutralisé) : 19967 -> 19967 car. (+0) ; 311 -> 311 segments, 311 identiques, 0 écart(s)
+   conversation : « cree un petit jeu » | bulles 2 / 2
+   squelette conversation : 19967 -> 19967 car.
+
+== 3. Tour réel « pong » ==
+durée : 10514 ms vs 14724 ms (donnée)
+phases AVANT : 300ms arrêt=True flux=34 bulles=2 | 1000ms arrêt=True flux=34 bulles=2 | 2500ms arrêt=False flux=43 bulles=2 | 5000ms arrêt=False flux=43 bulles=2 | 8987ms arrêt=False flux=43 bulles=2
+phases APRÈS : 300ms arrêt=True flux=34 bulles=2 | 1000ms arrêt=True flux=34 bulles=2 | 2500ms arrêt=True flux=34 bulles=2 | 5000ms arrêt=True flux=34 bulles=2 | 13192ms arrêt=False flux=43 bulles=2
+réponse AVANT : « Raisonnement pong ≈ 2 jetons (estimation) » | APRÈS : « Raisonnement pong ≈ 2 jetons (estimation) »
+
+-- écarts bruts (lecture) --
+== bulle utilisateur (brute) : 4880 -> 4880 car. (+0) ; 51 -> 51 segments, 51 identiques, 0 écart(s)
+== bulle assistant (brute) : 9147 -> 9147 car. (+0) ; 113 -> 113 segments, 112 identiques, 1 écart(s)
+   replace : « <div data-state="closed" id="radix-_r_1o_" hidden="" data-slot="collapsible-content" style=""> »
+            -> « <div data-state="closed" id="radix-_r_1d_" hidden="" data-slot="collapsible-content" style=""> »
+== squelette FIN (brut) : 14136 -> 14136 car. (+0) ; 176 -> 176 segments, 176 identiques, 0 écart(s)
+
+-- après neutralisation des identifiants auto-générés --
+   squelettes distincts en vol (neutralisés) : AVANT 2, APRÈS 1, communs 1 ; vus d'AVANT seulement et égaux au FIN d'APRÈS : 1 ; vus d'APRÈS seulement et égaux au FIN d'AVANT : 0
+   squelette FIN (brut) AVANT == squelette FIN (brut) APRÈS : True
+   accueil neutralisé identique : OK
+   conversation neutralisé identique : OK
+   en vol (chaque squelette d'un côté est vu de l'autre, ou identique au squelette FIN de l'autre) : OK
+   fin (squelette neutralisé) : OK
+   bulle utilisateur : OK
+   bulle assistant : OK
+   aucune erreur console APRÈS : OK
+   lignes de la barre latérale revenues au compte d'origine : OK
+
+VERDICT : STRUCTURE IDENTIQUE — les écarts bruts sont des identifiants auto-générés seuls

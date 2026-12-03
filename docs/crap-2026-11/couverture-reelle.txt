@@ -2126,3 +2126,63 @@ comparé OCTET PAR OCTET, OK (1 102 → 1 206 lignes, 1 206 CRLF / 1 206 LF).
   chemin demanderVerification exercé pour de vrai. Non exercés (verbatim + rejeu) :
   mise à jour (refusé : vrai effet), retour arrière (exige pbDetecte),
   surChangementMoteur, appliquerJournalLog, branches « 8 s sans réponse ».
+## 34 — Séance du 2026-12-03 : P4-p — MessageList en 13 feuilles (47 → 5)
+
+Demande (septième cible du classement final §27) : MessageList 47
+(src/components/chat/message-list.tsx, 713 lignes, LF) — le composant du fil de
+conversation : suivi du bas, store de streams, réglages du déroulé, déroulé vivant,
+dernier id assistant, état du fil, et le JSX (bandeau, fil, accueil, squelette,
+lignes, bulle de stream, notice, carte d'erreur, bouton bas).
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4p_message_list_feuilles.py` : le corps du composant (l. 221-588) pris
+en UN bloc (fin de signature → l. 589 `  );`), puis TRANCHÉ PAR LIGNES (bordures
+assertées : 3 / 12 / 5 / 47 / 5 / 10 / 14 / 30 / 12 / 43 / 40 / 14 / 83 / 11).
+Treize feuilles : useSuiviBas 12, EnVol 10, LignesFil 9, CarteErreurTour 5,
+etatDuFil 4, dernierIdAssistant 3, etatDeroule 3, BoutonRetourBas 2,
+NoticeSilence 2, SkeletonChargement 2, AccueilVide 1, BandeauHorsLigne 1,
+useReglagesDeroule 1. Les refs du suivi du bas restent créés DANS leur hook
+(useSuiviBas : un hook externe les recevant par deps ferait crier
+exhaustive-deps — leçon P4-o) ; tableaux de deps verbatim ; blocs `{cond ? (` en
+composants FRAGMENTS qui réémettent leur ouvrant (aucun nœud DOM ajouté) ; types
+des deps par `Pick<MessageListProps, …>`. Trois aborts au dry-run (compte de
+lignes, marque vide, fusion des tranches) ; tsc 0 à la première écriture.
+
+`scripts/preuve_p4p_verbatim.py` : rejeu sur acbe5f7 (git show) — fichier livré
+comparé OCTET PAR OCTET, OK (713 → 942 lignes, LF intact).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD acbe5f7, arbre propre —
+### APRÈS = fichier réel — `p4p-message-list-{avant,apres}.txt`)
+
+   MessageList                47 → 5
+   useSuiviBas 12 · EnVol 10 · LignesFil 9 · CarteErreurTour 5 · etatDuFil 4
+   dernierIdAssistant 3 · etatDeroule 3 · BoutonRetourBas 2 · NoticeSilence 2
+   SkeletonChargement 2 · AccueilVide 1 · BandeauHorsLigne 1 · useReglagesDeroule 1
+   (4 fonctions avant, 17 après) — GROSSIES 0, BAISSES 1, NOUVELLES 13
+(`p4p-cliquet.txt`, crap-delta.py du skill crapper). Interface entière
+(`p4p-crap-interface.txt`, ≥ 30 = convention des comptes rendus) : 624 fonctions,
+15 au-dessus de 30 (16 après P4-o), max 45 (Composer).
+
+### C. Vérification (`p4p-verifs.txt`, `p4p-preuve-fil.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 5 avertissements IDENTIQUES et antérieurs, aucune
+  entrée nouvelle. Vitest : 144/144. Suite autonome (pile arrêtée) : worktree
+  détaché de HEAD 26/38 (11 échecs) → livré 25/38 (12) — 11 noms identiques +
+  agent-resolution EXDEV environnemental.
+- Rendu servi (1440x900, gestes réels, même script AVANT / APRÈS) : accueil
+  IDENTIQUE OCTET PAR OCTET ; conversation existante identique après neutralisation
+  de 2 identifiants Radix (311/311) ; tour réel « pong » depuis une conversation
+  neuve : contrôle d'arrêt à +0,3 s, 2 bulles, même réponse, 0 erreur console ;
+  bulle utilisateur identique même brute ; bulle assistant et squelette FIN
+  identiques (FIN même brut, 176/176) ; en vol, squelette « trois points » commun
+  et squelette « raisonnement » d'AVANT = squelette FIN (la réponse APRÈS est
+  arrivée après le relevé de 5 s : latence, donnée). Conversations de sonde
+  supprimées après chaque tour (lignes 10 → 11 → 10).
+- Build servi prouvé : chunk principal 1tmbeeq2x993x → 15s1c5fh7qnhl (sha256
+  changé, même sha256 servi sur :81), clés des deps lisibles dans le minifié
+  (`liveFlowPending:` 0 → 4, `jumpToBottom:` 0 → 4), BUILD_ID postérieur au source.
+- Non exercés (verbatim + rejeu) : bandeau hors ligne, squelette de chargement,
+  notice de silence, carte d'erreur, paire de comparaison, encart du déroulé seul,
+  bouton retour bas, réglages showFlow / showModels.
