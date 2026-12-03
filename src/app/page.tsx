@@ -6,6 +6,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -30,6 +31,7 @@ import { DebugBridge } from "@/components/chat/debug-bridge";
 import { ArtifactPanel, ArtifactViewerDialog } from "@/components/chat/artifact-panel";
 import { DialogDossierConversation } from "@/components/chat/dialog-dossier-conversation";
 import { useHermesChat } from "@/hooks/use-hermes-chat";
+import { useShareConversation } from "@/hooks/use-share-conversation";
 import SidebarLabPage from "./sidebar-lab/page";
 import { streamStore } from "@/lib/stream-store";
 import { exportJson, exportMarkdown, exportPdf } from "@/lib/export";
@@ -37,9 +39,13 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw, X } from "lucide-react";
 import { flashTitle, playCompletionBeep, setGeneratingTitle } from "@/lib/notify";
 import { onSettingsChanged, readClientSetting, writeClientSetting } from "@/lib/settings";
-import type { Artifact, ConversationMeta, ChatMessage, ShareView, TurnTools } from "@/lib/chat-types";
+import type { Artifact, ConversationMeta, ChatMessage, TurnTools } from "@/lib/chat-types";
 
 const SIDEBAR_WIDTH_KEY = "fork.ui.sidebar.width"; // registre des réglages (FORK.md §6)
+
+type ChatApi = ReturnType<typeof useHermesChat>;
+type ProvidersApi = ReturnType<typeof useProviders>;
+type ToastFn = ReturnType<typeof useToast>["toast"];
 
 /** ((127)) Nouvelle conversation : dans un projet elle naît tout de suite
  *  (dossier du projet) ; hors projet, la modale du dossier s'ouvre d'abord.
@@ -60,6 +66,253 @@ async function creerAvecDossier(
   fermer: () => void
 ): Promise<void> {
   if (await creer(dossier)) fermer();
+}
+
+// ── Feuilles de HermesWebPage (audit CRAP 2026-11, P4-a) : corps VERBATIM,
+// renommages énumérés chat.X → X ; wrappers en deps explicites, tableaux
+// de deps du useCallback/useMemo inchangés.
+
+/** F-09 — une clé Tavily/Exa active rend le toggle « Web » du composer actionnable. */
+function webSearchDisponible(providers: ProvidersApi["providers"]): boolean {
+  return (
+      providers.some(
+        (p) =>
+          p.kind === "service" &&
+          /tavily|exa/i.test(p.name) &&
+          p.keys.some((k) => k.status === "ok" || k.status === "untested"),
+      )
+  );
+}
+
+function exporterConversation(
+  format: ExportFormat,
+  conversation: ConversationMeta | null,
+  messages: ChatMessage[],
+  toast: ToastFn
+): void {
+      if (!conversation || messages.length === 0) return;
+      try {
+        if (format === "markdown") exportMarkdown(conversation, messages);
+        else if (format === "json") exportJson(conversation, messages);
+        else exportPdf(conversation, messages);
+        toast({
+          title:
+            format === "pdf"
+              ? "Impression PDF lancée"
+              : "Export téléchargé",
+          description:
+            format === "markdown"
+              ? "Fichier Markdown généré."
+              : format === "json"
+                ? "Fichier JSON généré."
+                : "Choisissez « Enregistrer au format PDF » dans la boîte d'impression.",
+        });
+      } catch (err) {
+        // Revue 95 : le motif réel (pop-up bloquée…) part dans le toast au
+        // lieu d'un « Échec de l'export » muet.
+        toast({
+          title: "Échec de l'export",
+          description: err instanceof Error ? err.message : undefined,
+          variant: "destructive",
+        });
+      }
+}
+
+function exporterConversationSidebar(
+  id: string,
+  conversations: ConversationMeta[],
+  activeId: string | null,
+  messages: ChatMessage[],
+  toast: ToastFn
+): void {
+      const conv = conversations.find((c) => c.id === id);
+      if (!conv) return;
+      const finish = (messages2: ChatMessage[], conversation: ConversationMeta) => {
+        try {
+          exportMarkdown(conversation, messages2);
+          toast({ title: "Export téléchargé", description: "Fichier Markdown généré." });
+        } catch (err) {
+          toast({
+            title: "Échec de l'export",
+            description: err instanceof Error ? err.message : undefined,
+            variant: "destructive",
+          });
+        }
+      };
+      if (id === activeId) {
+        finish(messages, conv);
+        return;
+      }
+      getSocket().emit(
+        "conversations:export",
+        { id },
+        (res: { conversation?: ConversationMeta; messages?: ChatMessage[]; error?: string }) => {
+          if (res?.error || !res.conversation || !res.messages) {
+            toast({
+              title: "Échec de l'export",
+              description: res?.error ?? "Conversation introuvable",
+              variant: "destructive",
+            });
+            return;
+          }
+          finish(res.messages, res.conversation);
+        },
+      );
+}
+
+function copierIdConversation(id: string, toast: ToastFn): void {
+      navigator.clipboard
+        .writeText(id)
+        .then(() => toast({ title: "Identifiant copié", description: id }))
+        .catch(() => {
+          // Presse-papiers refusé (HTTP non sécurisé, permission…) : le
+          // motif réel s'affiche au lieu d'un silence.
+          toast({
+            title: "Copie impossible",
+            description: "Le presse-papiers est indisponible dans ce navigateur.",
+            variant: "destructive",
+          });
+        });
+}
+
+async function creerBranche(
+  messageId: string,
+  forkConversation: ChatApi["forkConversation"],
+  openConversation: ChatApi["openConversation"],
+  toast: ToastFn
+): Promise<void> {
+      const newId = await forkConversation(messageId);
+      if (newId) {
+        toast({
+          title: "Branche créée",
+          description: "La conversation a été dupliquée depuis ce message.",
+        });
+        openConversation(newId);
+      } else {
+        toast({ title: "Impossible de créer la branche", variant: "destructive" });
+      }
+}
+
+function outilsDuTour(messageId: string | undefined, messages: ChatMessage[]): TurnTools {
+      const stream = messageId ? streamStore.get().streamsRecord[messageId] : undefined;
+      if (stream) return { events: stream.toolEvents, live: true };
+      const msg = messageId
+        ? messages.find((m) => m.id === messageId)
+        : undefined;
+      return { events: msg?.toolEvents ?? [], live: false };
+}
+
+function redimensionSidebar(size: number, sidebarRestoredRef: RefObject<boolean>): void {
+    if (!Number.isFinite(size)) return;
+    if (!sidebarRestoredRef.current) return; // taille initiale au montage
+    writeClientSetting(SIDEBAR_WIDTH_KEY, size);
+}
+
+function basculerSidebarBureau(setSidebarHidden: Dispatch<SetStateAction<boolean>>): void {
+    setSidebarHidden((prev) => {
+      const next = !prev;
+      writeClientSetting("fork.sidebar.hidden", next);
+      return next;
+    });
+}
+
+function gesteClavier(
+  e: KeyboardEvent,
+  setPaletteOpen: Dispatch<SetStateAction<boolean>>,
+  handleNew: (projectId?: string | null) => void,
+  paletteOpen: boolean,
+  panelOpen: boolean,
+  closePanel: () => void,
+  isBusy: boolean,
+  stopGeneration: () => void
+): void {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+        return;
+      }
+      if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
+        e.preventDefault();
+        handleNew();
+        return;
+      }
+      if (
+        e.key === "Escape" &&
+        !paletteOpen
+      ) {
+        // Lot 5 (audit) : un dialog/sheet/popover Radix OUVERT consomme Échap —
+        // ces overlays sont rendus en PORTAIL (le target n'est ni INPUT ni
+        // TEXTAREA) : sans cette garde, fermer une fiche arrêtait aussi la
+        // génération en cours. Un overlay vivant garde la main sur Échap.
+        if (document.querySelector('[role="dialog"][data-state="open"], [data-radix-popper-content-wrapper]')) {
+          return;
+        }
+        const target = e.target as HTMLElement | null;
+        const inField =
+          target &&
+          (target.tagName === "TEXTAREA" ||
+            target.tagName === "INPUT" ||
+            target.isContentEditable);
+        if (panelOpen && !inField) {
+          // Échap referme d'abord le panneau des artefacts
+          e.preventDefault();
+          closePanel();
+          return;
+        }
+        if (!inField && isBusy) {
+          e.preventDefault();
+          stopGeneration();
+        }
+      }
+}
+
+/** §9 (61) — bandeau « écran périmé » : JSX VERBATIM de la page (P4-a). */
+function BandeauEcranPerime({ onMasquer }: { onMasquer: () => void }) {
+  return (
+        <div className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 border-b border-warning/30 bg-background/95 px-4 py-2 text-sm text-foreground shadow-sm backdrop-blur">
+          <RefreshCw className="size-4 shrink-0 text-warning" aria-hidden="true" />
+          <span className="truncate">
+            Hermes a été mis à jour — cette page affiche encore l'ancienne version.
+          </span>
+          <Button
+            size="sm"
+            className="h-7 shrink-0 px-2"
+            onClick={() => window.location.reload()}
+          >
+            Recharger la page
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 w-7 shrink-0 p-0"
+            aria-label="Masquer ce bandeau pour cette version"
+            onClick={onMasquer}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+  );
+}
+
+/** Largeur de sidebar + F-61 : application immédiate des réglages (garde-fou anti-boucle). */
+function appliquerChangementReglage(
+  key: string,
+  value: unknown,
+  sidebarRef: RefObject<ImperativePanelHandle | null>,
+  setSidebarHidden: Dispatch<SetStateAction<boolean>>
+): void {
+      if (key === SIDEBAR_WIDTH_KEY) {
+        if (typeof value !== "number") return;
+        const pct = Math.min(34, Math.max(12, value));
+        const cur = sidebarRef.current?.getSize();
+        if (cur == null || Math.abs(cur - pct) > 0.05) {
+          sidebarRef.current?.resize(pct);
+        }
+      } else if (key === "fork.sidebar.hidden") {
+        // F-61 : masquage de la sidebar appliqué en direct (volet Paramètres)
+        setSidebarHidden(typeof value === "boolean" ? value : false);
+      }
 }
 
 // LABO SIDEBAR (éphémère) : ?labo=1 rend les 5 maquettes vivantes sur
@@ -91,119 +344,13 @@ export default function HermesWebPage() {
   const providersApi = useProviders();
   /** F-09 — une clé Tavily/Exa active rend le toggle « Web » du composer actionnable. */
   const webSearchAvailable = useMemo(
-    () =>
-      providersApi.providers.some(
-        (p) =>
-          p.kind === "service" &&
-          /tavily|exa/i.test(p.name) &&
-          p.keys.some((k) => k.status === "ok" || k.status === "untested"),
-      ),
+    () => webSearchDisponible(providersApi.providers),
     [providersApi.providers],
   );
   const sidebarRef = useRef<ImperativePanelHandle>(null);
 
-  // ── Partage public lecture seule (F-13) ────────────────────────────────
-  // Un seul lien actif par conversation ; le bus share:changed (broadcast)
-  // maintient l'état à jour, le changement de conversation recharge (l'ack
-  // repart de zéro : null tant que la réponse n'est pas arrivée).
-  const [share, setShare] = useState<ShareView | null>(null);
-  const activeIdRef = useRef<string | null>(chat.activeId);
-  useEffect(() => {
-    activeIdRef.current = chat.activeId;
-  }, [chat.activeId]);
-  // F-03 : purge du lien de partage au changement de conversation, pendant
-  // le rendu (motif React « adjust state on prop change » — pas d'effet,
-  // l'ancien `if (!id) return` laissait le lien de la conversation
-  // précédente affiché quand activeId passait à null).
-  const [shareConvId, setShareConvId] = useState<string | null>(chat.activeId);
-  if (chat.activeId !== shareConvId) {
-    setShareConvId(chat.activeId);
-    setShare(null);
-  }
-  useEffect(() => {
-    const id = chat.activeId;
-    if (!id) return;
-    const socket = getSocket();
-    socket.emit(
-      "share:get",
-      { conversationId: id },
-      (res: { share?: ShareView | null } = {}) => {
-        // F-03 : garde par ref (l'ancienne comparaison comparait la
-        // variable de la MÊME closure — toujours vraie si l'ack arrivait
-        // après un changement de conversation).
-        if (id !== activeIdRef.current) return;
-        setShare(res.share ?? null);
-      }
-    );
-  }, [chat.activeId]);
-  useEffect(() => {
-    const socket = getSocket();
-    const onShareChanged = (p: { conversationId: string; share?: ShareView | null }) => {
-      if (p.conversationId !== chat.activeId) return;
-      setShare(p.share ?? null);
-    };
-    socket.on("share:changed", onShareChanged);
-    return () => {
-      socket.off("share:changed", onShareChanged);
-    };
-  }, [chat.activeId]);
+  const { share, handleShareCreate, handleShareRevoke } = useShareConversation(chat.activeId, toast);
 
-  /** Crée le lien public (snapshot figé) et copie l'URL dans le presse-papier. */
-  const handleShareCreate = useCallback(async (): Promise<ShareView | null> => {
-    const id = chat.activeId;
-    if (!id) return null;
-    return new Promise((resolve) => {
-      getSocket().emit(
-        "share:create",
-        { conversationId: id },
-        (res: { share?: ShareView; error?: string } = {}) => {
-          if (res.share) {
-            setShare(res.share);
-            const url = `${window.location.origin}/shared/${res.share.token}`;
-            navigator.clipboard
-              ?.writeText(url)
-              .then(() => {
-                toast({
-                  title: "Lien de partage créé et copié",
-                  description: `${res.share!.messageCount} message(s) figés — lecture seule, révocable à tout moment.`,
-                  duration: 4000,
-                });
-              })
-              .catch(() => {
-                toast({
-                  title: "Lien de partage créé",
-                  description: url,
-                  duration: 6000,
-                });
-              });
-          } else if (res.error) {
-            toast({
-              title: "Partage impossible",
-              description: res.error,
-              variant: "destructive",
-            });
-          }
-          resolve(res.share ?? null);
-        }
-      );
-    });
-  }, [chat.activeId, toast]);
-
-  /** Révoque le lien actif (le destinataire voit « lien révoqué »). */
-  const handleShareRevoke = useCallback(() => {
-    const id = chat.activeId;
-    if (!id) return;
-    getSocket().emit(
-      "share:revoke",
-      { conversationId: id },
-      (res: { ok?: boolean } = {}) => {
-        if (res.ok) {
-          setShare(null);
-          toast({ title: "Lien révoqué", description: "La vue publique n'est plus accessible.", duration: 3000 });
-        }
-      }
-    );
-  }, [chat.activeId, toast]);
 
   const activeConversation = useMemo(
     () => chat.conversations.find((c) => c.id === chat.activeId) ?? null,
@@ -222,11 +369,7 @@ export default function HermesWebPage() {
     sidebarRestoredRef.current = true;
   }, []);
 
-  const handleSidebarResize = useCallback((size: number) => {
-    if (!Number.isFinite(size)) return;
-    if (!sidebarRestoredRef.current) return; // taille initiale au montage
-    writeClientSetting(SIDEBAR_WIDTH_KEY, size);
-  }, []);
+  const handleSidebarResize = useCallback((size: number) => redimensionSidebar(size, sidebarRestoredRef), []);
 
   // ── F-61 : masquage de la sidebar (bureau) — persisté (registre fork) ─
   // L'icône d'en-tête (PanelLeftClose/PanelLeftOpen) bascule ; réglage
@@ -234,30 +377,14 @@ export default function HermesWebPage() {
   const [sidebarHidden, setSidebarHidden] = useState<boolean>(
     () => readClientSetting<boolean>("fork.sidebar.hidden") ?? false
   );
-  const toggleDesktopSidebar = useCallback(() => {
-    setSidebarHidden((prev) => {
-      const next = !prev;
-      writeClientSetting("fork.sidebar.hidden", next);
-      return next;
-    });
-  }, []);
+  const toggleDesktopSidebar = useCallback(() => basculerSidebarBureau(setSidebarHidden), []);
 
   // ── Largeur de sidebar : application immédiate depuis le sheet ────────
   // (le garde-fou évite la boucle : le panneau réémet sa taille à l'écriture)
   useEffect(() => {
-    return onSettingsChanged(({ key, value }) => {
-      if (key === SIDEBAR_WIDTH_KEY) {
-        if (typeof value !== "number") return;
-        const pct = Math.min(34, Math.max(12, value));
-        const cur = sidebarRef.current?.getSize();
-        if (cur == null || Math.abs(cur - pct) > 0.05) {
-          sidebarRef.current?.resize(pct);
-        }
-      } else if (key === "fork.sidebar.hidden") {
-        // F-61 : masquage de la sidebar appliqué en direct (volet Paramètres)
-        setSidebarHidden(typeof value === "boolean" ? value : false);
-      }
-    });
+    return onSettingsChanged(({ key, value }) =>
+      appliquerChangementReglage(key, value, sidebarRef, setSidebarHidden)
+    );
   }, []);
 
   const handleNew = useCallback((projectId?: string | null) => {
@@ -280,18 +407,7 @@ export default function HermesWebPage() {
 
   // ── Fork : crée une branche depuis un message et l'ouvre ────────────
   const handleFork = useCallback(
-    async (messageId: string) => {
-      const newId = await chat.forkConversation(messageId);
-      if (newId) {
-        toast({
-          title: "Branche créée",
-          description: "La conversation a été dupliquée depuis ce message.",
-        });
-        chat.openConversation(newId);
-      } else {
-        toast({ title: "Impossible de créer la branche", variant: "destructive" });
-      }
-    },
+    (messageId: string) => creerBranche(messageId, chat.forkConversation, chat.openConversation, toast),
     [chat, toast]
   );
 
@@ -307,47 +423,13 @@ export default function HermesWebPage() {
   // ── Terminal du tour : activité outil du message qui porte l'artefact ─
   // Le stream vivant d'abord (étapes en direct), le message persisté ensuite.
   const resolveTurnTools = useCallback(
-    (messageId?: string): TurnTools => {
-      const stream = messageId ? streamStore.get().streamsRecord[messageId] : undefined;
-      if (stream) return { events: stream.toolEvents, live: true };
-      const msg = messageId
-        ? chat.messages.find((m) => m.id === messageId)
-        : undefined;
-      return { events: msg?.toolEvents ?? [], live: false };
-    },
+    (messageId?: string): TurnTools => outilsDuTour(messageId, chat.messages),
     [chat.messages]
   );
 
   // ── Export de la conversation active ────────────────────────────────
   const handleExport = useCallback(
-    (format: ExportFormat) => {
-      if (!activeConversation || chat.messages.length === 0) return;
-      try {
-        if (format === "markdown") exportMarkdown(activeConversation, chat.messages);
-        else if (format === "json") exportJson(activeConversation, chat.messages);
-        else exportPdf(activeConversation, chat.messages);
-        toast({
-          title:
-            format === "pdf"
-              ? "Impression PDF lancée"
-              : "Export téléchargé",
-          description:
-            format === "markdown"
-              ? "Fichier Markdown généré."
-              : format === "json"
-                ? "Fichier JSON généré."
-                : "Choisissez « Enregistrer au format PDF » dans la boîte d'impression.",
-        });
-      } catch (err) {
-        // Revue 95 : le motif réel (pop-up bloquée…) part dans le toast au
-        // lieu d'un « Échec de l'export » muet.
-        toast({
-          title: "Échec de l'export",
-          description: err instanceof Error ? err.message : undefined,
-          variant: "destructive",
-        });
-      }
-    },
+    (format: ExportFormat) => exporterConversation(format, activeConversation, chat.messages, toast),
     [activeConversation, chat.messages, toast]
   );
 
@@ -356,106 +438,30 @@ export default function HermesWebPage() {
   // par conversations:export (lecture seule — ouvrir déplacerait la
   // conversation active). Le téléchargement reste côté client (export.ts).
   const handleSidebarExport = useCallback(
-    (id: string) => {
-      const conv = chat.conversations.find((c) => c.id === id);
-      if (!conv) return;
-      const finish = (messages: ChatMessage[], conversation: ConversationMeta) => {
-        try {
-          exportMarkdown(conversation, messages);
-          toast({ title: "Export téléchargé", description: "Fichier Markdown généré." });
-        } catch (err) {
-          toast({
-            title: "Échec de l'export",
-            description: err instanceof Error ? err.message : undefined,
-            variant: "destructive",
-          });
-        }
-      };
-      if (id === chat.activeId) {
-        finish(chat.messages, conv);
-        return;
-      }
-      getSocket().emit(
-        "conversations:export",
-        { id },
-        (res: { conversation?: ConversationMeta; messages?: ChatMessage[]; error?: string }) => {
-          if (res?.error || !res.conversation || !res.messages) {
-            toast({
-              title: "Échec de l'export",
-              description: res?.error ?? "Conversation introuvable",
-              variant: "destructive",
-            });
-            return;
-          }
-          finish(res.messages, res.conversation);
-        },
-      );
-    },
+    (id: string) =>
+      exporterConversationSidebar(id, chat.conversations, chat.activeId, chat.messages, toast),
     [chat.conversations, chat.activeId, chat.messages, toast]
   );
 
   // ── Menu conversation (sidebar) : copie de l'identifiant ────────────
   const handleCopyConversationId = useCallback(
-    (id: string) => {
-      navigator.clipboard
-        .writeText(id)
-        .then(() => toast({ title: "Identifiant copié", description: id }))
-        .catch(() => {
-          // Presse-papiers refusé (HTTP non sécurisé, permission…) : le
-          // motif réel s'affiche au lieu d'un silence.
-          toast({
-            title: "Copie impossible",
-            description: "Le presse-papiers est indisponible dans ce navigateur.",
-            variant: "destructive",
-          });
-        });
-    },
+    (id: string) => copierIdConversation(id, toast),
     [toast]
   );
 
   // ── Raccourcis clavier globaux ─────────────────────────────────────
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-        return;
-      }
-      if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
-        e.preventDefault();
-        handleNew();
-        return;
-      }
-      if (
-        e.key === "Escape" &&
-        !paletteOpen
-      ) {
-        // Lot 5 (audit) : un dialog/sheet/popover Radix OUVERT consomme Échap —
-        // ces overlays sont rendus en PORTAIL (le target n'est ni INPUT ni
-        // TEXTAREA) : sans cette garde, fermer une fiche arrêtait aussi la
-        // génération en cours. Un overlay vivant garde la main sur Échap.
-        if (document.querySelector('[role="dialog"][data-state="open"], [data-radix-popper-content-wrapper]')) {
-          return;
-        }
-        const target = e.target as HTMLElement | null;
-        const inField =
-          target &&
-          (target.tagName === "TEXTAREA" ||
-            target.tagName === "INPUT" ||
-            target.isContentEditable);
-        if (chat.panelOpen && !inField) {
-          // Échap referme d'abord le panneau des artefacts
-          e.preventDefault();
-          chat.closePanel();
-          return;
-        }
-        if (!inField && chat.isBusy) {
-          e.preventDefault();
-          chat.stopGeneration();
-        }
-      }
-    };
+    const onKey = (e: KeyboardEvent) =>
+      gesteClavier(
+        e,
+        setPaletteOpen,
+        handleNew,
+        paletteOpen,
+        chat.panelOpen,
+        chat.closePanel,
+        chat.isBusy,
+        chat.stopGeneration,
+      );
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // Revue P1-P7 : dépendances PRÉCISES — l'objet `chat` est recréé à
@@ -535,28 +541,7 @@ export default function HermesWebPage() {
           que la page n'est pas rechargée — JAMAIS de rechargement forcé,
           l'utilisatrice choisit son moment (pas en plein tour). */}
       {chat.screenOutdated ? (
-        <div className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-2 border-b border-warning/30 bg-background/95 px-4 py-2 text-sm text-foreground shadow-sm backdrop-blur">
-          <RefreshCw className="size-4 shrink-0 text-warning" aria-hidden="true" />
-          <span className="truncate">
-            Hermes a été mis à jour — cette page affiche encore l'ancienne version.
-          </span>
-          <Button
-            size="sm"
-            className="h-7 shrink-0 px-2"
-            onClick={() => window.location.reload()}
-          >
-            Recharger la page
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 w-7 shrink-0 p-0"
-            aria-label="Masquer ce bandeau pour cette version"
-            onClick={chat.dismissScreenOutdated}
-          >
-            <X className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
+        <BandeauEcranPerime onMasquer={chat.dismissScreenOutdated} />
       ) : null}
       <ResizablePanelGroup direction="horizontal" className="h-full w-full">
       {/* Sidebar bureau — largeur fluide, mémorisée ; F-61 : masquable */}

@@ -1027,3 +1027,47 @@ fichier au-dessus de 30.
   23/38 du 02/12, avant-après global en clôture — § clôture).
 - Rendu servi : vérifié à la clôture du lot (pile arrêtée, rebuild,
   relance, page :81 au navigateur).
+
+## 17 — Séance du 2026-12-02 : P4-a — HermesWebPage en feuilles (93 → 26)
+
+Demande (suite de P3-d) : HermesWebPage 93 (src/app/page.tsx, 792 lignes
+CRLF) — l'orchestrateur de page : partage public (F-13/F-03), exports,
+fork, raccourcis clavier, bandeau « écran périmé », réglages sidebar.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé +
+### renommages énumérés, zéro transcription)
+
+`scripts/p4a_page_feuilles.py` :
+- le bloc partage (état, purge F-03 pendant le rendu, effets share:get et
+  share:changed, handleShareCreate, handleShareRevoke) déménage dans le
+  NOUVEAU hook `src/hooks/use-share-conversation.ts` (renommage énuméré
+  chat.activeId → activeId) ;
+- neuf feuilles de module : webSearchDisponible · exporterConversation ·
+  exporterConversationSidebar (param interne finish renommé messages2) ·
+  copierIdConversation · creerBranche (async) · outilsDuTour ·
+  redimensionSidebar · basculerSidebarBureau · gesteClavier — wrappers en
+  deps explicites, tableaux de deps INCHANGÉS, renommages chat.X → X
+  énumérés ;
+- deux formes JSX/effet : le bandeau « écran périmé » devient le
+  composant feuille BandeauEcranPerime (JSX verbatim, onMasquer en prop) ;
+  le corps de l'effet onSettingsChanged devient appliquerChangementReglage
+  (sidebarRef et setSidebarHidden en params, garde-fou anti-boucle verbatim).
+
+`scripts/preuve_p4a_verbatim.py` : rejeu sur HEAD — page ET hook comparés
+OCTET PAR OCTET — OK.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 39f48ef, arbre
+### propre — APRÈS = fichier réel — `p4a-page-{avant,apres}.txt`)
+
+   HermesWebPage         93 → 26
+   gesteClavier           —   17 (feuille, la plus lourde)
+   les autres feuilles    ≤ 12
+Aucune fonction existante n'a grossi (cliquet) ; plus aucune fonction de
+la page au-dessus de 30.
+
+### C. Vérification
+
+- tsc ×3 : 0 erreur. eslint (page + hook) : 0 erreur, 0 avertissement.
+- Vitest : 144/144. Suite autonome : couverte par le lot (avant-après
+  global en clôture).
+- Rendu servi : vérifié à la clôture du lot.

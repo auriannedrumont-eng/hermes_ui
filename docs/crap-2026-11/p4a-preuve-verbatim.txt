@@ -1,0 +1,4 @@
+1/2 transformation P4-a (page) : rejouée sur HEAD
+2/2 hook useShareConversation : régénéré
+
+PREUVE OK — la page ET le hook livrés sont EXACTEMENT HEAD + la transformation P4-a (octet par octet)

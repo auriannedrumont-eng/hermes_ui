@@ -30,6 +30,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p3b-use-hermes-chat-avant.txt` / `-apres.txt` / `p3b-preuve-verbatim.txt` / `p3b-verifs.txt` | P3-b (02/12) — classement crapper du hook AVANT (HEAD 0de35bc, arbre propre) et APRÈS (useHermesChat 88 → 16, projectionServeur 22 max) ; preuve par rejeu (octet par octet) ; vérifications du jour (tsc ×3, eslint comparé, Vitest 144/144, suite 24/38 mêmes échecs, rendu servi). |
 | `p3c-socket-events-avant.txt` / `-apres.txt` / `p3c-preuve-verbatim.txt` / `p3c-verifs.txt` | P3-c (02/12) — classement crapper du fichier AVANT (HEAD cb88c9f, arbre propre) et APRÈS (useChatSocketEvents 81 → 10, surHello 11 max) ; preuve par rejeu (octet par octet) ; vérifications du jour (tsc ×3, eslint comparé, Vitest 144/144, suite 23/38 mêmes échecs, rendu servi). |
 | `p3d-turn-actions-avant.txt` / `-apres.txt` / `p3d-preuve-verbatim.txt` | P3-d (02/12) — classement crapper du fichier AVANT (HEAD 9dd3786, arbre propre) et APRÈS (useTurnActions 70 → 9, regenererTour 19 max) ; preuve par rejeu (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144 (rendu servi vérifié à la clôture du lot). |
+| `p4a-page-avant.txt` / `-apres.txt` / `p4a-preuve-verbatim.txt` | P4-a (02/12) — classement crapper de la page AVANT (HEAD 39f48ef) et APRÈS (HermesWebPage 93 → 26, gesteClavier 17 max) ; preuve par rejeu page + hook (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144. |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -56,6 +57,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | useHermesChat (use-hermes-chat.ts) | 88 | 16 | 10 feuilles de module VERBATIM (projectionServeur 22 · baseContexteDe 14 · promptInfoDe · etatTourDe · modeEffectifDe · chargerPromptActif · suivreChangementPrompt · appliquerChangementMode · appliquerListeModeles · brancherGateway), corps découpés programmatiquement, preuve par rejeu — P3-b, 02/12 |
 | useChatSocketEvents (use-chat-socket-events.ts) | 81 | 10 | 24 feuilles de module VERBATIM (max surHello 11), payload + deps déstructuré sous son nom, corps découpés programmatiquement, preuve par rejeu — P3-c, 02/12 |
 | useTurnActions (use-turn-actions.ts) | 70 | 9 | 8 feuilles de module VERBATIM (regenererTour 19 · envoyerMessage 17 · modifierMessage 10), wrappers en deps explicites (tableaux inchangés), corps découpés programmatiquement, preuve par rejeu — P3-d, 02/12 |
+| HermesWebPage (app/page.tsx) | 93 | 26 | partage → hook useShareConversation (nouveau fichier), 9 feuilles de module + BandeauEcranPerime (JSX verbatim), wrappers en deps explicites, renommages énumérés, preuve par rejeu page+hook — P4-a, 02/12 |
 
 Bilan : 29 unités cohérentes de CC 4 à 114 (vagues 1-3), plus 4 orchestrateurs
 CC 1 ; la vague 4 ajoute le Store jetable (couverture RÉELLE des builders,
@@ -170,6 +172,18 @@ Pick<TurnActionsDeps,...> ; preuve par REJEU sur HEAD, octet par octet
 (`preuve_p3d_verbatim.py`) ; tsc ×3, eslint 0 erreur 0 avertissement,
 Vitest 144/144, rendu servi vérifié à la clôture du lot.
 
+P4-a (2026-12-02, §17 de couverture-reelle.txt) : **HermesWebPage
+93 → 26** (app/page.tsx) — le bloc partage déménage dans le NOUVEAU hook
+use-share-conversation.ts, neuf feuilles de module (gesteClavier 17 ·
+exporterConversationSidebar · exporterConversation · creerBranche ·
+outilsDuTour · copierIdConversation · webSearchDisponible ·
+redimensionSidebar · basculerSidebarBureau), le bandeau « écran périmé »
+devient le composant feuille BandeauEcranPerime, le corps de l'effet
+réglages devient appliquerChangementReglage ; corps CALCULÉS (HEAD découpé
++ renommages énumérés), preuve par REJEU sur HEAD page + hook, octet par
+octet (`preuve_p4a_verbatim.py`) ; tsc ×3, eslint 0/0, Vitest 144/144,
+rendu servi vérifié à la clôture du lot.
+
 P3-c (2026-12-02, §15 de couverture-reelle.txt) : **useChatSocketEvents
 81 → 10** (use-chat-socket-events.ts) — 24 feuilles de module pures, corps
 VERBATIM découpés programmatiquement (max surHello 11), deps déstructuré
@@ -185,9 +199,10 @@ plus aucune fonction de production au-dessus de CC 100 ; la file reste à
 la demande (HermesWebPage 82 · WebchatSection 75 côté UI ; côté service, les
 registres de conversations.ts sont à 1 depuis P1, useHermesChat 16 depuis
 P3-b, useChatSocketEvents 10 depuis P3-c, useTurnActions 9 depuis P3-d —
-les hooks du chat sont tous sous la barre des 30 ; reste côté production :
-les grands écrans (HermesWebPage 82 · WebchatSection 75 · ProviderCard 69 ·
-ModelPicker 57 · ModePicker 56), traités dans la même séance —
+les hooks du chat sont tous sous la barre des 30, la page d'accueil
+aussi (26) ; reste côté production : les grands écrans (WebchatSection 75 ·
+ProviderCard 69 · ModelPicker 57 · ModePicker 56), traités dans la même
+séance —
 le chantier CRAP atteint son objectif posé à l'ouverture.
 
 ## Scripts de mesure et de chirurgie (`scripts/`)
@@ -230,6 +245,9 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   `p3d_turn_actions_feuilles.py` + `preuve_p3d_verbatim.py` (P3-d 02/12 —
   useTurnActions en 8 feuilles de module, wrappers en deps explicites,
   preuve par rejeu, octet par octet).
+  `p4a_page_feuilles.py` + `preuve_p4a_verbatim.py` (P4-a 02/12 —
+  HermesWebPage : partage → hook useShareConversation + 11 feuilles,
+  corps calculés HEAD + renommages énumérés, preuve par rejeu page + hook).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).
