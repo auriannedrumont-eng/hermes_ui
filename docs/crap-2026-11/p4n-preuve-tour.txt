@@ -1,0 +1,56 @@
+horodatage : 20:01:06 vs 20:18:48
+duree_ms : 15483 vs 12045
+phases AVANT : 124 ms attente=True flux=False arret=True bulles=2 | 235 ms attente=True flux=False arret=True bulles=2 | 448 ms attente=True flux=False arret=True bulles=2 | 715 ms attente=True flux=False arret=True bulles=2 | 1214 ms attente=True flux=False arret=True bulles=2 | 2033 ms attente=True flux=False arret=True bulles=2 | 3012 ms attente=True flux=False arret=True bulles=2 | 4514 ms attente=True flux=False arret=True bulles=2 | 6544 ms attente=True flux=False arret=True bulles=2 | 15483 ms attente=False flux=False arret=False bulles=2
+phases APRÈS : 92 ms attente=True flux=False arret=True bulles=2 | 212 ms attente=True flux=False arret=True bulles=2 | 434 ms attente=True flux=False arret=True bulles=2 | 820 ms attente=True flux=False arret=True bulles=2 | 1210 ms attente=True flux=False arret=True bulles=2 | 2011 ms attente=True flux=False arret=True bulles=2 | 3012 ms attente=True flux=False arret=True bulles=2 | 4530 ms attente=True flux=False arret=True bulles=2 | 6510 ms attente=True flux=False arret=True bulles=2 | 12045 ms attente=False flux=False arret=False bulles=2
+
+== Écarts bruts (lecture) ==
+== repos : 48963 -> 48968 car. ; 588 -> 588 segments, 577 identiques, 11 écart(s)
+   replace : « <div role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="group/g flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-sidebar-accent pl-0.5 cursor- »
+            -> « <div role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="group/g flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-sidebar-accent pl-0.5 cursor- »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   ... et 7 autres écarts de même nature
+   page 59874 -> 59927 car. ; lignes de la barre latérale 10 -> 10
+squelettes distincts pendant le tour : en vol 1 / 1, fin 1 / 1
+== EN VOL : 55414 -> 55419 car. ; 638 -> 638 segments, 626 identiques, 12 écart(s)
+   replace : « <div role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="group/g flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-sidebar-accent pl-0.5 cursor- »
+            -> « <div role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="group/g flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-sidebar-accent pl-0.5 cursor- »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   ... et 8 autres écarts de même nature
+== FIN : 63552 -> 63557 car. ; 730 -> 730 segments, 718 identiques, 12 écart(s)
+   replace : « <div role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="group/g flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-sidebar-accent pl-0.5 cursor- »
+            -> « <div role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="group/g flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-sidebar-accent pl-0.5 cursor- »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   replace : « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-1" class="list-none"> »
+            -> « <li role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0" class="list-none"> »
+   ... et 8 autres écarts de même nature
+bulle utilisateur : « Reponds uniquement par le mot pong, sans point, rien d autre. »
+== BULLE ASSISTANT (brute) : 9118 -> 9118 car. ; 111 -> 111 segments, 110 identiques, 1 écart(s)
+   replace : « <div data-state="closed" id="radix-_r_1c_" hidden="" data-slot="collapsible-content" style=""> »
+            -> « <div data-state="closed" id="radix-_r_11_" hidden="" data-slot="collapsible-content" style=""> »
+   texte AVANT : « Raisonnement pong ≈ 2 jetons (estimation) »
+   texte APRÈS : « Raisonnement pong ≈ 2 jetons (estimation) »
+
+[erreurs console] AVANT : [] | APRÈS : []
+
+== Après neutralisation des identifiants auto-générés (Radix, dnd-kit) ==
+   repos : OK
+   en vol + fin (ensemble des squelettes vus pendant le tour) : OK
+   bulle utilisateur : OK
+   bulle assistant : OK
+   aucune erreur console APRÈS : OK
+   squelettes distincts pendant le tour (neutralisés) : AVANT 2, APRÈS 2, communs 2
+
+VERDICT : STRUCTURE IDENTIQUE — les écarts bruts sont des identifiants auto-générés seuls

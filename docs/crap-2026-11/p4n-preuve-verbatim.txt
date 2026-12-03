@@ -1,0 +1,5 @@
+transformation P4-n rejouée sur 9156204 (432 lignes) -> 582 lignes
+10 feuilles présentes dans le rejeu : noticeDeSilence, declarerTourMort, ouvrirStream, accumulerDelta, accumulerRaisonnement, poserStatutStream, ajouterEvenementOutil, cloreStream, echouerStream, pousserDeroule
+fichier livré : 24548 octets, CRLF 582 / LF 582
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-n (octet par octet)

@@ -1994,3 +1994,73 @@ tsc ×3 propre à la deuxième écriture.
   undo, deleteVersion, cleanProject, état « service muet », « Réessayer ».
 - Observation hors périmètre : l'en-tête « Hors projet » ne déplie rien (id nul
   exigé non nul par le déroulé hors filtrage) — antérieur.
+
+## 32 — Séance du 2026-12-03 : P4-n — useChatStream en 10 feuilles de fonction (54 → 5)
+
+Demande (cinquième cible du classement final §27) : useChatStream 54
+(src/hooks/use-chat-stream.ts, 432 lignes CRLF) — le hook du flux de réponse du
+chat : registre des streams en vol, handlers socket stream:* / mode:flow, erreur
+persistante du tour, notice de silence (F-31) et vigie « jamais bloqué ».
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4n_use_chat_stream_feuilles.py` : dix corps coupés par ancres (lignes
+assertées : 18 / 24 / 22 / 9 / 6 / 9 / 22 / 38 / 33 / 11). Les huit handlers
+`const onX = (p: { … }) => { … };` perdent leur corps au profit d'une feuille de
+module ; les LIGNES du type du paramètre sont recopiées par le script dans un
+alias `PayloadX`, partagé par la feuille et l'enveloppe d'une ligne — même
+paramètre, même forme de retour (`StreamApi = ReturnType<typeof useChatStream>`
+inchangé pour les trois hooks consommateurs), recréée à chaque rendu comme
+avant. Déps déstructurés sous le MÊME NOM (type DepsStream, `Pick` par feuille ;
+setters typés par `typeof streamStore.x`). La notice de silence (useMemo, le
+commentaire « tick » reste au site d'appel) et le release de la vigie
+(setInterval) partent aussi en feuilles. Dix feuilles : noticeDeSilence 5 ·
+declarerTourMort 5 · ouvrirStream 2 · accumulerDelta 3 · accumulerRaisonnement 3
+· poserStatutStream 5 · ajouterEvenementOutil 7 · cloreStream 8 · echouerStream
+14 · pousserDeroule 7. Le hook garde état, effets et valeur de retour (CC 5).
+Aucun incident : dry-run valide du premier coup, tsc ×3 propre à la première
+écriture.
+
+`scripts/preuve_p4n_verbatim.py` : rejeu sur 9156204 (git show) — fichier livré
+comparé OCTET PAR OCTET, OK (432 → 582 lignes, 582 CRLF / 582 LF).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 9156204, arbre propre —
+### APRÈS = fichier réel — `p4n-use-chat-stream-{avant,apres}.txt`)
+
+   useChatStream              54 → 5
+   echouerStream 14 · cloreStream 8 · ajouterEvenementOutil 7 · pousserDeroule 7
+   declarerTourMort 5 · noticeDeSilence 5 · poserStatutStream 5 · accumulerDelta 3
+   accumulerRaisonnement 3 · ouvrirStream 2
+   (1 fonction avant, 11 après) — GROSSIES 0, BAISSES 1, NOUVELLES 10
+(`p4m_cliquet.py`, `p4n-cliquet.txt`). Interface entière (`p4n-crap-interface.txt`,
+≥ 30 = convention des comptes rendus) : 602 fonctions, 17 au-dessus de 30
+(18 après P4-m), max 52 (AgentMotorCard).
+
+### C. Vérification (`p4n-verifs.txt`, `p4n-preuve-tour.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 5 avertissements identiques et antérieurs ;
+  erreurs « refs pendant le rendu » 5 → 2 (les lectures `.current` vivent dans
+  la feuille : le linter ne les voit plus — comportement inchangé, pas un
+  correctif), aucune entrée nouvelle.
+- Vitest : 144/144. Suite autonome : worktree détaché de HEAD 25/38 (12 échecs)
+  → livré 24/38 (13) — 12 noms identiques + agent-resolution EXDEV
+  environnemental (comme en P4-m).
+- Tours réels (1440x900, frappe + Entrée, message « pong ») AVANT (build P4-m =
+  HEAD pour ce fichier) et APRÈS (build P4-n) : mêmes phases (trois points +
+  bouton Arrêter, 2 bulles), même réponse, 0 erreur console ; bulle utilisateur
+  identique octet pour octet ; squelettes de page identiques après
+  neutralisation des identifiants auto-générés (Radix, dnd-kit, poignée de
+  redimensionnement). Conversations de sonde supprimées après chaque tour.
+- Chemins NON exercés (corps verbatim + preuve par rejeu) : statut global,
+  événements d'outil, erreur de stream, déroulé multi-voix, tour mort (360 s),
+  notice de silence ≥ 60 s, comparaison a/b.
+- INCIDENT HORS PÉRIMÈTRE (lanceur / tests) : la suite autonome efface le vrai
+  Python portable (scripts/test-agent-starter-core.ts, rmSync récursif de
+  desktop/runtime/python-portable) ; au démarrage suivant le lanceur a refait
+  un build (naturel), puis est MORT en phase 0 (drapeau < 1 h → repli python
+  système = alias Microsoft Store → code 1). Récupération : drapeau reculé,
+  pastille tuée, relance 20:15:19 → Python portable réinstallé, dépendances
+  prouvées, pile levée 20:17:45. Correction recommandée : pythonCandidates()
+  paramétrable + test sur dossier temporaire ; même règle (83) pour le drapeau
+  du Python portable.

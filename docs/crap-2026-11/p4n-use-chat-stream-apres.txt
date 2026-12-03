@@ -1,0 +1,18 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+echouerStream                  hooks.use-chat-stream                 14   N/A       N/A
+cloreStream                    hooks.use-chat-stream                  8   N/A       N/A
+ajouterEvenementOutil          hooks.use-chat-stream                  7   N/A       N/A
+pousserDeroule                 hooks.use-chat-stream                  7   N/A       N/A
+declarerTourMort               hooks.use-chat-stream                  5   N/A       N/A
+noticeDeSilence                hooks.use-chat-stream                  5   N/A       N/A
+poserStatutStream              hooks.use-chat-stream                  5   N/A       N/A
+useChatStream                  hooks.use-chat-stream                  5   N/A       N/A
+accumulerDelta                 hooks.use-chat-stream                  3   N/A       N/A
+accumulerRaisonnement          hooks.use-chat-stream                  3   N/A       N/A
+ouvrirStream                   hooks.use-chat-stream                  2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

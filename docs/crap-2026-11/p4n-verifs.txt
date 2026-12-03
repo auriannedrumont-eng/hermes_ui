@@ -1,0 +1,131 @@
+== P4-n 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, tours réels) ==
+
+Cinquième cible du classement final : useChatStream 54
+(src/hooks/use-chat-stream.ts, 432 lignes CRLF) — le hook du flux de réponse du
+chat : registre des streams en vol, handlers socket stream:* / mode:flow, erreur
+persistante du tour, notice de silence (F-31) et vigie « jamais bloqué ».
+Découpage en 10 feuilles de fonction, corps VERBATIM découpés du HEAD 9156204 ;
+useChatStream garde état, effets et une valeur de retour de même forme (CC 5).
+Aucun incident de séance côté code : dry-run valide du premier coup, tsc ×3
+propre à la première écriture (comptes de lignes pris sur le fichier par
+script, jamais sur la numérotation de la lecture — voir P4-m).
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/hooks/use-chat-stream.ts --
+AVANT (HEAD 9156204, fichier en place)  : 5 erreurs, 5 avertissements
+APRÈS (fichier livré)                   : 2 erreurs, 5 avertissements
+5 avertissements IDENTIQUES et antérieurs (useStreamsRecord, getSocket,
+setStallNotice inutilisés ; deps `tick` inutile ; `setTurnError` manquant dans
+dismissTurnError). Erreurs « Cannot access refs during render » : 5 → 2 ; les
+3 qui disparaissent sont les lectures `.current` de la notice de silence,
+désormais dans la feuille noticeDeSilence — le linter ne les voit plus, le
+comportement est INCHANGÉ (corps verbatim) : ce n'est pas un correctif. Les 2
+qui restent (l. 470) signalent le passage des refs à noticeDeSilence pendant le
+rendu. Aucune entrée nouvelle.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence : worktree détaché de HEAD 9156204, même séance, pile arrêtée) : 25/38, 1 ignoré, 12 échecs
+APRÈS (arbre livré, pile arrêtée)                                                  : 24/38, 1 ignoré, 13 échecs
+12 NOMS D'ÉCHECS IDENTIQUES ; 1 écart environnemental, identique à P4-m :
+agent-resolution (EXDEV, renommage F:\hermes_web\hermes-agent vers la temp de C:).
+ATTENTION : cette suite DÉTRUIT le Python portable du lanceur —
+scripts/test-agent-starter-core.ts (l. 26, 39, 45) écrit son faux portable DANS
+desktop/runtime/python-portable puis `rmSync(portDir, { recursive: true, force:
+true })`. Voir « Pile ».
+
+-- crapper (--no-coverage ; p4n-use-chat-stream-{avant,apres}.txt ; p4n-cliquet.txt OK) --
+   useChatStream              54 → 5
+   echouerStream 14 · cloreStream 8 · ajouterEvenementOutil 7 · pousserDeroule 7
+   declarerTourMort 5 · noticeDeSilence 5 · poserStatutStream 5 · accumulerDelta 3
+   accumulerRaisonnement 3 · ouvrirStream 2
+   (1 fonction avant, 11 après) — GROSSIES 0, BAISSES 1, NOUVELLES 10.
+Interface entière (p4n-crap-interface.txt ; « au-dessus de 30 » = ≥ 30) :
+602 fonctions, 17 au-dessus de 30 (18 après P4-m), max 52 (AgentMotorCard).
+
+-- Preuve --
+preuve_p4n_verbatim.py : rejeu de la transformation sur 9156204 (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (432 → 582 lignes, CRLF
+intact : 582 CRLF / 582 LF).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+AVANT : pile levée à 19:38:54 (build P4-m Lfwl__aky24dSblCWPqo5, identique à
+HEAD pour use-chat-stream.ts) ; tour AVANT à 20:01. Arrêt propre 20:03:06-11,
+3 superviseurs tués (RESTANTS=0, 0 port). Suite autonome lancée deux fois
+(arbre livré + worktree de référence). Lancement 20:05:50 : marqueur f5de2ac ≠
+HEAD 9156204 → reconstruction NATURELLE, OK build production 20:06:30 (26 s),
+BUILD_ID -BecPCMxffg6RancXG3KL (20:06:26), POSTÉRIEUR au source (20:04:09).
+PUIS ÉCHEC DU LANCEUR en phase 0 :
+  20:06:31   « Python portable : la dernière tentative d'installation a échoué —
+             nouvelle tentative au plus tôt dans 1 h (repli : python système) »
+  20:06:32   « ✗ pip (module python) — installation des dépendances impossible »
+  20:06:33   « création de l'environnement dédié impossible (code 9009) — repli
+             sur le python système »
+  lanceur-manuel.log : « python.exe : Python was not found; run without arguments
+             to install from the Microsoft Store » → « === fin code 1 === »
+Pile à terre (0 port), pastille orpheline. CAUSE : desktop/runtime/python-portable
+avait DISPARU entre 20:03 et 20:05 — fenêtre des deux runs de la suite autonome ;
+scripts/test-agent-starter-core.ts l'efface (rmSync récursif du vrai dossier).
+Le drapeau portable-python.flag (19:36:16, moins d'1 h) interdisait la
+réinstallation ; le repli « python système » tombe sur l'alias vide du
+Microsoft Store. Même chaîne, masquée, en P4-m : le lancement de 19:35 avait
+réinstallé le Python portable juste après la suite.
+Récupération : portable-python.flag reculé à 10:00 (35 octets, le lanceur le
+réécrit), pastille tuée (RESTANTS=0), Hermes-Web.exe 20:15:19 :
+  20:15:22-45         Python portable réinstallé (23 s), pip posé
+  20:15:46-20:17:21   dépendances de l'agent installées et PROUVÉES par import
+  20:17:26            OK mini-service · 20:17:36 OK interface (build 20:06 conservé)
+  20:17:39            OK passerelle · 20:17:45 OK agent branché (9140, moteur local)
+.next/build-rev = 9156204 (= HEAD ; le build a été fait sur l'arbre modifié,
+non commité — limitation connue du marqueur, compensée par l'empreinte
+ci-dessous). Page http://127.0.0.1:81/ : HTTP 200, 40 038 octets ; 14 chunks
+cités, 14/14 → 200. Empreinte de la structure NEUVE dans 2gcsjzz3pruk7.js
+(116 218 octets) : `refreshConversations:t,setMessages:r,setModeFlowLive:s,
+setStreamsRecord:n,setTurnError:i` = deps des enveloppes cloreStream /
+echouerStream ; `activeIdRef:e,setModeFlowLive:t,runningVoiceRef:r` =
+pousserDeroule. Pas de drapeau build-echoue.flag.
+
+-- Tours réels (navigateur 1440x900, gestes réels : frappe puis Entrée) --
+Message « Reponds uniquement par le mot pong, sans point, rien d autre. » depuis
+l'accueil ; squelette de la page (textes retirés) relevé à +0,1 / 0,2 / 0,4 /
+0,7 / 1,2 / 2 / 3 / 4,5 / 6,5 s puis à la fin ; erreurs console collectées.
+AVANT 20:01 (build P4-m = HEAD pour ce fichier) : tour 15,5 s ; phase
+« attente » (trois points + bouton « Arrêter la génération ») sur les 9
+relevés, 2 bulles ; fin : réponse « pong » (bloc Raisonnement, « ≈ 2 jetons »).
+APRÈS 20:18 (build P4-n) : tour 12,0 s ; MÊMES phases sur les 9 relevés, 2
+bulles ; fin : même réponse. 0 erreur console avant comme après.
+Comparaison (p4n_tour_compare.py, p4n-preuve-tour.txt) : bulle utilisateur
+IDENTIQUE octet pour octet ; écarts bruts des squelettes de page = 11-12
+segments, TOUS des identifiants auto-générés (aria-describedby DndDescribedBy-1
+→ -0 ; id radix-_r_1c_ → radix-_r_11_ ; data-panel-resize-handle-id _r_u_ →
+_R_gqaudb_) ; après neutralisation : repos, en vol, fin et bulle assistant
+IDENTIQUES (squelettes distincts pendant le tour : 2 et 2, 2 communs).
+Chemins exercés pour de vrai : ouvrirStream, accumulerDelta,
+accumulerRaisonnement (bloc Raisonnement), cloreStream (message persisté +
+refreshConversations), noticeDeSilence (rendu, sans silence), bumpActivity.
+Conversations de sonde supprimées après chaque tour par le menu ⋯ (ciblées par
+titre ; dialogue « Supprimer « Reponds uniquement… » ? ») ; lignes de la barre
+latérale 10 → 11 → 10 les deux fois.
+Chemins NON exercés à l'écran (corps verbatim + preuve par rejeu) :
+poserStatutStream, ajouterEvenementOutil (aucun outil appelé), echouerStream,
+pousserDeroule (modes multi-voix), declarerTourMort (silence de 360 s), notice
+de silence ≥ 60 s, comparaison a/b.
+
+Observations hors périmètre (à part) :
+  1. GRAVE (lanceur / tests) : scripts/test-agent-starter-core.ts efface le
+     vrai Python portable à chaque run de la suite (l. 26, 39, 45). Au
+     démarrage suivant le lanceur réinstalle (≈ 3 min) — ou, si le drapeau
+     portable-python.flag a moins d'1 h, meurt en code 1 (repli python système
+     = alias Microsoft Store). Corrections possibles : (a) le test sauvegarde
+     et restaure desktop/runtime/python-portable ; (b) pythonCandidates(maison)
+     reçoit le dossier du portable en paramètre et le test pointe vers un
+     dossier temporaire — recommandée (b). Et appliquer au drapeau du Python
+     portable la règle (83) déjà appliquée aux dépendances (horodatage, jamais
+     interdit).
+  2. eslint : 5 erreurs + 5 avertissements antérieurs dans ce fichier (voir
+     plus haut).
+  3. « Contrôle automatique de l'interface » et « Cause connue » : non
+     re-testés cette séance.

@@ -1,0 +1,19 @@
+avant : 592 fonctions, max 54 ; après : 602 fonctions, max 52
+GROSSIES (0) :
+BAISSES (1) :
+      54 ->    5  (-49)  useChatStream
+NOUVELLES (10) :
+      14              echouerStream
+       8              cloreStream
+       7              ajouterEvenementOutil
+       7              pousserDeroule
+       5              declarerTourMort
+       5              noticeDeSilence
+       5              poserStatutStream
+       3              accumulerDelta
+       3              accumulerRaisonnement
+       2              ouvrirStream
+au-dessus de 30 (>= 30) : 18 -> 17 ; max : 54 -> 52
+top 10 après : AgentMotorCard 52 · MessageList 47 · Composer 45 · Sidebar 44 · VersionPopover 43 · AgentMotorEnTete 43 · ModesSection 40 · SingleTabGuard 40 · useChatSettings 39 · ComposerSaisie 38
+
+CLIQUET : aucune fonction existante n'a grossi — OK
