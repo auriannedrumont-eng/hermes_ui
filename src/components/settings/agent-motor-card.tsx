@@ -137,33 +137,8 @@ function AgentMotorEnTete({
   setConfirmOpen,
   setAdvOpen,
 }: AgentMotorEnTeteProps) {
-  // ── Pastille (liaison coupée > opération > problème > dispo > état) ──
-  const tone: "ok" | "warn" | "err" | "off" | "busy" =
-    !connected
-      ? "off"
-      : op
-        ? "busy"
-        : pbDetecte
-          ? "err"
-          : release
-            ? "warn"
-            : installed
-              ? "ok"
-              : "off";
-  const etatLabel =
-    !connected
-      ? "Reconnexion en cours"
-      : op?.kind === "update"
-        ? "Mise à jour en cours…"
-        : op?.kind === "rollback"
-          ? "Retour en cours…"
-          : pbDetecte
-            ? "Hermes ne répond plus"
-            : release
-              ? "Mise à jour disponible"
-              : installed
-                ? "À jour"
-                : "Hermes non détecté";
+  const tone = toneDuMoteur({ connected, op, pbDetecte, release, installed });
+  const etatLabel = libelleEtat({ connected, op, pbDetecte, release, installed });
 
   return (
     <>
@@ -174,54 +149,17 @@ function AgentMotorEnTete({
             </h2>
 
             {/* LE fil : une phrase par état — la version ne vit qu'ici. */}
-            <p className="fil mt-1 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground">
-              {!connected ? (
-                <>Le programme Hermes n&apos;est plus joignable. Rien n&apos;est perdu — la reconnexion est automatique.</>
-              ) : op?.kind === "update" ? (
-                <>Hermes s&apos;occupe de sa propre mise à jour — le déroulé vit ci-dessous, rien à faire.</>
-              ) : op?.kind === "rollback" ? (
-                <>Retour vers la version d&apos;avant — procédure officielle de Hermes, déroulé ci-dessous.</>
-              ) : pbDetecte ? (
-                <>
-                  Depuis la mise à jour, l&apos;application n&apos;arrive plus à joindre Hermes.
-                  <b>Vos conversations et vos documents sont intacts.</b>
-                </>
-              ) : release ? (
-                <>
-                  Hermes <b>{release.tag}</b> est disponible (vous avez la <b>{installed ?? "version actuelle"}</b>).
-                  La version actuelle est mise de côté avant tout changement&nbsp;: le retour
-                  arrière restera possible.
-                </>
-              ) : installed ? (
-                <>
-                  Version <b>{installed}</b>{verifieLabel ? `, ${verifieLabel}` : ""}.
-                  {previous ? (
-                    <>
-                      {" "}La version d&apos;avant (<b>{previous}</b>) reste en réserve&nbsp;:{" "}
-                      <Button
-                        type="button"
-                        variant="link"
-                        onClick={() => setConfirmOpen(true)}
-                        className="h-auto px-0 py-0 font-semibold text-hermes-text underline-offset-2 hover:underline"
-                      >
-                        revenir en arrière
-                      </Button> si besoin.
-                    </>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  Hermes n&apos;est pas encore installé dans le dossier de l&apos;application —
-                  relancez l&apos;interface : sa copie s&apos;installera toute seule (réseau requis
-                  une fois), puis «&nbsp;Revérifier&nbsp;». Ou <Button
-                    type="button"
-                    variant="link"
-                    onClick={() => setAdvOpen(true)}
-                    className="h-auto px-0 py-0 font-semibold text-hermes-text underline-offset-2 hover:underline"
-                  >il est installé sur un autre poste</Button>.
-                </>
-              )}
-            </p>
+            <FilEntete
+              connected={connected}
+              op={op}
+              pbDetecte={pbDetecte}
+              release={release}
+              installed={installed}
+              verifieLabel={verifieLabel}
+              previous={previous}
+              setConfirmOpen={setConfirmOpen}
+              setAdvOpen={setAdvOpen}
+            />
             {/* Cause connue (refonte (69), loi 2 « un échec = cause ») :
                 quand la gateway est lancée mais muette, le service lit la
                 dernière ligne parlante de SON journal et la montre ici —
@@ -231,60 +169,24 @@ function AgentMotorEnTete({
                 les dépendances depuis le dépôt du projet ((80)) — pas la
                 mise à jour de la CLI du poste, qui n'y répond pas : on le
                 dit au lieu de laisser croire que le bouton corrige. */}
-            {connected && !op && state?.gatewayCause ? (
-              <>
-                <p className="fil mt-1 text-[12.5px] leading-relaxed text-warning [&_b]:font-semibold">
-                  Cause connue, lue dans le journal d&apos;Hermes&nbsp;: <b>{state.gatewayCause}</b>
-                </p>
-                {/modulenotfounderror|importerror/i.test(state.gatewayCause) ? (
-                  <p className="fil mt-1 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground">
-                    C&apos;est un défaut de dépendances de la copie du dossier&nbsp;: <b>relancez simplement l&apos;application</b> —
-                    son lanceur extrait et installe les dépendances depuis le dépôt du projet (une fois, 10&nbsp;min max, réseau requis),
-                    puis l&apos;agent démarre. La mise à jour proposée ici concerne la CLI installée sur le poste&nbsp;:
-                    elle est sûre (sauvegarde + retour arrière) mais <b>n&apos;y répond pas</b>.
-                  </p>
-                ) : null}
-              </>
-            ) : null}
+            <CauseConnue connected={connected} op={op} state={state} />
           </div>
 
           {/* Lot audit : classe Tailwind corrompue réparée (voir system-section). */}
-          <div className="flex flex-none flex-wrap items-center gap-2 max-[560px]:min-w-[130px] max-[560px]:flex-1 max-[560px]:text-center">
-            {pbDetecte && previous ? (
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => setConfirmOpen(true)}
-                className="h-8 cursor-pointer rounded-lg bg-hermes-strong px-3.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:opacity-90"
-              >
-                Revenir à la version d&apos;avant
-              </Button>
-            ) : release && !op ? (
-              <Button
-                type="button"
-                variant="primary"
-                onClick={requestUpdate}
-                disabled={requesting}
-                className="h-8 cursor-pointer rounded-lg bg-hermes-strong px-3.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {requesting ? "Demande…" : "Mettre Hermes à jour"}
-              </Button>
-            ) : null}
-            {/* v0.5.1 : « Revérifier » de retour quand Hermes n'est pas
-                détecté (le fil y renvoie) — régression v0.5.0.
-                Lot audit : état pending + retour visible. */}
-            {pbDetecte || (!op && (installed || !connected || (stateConnu && !installed))) ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={requestCheck}
-                disabled={!!op || checking}
-                className="h-8 cursor-pointer rounded-lg border border-border bg-card px-3.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-hermes/60 hover:text-hermes-text disabled:cursor-wait disabled:opacity-40"
-              >
-                {checking ? "Vérification…" : "Revérifier"}
-              </Button>
-            ) : null}
-          </div>
+          <ActionsEntete
+            pbDetecte={pbDetecte}
+            previous={previous}
+            release={release}
+            op={op}
+            requesting={requesting}
+            requestUpdate={requestUpdate}
+            requestCheck={requestCheck}
+            checking={checking}
+            installed={installed}
+            connected={connected}
+            stateConnu={stateConnu}
+            setConfirmOpen={setConfirmOpen}
+          />
         </div>
     </>
   );
@@ -1050,6 +952,239 @@ function demanderVerification(deps: {
         toast({ title: "Vérification impossible", description: res.error, variant: "destructive" });
       }
     });
+}
+
+type ToneMoteur = "ok" | "warn" | "err" | "off" | "busy";
+
+interface ToneDuMoteurDeps {
+  connected: boolean;
+  op: MotorOp;
+  pbDetecte: boolean;
+  release: AgentRelease | null;
+  installed: string | null;
+}
+
+/** Feuille d'AgentMotorEnTete (audit CRAP 2026-11, P4-t) : la chaîne de priorite
+ *  de la pastille, ternaires imbriques VERBATIM decoupes du HEAD. */
+function toneDuMoteur(deps: ToneDuMoteurDeps): ToneMoteur {
+  const { connected, op, pbDetecte, release, installed } = deps;
+  // ── Pastille (liaison coupée > opération > problème > dispo > état) ──
+  return (
+    !connected
+      ? "off"
+      : op
+        ? "busy"
+        : pbDetecte
+          ? "err"
+          : release
+            ? "warn"
+            : installed
+              ? "ok"
+              : "off"
+  );
+}
+
+interface LibelleEtatDeps {
+  connected: boolean;
+  op: MotorOp;
+  pbDetecte: boolean;
+  release: AgentRelease | null;
+  installed: string | null;
+}
+
+/** Libelle de la pastille : meme priorite que la couleur, un texte par etat. */
+function libelleEtat(deps: LibelleEtatDeps): string {
+  const { connected, op, pbDetecte, release, installed } = deps;
+  return (
+    !connected
+      ? "Reconnexion en cours"
+      : op?.kind === "update"
+        ? "Mise à jour en cours…"
+        : op?.kind === "rollback"
+          ? "Retour en cours…"
+          : pbDetecte
+            ? "Hermes ne répond plus"
+            : release
+              ? "Mise à jour disponible"
+              : installed
+                ? "À jour"
+                : "Hermes non détecté"
+  );
+}
+
+interface FilEnteteProps {
+  connected: boolean;
+  op: MotorOp;
+  pbDetecte: boolean;
+  release: AgentRelease | null;
+  installed: string | null;
+  verifieLabel: string | null;
+  previous: string | null;
+  setConfirmOpen: Dispatch<SetStateAction<boolean>>;
+  setAdvOpen: Dispatch<SetStateAction<boolean>>;
+}
+
+/** LE fil de l'en-tete : une phrase par etat — la version ne vit qu'ici. */
+function FilEntete({
+  connected,
+  op,
+  pbDetecte,
+  release,
+  installed,
+  verifieLabel,
+  previous,
+  setConfirmOpen,
+  setAdvOpen,
+}: FilEnteteProps) {
+  return (
+            <p className="fil mt-1 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground">
+              {!connected ? (
+                <>Le programme Hermes n&apos;est plus joignable. Rien n&apos;est perdu — la reconnexion est automatique.</>
+              ) : op?.kind === "update" ? (
+                <>Hermes s&apos;occupe de sa propre mise à jour — le déroulé vit ci-dessous, rien à faire.</>
+              ) : op?.kind === "rollback" ? (
+                <>Retour vers la version d&apos;avant — procédure officielle de Hermes, déroulé ci-dessous.</>
+              ) : pbDetecte ? (
+                <>
+                  Depuis la mise à jour, l&apos;application n&apos;arrive plus à joindre Hermes.
+                  <b>Vos conversations et vos documents sont intacts.</b>
+                </>
+              ) : release ? (
+                <>
+                  Hermes <b>{release.tag}</b> est disponible (vous avez la <b>{installed ?? "version actuelle"}</b>).
+                  La version actuelle est mise de côté avant tout changement&nbsp;: le retour
+                  arrière restera possible.
+                </>
+              ) : installed ? (
+                <>
+                  Version <b>{installed}</b>{verifieLabel ? `, ${verifieLabel}` : ""}.
+                  {previous ? (
+                    <>
+                      {" "}La version d&apos;avant (<b>{previous}</b>) reste en réserve&nbsp;:{" "}
+                      <Button
+                        type="button"
+                        variant="link"
+                        onClick={() => setConfirmOpen(true)}
+                        className="h-auto px-0 py-0 font-semibold text-hermes-text underline-offset-2 hover:underline"
+                      >
+                        revenir en arrière
+                      </Button> si besoin.
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  Hermes n&apos;est pas encore installé dans le dossier de l&apos;application —
+                  relancez l&apos;interface : sa copie s&apos;installera toute seule (réseau requis
+                  une fois), puis «&nbsp;Revérifier&nbsp;». Ou <Button
+                    type="button"
+                    variant="link"
+                    onClick={() => setAdvOpen(true)}
+                    className="h-auto px-0 py-0 font-semibold text-hermes-text underline-offset-2 hover:underline"
+                  >il est installé sur un autre poste</Button>.
+                </>
+              )}
+            </p>
+  );
+}
+
+interface CauseConnueProps {
+  connected: boolean;
+  op: MotorOp;
+  state: MotorState | null;
+}
+
+/** Cause connue, lue dans le journal d'Hermes (+ remede si defaut de dependances). */
+function CauseConnue({ connected, op, state }: CauseConnueProps) {
+  return (
+    <>
+            {connected && !op && state?.gatewayCause ? (
+              <>
+                <p className="fil mt-1 text-[12.5px] leading-relaxed text-warning [&_b]:font-semibold">
+                  Cause connue, lue dans le journal d&apos;Hermes&nbsp;: <b>{state.gatewayCause}</b>
+                </p>
+                {/modulenotfounderror|importerror/i.test(state.gatewayCause) ? (
+                  <p className="fil mt-1 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground">
+                    C&apos;est un défaut de dépendances de la copie du dossier&nbsp;: <b>relancez simplement l&apos;application</b> —
+                    son lanceur extrait et installe les dépendances depuis le dépôt du projet (une fois, 10&nbsp;min max, réseau requis),
+                    puis l&apos;agent démarre. La mise à jour proposée ici concerne la CLI installée sur le poste&nbsp;:
+                    elle est sûre (sauvegarde + retour arrière) mais <b>n&apos;y répond pas</b>.
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+    </>
+  );
+}
+
+interface ActionsEnteteProps {
+  pbDetecte: boolean;
+  previous: string | null;
+  release: AgentRelease | null;
+  op: MotorOp;
+  requesting: boolean;
+  requestUpdate: () => void;
+  requestCheck: () => void;
+  checking: boolean;
+  installed: string | null;
+  connected: boolean;
+  stateConnu: boolean;
+  setConfirmOpen: Dispatch<SetStateAction<boolean>>;
+}
+
+/** Les boutons d'action de la carte : retour arriere, mise a jour, reverifier. */
+function ActionsEntete({
+  pbDetecte,
+  previous,
+  release,
+  op,
+  requesting,
+  requestUpdate,
+  requestCheck,
+  checking,
+  installed,
+  connected,
+  stateConnu,
+  setConfirmOpen,
+}: ActionsEnteteProps) {
+  return (
+          <div className="flex flex-none flex-wrap items-center gap-2 max-[560px]:min-w-[130px] max-[560px]:flex-1 max-[560px]:text-center">
+            {pbDetecte && previous ? (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => setConfirmOpen(true)}
+                className="h-8 cursor-pointer rounded-lg bg-hermes-strong px-3.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:opacity-90"
+              >
+                Revenir à la version d&apos;avant
+              </Button>
+            ) : release && !op ? (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={requestUpdate}
+                disabled={requesting}
+                className="h-8 cursor-pointer rounded-lg bg-hermes-strong px-3.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {requesting ? "Demande…" : "Mettre Hermes à jour"}
+              </Button>
+            ) : null}
+            {/* v0.5.1 : « Revérifier » de retour quand Hermes n'est pas
+                détecté (le fil y renvoie) — régression v0.5.0.
+                Lot audit : état pending + retour visible. */}
+            {pbDetecte || (!op && (installed || !connected || (stateConnu && !installed))) ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={requestCheck}
+                disabled={!!op || checking}
+                className="h-8 cursor-pointer rounded-lg border border-border bg-card px-3.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-hermes/60 hover:text-hermes-text disabled:cursor-wait disabled:opacity-40"
+              >
+                {checking ? "Vérification…" : "Revérifier"}
+              </Button>
+            ) : null}
+          </div>
+  );
 }
 
 export function AgentMotorCard({ connected = true, onNavigateStorage, onConnectGateway }: AgentMotorCardProps) {

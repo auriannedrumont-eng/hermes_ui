@@ -1,0 +1,62 @@
+=== src/components/settings/agent-motor-card.tsx
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                              CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------
+AgentMotorEnTete               components.settings.agent-motor-card   43   N/A       N/A
+AgentMotorReplis               components.settings.agent-motor-card   30   N/A       N/A
+ApercuNotes                    components.settings.agent-motor-card   15   N/A       N/A
+LigneFil                       components.settings.agent-motor-card   11   N/A       N/A
+messageDiagnostic              components.settings.agent-motor-card   11   N/A       N/A
+useMotorChamps                 components.settings.agent-motor-card   11   N/A       N/A
+FilLive                        components.settings.agent-motor-card    9   N/A       N/A
+surEtatMoteur                  components.settings.agent-motor-card    9   N/A       N/A
+useFilOperation                components.settings.agent-motor-card    8   N/A       N/A
+ScenarioProbleme               components.settings.agent-motor-card    7   N/A       N/A
+appliquerJournalLog            components.settings.agent-motor-card    7   N/A       N/A
+problemeDetecte                components.settings.agent-motor-card    7   N/A       N/A
+useVerifieLabel                components.settings.agent-motor-card    6   N/A       N/A
+demanderMiseAJour              components.settings.agent-motor-card    5   N/A       N/A
+demanderRetourArriere          components.settings.agent-motor-card    5   N/A       N/A
+demanderVerification           components.settings.agent-motor-card    5   N/A       N/A
+AgentMotorCard                 components.settings.agent-motor-card    4   N/A       N/A
+surChangementMoteur            components.settings.agent-motor-card    2   N/A       N/A
+useCopieMessage                components.settings.agent-motor-card    2   N/A       N/A
+AgentMotorBlocs                components.settings.agent-motor-card    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
+=== src/components/single-tab-guard.tsx
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+SingleTabGuard                 components.single-tab-guard           40   N/A       N/A
+readHeartbeat                  components.single-tab-guard            6   N/A       N/A
+otherIsPrimary                 components.single-tab-guard            3   N/A       N/A
+tabId                          components.single-tab-guard            3   N/A       N/A
+isStandalone                   components.single-tab-guard            2   N/A       N/A
+writeHeartbeat                 components.single-tab-guard            2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
+=== src/components/settings/modes-section.tsx
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ModesSection                   components.settings.modes-section     40   N/A       N/A
+PromptCard                     components.settings.modes-section      9   N/A       N/A
+getServerPrompts               components.settings.modes-section      7   N/A       N/A
+flattenPrompts                 components.settings.modes-section      6   N/A       N/A
+VoiceRow                       components.settings.modes-section      5   N/A       N/A
+getServerVoiceChars            components.settings.modes-section      5   N/A       N/A
+saveServerPrompts              components.settings.modes-section      5   N/A       N/A
+ModeModelRow                   components.settings.modes-section      4   N/A       N/A
+Row                            components.settings.modes-section      3   N/A       N/A
+saveServerVoiceChars           components.settings.modes-section      2   N/A       N/A
+ModeCard                       components.settings.modes-section      1   N/A       N/A
+Stepper                        components.settings.modes-section      1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

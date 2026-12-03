@@ -2352,3 +2352,62 @@ fonctions, 12 au-dessus de 30 (13 après P4-r), max 43 (AgentMotorEnTete).
   0 → 14 dans le minifié, BUILD_ID GCOF5ytU7pUPZKzOp36KX postérieur au source.
   SANS OBJET (dit) : restauration / épinglage / étiquette validée /
   téléchargement réels, journal vide, chargement, plus de deux versions.
+
+## 38 — Séance du 2026-12-03 : P4-t — AgentMotorEnTete en 5 feuilles (43 → 1)
+
+Demande (onzième cible du classement final §27) : AgentMotorEnTete 43
+(src/components/settings/agent-motor-card.tsx, 1 206 lignes, CRLF) — l'en-tête de
+LA carte Hermes du moteur : pastille et libellé d'état, le fil « une phrase par
+état » (version installée / disponible / cause connue), le bloc « cause connue »
+lu dans le journal, et les boutons d'action (retour arrière, mise à jour,
+revérifier).
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4t_motor_entete_feuilles.py` : cinq tranches découpées par ancres
+TEXTUELLES (première ET dernière ligne assertées, longueur du fichier vérifiée à
+1 206 lignes) — la pastille (l. 140-152), le libellé (l. 153-166), le `<p
+class="fil">` (l. 177-224), le bloc « cause connue » (l. 234-248) et la barre de
+boutons (l. 252-287). Les deux chaînes de ternaires imbriqués deviennent deux
+fonctions pures : la déclaration `const tone: … =` devient `return (` et le `;`
+final devient `);` — la parenthèse évite l'insertion de point-virgule après
+`return` (ASI), l'expression reste VERBATIM. Les trois composants reprennent leur
+bloc entier ; le bloc cause, fait uniquement de conteneurs d'expression
+`{cond ? ( … ) : null}`, se rend dans un fragment. L'orchestrateur garde sa
+coquille (div + h2 + Pastille), ses props et cinq appels : CC 43 → 1.
+Commentaires : ceux qui précèdent un bloc restent au site d'appel.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD ae7d69d, fichier réel —
+### APRÈS = fichier livré — `p4t-motor-card-apres.txt`, `p4t-cibles-avant.txt`)
+
+   AgentMotorEnTete           43 → 1
+   ActionsEntete 14 · FilEntete 12 · libelleEtat 9 · CauseConnue 6 · toneDuMoteur 6
+   (20 fonctions avant, 25 après) — GROSSIES 0, BAISSES 1, NOUVELLES 5
+(`p4t-cliquet.txt`, crap-delta.py du skill crapper). Interface entière
+(`p4t-crap-interface.txt`) : 655 fonctions, 11 au-dessus de 30 (12 après P4-s),
+max 40 (SingleTabGuard, ModesSection).
+
+### C. Vérification (`p4t-verifs.txt`, `p4t-preuve-dom.txt`, `p4t-preuve-verbatim.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 1 erreur / 1 avertissement avant ET après
+  (react-hooks/preserve-manual-memoization sur useVerifieLabel et `logAt`
+  inutilisé — antérieurs, hors périmètre). Vitest : 144/144. Suite autonome :
+  worktree détaché de HEAD 26/38 (11 échecs) → livré 25/38 (12) — 11 noms
+  identiques + agent-resolution EXDEV environnemental.
+- Preuve verbatim : rejeu du transformer sur `git show ae7d69d:` — OCTET PAR
+  OCTET (53 244 → 57 948 octets), 5 tranches retrouvées.
+- Rendu servi (1440x900, même script AVANT / APRÈS) : la section `#t-motor`
+  (9 889 octets) et son en-tête (2 628 octets) sont IDENTIQUES OCTET PAR OCTET ;
+  0 erreur console ; aucun [HERMES_OFFLINE]. État des captures (donnée) :
+  pastille « Mise à jour disponible » (Hermes 0.23.6 proposé), cause connue
+  affichée, deux boutons.
+- Build servi prouvé : build-rev falsifié (HEAD inchangé par l'édition — sans
+  cela le lanceur aurait servi l'ancien build), reconstruction de 24 s, BUILD_ID
+  pxZghlXyUtgW0X9T7CRX5 postérieur au source, chunk principal 3-4jom683ml_g.js
+  (648 291 octets, sha256 ea97c451…) MÊME sha256 servi sur :81, ancien chunk
+  P4-s 3h6vkntxdydqg → 404 ; la carte moteur vit dans ce chunk (« Le relier à
+  cette application »).
+- SANS OBJET avec ces données (dit) : les autres états de l'en-tête — Hermes non
+  détecté, opération en cours (mise à jour / retour), « Revenir à la version
+  d'avant », fil de secours ; corps verbatim + rejeu.

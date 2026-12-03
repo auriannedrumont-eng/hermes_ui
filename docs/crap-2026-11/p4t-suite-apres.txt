@@ -1,0 +1,945 @@
+Runner de tests — 38 test(s) : 38 autonome(s), 0 E2E
+
+▶ F:\hermes_web\scripts\test-429-reasons.ts
+[boot] faux z.ai 429 (3321) + service hermes-chat (3323/3324)…
+ERREUR DU TEST : EPERM: operation not permitted, mkdir 'F:'
+
+1 ÉCHEC(S)
+
+▶ F:\hermes_web\scripts\test-agent-motor-flow.ts
+Test E2E — Moteur Hermes (agent-motor)
+
+Partie A — briques pures
+  ✓ parseVersion « hermes v1.2.3 (build) » → 1.2.3
+  ✓ parseVersion « rien » → null
+  ✓ compareVersions 0.10 > 0.9
+  ✓ compareVersions 0.9 < 0.9.1
+  ✓ compareVersions 1.0 == 1.0.0
+  ✓ notes « gateway websocket » → touche l'interface
+  ✓ notes « faster startup » → ne touche pas
+  ✓ carnet : ordre antichronologique
+  ✓ carnet : identifiants uniques
+
+Partie B — flux complet (stubs)
+  ✓ dépôt stub : deux tags posés
+échec inattendu : 278 |     // arguments SANS les guillemeter, et un chemin contenant un espace
+279 |     // (le retour arrière git -C <dir>, un HERMES_AGENT_BIN sous
+280 |     // « Program Files ») éclatait en plusieurs arguments fantômes. spawn
+281 |     // sans shell passe chaque argument tel quel : aucun requoting, la
+282 |     // résolution de `hermes`/`git` via le PATH reste intacte.
+283 |     const child = spawn(cmd, args, {
+                        ^
+EFTYPE: inappropriate file type or format, uv_spawn
+ syscall: "spawn",
+   errno: -4028,
+    code: "EFTYPE"
+
+      at spawn (node:child_process:736:35)
+      at spawn (node:child_process:22:39)
+      at <anonymous> (F:\hermes_web\mini-services\hermes-chat\agent-motor.ts:283:19)
+      at new Promise (1:11)
+      at runLogged (F:\hermes_web\mini-services\hermes-chat\agent-motor.ts:273:10)
+      at hermesVersion (F:\hermes_web\mini-services\hermes-chat\agent-motor.ts:333:21)
+      at refreshMotorStatus (F:\hermes_web\mini-services\hermes-chat\agent-motor.ts:416:27)
+      at partB (F:\hermes_web\scripts\test-agent-motor-flow.ts:145:20)
+      at async main (F:\hermes_web\scripts\test-agent-motor-flow.ts:222:9)
+
+
+▶ F:\hermes_web\scripts\test-agent-resolution.ts
+Erreur du test : 39 |   // restitue dans le finally — le test ne suppose plus un checkout nu.
+40 |   const maisonReelle = join(repoRoot, "hermes-agent");
+41 |   let moteurMiseDeCote: string | null = null;
+42 |   if (existsSync(maisonReelle)) {
+43 |     moteurMiseDeCote = join(tmpdir(), `hermes-agent-reel-${Date.now()}`);
+44 |     renameSync(maisonReelle, moteurMiseDeCote);
+         ^
+EXDEV: cross-device link not permitted, rename 'F:\hermes_web\hermes-agent' -> 'C:\Users\caums\AppData\Local\Temp\hermes-agent-reel-1796335462425'
+    path: "F:\\hermes_web\\hermes-agent",
+    dest: "C:\\Users\\caums\\AppData\\Local\\Temp\\hermes-agent-reel-1796335462425",
+ syscall: "rename",
+   errno: -4037,
+    code: "EXDEV"
+
+      at main (F:\hermes_web\scripts\test-agent-resolution.ts:44:5)
+
+
+▶ F:\hermes_web\scripts\test-agent-starter-core.ts
+  OK  sans portable : venv dédié d'abord (D1)
+  OK  sans portable : système en repli ensuite
+  OK  portable du dossier PREMIER candidat (loi 8)
+  OK  venv dédié ensuite (repli)
+  OK  système démasqué en dernier
+  OK  sans venv ni portable : système d'abord
+  OK  le Python portable RÉEL de l'application est intact (jamais écrit ni effacé)
+  OK  ModuleNotFoundError reconnu parmi les lignes
+  OK  dernière ligne sinon
+  OK  journal vide → null
+  OK  ligne trop longue tronquée
+  OK  cause lue depuis le journal réel
+  OK  erreur corrigée depuis ≠ cause actuelle
+  OK  journal absent → null (rien d'inventé)
+  OK  startAgentGatewayIfDown est exporté
+
+Cœur refonte ((69)+loi 8) : 0 échec
+
+▶ F:\hermes_web\scripts\test-audit-passe3.ts
+
+[F-01] Exports sans jeton de service
+  OK  markdown exporté SANS jeton
+  OK  lien de pièce jointe présent (chemin relatif) — - [note.txt](/uploads/abc123def456.txt?XTransformPort=3004) (file, 12 o)
+  OK  serviceUrl par défaut garde le jeton (img/iframe)
+  OK  serviceUrl({auth:false}) sans jeton
+  OK  routes /share/ toujours publiques
+
+[F-05] Plafond de transcription audio
+  OK  plafond exposé (20 Mo) — 20971520
+  OK  audio > plafond → erreur claire (sans appel réseau) — Audio trop volumineux (20.0 Mo, max 20 Mo)
+  OK  refus immédiat (< 500 ms) — 10 ms
+
+[F-06] Test de clé : baseUrl contrôlée
+  OK  http vers IP locale → REFUSÉ avant tout appel — adresse refusée : https requis (http admis sur localhost uniquement)
+  OK  schéma non http(s) → refusé — adresse refusée : https requis (http admis sur localhost uniquement)
+  OK  https → contrôle passé (échec réseau, pas refus de schéma) — service injoignable
+
+[F-10] Partages révoqués (unitaire, base temporaire)
+  OK  révocation purge le TITRE (en plus du snapshot) — title=""
+  OK  purge supprime exactement la ligne > 90 j — 1
+  OK  ligne révoquée récente conservée (sémantique 410)
+  OK  ligne > 90 j disparue
+
+[F-11] Allowlist de colonnes extensions
+  OK  clé inconnue ignorée sans erreur SQL
+  OK  colonne autorisée bien mise à jour — version=2.0.0
+
+Audit passe 3 (unitaire) : 17/17 — 0 échec
+
+▶ F:\hermes_web\scripts\test-autocompact.ts
+— clampCompactThreshold —
+  OK  null → défaut 80
+  OK  undefined → défaut 80
+  OK  NaN → défaut 80
+  OK  sous la borne → 50
+  OK  au-dessus de la borne → 95
+  OK  dans les bornes → intact
+  OK  arrondi
+  OK  constantes cohérentes
+— shouldAutoCompact : refus —
+  OK  désactivé → jamais
+  OK  fil trop court (< 4) → non
+  OK  fil à la limite court inclus → oui
+  OK  sous le seuil → non
+  OK  fenêtre nulle → non
+  OK  fenêtre négative → non
+  OK  usage nul → non
+— shouldAutoCompact : frontières —
+  OK  exactement 80 % → oui (≥, pas >)
+  OK  79,9 % → non
+  OK  seuil 50 appliqué
+  OK  seuil absurde (30) borné à 50 : 40 % → non
+  OK  seuil absurde (30) borné à 50 : 60 % → oui
+TOUS OK — compaction (unitaire)
+
+▶ F:\hermes_web\scripts\test-compact-summary-keeps-head.ts
+  OK  avant correctif, 3 postérieurs : résumé conservé
+  OK  après correctif, 3 postérieurs : résumé conservé
+  OK  avant correctif, 29 postérieurs : résumé encore là (limite)
+  OK  après correctif, 29 postérieurs : résumé + 29 = 30 entrées
+  OK  BUG historique : 30 postérieurs → résumé ÉLIMINÉ par slice(-30)
+  OK  correctif : 30 postérieurs → résumé en tête (entrée 0)
+  OK  correctif : 30 entrées au total (1 résumé + 29 derniers)
+  OK  100 postérieurs : résumé en tête
+  OK  100 postérieurs : 30 entrées (plafond respecté)
+  OK  100 postérieurs : les 29 DERNIERS partent (message 72…100)
+  OK  0 postérieur : résumé seul, 1 entrée
+  OK  rôles préservés (user/assistant alternés)
+
+B2 : 0 échec — correctif validé
+
+▶ F:\hermes_web\scripts\test-debate-parallel-failure.ts
+[1] le débat survit à une voix morte
+[trace] voix : Voix « Pragmatique » (tour 1) — échec après 0 s : voix en panne simulée (HTTP 401)
+[trace] voix : Voix « Pragmatique » (tour 2) — échec après 0 s : voix en panne simulée (HTTP 401)
+[trace] voix : Voix « Pragmatique » (tour 3) — échec après 0 s : voix en panne simulée (HTTP 401)
+  OK  le débat résout malgré 1 voix en échec sur 3
+  OK  la réponse conservée est le VERDICT — VERDICT DU JUGE (mock)
+  OK  étiquette de mode posée — Verdict · Débat — 3 tours
+[2] le juge a vu les voix vivantes, pas la morte
+  OK  le juge est appelé exactement une fois — appels: 1
+  OK  la transcription du juge contient les voix vivantes (ordre canonique)
+  OK  la transcription du juge ne contient PAS la voix morte
+[3] le déroulé est honnête
+  OK  chaque tour a une ligne pour la voix morte, en « error » — 3 lignes
+  OK  chaque tour a une ligne pour la voix vivante, en « done » — 3 lignes
+  OK  la ligne du verdict est « done » — done
+[4] volume d'appels
+  OK  10 appels LLM (3 tours × 3 voix + verdict) — appels: 10
+
+Débat parallèle dégradé : 0 échec
+
+▶ F:\hermes_web\scripts\test-dossier-conversation.ts
+OK  nom simple conservé
+OK  séparateurs et caractères interdits remplacés — a-b-c-d-e-f-g-h-i-j.md
+OK  traversée neutralisée (aucun séparateur ne survit) — -..-evil.md
+OK  point initial retiré
+OK  nom vide refusé
+OK  nom trop long tronqué
+OK  pas de dossier → aucune section
+OK  la section nomme le dossier
+OK  la section demande d'écrire dedans
+OK  sans dossier → rien n'est écrit
+OK  dossier créé si absent
+OK  une écriture par fichier prêt et texte — 2
+OK  dernière version écrite
+OK  autres fichiers texte écrits
+OK  aperçu non prêt ignoré
+OK  binaire ignoré
+OK  réémission : mêmes chemins — C:\Users\caums\AppData\Local\Temp\hermes-dossier-DhhrUy\conversations\notes.md, C:\Users\caums\AppData\Local\Temp\hermes-dossier-DhhrUy\conversations\plan.md
+
+Tout passe.
+
+▶ F:\hermes_web\scripts\test-expert-settings-cycle.ts
+  OK  écriture 0.7 lisible
+  OK  brut stocké = "0.7"
+  OK  BUG historique : write(null) stocke "0"
+  OK  delete retire la clé
+  OK  relecture après delete = défaut null
+  OK  persist 512 stocké
+  OK  persist undefined → clé absente
+  OK  hermes.expert.temperature effaçable (clé brute retirée)
+  OK  hermes.expert.maxTokens effaçable (clé brute retirée)
+  OK  hermes.expert.seed effaçable (clé brute retirée)
+  OK  clé inconnue : sans exception
+
+B1 : 0 échec — correctif validé
+
+▶ F:\hermes_web\scripts\test-fil-live.ts
+
+Partie 1 — briques pures
+  ✓ sansAccents retire accents et casse
+  ✓ splitHeure sur ligne horodatée
+  ✓ splitHeure sans préfixe → heure null, texte intact
+  ✓ derniereLigne ignore les lignes vides
+  ✓ derniereLigne vide → chaîne vide
+
+Partie 2 — verdicts à marqueur (A-1)
+  ✓ verdictApp : MAJ OK
+  ✓ verdictApp : MAJ ERREUR
+  ✓ verdictApp : la DERNIÈRE ligne marquée fait foi (erreur après OK)
+  ✓ verdictApp : ligne suivant le verdict ne masque pas le marqueur
+  ✓ verdictApp : aucun marqueur → null
+  ✓ verdictMotor : MOTEUR MAJ OK
+  ✓ verdictMotor : RETOUR OK
+  ✓ verdictMotor : RETOUR EFFECTUÉ (accents réels du moteur)
+  ✓ verdictMotor : CONTRÔLE OK
+  ✓ verdictMotor : MOTEUR MAJ ERREUR
+  ✓ verdictMotor : CONTRÔLE ÉCHOUÉ n'est PAS un verdict (le retour peut suivre)
+
+Partie 3 — traducteur application (lanceurs .sh/.ps1)
+  ✓ régression : « non appliquée » traduite (sh, avec accents)
+  ✓ régression : « non appliquée » traduite (ps1, sans accents)
+  ✓ régression : « build échoué » traduit (ps1, mode développement)
+  ✓ « ATTENTION » inconnu reste brut (jamais masqué)
+  ✓ MAJ OK → phrase de fin, jalon 3, classe ok
+  ✓ MAJ ERREUR → phrase d'échec, classe ko
+  ✓ Demande déposée (service) → jalon 0
+  ✓ MAJ DEBUT (sh et ps1) → jalon 0
+  ✓ arret des services (ps1 sans accents) → jalon 0
+  ✓ consultation de GitHub… → jalon 1
+  ✓ fusion directe impossible (ps1) → jalon 1, promesse sauvegarde
+  ✓ mise à jour appliquée (sh) → jalon 1
+  ✓ version GitHub appliquée (ps1) → jalon 1
+  ✓ code de l'interface modifié → jalon 2 (reconstruction)
+  ✓ reconstruction (sh) → jalon 2
+  ✓ construction de l'interface (ps1, relance) → jalon 2
+  ✓ relance des services (sh, accents) → jalon 2
+  ✓ services arretes (ps1) → jalon 2
+  ✓ déjà à jour (sh) → verdict ok, jalon 3
+  ✓ deja a jour (ps1, sans accents) → verdict ok
+  ✓ GitHub injoignable (ps1) → incident ko
+  ✓ pas de branche distante (ps1) → incident ko
+  ✓ remarque lanceur (ps1) → conseil de relance, pas d'incident
+  ✓ ligne inconnue → brute, neutre
+
+Partie 4 — traducteur moteur (agent-motor.ts)
+  ✓ mise à jour du moteur demandée → jalon 0
+  ✓ $ commande → ligne technique neutre
+  ✓ MOTEUR MAJ OK → jalon 3 (contrôle suit)
+  ✓ CONTRÔLE OK → classe ok
+  ✓ CONTRÔLE ÉCHOUÉ → classe ko
+  ✓ retour arrière demandé → jalon 0
+  ✓ étape 1/3 → jalon 1
+  ✓ étape 2/3 → jalon 2
+  ✓ étape 3/3 → jalon 3
+  ✓ RETOUR EFFECTUÉ → classe ok
+  ✓ commande introuvable → incident ko
+  ✓ ligne brute du stdout → neutre
+  ✓ REFUSÉ (Hermes en marche) → mots simples, classe ko
+  ✓ ligne .pyd du refus officiel → expliquée
+  ✓ consigne officielle « close the desktop app » → marche à suivre
+  ✓ option --force-venv → conseil de ne pas forcer
+  ✓ dépendances verrouillées → risque expliqué
+  ✓ verdictMotor : MOTEUR MAJ REFUSÉ → erreur
+
+Partie 5 — parseFil
+  ✓ parseFil : 7 lignes non vides
+  ✓ parseFil : une ligne d'info (-1) reste info, même après un jalon atteint
+  ✓ parseFil : une ligne à jalon ne RECULE jamais sous un jalon déjà atteint
+  ✓ parseFil : verdict cohérent avec verdictApp (terminal présent)
+  ✓ parseFil : journal sans marqueur terminal → verdict null (garde-fou 30 s prend le relais)
+
+Partie 6 — horloge
+  ✓ heureVersMs : il y a 10 s → ~10 s
+  ✓ heureVersMs : heure « dans le futur » → datée d'hier (maj à minuit)
+
+65 ✓, 0 ✗
+
+▶ F:\hermes_web\scripts\test-file-writes.ts
+OK  backslashes → slash + minuscules
+OK  html livrable → oui
+OK  script dans un projet → oui
+OK  extension binaire (png) → non
+OK  pdf → non (autre canal)
+OK  données de l'app → non
+OK  clone moteur → non
+OK  node_modules → non
+OK  maison voisine → non
+OK  bloc html présent
+OK  contenu du fichier dans le bloc
+OK  bloc md présent
+OK  gros fichier exclu
+OK  fichier vide exclu
+OK  fichier absent exclu
+OK  plafond 5 fichiers — obtenu 5
+OK  chemin interne → aucun bloc
+OK  fichier sous Temp → aucun bloc
+
+file-writes : tout passe
+
+▶ F:\hermes_web\scripts\test-fork-uploads.ts
+[1] le fork COPIE les pièces jointes (nouvel id, nouveau fichier)
+  OK  pièce jointe d'origine écrite sur disque — /uploads/80cdb5d5-7743-426f-b276-d38c4a58a5a9.png
+  OK  fork créé — forkConversation → null
+  OK  le message forké porte une pièce jointe
+  OK  id de pièce jointe DIFFÉRENT dans le fork — 80cdb5d5-7743-426f-b276-d38c4a58a5a9 → c5f69196-bce8-4c6c-84b4-0b869dbf8b64
+  OK  url DIFFÉRENTE dans le fork — /uploads/c5f69196-bce8-4c6c-84b4-0b869dbf8b64.png
+  OK  métadonnées conservées (nom, type, taille)
+  OK  le FICHIER du fork existe (copie physique)
+  OK  l'original existe toujours
+[2] supprimer l'ORIGINALE ne casse pas le fork
+  OK  fichier d'origine délinké
+  OK  fichier du fork INTACT
+  OK  le fichier du fork reste SERVABLE
+[3] supprimer le fork purge bien SA copie
+  OK  fichier du fork délinké à son tour
+[4] source déjà absente : attachment forké tel quel (jamais pire)
+  OK  attachment introuvable conservé SANS nouvelle copie — /uploads/absent-12345678.png
+
+TOUS LES TESTS PASSENT
+
+▶ F:\hermes_web\scripts\test-gateway-canonique.ts
+[boot] fausse gateway canonique (9321, complete +900 ms) + service hermes-chat (3346/3347)…
+Erreur du test : EPERM: operation not permitted, mkdir 'F:'
+Gateway canonique : 1 échec(s)
+
+▶ F:\hermes_web\scripts\test-gateway-reel.ts
+IGNORÉ : moteur hermes-agent non provisionné (\F:\hermes-agent absent — cf. §9 (19)/(20))
+
+▶ F:\hermes_web\scripts\test-highlight.ts
+OK   resolveLanguage('ts') → typescript
+OK   resolveLanguage('py') → python
+OK   resolveLanguage('haskell') → null (repli texte)
+OK   resolveLanguage('text') → plaintext
+OK   resolveLanguage(undefined) → plaintext
+OK   python → HTML shiki — <pre class="shiki dark-plus" style="background-color:#1E1E1E
+OK   alias ts → typescript colorié
+OK   cache LRU : même référence
+OK   langue inconnue → plaintext (pas d'erreur)
+OK   bloc vide → HTML
+
+SMOKE SHIKI : tout passe
+
+▶ F:\hermes_web\scripts\test-integration-fixes.ts
+[boot] démarrage du service (jeton + ports 3303/3304)…
+ERREUR DU HARNais : EINVAL: invalid argument, rm '/F:/hermes_web/db-test-integration'
+
+▶ F:\hermes_web\scripts\test-lot2-store-integrity.ts
+[1] purge des artefacts à la suppression d'un message (L2-1)
+  OK  artefact ancré sur le message 2 présent
+  OK  deleteArtifactsOfMessages renvoie la ligne purgée — 1 ligne(s)
+  OK  plus aucune ligne d'artefact orpheline
+[2] purge à l'édition/troncature (L2-1)
+  OK  troncature renvoie les ids supprimés — 2 id(s)
+  OK  l'artefact du message tronqué est purgé
+[3] fork : artefacts du futur filtrés, fichiers dérivés copiés (L2-2)
+  OK  fork créé
+  OK  le fork hérite de l'artefact DANS la branche — 1 ligne(s) — attendu 1
+  OK  l'artefact du FUTUR n'est pas copié
+  OK  aucune ligne re-ancrée sur un id de message d'ORIGINE
+  OK  la vignette PNG suit le NOUVEL id
+  OK  la vignette de l'ORIGINAL reste intacte
+[4] recherche : % _ \ échappés (L2-3)
+  OK  « 100% » ne matche que le littéral (pas 100 sans %) — 1 hit(s)
+  OK  « a_b » ne matche que le littéral (pas aXb) — 1 hit(s)
+  OK  une virgule ne casse plus la requête — 0 hit(s)
+[5] sweep de démarrage des orphelins (L2-7)
+  OK  le sweep voit 3 fichiers orphelins (2 crash + vignette morte) — ["orphelin-crash.pdf","orphelin-crash.png","7da3a150-40c9-4fbc-a8f3-9929fd639089.png"]
+  OK  le sweep voit 1 ligne sans conversation — ["7da3a150-40c9-4fbc-a8f3-9929fd639089"]
+  OK  orphelin-crash.png supprimé
+  OK  orphelin-crash.pdf supprimé
+  OK  la ligne morte n'existe plus
+  OK  la vignette de la ligne morte est partie
+  OK  l'artefact VIVANT est intact (ligne + fichier)
+  OK  idempotent : le 2e sweep ne touche à rien
+  OK  plus aucun fichier du test ne reste dans db/artifacts
+
+Intégrité Lot 2 : 0 échec
+
+▶ F:\hermes_web\scripts\test-modes-flow.ts
+[qa] A — unitaires (modes.ts, orchestrator.ts, store)
+  OK  resolveMode('chat') = chat
+  OK  resolveMode('nimportequoi') = chat
+  OK  resolveMode(undefined) = chat
+  OK  resolveMode('council') = council
+  OK  rounds 99 → clamp 10
+  OK  members 1 → clamp 2
+  OK  retries 12 → clamp 3
+  OK  autoDebate non booléen ignoré
+  OK  voix vide → null (suit la conversation)
+  OK  voix compare conservée
+  OK  modèle du mode : chat web historique → fusionné
+  OK  modèle du mode : id déjà fusionné inchangé
+  OK  modèle du mode trimmé (plan)
+  OK  modèle du mode invalide → null (code)
+  OK  modeModel lit le chat web
+  OK  modeModel sans config → null (suit le fil)
+  OK  model absent → undefined
+  OK  interpolate remplace tous les mots-clés
+  OK  valeur inconnue reste telle quelle (jamais de casse)
+  OK  13 consignes par défaut
+  OK  resolveModePrompt défaut (plan.main)
+  OK  resolveModePrompt vide (chat.main) → null
+  OK  surcharge l'emporte + interpolation au tour
+  OK  charge invalide → défaut (jamais de plantage)
+  OK  surcharge > 4 000 car. rejetée
+  OK  débat = 3 conseillers + juge
+  OK  conseil 2 membres minimum
+  OK  conseil 5 membres maximum
+  OK  auto sans débat préalable = 3 étapes
+  OK  auto avec débat = 4 étapes
+  OK  chat n'a pas de voix
+  OK  membres identifiés membre-a/membre-b puis président
+  OK  débat = 3 tours × 3 conseillers + verdict (10 tours de voix)
+  OK  le tour 2 voit le tour 1 (les conseillers se répondent)
+  OK  {angle} et {tours} remplacés dans la consigne du conseiller
+  OK  chaque voix porte son modèle, le juge suit la conversation
+  OK  une seule réponse conservée — le verdict
+  OK  le déroulé du débat est complet (10 lignes, toutes done)
+  OK  débat parallèle par défaut (3 tours de voix concurrents, pas 9 enchaînés)
+  OK  conseil = 3 membres + président
+  OK  les membres partent en PARALLÈLE (temps < 2 tours séquentiels)
+  OK  le président reçoit les avis ANONYMISÉS (A, B, C)
+  OK  règle de lecture seule rappelée à chaque membre
+  OK  {membres} remplacé pour le président
+  OK  une seule réponse conservée — la fusion
+  OK  auto : 1 débat + 1 plan + 1 code + 3 tests + 2 reprises (test initial, re-test après chaque reprise)
+  OK  {reprises} remplacé par le nombre restant
+  OK  le bilan contient le code ET la preuve (une seule réponse)
+  OK  l'étiquette du bilan compte les reprises
+  OK  le déroulé de l'auto montre la reprise
+  OK  shortModel webchat fusionné (« z.ai »)
+  OK  shortModel webchat historique (« z.ai »)
+  OK  shortModel webchat (« Google AI Studio »)
+  OK  voix webchat transmise telle quelle au moteur
+  OK  chip du déroulé = site du chat web
+  OK  testFailed détecte ÉCHEC
+  OK  testFailed détecte FAIL
+  OK  testFailed ne voit pas d'échec ailleurs
+  OK  mode persisté (débat)
+  OK  tours persistés (5)
+  OK  config persistée (voix)
+  OK  setConversationMode change le mode
+  OK  rounds remis à null hors débat
+  OK  la liste des conversations porte le mode (meta client)
+  OK  mode_config exposé dans les meta
+  OK  le fork hérite du mode
+  OK  le fork expose son mode dans les meta
+  OK  mode inconnu en base retombe sur chat
+  OK  modeTag persisté et relu
+  OK  modeFlow persisté et relu (1 ligne)
+  OK  shortModel Hermes 4 405B → H4 405B
+  OK  shortModel null → undefined
+[qa] B — service réel (ports dédiés)
+  ⚠  service non lancé — démarrez : HERMES_CHAT_DB=/tmp/qa-f30/hermes.sqlite HERMES_CHAT_PORT=3013 HERMES_CHAT_FILES_PORT=3014 bun index.ts (service injoignable (websocket error))
+     (volet service sauté — unitaires verts, le reste est prouvé hors pile)
+
+[qa] 72 OK · 0 échec(s)
+
+▶ F:\hermes_web\scripts\test-motor-rest-flow.ts
+[1] parseSseFrame
+  OK  trame standard reconnue
+  OK  data multi-lignes jointes
+  OK  trame sans data → null
+  OK  data non JSON → null
+[2] runRestTurn : séquence amont complète
+  OK  deltas reçus dans l'ordre
+  OK  raisonnement mappé (tool.progress → onReasoning)
+  OK  outils mappés running puis done
+  OK  statuts de run émis
+  OK  contenu final = assistant.completed
+  OK  raisonnement accumulé renvoyé
+[3] runRestTurn : HTTP 500 → exception (repli WS côté connector)
+  OK  échec HTTP nommé pour la trace de repli
+[4] flux tronqué sans terminal → exception
+  OK  flux sans run.* → rest_chat_stream_close_premature
+[5] stop utilisateur en plein flux → partiel rendu
+  OK  partiel rendu sans exception
+[6] ensureMotorSession : 409 (déjà là) = session garante
+  OK  409 → true (la session existe déjà, liaison valide)
+[7] ensureConversationMotorLink : liaison idempotente
+  OK  première liaison : POST /api/sessions avec l'id déterministe
+  OK  payload de création : id, title, system_prompt, source
+  OK  déjà liée en base : AUCUN second POST
+[8] liaison en échec → null, base intacte
+  OK  POST impossible (fetch réel, pas de serveur) → null
+[9] motorSessionIdFor : sûr pour le chemin amont
+  OK  caractères hostiles neutralisés
+
+bascule REST : 19 vérifications passées, 0 échec
+
+▶ F:\hermes_web\scripts\test-orchestrator-abort.ts
+[1] débat — Stop pendant le tour 2
+[trace] voix : Voix « Sceptique » (tour 2) — échec après 0 s : Stop utilisateur (test)
+[trace] voix : Voix « Pragmatique » (tour 2) — échec après 0 s : Stop utilisateur (test)
+[trace] voix : Voix « Innovateur » (tour 2) — échec après 0 s : Stop utilisateur (test)
+  OK  débat → tour rejeté à l'abort — rejeté : Stop utilisateur (test)
+  OK  les 6 conseillers (2 tours × 3 voix) ont été tentés — appels: 6
+  OK  le JUGE n'a JAMAIS été appelé après l'abort — appels juge: 0
+[2] conseil — Stop pendant les membres
+[trace] voix : Membre « Membre A » — échec après 0 s : Stop utilisateur (test)
+[trace] voix : Membre « Membre B » — échec après 0 s : Stop utilisateur (test)
+  OK  conseil → tour rejeté à l'abort — rejeté : Stop utilisateur (test)
+  OK  le PRÉSIDENT n'a JAMAIS été appelé après l'abort — appels président: 0
+  OK  les membres ont répondu/échoué (2), puis plus RIEN — appels: 2
+[3] auto — Stop pendant le plan
+[trace] voix : 2 · Plan — échec après 0 s : Stop utilisateur (test)
+  OK  auto → tour rejeté à l'abort — rejeté : Stop utilisateur (test)
+  OK  le CODE et le TEST n'ont JAMAIS été appelés après l'abort — appels code/test: 0
+  OK  plus aucun appel LLM après l'abort — appels: 2
+
+Abort orchestrateur : 0 échec
+
+▶ F:\hermes_web\scripts\test-origin-guards.ts
+45 |       return applyHandlers(handlers, emitter, args), !0;
+46 |   }
+47 |   let er;
+48 |   if (args.length > 0)
+49 |     er = args[0];
+50 |     throw er;
+                 ^
+error: ENOENT: no such file or directory, uv_spawn 'bun'
+      at emitError (node:events:50:13)
+      at <anonymous> (node:child_process:779:20)
+
+Bun v1.4.4 (Windows x64)
+
+▶ F:\hermes_web\scripts\test-pool-ghost-streams.ts
+[1] HTTP 401 après l'envoi du fetch
+[hermes-chat] clé refusée par GhostTest (HTTP 401) — clé « test » déclassée
+  OK  401 → PoolAuthError contextualisée — GhostTest : clé refusée par GhostTest (HTTP 401) — plus aucu
+  OK  401 → 0 flux fantôme dans activeStreams — entrées: 0
+[2] HTTP 500 après l'envoi du fetch
+  OK  500 → erreur contextualisée — GhostTest a répondu HTTP 500 : boom
+  OK  500 → 0 flux fantôme — entrées: 0
+[3] chemin heureux (200 + SSE)
+[hermes-chat] tour fournisseur : GhostTest/fake-model (clé « test-2 »)
+  OK  200 → tour réussi — contenu « Bonjour le monde »
+  OK  200 → 0 flux fantôme à la fin du tour — entrées: 0
+
+Flux fantômes : 0 échec
+
+▶ F:\hermes_web\scripts\test-project-name.ts
+OK  même parent, même nom → refusé
+OK  casse différente → refusé
+OK  espaces autour → refusé
+OK  parent différent → permis
+OK  sous-dossier homonyme sous le MÊME parent → refusé
+OK  frère archivé → permis
+OK  renommage sur soi-même → permis
+OK  renommage vers un frère → refusé
+OK  nom vide → permis (le handler refuse avant)
+OK  sans frère → permis
+
+Tout passe.
+
+▶ F:\hermes_web\scripts\test-project-tree.ts
+OK  2 racines — r1,r2
+OK  racine A avant B (position)
+OK  r1 a 2 enfants — s1,s2
+OK  enfants ordonnés (position globale)
+OK  r2 sans enfant
+OK  imbrication invalide invisible (pas de crash)
+OK  subtreeIds contient le dossier
+OK  subtreeIds contient les 2 sous-dossiers
+OK  subtreeIds ne contient pas l'autre racine
+OK  dépot sur soi refusé
+OK  dépot sur son sous-dossier refusé
+OK  dépot sur l'autre racine autorisé
+OK  dépot d'une racine dans un sous-dossier autorisé (pas un descendant)
+OK  ordre plat profondeur — r1,s1,s2,r2
+OK  ordre plat suit l'ordre des racines — r2,r1,s1,s2
+OK  arbre à un niveau (pas d'aplatissement caché)
+
+SUCCÈS — helpers d'arbre F-59 validés
+
+▶ F:\hermes_web\scripts\test-providers-opencode.ts
+[boot] faux opencode (3315) + service hermes-chat (3313/3314)…
+ERREUR DU TEST : EPERM: operation not permitted, mkdir 'F:'
+
+1 ÉCHEC(S)
+
+▶ F:\hermes_web\scripts\test-providers-quota.ts
+QA test de clé honnête — solde & quota révélés au test
+
+  OK  [1] z.ai sans crédit : statut exhausted — {"status":"exhausted","statusLabel":"clé valide — solde insuffisant, rechargez le compte","detail":"{\"error\":{\"code\":\"1113\",\"message\":\"Insufficient balance or no resource package. Please recharge.\"}}"}
+  OK  [1] z.ai sans crédit : libellé explicite — clé valide — solde insuffisant, rechargez le compte
+  OK  [1] sonde sur la surface standard
+  OK  [1] modèle flash choisi (coût dérisoire)
+  OK  [1] la clé voyage dans la sonde
+  OK  [2] z.ai compte actif : statut ok — {"status":"ok","statusLabel":"3 modèles — compte actif"}
+  OK  [2] z.ai compte actif : libellé — 3 modèles — compte actif
+  OK  [3] Coding Plan : statut ok — {"status":"ok","statusLabel":"3 modèles (Coding Plan) — compte actif"}
+  OK  [3] Coding Plan : libellé avec mention — 3 modèles (Coding Plan) — compte actif
+  OK  [3] sonde sur la surface coding
+  OK  [4] opencode quota épuisé : statut exhausted — {"status":"exhausted","statusLabel":"clé valide — quota gratuit épuisé (abonnement requis)","detail":"{\"type\":\"error\",\"error\":{\"type\":\"FreeUsageLimitError\",\"message\":\"Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go\"}}"}
+  OK  [4] opencode quota épuisé : libellé explicite — clé valide — quota gratuit épuisé (abonnement requis)
+  OK  [4] sonde sur la surface chat réelle
+  OK  [4] modèle gratuit choisi
+  OK  [5] opencode compte actif : statut ok — {"status":"ok","statusLabel":"2 modèles — compte actif"}
+  OK  [5] opencode compte actif : libellé — 2 modèles — compte actif
+  OK  [6] 429 sur /models : statut exhausted — {"status":"exhausted","statusLabel":"solde insuffisant (recharge requise)","detail":"{\"error\":{\"code\":\"1113\",\"message\":\"Insufficient balance or no resource package. Please recharge.\"}}"}
+  OK  [6] 429 sur /models : raison traduite — solde insuffisant (recharge requise)
+  OK  [6] les DEUX portefeuilles essayés (standard puis coding) — /api/paas/v4/models → /api/coding/paas/v4/models
+  OK  [7] OpenRouter : statut ok — {"status":"ok","statusLabel":"connecté"}
+  OK  [7] OpenRouter : libellé simple — connecté
+  OK  [7] OpenRouter : liste seule, pas de génération — 1 appel(s)
+  OK  [8] 200-porteur-d'erreur : statut exhausted — {"status":"exhausted","statusLabel":"clé valide — solde insuffisant (recharge requise)"}
+  OK  [8] 200-porteur-d'erreur : raison traduite — clé valide — solde insuffisant (recharge requise)
+  OK  [9] sonde tombée : repli sur « ok » — {"status":"ok","statusLabel":"3 modèles"}
+  OK  [9] sonde tombée : libellé de repli — 3 modèles
+  OK  [10] 401 : statut error — {"status":"error","statusLabel":"clé refusée"}
+  OK  [10] 401 : libellé — clé refusée
+  OK  [11] 200-porteur-401 : statut error — {"status":"error","statusLabel":"clé refusée"}
+  OK  [11] 200-porteur-401 : libellé — clé refusée
+  OK  [12] 1113 → balance
+  OK  [12] FreeUsageLimit → free_limit
+  OK  [12] débit → rate
+  OK  [12] inconnu → long du fournisseur
+  OK  [12] vide → limite atteinte
+
+QA 12/12 : le bouton « Tester » dit désormais la vérité.
+
+▶ F:\hermes_web\scripts\test-providers-wallets.ts
+[boot] faux z.ai (3321) + service hermes-chat (3317/3318)…
+ERREUR DU TEST : EPERM: operation not permitted, mkdir 'F:'
+
+1 ÉCHEC(S)
+
+▶ F:\hermes_web\scripts\test-providers-zai-coding.ts
+[boot] faux z.ai (3319) + service hermes-chat (3317/3318)…
+ERREUR DU TEST : EPERM: operation not permitted, mkdir 'F:'
+
+1 ÉCHEC(S)
+
+▶ F:\hermes_web\scripts\test-reattach-stream.ts
+[boot] faux fournisseur lent (3341) + service hermes-chat (3343/3344)…
+Erreur du test : EPERM: operation not permitted, mkdir 'F:'
+Ré-attache : 1 échec(s)
+
+▶ F:\hermes_web\scripts\test-render-pipeline.ts
+OK rendu en 988 ms (total 995 ms) — PNG 90257 octets, PDF 43528 octets
+
+▶ F:\hermes_web\scripts\test-service-token.ts
+[1] Service SANS jeton (non fourni) : refus attendu
+  OK  socket.io sans jeton → connexion REFUSÉE — websocket error
+[2] Service AVEC jeton (auth.token) : accepté
+  ÉCHEC  socket.io avec jeton → connexion ACCEPTÉE — websocket error
+[3] Mauvais jeton : refusé
+  OK  socket.io mauvais jeton → REFUSÉ — websocket error
+[4] HTTP 3004 : 401 sans jeton sur route protégée
+Erreur du test : 46 |     });
+47 |   });
+48 | }
+49 | 
+50 | async function httpGet(url: string, headers?: Record<string, string>): Promise<{ status: number; body: string }> {
+51 |   const res = await fetch(url, { headers });
+                         ^
+TypeError: ECONNREFUSED: Unable to connect. Is the computer able to access the url?
+  path: "http://localhost:3304/uploads/test.png",
+ errno: 0,
+  code: "ECONNREFUSED"
+
+      at async httpGet (F:\hermes_web\scripts\test-service-token.ts:51:21)
+      at async main (F:\hermes_web\scripts\test-service-token.ts:93:21)
+
+
+▶ F:\hermes_web\scripts\test-settings-registry.ts
+  OK  clés uniques dans le registre
+  OK  préfixe hermes./fork. respecté
+  OK  définitions complètes (label/category/scope)
+  OK  enum : options non vides + défaut valide
+  OK  clés legacy sans collision
+  OK  absent → défaut du registre (tous types client)
+  OK  string round-trip
+  OK  number round-trip
+  OK  boolean false round-trip
+  OK  enum round-trip
+  OK  enum : valeur hors options rejetée à l'écriture
+  OK  number NaN rejeté à l'écriture
+  OK  brut corrompu → défaut (pas d'exception)
+  OK  enum corrompu → défaut
+  OK  clé inconnue → undefined
+  OK  scope non-client → écriture ignorée — aucune clé écrite hors du scope client
+  OK  hermes.modes.models est déclaré au registre
+  OK  hermes.modes.models : type string, défaut {}, scope client — type=string default="{}" scope=client
+  OK  hermes.modes.models : écriture persistée puis relue (round-trip) — "{\"chat\":\"hermes-4-405b\",\"code\":\"hermes-4-405b\"}"
+
+Registre : 0 échec — invariants validés
+
+▶ F:\hermes_web\scripts\test-source-guards.ts
+[1] webchat/engine.ts : import resolve (L1-2)
+  OK  resolve est importé depuis node:path
+  OK  le bornage du chemin utilise resolve(safe)/resolve(path)
+[2] use-hermes-chat.ts : ack conversations:open (L1-5)
+  OK  l'ouverture de conversation émet conversations:open
+  OK  l'ack porte la garde activeIdRef
+  OK  la coupure du spinner est gated par loadingForRef (l'ack tardif ne coupe pas le chargement de C)
+  OK  le re-semis des tours en vol est dans l'ack, derrière la garde (l'ack tardif d'une autre conversation ne sème rien)
+  OK  le déroulé multi-voix (modeFlow) est ré-attaché dans l'ack, derrière la garde (le bloc des voix survit à quitter/ revenir)
+[3] handlers stream:*/mode:flow/artifact:* : garde activeIdRef
+  ÉCHEC  handler onStreamStart présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamDelta présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamReasoning présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamStatus présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamTool présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamDone présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamError présent — introuvable — signature changée ?
+  ÉCHEC  handler onModeFlow présent — introuvable — signature changée ?
+  ÉCHEC  handler onArtifactDelta filtre par activeIdRef
+  ÉCHEC  handler onArtifactCreated filtre par activeIdRef
+  ÉCHEC  handler onArtifactUpdated filtre par activeIdRef
+  ÉCHEC  handler onMessageAppended filtre par activeIdRef
+  ÉCHEC  handler onMessagesRemoved filtre par activeIdRef
+  ÉCHEC  handler onMessagesSuperseded filtre par activeIdRef
+  ÉCHEC  handler onMessagesRefreshed filtre par activeIdRef
+[4] use-chat-socket-events.ts : écran vieux — comparaison révision bundle ↔ service (§9 (61))
+  OK  BUILD_REVISION est lu depuis NEXT_PUBLIC_BUILD_REVISION
+  OK  le câblage socket traite le hello
+  ÉCHEC  onHello compare appRevision à BUILD_REVISION
+  ÉCHEC  la comparaison exige les deux révisions présentes (jamais de bandeau sur supposition)
+  ÉCHEC  une révision fermée ne ressuscite pas le bandeau (rediffusion hello)
+  OK  page.tsx rend le bandeau quand screenOutdated est posé
+[5] lanceurs : copie fraîche de l'agent, jamais de déplacement de l'existant (§9 (63))
+  OK  ps1 : l'installeur officiel est défini ET appelé au démarrage
+  OK  ps1 : source officielle NousResearch/hermes-agent
+  OK  ps1 : aucun déplacement de l'hermes existant (robocopy banni)
+  OK  ps1 : le déplacement (62) est bien retiré
+  OK  sh : l'installeur officiel est défini ET appelé au démarrage
+  OK  sh : source officielle NousResearch/hermes-agent
+  OK  sh : aucun déplacement de l'agent existant (bloc agent_src supprimé)
+[6] moteur : refus AVANT lancement + sondes silencieuses sans fuite (§9 (64))
+  OK  startAgentUpdate : pré-sonde de la passerelle avant tout lancement
+  OK  runLogged : la ligne d'arrêt est gated par quiet (plus de fuite « plus de 4 s »)
+  OK  runLogged : « commande introuvable » est gated par quiet
+  OK  verdict/traduction : le refus officiel est reconnu (MOTEUR MAJ REFUSÉ)
+[7] résolution : UNE SEULE source — la maison, aucun filet (§9 (65))
+  OK  resolveAgentDir ne connaît que hermes-agent dans l'interface
+  OK  exactement deux candidats : surcharge explicite + maison
+  OK  plus de %LOCALAPPDATA%\hermes
+  OK  plus de ~/.hermes
+  OK  la surcharge explicite HERMES_AGENT_DIR reste (tests/bac à sable)
+  OK  les lanceurs ne promettent plus de « secours » pour l'agent
+[8] build : hermes-agent vit dans le dossier, jamais dans le build (§9 (66))
+  OK  tsconfig : hermes-agent exclu du type-check
+  OK  eslint : hermes-agent ignoré
+  OK  gitignore : la copie fraîche reste hors versionnage
+[9] manifeste de santé : une seule vérité, écrite et lue partout (§10 (68))
+  OK  ps1 : écrit sante.json + Die consigne l'échec
+  OK  sh : écrit sante.json + die consigne l'échec
+  OK  phase 0 : appelée avant tout démarrage de composant (ps1 + sh)
+  OK  service : lecteur honnête (null si absent), diffusé aux deux routes
+  OK  écran Système : la carte du manifeste est montée
+[10] cœur (69) : venv dédié d'abord, certification réelle, cause affichée
+  OK  ps1 : venv dédié + allumage d'essai + marqueur agent-certifie.ok
+  OK  sh : venv dédié + allumage d'essai + marqueur agent-certifie.ok
+  OK  starter : le portable du dossier est le PREMIER candidat python (loi 8), venv ensuite
+  OK  motor : la cause lue dans le journal est exposée (gatewayCause)
+  OK  écran Système : la cause est affichée à la carte Hermes
+[11] faux python du store + re-certification après mise à jour ((70))
+  OK  ps1 : le faux python est démasqué + remède exact (alias du store)
+  OK  sh : même détection du faux python + remède
+  OK  ps1 : la re-certification est vérifiée AVANT la sortie anticipée
+  OK  sh : la re-certification est vérifiée AVANT la sortie anticipée
+[12] la portabilité totale : le lanceur possède son Python ((71), loi 8)
+  OK  ps1 : Ensure-PortablePython pose le python dans le dossier (python.org, zip autonome)
+  OK  ps1 : phase 0 = portable d'abord, système démasqué en repli
+  OK  ps1 : provisionnement et certification sur le portable
+  OK  sh : ensure_portable_python télécharge dans le dossier (surchargeable pour les épreuves)
+  ÉCHEC  sh : phase 0 et provisionnement passent par le portable en cas de besoin
+  OK  starter : le python du dossier est résolu du vrai chemin, jamais deviné
+[13] le lanceur possède aussi Git — et Node sous Unix ((72), loi 8)
+  OK  ps1 : MinGit posé dans tools\git (zip sans installeur de git-for-windows)
+  OK  ps1 : le git posé du dossier est résolu AVANT la mise à jour GitHub et le clonage
+  OK  ps1 : plus AUCUN appel git direct au PATH (le PATH n'est pas une source de vérité)
+  OK  ps1 : phase 0 = « Git (dans le dossier) », système en repli
+  OK  ps1 : le Python portable suit la version exigée par l'agent (3.14)
+  OK  sh : node du dossier d'abord (nodejs.org officiel, dans le dossier, surchargeable)
+  OK  sh : le python portable suit la version exigée par l'agent (3.14, install_only)
+[14] sessions natives : fondation en lecture seule ((74))
+  OK  sonde : GET /api/sessions seulement — aucune méthode d'écriture côté moteur
+  OK  sonde : non bloquante (aucun appelant n'attend son résultat)
+  OK  schéma : la colonne de correspondance est une migration douce (base locale intacte)
+[15] sessions natives : la bascule REST avec filet WS ((75))
+  OK  connector : REST tenté puis WS en repli, dans cet ordre, même moteur
+  OK  connector : REST refusé pour les tours avec pièces jointes
+  OK  liaison : idempotente (201 OU 409) et non bloquante (échec → null)
+  OK  liaison : écrit la base LOCALE, jamais la base du moteur
+  OK  moteur : seuls POST /api/sessions et /chat/stream sont appelés
+  OK  stop utilisateur : partiel rendu sans repli (pas de travail relancé)
+[16] mise à jour du lanceur : relance automatique, jamais de boucle ((76))
+  OK  sh : relance par exec du lanceur mis à jour, garde anti-boucle
+  OK  ps1 : relance Start-Process du lanceur mis à jour, marqueur 5 min
+  OK  relance seulement pour start/restart (status/stop : pas de fenêtre surprise)
+  OK  relance APRÈS l'invalidation du build (le nouveau passage reconstruira)
+[17] le lanceur ALLUME l'agent — jamais seulement sondé ((77))
+  OK  ps1 : Start-AgentRuntime existe, PID en état
+  OK  [78] LA COMMANDE OFFICIELLE amont, des deux lanceurs : python -m hermes_cli.main --profile default gateway run --quiet (cwd racine)
+  OK  ps1 : allumé dans le flux de boot avant le verdict, sonde du port de l'agent portée par Start-AgentRuntime ((100)/(B21))
+  OK  arrêt propre : marque = le runtime supervise (plus run_api.py), les deux lanceurs
+  OK  ps1 : Install-AgentIntoHome déplacé APRÈS Phase-Prerequis (Python portable prêt)
+  OK  sh : start_agent_runtime existe, PID dans l'état, appelé avant la sonde
+  OK  sh : status connaît l'agent (la marque d'arrêt est vérifiée plus haut, [78])
+  OK  allumage honnête : cause écrite si l'agent ne répond pas (db/agent.log), jamais de Die
+[79] le portable EMBEDDABLE voit le code de l'agent — le ._pth doit contenir sa racine
+  OK  ps1 : Add-AgentToPth existe, écrit dans python*._pth, idempotent
+  OK  ps1 : appelé AVANT l'essai de certification ET avant l'allumage
+  OK  sh : PYTHONPATH explicite dans les deux lancements (certification + allumage)
+[80] les dépendances viennent du DÉPÔT (pyproject.toml) — jamais d'une liste en dur
+  OK  ps1 : extraction tomllib de pyproject.toml vers agent-requirements.txt, régénérée si plus récent
+  OK  ps1 : le marqueur « sans-requirements » périmé est purgé (retente l'install)
+  OK  ps1 + sh : timeout pip 600 s (45 paquets)
+  OK  sh : extraction tomllib + repli requirements.txt du dépôt + purge marqueur vide
+  OK  sh : l'ancien early-return « requirements absent → rien installer » est parti
+[81] le starter de l'INTERFACE lance la COMMANDE OFFICIELLE (plus de run_api.py)
+  OK  starter : plus AUCUN lancement de gateway/run_api.py
+  OK  starter : la commande officielle amont littérale (comme le (78))
+  OK  starter : garde hermes_cli/main.py + env PYTHONIOENCODING/PYTHONPATH
+  OK  starter : marqueur « lancement automatique » écrit AVANT le spawn
+  OK  motor : la cause ne lit que depuis le dernier lancement
+[82] la carte distingue cause-dépendances (remède : relance) et maj CLI
+  OK  carte : le défaut de dépendances renvoie à la RELANCE de l'application
+  OK  carte : le bouton CLI est explicitement dit non pertinent pour cette cause
+[83] deps : plus de verrou horaire, échec détaillé, preuve par import
+  OK  ps1 : plus AUCUN verrou horaire sur les dépendances
+  OK  ps1 : l'échec pip montre ses dernières lignes
+  ÉCHEC  ps1 : dépendances PROUVÉES par import de ruamel.yaml
+  OK  ps1 : filet pip absent (testé avant l'installation)
+  OK  sh : plus AUCUN verrou horaire sur les dépendances
+  OK  sh : l'échec pip montre la fin du journal
+  OK  sh : dépendances PROUVÉES par import de ruamel.yaml
+[84] un seul python de l'agent : portable d'abord, marqueur prouvé à chaque boot
+  OK  ps1 : le lancement de l'agent choisit le portable AVANT le venv
+  OK  ps1 : plus aucun lancement « venv d'abord » dans Start-AgentRuntime
+  OK  ps1 : la preuve permanente dit le mensonge à voix haute
+  OK  sh : la preuve permanente dit le mensonge à voix haute
+  OK  harnais : le CAS K couvre le marqueur mensonger
+[85] le regard git : référence en dur, origin/main explicite, jamais @{u}
+  OK  ps1 : la référence du dépôt du projet est en dur (surchargeable)
+  OK  ps1 : l'adresse du dépôt ne porte pas la faute historique (double m)
+  OK  ps1 : plus AUCUNE comparaison sur la branche suivie @{u} (hors commentaires)
+  OK  ps1 : comparaison sur origin/main explicite + réalignement d'origin
+  OK  ps1 : ligne de transparence branche · dossier · dépôt
+  OK  sh : la référence du dépôt du projet est en dur (surchargeable)
+  OK  sh : l'adresse du dépôt ne porte pas la faute historique (double m)
+  OK  sh : plus AUCUNE comparaison sur la branche suivie @{u} (hors commentaires)
+  OK  sh : comparaison sur origin/main explicite + réalignement d'origin
+  OK  sh : bornes d'épreuve du bloc maj (CAS L)
+  OK  harnais : le CAS L couvre origin faussé + branche dérivée
+[86] la preuve dans le « déjà fait », un fetch qui dit sa cause
+  OK  ps1 : la preuve permanente vit DANS la sortie idempotente (bien plus haut que l'installation)
+  OK  ps1 : le fetch raté est retenté SANS identifiants et affiche son détail
+  OK  ps1 : comparaison origin NORMALISÉE (un même dépôt n'est pas « ailleurs »)
+  OK  sh : la preuve permanente vit DANS la sortie idempotente
+  OK  sh : le fetch raté est retenté SANS identifiants et affiche son détail
+  OK  sh : comparaison origin NORMALISÉE
+  OK  harnais : le CAS M couvre le fetch muet
+[151] Python portable : plus de verrou horaire, l'épreuve ne l'efface plus
+  OK  ps1 : plus AUCUN verrou horaire sur le Python portable, le drapeau reste écrit
+  OK  sh : plus AUCUN verrou horaire sur le Python portable, le drapeau reste écrit
+  OK  épreuve : le faux portable vit dans un dossier temporaire passé à pythonCandidates
+
+Gardes de source : 20 échec(s)
+
+▶ F:\hermes_web\scripts\test-strip-b15.ts
+OK   extrait ts conservé
+OK   contenu du bloc normal conservé
+OK   texte intermédiaire conservé
+OK   bloc artefact retiré
+OK   conclusion conservée
+OK   artefact ouvert retiré
+OK   bloc normal non fermé + suite
+
+▶ F:\hermes_web\scripts\test-xss-shiki.ts
+OK   <script> échappé
+OK   onerror= brut absent (échappé en &lt;)
+OK   </code> injecté absent
+OK   HTML shiki produit
+
+Extrait autour de 'script' : "#x3C;</span><span style=\"color:#569CD6\">script</span><span style=\"color:#808080\""
+
+▶ F:\hermes_web\scripts\test-zai-stream.ts
+STREAM_FAILED Configuration file not found or invalid. Please create .z-ai-config in your project, home directory, or /etc.
+
+▶ F:\hermes_web\scripts\test-zai-stream2.ts
+STREAM_FAILED Configuration file not found or invalid. Please create .z-ai-config in your project, home directory, or /etc.
+
+════════ Résumé ════════
+ÉCHEC    F:\hermes_web\scripts\test-429-reasons.ts  (66 ms) — exit 1
+ÉCHEC    F:\hermes_web\scripts\test-agent-motor-flow.ts  (2.5 s) — exit 1
+ÉCHEC    F:\hermes_web\scripts\test-agent-resolution.ts  (40 ms) — exit 1
+OK       F:\hermes_web\scripts\test-agent-starter-core.ts  (212 ms)
+OK       F:\hermes_web\scripts\test-audit-passe3.ts  (348 ms)
+OK       F:\hermes_web\scripts\test-autocompact.ts  (22 ms)
+OK       F:\hermes_web\scripts\test-compact-summary-keeps-head.ts  (33 ms)
+OK       F:\hermes_web\scripts\test-debate-parallel-failure.ts  (175 ms)
+OK       F:\hermes_web\scripts\test-dossier-conversation.ts  (251 ms)
+OK       F:\hermes_web\scripts\test-expert-settings-cycle.ts  (28 ms)
+OK       F:\hermes_web\scripts\test-fil-live.ts  (43 ms)
+OK       F:\hermes_web\scripts\test-file-writes.ts  (161 ms)
+OK       F:\hermes_web\scripts\test-fork-uploads.ts  (123 ms)
+ÉCHEC    F:\hermes_web\scripts\test-gateway-canonique.ts  (70 ms) — exit 1
+SKIP     F:\hermes_web\scripts\test-gateway-reel.ts  (53 ms)
+OK       F:\hermes_web\scripts\test-highlight.ts  (368 ms)
+ÉCHEC    F:\hermes_web\scripts\test-integration-fixes.ts  (74 ms) — exit 1
+OK       F:\hermes_web\scripts\test-lot2-store-integrity.ts  (146 ms)
+OK       F:\hermes_web\scripts\test-modes-flow.ts  (382 ms)
+OK       F:\hermes_web\scripts\test-motor-rest-flow.ts  (2.9 s)
+OK       F:\hermes_web\scripts\test-orchestrator-abort.ts  (183 ms)
+ÉCHEC    F:\hermes_web\scripts\test-origin-guards.ts  (118 ms) — exit 1
+OK       F:\hermes_web\scripts\test-pool-ghost-streams.ts  (585 ms)
+OK       F:\hermes_web\scripts\test-project-name.ts  (27 ms)
+OK       F:\hermes_web\scripts\test-project-tree.ts  (24 ms)
+ÉCHEC    F:\hermes_web\scripts\test-providers-opencode.ts  (100 ms) — exit 1
+OK       F:\hermes_web\scripts\test-providers-quota.ts  (38 ms)
+ÉCHEC    F:\hermes_web\scripts\test-providers-wallets.ts  (76 ms) — exit 1
+ÉCHEC    F:\hermes_web\scripts\test-providers-zai-coding.ts  (65 ms) — exit 1
+ÉCHEC    F:\hermes_web\scripts\test-reattach-stream.ts  (64 ms) — exit 1
+OK       F:\hermes_web\scripts\test-render-pipeline.ts  (1.0 s)
+ÉCHEC    F:\hermes_web\scripts\test-service-token.ts  (97 ms) — exit 1
+OK       F:\hermes_web\scripts\test-settings-registry.ts  (27 ms)
+ÉCHEC    F:\hermes_web\scripts\test-source-guards.ts  (45 ms) — exit 1
+OK       F:\hermes_web\scripts\test-strip-b15.ts  (25 ms)
+OK       F:\hermes_web\scripts\test-xss-shiki.ts  (339 ms)
+OK       F:\hermes_web\scripts\test-zai-stream.ts  (31 ms)
+OK       F:\hermes_web\scripts\test-zai-stream2.ts  (31 ms)
+
+25/38 passé(s), 1 ignoré(s), 12 échec(s)

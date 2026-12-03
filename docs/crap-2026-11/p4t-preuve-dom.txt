@@ -1,0 +1,13 @@
+P4-t — carte moteur SERVIE, AVANT / APRES (capture_p4t_moteur.py, :81, 1440x900)
+
+  section  :  9889 /  9889 octets — IDENTIQUE
+  entete   :  2628 /  2628 octets — IDENTIQUE
+
+Marqueurs releves (identiques des deux cotes) :
+  avant : h2#t-motor 1 · pastille 1 · <p fil> 2 · boutons 2 · cause connue 1 · libelle True
+  apres : h2#t-motor 1 · pastille 1 · <p fil> 2 · boutons 2 · cause connue 1 · libelle True
+
+erreurs console : [] / [] — [HERMES_OFFLINE] : False / False
+titre : Hermes Web — Chat pour l'agent Hermes
+
+VERDICT : DOM SERVI IDENTIQUE OCTET PAR OCTET

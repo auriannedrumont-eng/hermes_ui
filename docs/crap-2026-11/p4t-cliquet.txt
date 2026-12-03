@@ -1,0 +1,12 @@
+avant : 38 fonctions, max 43 ; après : 25 fonctions, max 30
+GROSSIES (0) :
+BAISSES (1) :
+    43 ->    1  (-42)  AgentMotorEnTete
+NOUVELLES (5) :
+    14              ActionsEntete
+    12              FilEntete
+     9              libelleEtat
+     6              CauseConnue
+     6              toneDuMoteur
+DISPARUES (18) : ModeCard [components.settings.modes-section], ModeModelRow [components.settings.modes-section], ModesSection [components.settings.modes-section], PromptCard [components.settings.modes-section], Row [components.settings.modes-section], SingleTabGuard [components.single-tab-guard], Stepper [components.settings.modes-section], VoiceRow [components.settings.modes-section], flattenPrompts [components.settings.modes-section], getServerPrompts [components.settings.modes-section], getServerVoiceChars [components.settings.modes-section], isStandalone [components.single-tab-guard], otherIsPrimary [components.single-tab-guard], readHeartbeat [components.single-tab-guard], saveServerPrompts [components.settings.modes-section], saveServerVoiceChars [components.settings.modes-section], tabId [components.single-tab-guard], writeHeartbeat [components.single-tab-guard]
+

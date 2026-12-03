@@ -1,0 +1,14 @@
+P4-t — preuve verbatim sur ae7d69d
+
+source HEAD : 53244 octets, 1206 lignes
+attendu     : 57948 octets (rejeu du transformer)
+livre       : 57948 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches verbatim (corps d'origine) presentes telles quelles dans le livre :
+  tone     lignes 140- 152 : OK
+  etat     lignes 153- 166 : OK
+  fil      lignes 177- 224 : OK
+  cause    lignes 234- 248 : OK
+  actions  lignes 252- 287 : OK
+  -> 5 tranches

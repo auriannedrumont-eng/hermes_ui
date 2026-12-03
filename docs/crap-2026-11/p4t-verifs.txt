@@ -1,0 +1,109 @@
+== P4-t 2026-12-03 — verifications (tsc, eslint, Vitest, suite, crapper, pile, carte servie) ==
+
+Onzieme cible du classement final (apres P4-s) : AgentMotorEnTete 43
+(src/components/settings/agent-motor-card.tsx, 1206 lignes, 53 244 octets, CRLF)
+— l'en-tete de LA carte Hermes du moteur : pastille et libelle d'etat, le fil
+« une phrase par etat » (version installee / disponible / cause connue), le bloc
+« cause connue » lu dans le journal, les boutons d'action (retour arriere, mise
+a jour, reverifier). Decoupage en 5 feuilles, corps VERBATIM decoupes du HEAD
+ae7d69d (aucun renommage) ; l'orchestrateur garde sa coquille (div + h2 +
+Pastille), ses props et cinq appels (CC 1).
+
+Decisions de coupe :
+  - deux fonctions pures pour les chaines de priorite : toneDuMoteur (six
+    branches) et libelleEtat (huit branches). La declaration `const tone: … =`
+    devient `return (` et le `;` final devient `);` — la parenthese evite
+    l'insertion de point-virgule apres `return` (ASI), l'expression reste
+    verbatim ;
+  - trois composants : FilEntete 12 (le <p class="fil">, boutons lien compris),
+    CauseConnue 6 (fragment : le bloc n'est fait que de conteneurs d'expression
+    `{cond ? ( … ) : null}`, invalides nus dans un return), ActionsEntete 14
+    (retour arriere / mise a jour / reverifier) ;
+  - commentaires : ceux qui precedent un bloc (Pastille, LE fil, Cause connue,
+    Lot audit) restent au site d'appel ou descendent avec leur bloc quand ils le
+    documentent.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint src/components/settings/agent-motor-card.tsx --
+AVANT (HEAD ae7d69d, worktree detache) : 1 erreur, 1 avertissement
+APRES (fichier livre)                  : 1 erreur, 1 avertissement
+IDENTIQUE — anterieurs et hors perimetre : react-hooks/preserve-manual-memoization
+sur useVerifieLabel (memoisation manuelle non preservable, [state?.checkedAt]) et
+'logAt' assigne jamais lu (l'etat est utilise par appliquerJournalLog).
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRETEE pour les deux runs) --
+AVANT (reference : worktree detache de HEAD ae7d69d) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                   : 25/38, 1 ignore, 12 echecs
+11 NOMS identiques (test-429-reasons, agent-motor-flow, gateway-canonique,
+integration-fixes, origin-guards, providers-opencode, providers-wallets,
+providers-zai-coding, reattach-stream, service-token, source-guards) + 1 ecart
+environnemental identique a P4-m/n/o/p/q/r/s : agent-resolution (EXDEV : rename
+F:\hermes_web\hermes-agent -> C:\Users\...\Temp, cross-device).
+(p4t-suite-{avant,apres}.txt, p4t-suite-compare.txt, scripts/p4t_suite_compare.py)
+
+-- crapper (--no-coverage ; p4t-cibles-avant.txt / p4t-motor-card-apres.txt ; p4t-cliquet.txt OK) --
+   AgentMotorEnTete           43 -> 1
+   ActionsEntete 14 · FilEntete 12 · libelleEtat 9 · CauseConnue 6 · toneDuMoteur 6
+   (AgentMotorReplis 30 et ApercuNotes 15, inchanges)
+   (20 fonctions avant, 25 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 5 (crap-delta).
+Interface entiere (p4t-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+655 fonctions, 11 au-dessus de 30 (12 apres P4-s), max 40 (SingleTabGuard,
+ModesSection). Classement suivant : useChatSettings 39 · ComposerSaisie 38 ·
+ProfilesSection 36 · PromptPanelBody 36 · useSystemPrompts 36.
+
+-- Preuve verbatim --
+preuve_p4t_verbatim.py : rejeu de la transformation sur ae7d69d (git show), fichier
+livre compare OCTET PAR OCTET — PREUVE OK (53 244 -> 57 948 octets, 1206 -> 1341
+lignes) ; les 5 tranches verbatim retrouvees telles quelles dans le fichier livre
+(p4t-preuve-verbatim.txt).
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+AVANT : pile vivante sur le build P4-s (BUILD_ID GCOF5ytU7pUPZKzOp36KX, 22:51 ;
+build-rev 0b9a0b3) — capture AVANT 23:01. Arret propre 23:03:26 -> 23:03:30,
+puis kill des 2 arbres de superviseur (Caddy :81 relance par le superviseur,
+piege P4-k) : RESTANTS=0 sur les 5 ports. Suite autonome (2 runs). build-rev
+FALSIFIE (l'edition ne change pas HEAD : sans cela le lanceur servait l'ancien
+build). Lancement 23:04:5x :
+  23:05:02-23:05:26  build de production (24 s) ; BUILD_ID pxZghlXyUtgW0X9T7CRX5
+                     (23:05:21), POSTERIEUR au source (23:00:36)
+  23:05:32          OK mini-service · 23:05:39 OK interface · 23:05:42 OK passerelle
+  23:05:45          Surveillance active (ligne « le port 9140 est occupe mais la
+                    sonde n'a pas prouve que c'est NOTRE passerelle » : course
+                    connue ((124)) — la page servie ne porte AUCUN bandeau
+                    [HERMES_OFFLINE], releve dans les deux captures)
+build-rev = ae7d69d. Empreinte du build SERVI : le chunk qui porte la carte
+moteur (« Le relier a cette application ») est 3-4jom683ml_g.js — 648 291
+octets, sha256 ea97c451… en local ET servi sur :81 ; l'ancien chunk principal
+P4-s 3h6vkntxdydqg repond 404 ; la page servie cite ce chunk (1 occurrence).
+
+-- Rendu servi (navigateur 1440x900 ; meme script AVANT / APRES :
+   scripts/capture_p4t_moteur.py ; comparateur p4t_moteur_compare.py) --
+Parametres (bouton ⚙ de l'en-tete) -> section Systeme. Releve DOM de la SECTION
+de la carte (#t-motor) et de son ENTETE (premier div : pastille + fil + cause +
+boutons — exactement le bloc decoupe). Aucun bouton de la carte clique (aucune
+mutation).
+   section : 9 889 octets IDENTIQUE OCTET PAR OCTET
+   entete  : 2 628 octets IDENTIQUE OCTET PAR OCTET
+   marqueurs identiques des deux cotes : h2#t-motor 1 · pastille 1 · <p fil> 2 ·
+   boutons 2 · cause connue 1 · libelle d'etat rendu ; 0 erreur console.
+   Etat des captures (DONNEE, pas structure) : pastille « Mise a jour
+   disponible » (Hermes 0.23.6 propose, version installee inconnue) et cause
+   connue affichee (ligne de cadre lue dans le journal) — identiques avant/apres.
+SANS OBJET avec ces donnees (dit, corps verbatim + rejeu) : Hermes non detecte,
+operation en cours (mise a jour / retour), « Revenir a la version d'avant »,
+fil de secours et jauge d'age, cause « ModuleNotFoundError » (remede).
+
+Pieges de seance (a retenir) :
+  - l'en-tete de la carte est un ENSEMBLE de trois blocs de donnees (release,
+    cause, journal) : capturer la SECTION entiere fait entrer « Historique · N
+    etape(s) » et des horodatages — comparer l'EN-TETE (le bloc decoupe) et
+    normaliser HH:MM si besoin ;
+  - le premier browser_exec apres un arret/relance echoue sur bu-default.port
+    (restart_daemon) — le second passe : ne pas chercher une panne du harnais ;
+  - adresse du libelle : la pastille rend `<i aria-hidden>` + le texte dans un
+    <span> ; un motif sur le seul texte accentue (« Mise a jour disponible »)
+    rate silencieusement — viser `</i>…</span>`.
