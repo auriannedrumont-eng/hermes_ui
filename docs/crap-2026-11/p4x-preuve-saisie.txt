@@ -1,0 +1,15 @@
+P4-x — rangée de saisie SERVIE, AVANT / APRES (capture_p4x_saisie.py : frappe reelle, 1440x900)
+
+Comparaison sur la forme CANONIQUE (attributs tries : leur ordre dans le
+HTML serialise n'est pas semantique — seul ecart brut observe).
+
+  repos     : 3721 / 3721 caracteres — IDENTIQUE
+  saisi     : 3710 / 3710 caracteres — IDENTIQUE
+  menu      : 8327 / 8327 caracteres — IDENTIQUE
+  menu_bas  : 8327 / 8327 caracteres — IDENTIQUE
+
+Comportement (gestes reels) :
+  avant : menu ferme par Echap True · texte conserve '/' · champ vide apres effacement '' · erreurs console []
+  apres : menu ferme par Echap True · texte conserve '/' · champ vide apres effacement '' · erreurs console []
+
+VERDICT : RANGEE ET MENU IDENTIQUES OCTET PAR OCTET, COMPORTEMENT IDENTIQUE

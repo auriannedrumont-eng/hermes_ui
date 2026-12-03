@@ -1,0 +1,31 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ComposerBarre                  components.chat.composer              23   N/A       N/A
+toucheSaisie                   components.chat.composer              15   N/A       N/A
+useSaisie                      components.chat.composer              15   N/A       N/A
+BoutonDictee                   components.chat.composer              12   N/A       N/A
+useDepotGlisser                components.chat.composer              11   N/A       N/A
+etatEnvoi                      components.chat.composer               7   N/A       N/A
+useSlash                       components.chat.composer               6   N/A       N/A
+envoyer                        components.chat.composer               5   N/A       N/A
+BoutonEnvoi                    components.chat.composer               4   N/A       N/A
+collerFichiers                 components.chat.composer               4   N/A       N/A
+useJaugeContexte               components.chat.composer               4   N/A       N/A
+BoutonJoindre                  components.chat.composer               3   N/A       N/A
+ChampFichier                   components.chat.composer               3   N/A       N/A
+Composer                       components.chat.composer               3   N/A       N/A
+ComposerAlertes                components.chat.composer               3   N/A       N/A
+texteInvite                    components.chat.composer               3   N/A       N/A
+ComposerPied                   components.chat.composer               2   N/A       N/A
+ComposerPuces                  components.chat.composer               2   N/A       N/A
+ComposerRecouvrement           components.chat.composer               2   N/A       N/A
+ComposerSlash                  components.chat.composer               2   N/A       N/A
+ChampTexte                     components.chat.composer               1   N/A       N/A
+ComposerSaisie                 components.chat.composer               1   N/A       N/A
+draftStorageKey                components.chat.composer               1   N/A       N/A
+secondsLabel                   components.chat.composer               1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

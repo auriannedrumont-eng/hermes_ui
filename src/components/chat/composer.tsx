@@ -9,8 +9,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent as ReactClipboardEvent,
   type Dispatch,
   type DragEvent as ReactDragEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
   type SetStateAction,
 } from "react";
@@ -252,61 +254,37 @@ interface ComposerSaisieProps {
   canSend: boolean;
 }
 
-function ComposerSaisie({
-  textareaRef,
-  fileInputRef,
-  addFiles,
-  disabled,
-  pending,
-  value,
-  setSlashDismissed,
-  setValue,
-  showSlash,
-  slashMatches,
-  slashIndex,
-  setSlashIndex,
-  applyPrompt,
-  dictation,
-  isBusy,
-  onStop,
-  uploading,
-  hasBlocking,
-  submit,
-  canSend,
-}: ComposerSaisieProps) {
+// ── Sous-feuilles de ComposerSaisie (audit CRAP 2026-11, P4-x) : corps VERBATIM
+// découpés du HEAD ; les trois gestionnaires du textarea deviennent des appels,
+// les événements sont typés explicitement (convention ReactDragEvent du fichier).
+
+/** Libellé du champ selon l'état de la dictée. */
+function texteInvite(dictation: ReturnType<typeof useDictation>): string {
   return (
-        <div className="flex items-end gap-1.5 px-3 py-2.5 sm:px-4">
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/gif,image/webp,image/bmp,image/avif,audio/*,video/*,application/pdf,text/plain,text/markdown,text/csv,application/json,application/zip"
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files?.length) addFiles(e.target.files);
-              e.target.value = "";
-            }}
-            aria-label="Joindre des fichiers"
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={disabled || pending.length >= MAX_ATTACHMENTS}
-            aria-label="Joindre des fichiers (images, audio, vidéo, PDF)"
-            className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground disabled:opacity-40"
-          >
-            <Paperclip className="h-4.5 w-4.5" />
-          </Button>
-          <textarea
-            ref={textareaRef}
-            value={value}
-            onChange={(e) => {
-              setSlashDismissed(false);
-              setValue(e.target.value);
-            }}
-            onKeyDown={(e) => {
+              dictation.recording
+                ? `J'écoute… ${secondsLabel(dictation.seconds)} (clic sur le micro pour arrêter)`
+                : dictation.processing
+                  ? "Transcription de la dictée…"
+                  : "Envoyer un message à Hermes… (/ pour les commandes)"
+  );
+}
+
+interface ToucheSaisieDeps {
+  showSlash: boolean;
+  slashMatches: PromptTemplate[];
+  slashIndex: number;
+  setSlashIndex: Dispatch<SetStateAction<number>>;
+  applyPrompt: (tpl: PromptTemplate) => void;
+  setSlashDismissed: Dispatch<SetStateAction<boolean>>;
+  submit: () => void;
+}
+
+/** Clavier du textarea : navigation du menu slash, Entrée = envoi (sauf composition). */
+function toucheSaisie(
+  e: ReactKeyboardEvent<HTMLTextAreaElement>,
+  deps: ToucheSaisieDeps
+): void {
+  const { showSlash, slashMatches, slashIndex, setSlashIndex, applyPrompt, setSlashDismissed, submit } = deps;
               if (showSlash && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
                 e.preventDefault();
                 setSlashIndex((i) => {
@@ -328,26 +306,126 @@ function ComposerSaisie({
                 e.preventDefault();
                 submit();
               }
-            }}
-            onPaste={(e) => {
+}
+
+/** Collage : des fichiers dans le presse-papiers rejoignent les pièces jointes. */
+function collerFichiers(
+  e: ReactClipboardEvent<HTMLTextAreaElement>,
+  addFiles: ReturnType<typeof useComposerAttachments>["addFiles"]
+): void {
               const files = Array.from(e.clipboardData?.files ?? []);
               if (files.length > 0) {
                 e.preventDefault();
                 addFiles(files);
               }
+}
+
+interface ChampFichierProps {
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  addFiles: ReturnType<typeof useComposerAttachments>["addFiles"];
+}
+
+/** Input fichier caché (le trombone l'ouvre). */
+function ChampFichier({ fileInputRef, addFiles }: ChampFichierProps) {
+  return (
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/gif,image/webp,image/bmp,image/avif,audio/*,video/*,application/pdf,text/plain,text/markdown,text/csv,application/json,application/zip"
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files?.length) addFiles(e.target.files);
+              e.target.value = "";
             }}
-            placeholder={
-              dictation.recording
-                ? `J'écoute… ${secondsLabel(dictation.seconds)} (clic sur le micro pour arrêter)`
-                : dictation.processing
-                  ? "Transcription de la dictée…"
-                  : "Envoyer un message à Hermes… (/ pour les commandes)"
-            }
+            aria-label="Joindre des fichiers"
+          />
+  );
+}
+
+interface BoutonJoindreProps {
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  disabled: boolean;
+  pending: PendingAttachment[];
+}
+
+/** Trombone : ouvre le sélecteur de fichiers, désactivé au plafond. */
+function BoutonJoindre({ fileInputRef, disabled, pending }: BoutonJoindreProps) {
+  return (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={disabled || pending.length >= MAX_ATTACHMENTS}
+            aria-label="Joindre des fichiers (images, audio, vidéo, PDF)"
+            className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground disabled:opacity-40"
+          >
+            <Paperclip className="h-4.5 w-4.5" />
+          </Button>
+  );
+}
+
+interface ChampTexteProps {
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  addFiles: ReturnType<typeof useComposerAttachments>["addFiles"];
+  disabled: boolean;
+  value: string;
+  setSlashDismissed: Dispatch<SetStateAction<boolean>>;
+  setValue: Dispatch<SetStateAction<string>>;
+  showSlash: boolean;
+  slashMatches: PromptTemplate[];
+  slashIndex: number;
+  setSlashIndex: Dispatch<SetStateAction<number>>;
+  applyPrompt: (tpl: PromptTemplate) => void;
+  dictation: ReturnType<typeof useDictation>;
+  submit: () => void;
+}
+
+/** Le champ de saisie lui-même (une ligne, hauteur libre jusqu'à 200 px). */
+function ChampTexte({
+  textareaRef,
+  addFiles,
+  disabled,
+  value,
+  setSlashDismissed,
+  setValue,
+  showSlash,
+  slashMatches,
+  slashIndex,
+  setSlashIndex,
+  applyPrompt,
+  dictation,
+  submit,
+}: ChampTexteProps) {
+  return (
+          <textarea
+            ref={textareaRef}
+            value={value}
+            onChange={(e) => {
+              setSlashDismissed(false);
+              setValue(e.target.value);
+            }}
+            onKeyDown={(e) => toucheSaisie(e, { showSlash, slashMatches, slashIndex, setSlashIndex, applyPrompt, setSlashDismissed, submit })}
+            onPaste={(e) => collerFichiers(e, addFiles)}
+            placeholder={texteInvite(dictation)}
             aria-label="Message pour Hermes"
             rows={1}
             disabled={disabled}
             className="max-h-[200px] min-h-7 flex-1 resize-none bg-transparent py-1 text-base leading-relaxed placeholder:text-muted-foreground focus:outline-none disabled:opacity-40"
           />
+  );
+}
+
+interface BoutonDicteeProps {
+  dictation: ReturnType<typeof useDictation>;
+  disabled: boolean;
+}
+
+/** Micro : repos, écoute (pastille), transcription en cours. */
+function BoutonDictee({ dictation, disabled }: BoutonDicteeProps) {
+  return (
+    <>
           {dictation.supported ? (
             <Button
               type="button"
@@ -379,6 +457,23 @@ function ComposerSaisie({
               )}
             </Button>
           ) : null}
+    </>
+  );
+}
+
+interface BoutonEnvoiProps {
+  isBusy: boolean;
+  uploading: boolean;
+  hasBlocking: boolean;
+  onStop: () => void;
+  submit: () => void;
+  canSend: boolean;
+}
+
+/** À droite : arrêter la génération, pièces jointes en cours, ou envoyer. */
+function BoutonEnvoi({ isBusy, uploading, hasBlocking, onStop, submit, canSend }: BoutonEnvoiProps) {
+  return (
+    <>
           {isBusy ? (
             <Button
               type="button"
@@ -411,6 +506,60 @@ function ComposerSaisie({
               <ArrowUp className="h-4.5 w-4.5" />
             </Button>
           )}
+    </>
+  );
+}
+
+function ComposerSaisie({
+  textareaRef,
+  fileInputRef,
+  addFiles,
+  disabled,
+  pending,
+  value,
+  setSlashDismissed,
+  setValue,
+  showSlash,
+  slashMatches,
+  slashIndex,
+  setSlashIndex,
+  applyPrompt,
+  dictation,
+  isBusy,
+  onStop,
+  uploading,
+  hasBlocking,
+  submit,
+  canSend,
+}: ComposerSaisieProps) {
+  return (
+        <div className="flex items-end gap-1.5 px-3 py-2.5 sm:px-4">
+          <ChampFichier fileInputRef={fileInputRef} addFiles={addFiles} />
+          <BoutonJoindre fileInputRef={fileInputRef} disabled={disabled} pending={pending} />
+          <ChampTexte
+            textareaRef={textareaRef}
+            addFiles={addFiles}
+            disabled={disabled}
+            value={value}
+            setSlashDismissed={setSlashDismissed}
+            setValue={setValue}
+            showSlash={showSlash}
+            slashMatches={slashMatches}
+            slashIndex={slashIndex}
+            setSlashIndex={setSlashIndex}
+            applyPrompt={applyPrompt}
+            dictation={dictation}
+            submit={submit}
+          />
+          <BoutonDictee dictation={dictation} disabled={disabled} />
+          <BoutonEnvoi
+            isBusy={isBusy}
+            uploading={uploading}
+            hasBlocking={hasBlocking}
+            onStop={onStop}
+            submit={submit}
+            canSend={canSend}
+          />
         </div>
   );
 }

@@ -1,0 +1,18 @@
+P4-x — preuve verbatim sur 62335e3
+
+source HEAD : 43518 octets, 1121 lignes
+attendu     : 49299 octets (rejeu du transformer)
+livre       : 49299 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches (verification par corps) :
+  placeholder lignes 340-344 : OK
+  touche      lignes 310-330 : OK
+  coller      lignes 333-337 : OK
+  fichier     lignes 279-290 : OK
+  joindre     lignes 291-301 : OK
+  dictee      lignes 351-381 : OK
+  envoi       lignes 382-413 : OK
+  texte_haut  lignes : OK
+  texte_bas   lignes : OK
+  les trois gestionnaires du textarea sont devenus des appels (toucheSaisie / collerFichiers / texteInvite) : voir le script

@@ -2573,3 +2573,53 @@ fonctions, 8 au-dessus de 30 (9 après P4-v), max 38 (ComposerSaisie).
 - SANS OBJET (dit) : changement de modèle / d'effort / de permissions, bascule
   recherche web, saisie d'un champ expert — aucune écriture faite ; la chaîne du
   bus est exercée au chargement (valeurs issues du stockage client).
+
+## 42 — Séance du 2026-12-03 : P4-x — ComposerSaisie en 8 feuilles (38 → 1)
+
+Demande (quinzième cible du classement final §27) : ComposerSaisie 38
+(src/components/chat/composer.tsx) — la rangée de saisie : trombone et input
+fichier caché, textarea (menu slash au clavier, Entrée = envoi, collage),
+dictée vocale, boutons stop / pièces jointes en cours / envoyer.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé)
+
+`scripts/p4x_composer_saisie_feuilles.py` : sept tranches bornées + les deux
+bords du textarea (302-308 et 346-350, les trois gestionnaires du milieu
+devenant des appels) — `texteInvite` (placeholder selon la dictée),
+`toucheSaisie` (clavier du textarea, `deps` déstructuré), `collerFichiers`,
+`ChampFichier`, `BoutonJoindre`, `ChampTexte`, `BoutonDictee` et `BoutonEnvoi`
+(fragments pour les blocs `{cond ? ( … ) : null}`). ComposerSaisie garde sa
+coquille : le div de la rangée et cinq appels, CC 1.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 62335e3 — APRÈS = fichier
+### livré — `p4x-composer-{avant,apres}.txt`)
+
+   ComposerSaisie             38 → 1
+   toucheSaisie 15 · BoutonDictee 12 · BoutonEnvoi 4 · collerFichiers 4 ·
+   BoutonJoindre 3 · ChampFichier 3 · texteInvite 3 · ChampTexte 1
+   (18 fonctions avant, 24 après) — GROSSIES 0, BAISSES 1, NOUVELLES 8
+(`p4x-cliquet.txt`). Interface entière (`p4x-crap-interface.txt`) : 689
+fonctions, 7 au-dessus de 30 (8 après P4-w), max 36 (ProfilesSection,
+PromptPanelBody, useSystemPrompts).
+
+### C. Vérification (`p4x-verifs.txt`, `p4x-preuve-saisie.txt`, `p4x-preuve-verbatim.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 1 avertissement (`setPending`, antérieur)
+  identique avant et après. Vitest : 144/144. Suite autonome : 26/38 (worktree
+  détaché) → 25/38 pile arrêtée — 11 noms identiques + agent-resolution EXDEV.
+- Preuve verbatim : rejeu sur `git show 62335e3:` — OCTET PAR OCTET (43 518 →
+  49 299 octets), 7 tranches + les deux bords du textarea.
+- Rendu servi (1440x900, gestes réels : frappe « / », Flèche bas, Échap, puis
+  effacement) : rangée au repos (3 721 caractères), rangée après saisie (3 710),
+  menu slash (8 327) et menu après Flèche bas (8 327) IDENTIQUES ; menu fermé par
+  Échap, « / » conservé, champ vidé ensuite, 0 erreur console.
+- Écart brut, dit : l'ordre des attributs du bouton d'envoi change entre les deux
+  passes (`aria-label` / `disabled`) — ordre de sérialisation React, sans effet :
+  les états « après saisie » et « menu » sont identiques en brut, et la forme
+  canonique (attributs triés) donne les quatre états identiques.
+- Build servi prouvé : le chunk qui porte la rangée (2eg29w0djtaa1.js, 651 424
+  octets, sha256 473fd692…, daté 23:56:22) est cité par la page et servi avec le
+  même sha256 sur :81, seule copie du texte sur disque ; BUILD_ID
+  f0tKmYOW-TuAFXzhjfGj2 postérieur au source (23:54:29).
+- SANS OBJET (dit) : Entrée = envoi (aucun message envoyé), collage de fichiers,
+  dictée, plafond de pièces jointes, arrêt de génération — corps verbatim + rejeu.

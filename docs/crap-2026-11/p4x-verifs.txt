@@ -1,0 +1,88 @@
+== P4-x 2026-12-03 — verifications (tsc, eslint, Vitest, suite, crapper, pile, rangee servie) ==
+
+Quinzieme cible du classement final (apres P4-w) : ComposerSaisie 38
+(src/components/chat/composer.tsx, 1121 lignes, 43 518 octets ; blob LF, copie
+de travail CRLF) — la rangee de saisie du compositeur : trombone et input
+fichier cache, textarea (menu slash au clavier, Entree = envoi, collage de
+fichiers), dictee vocale, boutons stop / pieces jointes en cours / envoyer.
+Decoupage en 8 feuilles (2 fonctions de gestion d'evenement, 1 fonction pure,
+5 composants) ; ComposerSaisie garde sa coquille (le div + 5 appels) : CC 38 -> 1.
+
+Decisions de coupe :
+  - toucheSaisie : le clavier du textarea (menu slash, Entree sauf composition)
+    VERBATIM, dependances par un objet `deps` destructure ;
+  - collerFichiers : le corps d'onPaste VERBATIM ;
+  - texteInvite : le libelle du placeholder selon la dictee (chaine ternaire) ;
+  - ChampFichier / BoutonJoindre : l'input cache et le trombone (plafond de
+    pieces jointes) ;
+  - ChampTexte : le textarea ; ses trois gestionnaires deviennent des appels ;
+  - BoutonDictee / BoutonEnvoi : les deux blocs conditionnels, en fragments
+    (`{cond ? ( … ) : null}` n'est pas un retour JSX nu).
+Deux types d'evenement ajoutes a l'import react, dans la convention du fichier
+(`type KeyboardEvent as ReactKeyboardEvent`, `type ClipboardEvent as
+ReactClipboardEvent`).
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint src/components/chat/composer.tsx --
+AVANT (HEAD 62335e3, worktree detache) : 0 erreur, 1 avertissement
+                                        ('setPending' assigne jamais lu)
+APRES (fichier livre)                  : 0 erreur, 1 avertissement
+IDENTIQUE (anterieur).
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRETEE pour les deux runs) --
+AVANT (reference : worktree detache de HEAD 62335e3) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                  : 25/38, 1 ignore, 12 echecs
+11 NOMS identiques + agent-resolution (EXDEV) : ecart environnemental identique
+a P4-m/n/o/p/q/r/s/t/u/v/w.
+(p4x-suite-{avant,apres}.txt, p4x-suite-compare.txt, scripts/p4x_suite_compare.py)
+
+-- crapper (--no-coverage ; p4x-composer-{avant,apres}.txt ; p4x-cliquet.txt OK) --
+   ComposerSaisie             38 -> 1
+   toucheSaisie 15 · BoutonDictee 12 · BoutonEnvoi 4 · collerFichiers 4 ·
+   BoutonJoindre 3 · ChampFichier 3 · texteInvite 3 · ChampTexte 1
+   (18 fonctions avant, 24 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 8 (crap-delta).
+Interface entiere (p4x-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+689 fonctions, 7 au-dessus de 30 (8 apres P4-w), max 36 (ProfilesSection,
+PromptPanelBody, useSystemPrompts).
+
+-- Preuve verbatim --
+preuve_p4x_verbatim.py : rejeu de la transformation sur 62335e3 (git show),
+fichier livre compare OCTET PAR OCTET — PREUVE OK (43 518 -> 49 299 octets,
+1121 -> 1270 lignes) ; 7 tranches verbatim + les deux bords du textarea
+(302-308 et 346-350), les trois gestionnaires etant devenus des appels
+(p4x-preuve-verbatim.txt).
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret propre 23:55:13 + kill des arbres de superviseur : RESTANTS=0. Suite
+(2 runs). Lancement : marqueur a0c8047 vs HEAD 62335e3 -> reconstruction
+23:56:07 -> 23:56:37 (30 s) ; BUILD_ID f0tKmYOW-TuAFXzhjfGj2 (23:56:33),
+POSTERIEUR au source (23:54:29) ; mini-service 23:56:43, interface 23:56:50,
+passerelle 23:56:53, surveillance 23:56:56. build-rev = 62335e3.
+Empreinte du build SERVI : le chunk qui porte la rangee (« Envoyer un message a
+Hermes ») est 2eg29w0djtaa1.js — 651 424 octets, sha256 473fd692bf29cedc…,
+date 23:56:22, cite par la page servie, MEME sha256 servi sur :81 ; UNE SEULE
+copie de ce texte sur disque.
+
+-- Rendu servi (navigateur 1440x900 ; meme script AVANT / APRES :
+   scripts/capture_p4x_saisie.py ; comparateur p4x_saisie_compare.py) --
+Gestes REELS : clic dans le textarea, frappe « / » (menu slash), Fleche bas
+(selection suivante), Echap (menu ferme, texte intact), puis effacement par
+Retours arriere et attente du brouillon (2 s).
+   rangee au repos : 3 721 caracteres IDENTIQUE
+   rangee apres saisie : 3 710 caracteres IDENTIQUE
+   menu slash : 8 327 caracteres IDENTIQUE
+   menu apres Fleche bas : 8 327 caracteres IDENTIQUE
+   comportement : menu ferme par Echap dans les deux passes, « / » conserve,
+   champ vide apres effacement, 0 erreur console.
+ECART BRUT, dit : l'ordre des attributs du bouton d'envoi change entre les deux
+passes (`aria-label` avant `disabled` -> `disabled` avant `aria-label`) — ordre
+de serialisation React, sans effet : les etats « apres saisie » et « menu » sont
+identiques EN BRUT, et la comparaison canonique (attributs tries) donne les
+quatre etats identiques. Le comparateur le dit dans son en-tete.
+SANS OBJET avec ces gestes (dit) : Entree = envoi (aucun message envoye : pas de
+mutation), collage de fichiers, dictee (pas de micro), plafond de pieces
+jointes, arret de generation — corps verbatim + rejeu.

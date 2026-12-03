@@ -1,0 +1,16 @@
+avant : 18 fonctions, max 38 ; après : 24 fonctions, max 23
+GROSSIES (0) :
+BAISSES (1) :
+    38 ->    1  (-37)  ComposerSaisie
+NOUVELLES (8) :
+    15              toucheSaisie
+    12              BoutonDictee
+     4              BoutonEnvoi
+     4              collerFichiers
+     3              BoutonJoindre
+     3              ChampFichier
+     3              texteInvite
+     1              ChampTexte
+DISPARUES (2) : detectKind [hooks.use-composer-attachments], useComposerAttachments [hooks.use-composer-attachments]
+
+CLIQUET : aucune fonction existante n'a grossi — OK
