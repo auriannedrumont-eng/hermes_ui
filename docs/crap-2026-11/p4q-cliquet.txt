@@ -1,0 +1,13 @@
+avant : 10 fonctions, max 45 ; après : 16 fonctions, max 38
+GROSSIES (0) :
+BAISSES (1) :
+    45 ->    3  (-42)  Composer
+NOUVELLES (6) :
+    15              useSaisie
+    11              useDepotGlisser
+     7              etatEnvoi
+     6              useSlash
+     5              envoyer
+     4              useJaugeContexte
+
+CLIQUET : aucune fonction existante n'a grossi — OK

@@ -1,0 +1,4 @@
+transformation P4-q rejouée sur afcf470 (1057 lignes) -> 1121 lignes
+6 feuilles présentes dans le rejeu : useSaisie, useDepotGlisser, useSlash, etatEnvoi, useJaugeContexte, envoyer
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-q (octet par octet)

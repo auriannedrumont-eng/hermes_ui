@@ -1,0 +1,20 @@
+horodatage : 2026-12-03 21:56:54 vs 2026-12-03 21:59:46
+== repos : 10739 -> 10739 car. ; brut IDENTIQUE ; neutralisé 88 -> 88 segments, 88 identiques, 0 écart(s)
+== frappe : 10731 -> 10731 car. ; brut IDENTIQUE ; neutralisé 87 -> 87 segments, 87 identiques, 0 écart(s)
+== slash : 19056 -> 19056 car. ; brut IDENTIQUE ; neutralisé 163 -> 163 segments, 163 identiques, 0 écart(s)
+== slash_pl : 10730 -> 10730 car. ; brut IDENTIQUE ; neutralisé 87 -> 87 segments, 87 identiques, 0 écart(s)
+== glisser : 11028 -> 11028 car. ; brut IDENTIQUE ; neutralisé 91 -> 91 segments, 91 identiques, 0 écart(s)
+== apres_glisser : 10739 -> 10739 car. ; brut IDENTIQUE ; neutralisé 88 -> 88 segments, 88 identiques, 0 écart(s)
+== final : 10739 -> 10739 car. ; brut IDENTIQUE ; neutralisé 88 -> 88 segments, 88 identiques, 0 écart(s)
+frappe_valeur : 'Bonj' vs 'Bonj' -> OK
+slash_pl_valeur : 'pl' vs 'pl' -> OK
+final_valeur : '' vs '' -> OK
+slash_items : ['/traduisTraduire un texteTraduit le text', '/resumeRésumerRésume un texte ou un docu', ' vs ['/traduisTraduire un texteTraduit le text', '/resumeRésumerRésume un texte ou un docu', ' -> OK
+slash_pl_items : ['Chat', 'glm-4.5'] vs ['Chat', 'glm-4.5'] -> OK
+glisser_actif : True vs True -> OK
+apres_glisser_actif : False vs False -> OK
+brouillons_localStorage : '[]' vs '[]' -> OK
+erreurs : '[]' vs '[]' -> OK
+erreurs console APRÈS : []
+
+VERDICT : STRUCTURE IDENTIQUE — 7/7 états identiques après neutralisation (Radix, style), états de valeur et drapeaux identiques, 0 erreur console

@@ -1,0 +1,17 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+Composer                       components.chat.composer              45   N/A       N/A
+ComposerSaisie                 components.chat.composer              38   N/A       N/A
+ComposerBarre                  components.chat.composer              23   N/A       N/A
+ComposerAlertes                components.chat.composer               3   N/A       N/A
+ComposerPied                   components.chat.composer               2   N/A       N/A
+ComposerPuces                  components.chat.composer               2   N/A       N/A
+ComposerRecouvrement           components.chat.composer               2   N/A       N/A
+ComposerSlash                  components.chat.composer               2   N/A       N/A
+draftStorageKey                components.chat.composer               1   N/A       N/A
+secondsLabel                   components.chat.composer               1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

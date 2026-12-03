@@ -1,0 +1,9 @@
+AVANT (worktree HEAD) : 11 échecs : test-429-reasons.ts, test-agent-motor-flow.ts, test-gateway-canonique.ts, test-integration-fixes.ts, test-origin-guards.ts, test-providers-opencode.ts, test-providers-wallets.ts, test-providers-zai-coding.ts, test-reattach-stream.ts, test-service-token.ts, test-source-guards.ts
+APRES (arbre livré)   : 12 échecs : test-429-reasons.ts, test-agent-motor-flow.ts, test-agent-resolution.ts, test-gateway-canonique.ts, test-integration-fixes.ts, test-origin-guards.ts, test-providers-opencode.ts, test-providers-wallets.ts, test-providers-zai-coding.ts, test-reattach-stream.ts, test-service-token.ts, test-source-guards.ts
+SEULEMENT AVANT : []
+SEULEMENT APRES : ['test-agent-resolution.ts']
+NOMS DIFFERENTS
+AVANT OK       F:\hermes_web\.wt-avant\scripts\test-agent-resolution.ts  (76 ms)
+AVANT OK       F:\hermes_web\.wt-avant\scripts\test-agent-starter-core.ts  (211 ms)
+APRES ÉCHEC    F:\hermes_web\scripts\test-agent-resolution.ts  (40 ms) — exit 1
+APRES OK       F:\hermes_web\scripts\test-agent-starter-core.ts  (232 ms)

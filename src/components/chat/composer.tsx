@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type Dispatch,
+  type DragEvent as ReactDragEvent,
   type RefObject,
   type SetStateAction,
 } from "react";
@@ -704,67 +705,16 @@ function ComposerPied({ dictation }: ComposerPiedProps) {
   );
 }
 
-export function Composer({
-  disabled,
-  isBusy,
-  draftKey,
-  models,
-  modelsSource,
-  conversationMode,
-  conversationModeConfig,
-  onSetConversationMode,
-  webSearch,
-  onToggleWebSearch,
-  webSearchAvailable,
-  mode,
-  selectedModel,
-  onSelectModel,
-  effort,
-  onEffortChange,
-  expert,
-  onExpertChange,
-  permissionsMode,
-  onPermissionsChange,
-  contextBase,
-  canCompact,
-  compactRunning,
-  onCompact,
-  onNewSession,
-  onSend,
-  onStop,
-  onUploadFile,
-  onTranscribe,
-}: ComposerProps) {
-  const [value, setValue] = useState("");
-  // Pièces jointes en attente : hook dédié (F-03 — purge au changement de
-  // conversation + révocation des aperçus blob).
-  const {
-    pending,
-    setPending,
-    addFiles,
-    removePending,
-    clearAll,
-  } = useComposerAttachments({ draftKey, onUploadFile });
-  const [dragOver, setDragOver] = useState(false);
-  const [slashIndex, setSlashIndex] = useState(0);
-  const [permDialogOpen, setPermDialogOpen] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const dragDepthRef = useRef(0);
+// ── Feuilles de Composer (audit CRAP 2026-11, P4-q) : corps VERBATIM découpés du HEAD
+// (aucun renommage) ; les commentaires qui PRÉCÈDENT un bloc restent au site
+// d'appel, ceux qui sont DANS un bloc partent avec leur corps. Les valeurs passent
+// par un objet `deps` déstructuré sous le MÊME NOM ; les refs restent créés DANS
+// leur hook (un hook externe les recevant ferait crier exhaustive-deps — P4-o).
 
-  // Visibilité de la jauge : réglage fork.context.gauge (registre, défaut :
-  // affichée) — relû paresseusement à l'initialisation ; le bus du sheet
-  // Paramètres (FORK.md §7.4) met à jour en direct (callback externe).
-  const [gaugeVisible, setGaugeVisible] = useState(
-    () => readClientSetting<boolean>("fork.context.gauge") !== false
-  );
-  useEffect(
-    () =>
-      onSettingsChanged(({ key, value }) => {
-        if (key === "fork.context.gauge") setGaugeVisible(value !== false);
-      }),
-    []
-  );
+/** Saisie et brouillon persistant : valeur, textarea, effets de brouillon, insertion de texte (dictée) et application d'un gabarit. */
+function useSaisie(draftKey: string) {
+  const [value, setValue] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // ── Brouillons persistants (localStorage, par conversation) ──────────
   // Chargé à la MONTÉE de chaque conversation : la valeur initiale vient
@@ -852,10 +802,50 @@ export function Composer({
     textareaRef.current?.focus();
   }, []);
 
-  const dictation = useDictation({
-    onTranscript: insertText,
-    transcribe: (b64) => onTranscribe(b64, "audio/webm"),
-  });
+  const applyPrompt = useCallback((tpl: PromptTemplate) => {
+    setValue(tpl.prompt);
+    textareaRef.current?.focus();
+    // Place le curseur à la fin
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el) el.selectionStart = el.selectionEnd = el.value.length;
+    });
+  }, []);
+  return { value, setValue, textareaRef, insertText, applyPrompt };
+}
+
+/** Glisser-déposer de fichiers : profondeur de drag, état « déposer ici », 4 handlers. */
+function useDepotGlisser(deps: { addFiles: ReturnType<typeof useComposerAttachments>["addFiles"] }) {
+  const { addFiles } = deps;
+  const [dragOver, setDragOver] = useState(false);
+  const dragDepthRef = useRef(0);
+
+  const onDragEnter = (e: ReactDragEvent<HTMLDivElement>) => {
+          e.preventDefault();
+          dragDepthRef.current += 1;
+          if (e.dataTransfer?.types?.includes("Files")) setDragOver(true);
+  };
+  const onDragOver = (e: ReactDragEvent<HTMLDivElement>) => {
+          e.preventDefault();
+          if (e.dataTransfer?.types?.includes("Files")) setDragOver(true);
+  };
+  const onDragLeave = (e: ReactDragEvent<HTMLDivElement>) => {
+          e.preventDefault();
+          dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+          if (dragDepthRef.current === 0) setDragOver(false);
+  };
+  const onDrop = (e: ReactDragEvent<HTMLDivElement>) => {
+          e.preventDefault();
+          dragDepthRef.current = 0;
+          setDragOver(false);
+          if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+  };
+  return { dragOver, onDragEnter, onDragOver, onDragLeave, onDrop };
+}
+
+/** Commandes slash : jeton courant, correspondances, état « fermé par Échap », index clavier. */
+function useSlash(value: string) {
+  const [slashIndex, setSlashIndex] = useState(0);
 
   // ── Commandes slash ──────────────────────────────────────────────────
   const slashToken = /^\/(\S*)$/.exec(value.trim())?.[0] ?? null;
@@ -875,25 +865,27 @@ export function Composer({
     setLastSlashToken(slashToken);
     setSlashIndex(0);
   }
+  return { slashMatches, showSlash, slashIndex, setSlashIndex, setSlashDismissed };
+}
 
-  const applyPrompt = useCallback((tpl: PromptTemplate) => {
-    setValue(tpl.prompt);
-    textareaRef.current?.focus();
-    // Place le curseur à la fin
-    requestAnimationFrame(() => {
-      const el = textareaRef.current;
-      if (el) el.selectionStart = el.selectionEnd = el.value.length;
-    });
-  }, []);
-
-  // (Pièces jointes : useComposerAttachments — découpage 2026-11, F-03 inclus.)
-
+/** Pièces jointes prêtes / en cours / bloquantes et verdict « envoi possible ». */
+function etatEnvoi(deps: { pending: PendingAttachment[]; disabled: boolean; isBusy: boolean; value: string }) {
+  const { pending, disabled, isBusy, value } = deps;
   const ready = pending.filter((p) => p.uploaded);
   const uploading = pending.some((p) => p.uploading);
   const hasBlocking = pending.some((p) => !p.uploaded && !p.error);
   const canSend =
     !disabled && !isBusy && !uploading && !hasBlocking && (value.trim().length > 0 || ready.length > 0);
+  return { ready, uploading, hasBlocking, canSend };
+}
 
+/** Jauge de contexte : base du fil + brouillon en direct + pièces jointes prêtes. */
+function useJaugeContexte(deps: {
+  contextBase: ComposerProps["contextBase"];
+  ready: PendingAttachment[];
+  value: string;
+}) {
+  const { contextBase, ready, value } = deps;
   // ── Jauge de contexte : base du fil + brouillon en direct ─────────────
   // Le brouillon se compte pendant la frappe : la jauge grossit avant
   // même l'envoi. Les pièces jointes prêtes partent aussi dans le tour.
@@ -920,8 +912,21 @@ export function Composer({
     }
     return buildUsage(rows, contextBase.windowTokens, contextBase.windowEstimated);
   }, [contextBase, ready, value]);
+  return contextUsage;
+}
 
-  const submit = () => {
+/** Corps de submit : le brouillon n'est vidé QU'APRÈS acceptation de l'envoi. */
+function envoyer(deps: {
+  canSend: boolean;
+  value: string;
+  ready: PendingAttachment[];
+  onSend: ComposerProps["onSend"];
+  setValue: Dispatch<SetStateAction<string>>;
+  draftKey: string;
+  clearAll: () => void;
+  fileInputRef: RefObject<HTMLInputElement | null>;
+}) {
+  const { canSend, value, ready, onSend, setValue, draftKey, clearAll, fileInputRef } = deps;
     if (!canSend) return;
     const texte = value;
     const pieces = ready.map((p) => p.uploaded!);
@@ -941,31 +946,90 @@ export function Composer({
       clearAll();
       if (fileInputRef.current) fileInputRef.current.value = "";
     });
+}
+
+export function Composer({
+  disabled,
+  isBusy,
+  draftKey,
+  models,
+  modelsSource,
+  conversationMode,
+  conversationModeConfig,
+  onSetConversationMode,
+  webSearch,
+  onToggleWebSearch,
+  webSearchAvailable,
+  mode,
+  selectedModel,
+  onSelectModel,
+  effort,
+  onEffortChange,
+  expert,
+  onExpertChange,
+  permissionsMode,
+  onPermissionsChange,
+  contextBase,
+  canCompact,
+  compactRunning,
+  onCompact,
+  onNewSession,
+  onSend,
+  onStop,
+  onUploadFile,
+  onTranscribe,
+}: ComposerProps) {
+  const { value, setValue, textareaRef, insertText, applyPrompt } = useSaisie(draftKey);
+  // Pièces jointes en attente : hook dédié (F-03 — purge au changement de
+  // conversation + révocation des aperçus blob).
+  const {
+    pending,
+    setPending,
+    addFiles,
+    removePending,
+    clearAll,
+  } = useComposerAttachments({ draftKey, onUploadFile });
+  const { dragOver, onDragEnter, onDragOver, onDragLeave, onDrop } = useDepotGlisser({ addFiles });
+  const { slashMatches, showSlash, slashIndex, setSlashIndex, setSlashDismissed } = useSlash(value);
+  const [permDialogOpen, setPermDialogOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Visibilité de la jauge : réglage fork.context.gauge (registre, défaut :
+  // affichée) — relû paresseusement à l'initialisation ; le bus du sheet
+  // Paramètres (FORK.md §7.4) met à jour en direct (callback externe).
+  const [gaugeVisible, setGaugeVisible] = useState(
+    () => readClientSetting<boolean>("fork.context.gauge") !== false
+  );
+  useEffect(
+    () =>
+      onSettingsChanged(({ key, value }) => {
+        if (key === "fork.context.gauge") setGaugeVisible(value !== false);
+      }),
+    []
+  );
+
+  const dictation = useDictation({
+    onTranscript: insertText,
+    transcribe: (b64) => onTranscribe(b64, "audio/webm"),
+  });
+
+  // (Pièces jointes : useComposerAttachments — découpage 2026-11, F-03 inclus.)
+
+  const { ready, uploading, hasBlocking, canSend } = etatEnvoi({ pending, disabled, isBusy, value });
+
+  const contextUsage = useJaugeContexte({ contextBase, ready, value });
+
+  const submit = () => {
+    envoyer({ canSend, value, ready, onSend, setValue, draftKey, clearAll, fileInputRef });
   };
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
       <div
-        onDragEnter={(e) => {
-          e.preventDefault();
-          dragDepthRef.current += 1;
-          if (e.dataTransfer?.types?.includes("Files")) setDragOver(true);
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          if (e.dataTransfer?.types?.includes("Files")) setDragOver(true);
-        }}
-        onDragLeave={(e) => {
-          e.preventDefault();
-          dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
-          if (dragDepthRef.current === 0) setDragOver(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          dragDepthRef.current = 0;
-          setDragOver(false);
-          if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
-        }}
+        onDragEnter={onDragEnter}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
         className={`relative rounded-2xl border bg-card shadow-sm transition-all focus-within:shadow-md ${
           dragOver
             ? "border-hermes ring-2 ring-hermes/30"

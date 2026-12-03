@@ -1,0 +1,119 @@
+== P4-q 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, compositeur servi, envoi réel) ==
+
+Huitième cible du classement final (après P4-p) : Composer 45
+(src/components/chat/composer.tsx, 1 057 lignes, LF) — l'orchestrateur de la barre
+de saisie : état de la valeur et textarea, brouillons persistants (ajustement
+pendant le rendu + cleanup, synchro, focus, debounce, redimensionnement), dictée
+(insertText), commandes slash, pièces jointes (hook dédié, antérieur), verdict
+d'envoi, jauge de contexte, submit, glisser-déposer (4 handlers inline) et le JSX
+(feilles antérieures Recouvrement / Slash / Puces / Saisie / Barre / Alertes /
+Pied). Découpage en 6 feuilles, corps VERBATIM découpés du HEAD afcf470 ;
+l'orchestrateur garde useComposerAttachments, fileInputRef, permDialogOpen, la
+jauge visible, useDictation et le JSX (CC 3).
+
+Décisions de coupe :
+  - useSaisie possède value / textareaRef et tout le bloc des brouillons (refs
+    créés DANS le hook — leçon P4-o) ET les deux useCallback à deps [] insertText
+    / applyPrompt : laissés dans l'orchestrateur, ils lisaient setValue et
+    textareaRef depuis un hook → 2 avertissements react-hooks/exhaustive-deps
+    NOUVEAUX à la première écriture ; désactivation de lint REFUSÉE, fichier
+    remis à HEAD, callbacks descendus dans le hook (renommé useSaisie pour cela) ;
+  - les 4 handlers de glisser-déposer inline deviennent des consts nommés dans
+    useDepotGlisser (corps des handlers verbatim ; type de l'événement explicite
+    ReactDragEvent<HTMLDivElement> — ajout d'un type à l'import react, seule
+    ligne d'import touchée) ;
+  - useSlash (états slashIndex / slashDismissed / lastSlashToken + ajustement
+    pendant le rendu, verbatim), etatEnvoi (pur), useJaugeContexte (le useMemo
+    tel quel), envoyer (corps de submit) ; deps déstructurés sous le MÊME NOM.
+
+Incidents de séance (aucun fichier laissé cassé, tsc 0 à chaque écriture) :
+  1. assertion de fin de tranche fausse (la tranche brouillon finit à la l. 844
+     « }, [value]); », j'avais cité la l. 843) — abort au dry-run ;
+  2. relecture du dry-run : setSlashDismissed passé à ComposerSaisie mais son état
+     partait dans useSlash sans être retourné — corrigé AVANT écriture ;
+  3. première écriture : +2 avertissements exhaustive-deps (voir plus haut) →
+     remise à HEAD, callbacks descendus ;
+  4. lignes vides doublées par le gabarit (une ligne de marque apporte son saut,
+     la tranche le sien) → remise à HEAD, marques collées (jeton vide filtré),
+     repli des vides consécutives dans le corps de l'orchestrateur (l'original
+     n'en a jamais deux : asserté). Total : trois réécritures, aucune sur un
+     fichier à moitié coupé.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/chat/composer.tsx --
+AVANT (HEAD afcf470, worktree détaché) : 0 erreur, 1 avertissement
+APRÈS (fichier livré)                  : 0 erreur, 1 avertissement
+IDENTIQUE et antérieur : « 'setPending' is assigned a value but never used »
+(l. 743 → 987). Aucune entrée nouvelle (setters et refs créés dans useSaisie y
+restent reconnus stables).
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRÊTÉE pour les deux runs) --
+AVANT (référence : worktree détaché de HEAD afcf470) : 26/38, 1 ignoré, 11 échecs
+APRÈS (arbre livré)                                  : 25/38, 1 ignoré, 12 échecs
+11 NOMS D'ÉCHECS IDENTIQUES ; 1 écart environnemental, identique à P4-m/n/o/p :
+agent-resolution (EXDEV). Portable intact : 10 966 fichiers.
+
+-- crapper (--no-coverage ; p4q-composer-{avant,apres}.txt ; p4q-cliquet.txt OK) --
+   Composer                   45 → 3
+   useSaisie 15 · useDepotGlisser 11 · etatEnvoi 7 · useSlash 6 · envoyer 5
+   useJaugeContexte 4
+   (10 fonctions avant, 16 après) — GROSSIES 0, BAISSES 1, NOUVELLES 6 (crap-delta).
+useSaisie 15 = à la limite ~15 : brouillons (8) + insertText (3) + applyPrompt ;
+les callbacks y sont pour que eslint reconnaisse setters et refs comme stables.
+Interface entière (p4q-crap-interface.txt ; « au-dessus de 30 » = ≥ 30) :
+630 fonctions, 14 au-dessus de 30 (15 après P4-p), max 44 (Sidebar).
+
+-- Preuve --
+preuve_p4q_verbatim.py : rejeu de la transformation sur afcf470 (git show), fichier
+livré comparé OCTET PAR OCTET — PREUVE OK (1 057 → 1 121 lignes, LF intact).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+AVANT : pile levée à 21:45:40 (build P4-p iAO3da5DupbLyrdgIb3dE = HEAD afcf470
+pour src/) ; capture AVANT à 21:56:54. Arrêt propre 21:57:14, RESTANTS=0, 5 ports
+fermés. Suite autonome deux fois. Marqueur FALSIFIÉ. Lancement 21:57:51 :
+  21:57:59-58:24   build de production (25 s) — BUILD_ID FNq9W9TflxnAHMLoXMsRQ
+                   (21:58:20), POSTÉRIEUR au source (21:55:30)
+  21:58:31         OK mini-service · 21:58:38 OK interface · 21:58:42 OK passerelle
+  21:58:45         Surveillance active
+build-rev = afcf470 ; pas de drapeau build-echoue.flag ; page 40 038 octets.
+Empreinte du build SERVI : chunk principal 15s1c5fh7qnhl.js (644 014 octets,
+sha256 c5854137…) AVANT → 1srbz1673mwf1.js (644 984 octets, sha256 c6978e47…)
+APRÈS ; clé des deps de envoyer lisible dans le minifié : `clearAll:` 0 → 4 ; le
+chunk servi sur :81 a le MÊME sha256.
+
+-- Rendu servi (navigateur 1440x900 ; même script rejoué AVANT et APRÈS :
+   scripts/capture_p4q_compositeur.py) — 7 états, TOUS IDENTIQUES OCTET PAR OCTET --
+   repos 10 739 car. · frappe « Bonj » 10 731 (jauge : brouillon compté) ·
+   menu slash « / » 19 056 (ouvert : /traduis, /resume, …) · « pl » 10 730
+   (fermé) · glisser actif 11 028 (+289 : encart « déposer ici » + anneau) ·
+   après glisser 10 739 · final 10 739 (brouillon effacé par touches réelles,
+   aucune clé de brouillon dans localStorage). Valeurs, listes d'éléments et
+   drapeaux identiques ; 0 erreur console (p4q_compositeur_compare.py,
+   p4q-preuve-compositeur.txt).
+   NB honnête : la frappe est RÉELLE (fill_input, touches Backspace) ; le
+   glisser-déposer est exécuté par événements SYNTHÉTIQUES dragenter / dragleave
+   portant un fichier fictif (DataTransfer vide : le handler exige « Files » dans
+   types) — les 4 handlers tournent pour de vrai, le geste souris lui-même n'est
+   pas rejoué.
+Envoi RÉEL depuis le compositeur APRÈS la coupe (capture_p4p_fil.py) : message
+« Reponds uniquement par le mot pong… » par frappe + Entrée → réponse « pong »,
+0 erreur console, conversation de sonde supprimée (10 → 11 → 10 lignes) :
+chemin submit → envoyer exercé (brouillon vidé après acceptation, envoi).
+Chemins NON exercés (corps verbatim + preuve par rejeu) : refus d'envoi
+(accepte === false), pièces jointes réelles (upload, puces, blocage), drop réel
+de fichiers, dictée vocale, réglage fork.context.gauge changé en direct.
+
+Pièges de séance (à retenir) :
+  - un hook qui retourne setters / refs vers l'orchestrateur fait crier
+    exhaustive-deps sur tout useCallback à deps [] du composant : les callbacks
+    concernés descendent dans le hook ;
+  - deux marques de gabarit « ligne de marque + ligne vide » donnent DEUX vides
+    (la tranche finit déjà par un saut) : lignes de marque consécutives = un vide ;
+  - DataTransfer vide : types ne contient pas « Files » — ajouter un File fictif ;
+  - fill_input sur le textarea a REMPLACÉ la valeur (« / » puis « pl » → « pl »).
+
+Observations hors périmètre (à part) : setPending inutilisé (antérieur).
