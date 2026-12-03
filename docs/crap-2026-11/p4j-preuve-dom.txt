@@ -1,0 +1,54 @@
+== P4-j 2026-12-03 — preuve DOM de la carte Hermes (section[aria-labelledby=t-motor], Paramètres > Système) ==
+AVANT = build 145 (BUILD_ID wuLuy9aAqRxRjdE4gM8mG 11:50:19), capture 12:47, ancien AgentMotorBlocs
+APRES = build P4-j (BUILD_ID 7NnqhBl464UymDQPyXuB4 12:56:19), capture 12:57, nouveau decoupage
+Navigateur 1440x900, clics reels souris : Parametres > Systeme > (defaut) > summary Historique > bouton autre poste > Toute la liste
+
+--- AVANT vs APRES (p4j_dom_compare.py) ---
+== defaut : 9594 -> 10316 car. (+722) ; 91 -> 94 segments, 91 identiques, 1 écart(s)
+   insert : -0 / +3 segment(s) ; +722 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: ModuleNotFoundError: No module named 'dotenv' C'est un défau »
+== historique-ouvert : 9602 -> 10324 car. (+722) ; 91 -> 94 segments, 91 identiques, 1 écart(s)
+   insert : -0 / +3 segment(s) ; +722 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: ModuleNotFoundError: No module named 'dotenv' C'est un défau »
+== autre-poste-ouvert : 13195 -> 13917 car. (+722) ; 105 -> 108 segments, 105 identiques, 1 écart(s)
+   insert : -0 / +3 segment(s) ; +722 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: ModuleNotFoundError: No module named 'dotenv' C'est un défau »
+== notes-toutes : 15717 -> 16439 car. (+722) ; 121 -> 124 segments, 121 identiques, 1 écart(s)
+   insert : -0 / +3 segment(s) ; +722 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: ModuleNotFoundError: No module named 'dotenv' C'est un défau »
+
+TOTAL écarts : 4 — tous dans le bloc « Cause connue » (AgentMotorEnTete, donnée state.gatewayCause) ou l'historique (AgentMotorReplis, données du journal).
+
+--- APRES vs APRES apres clic Revérifier (entree de journal ajoutee par le clic) ---
+== defaut : 10316 -> 10356 car. (+40) ; 94 -> 94 segments, 87 identiques, 3 écart(s)
+   replace : -1 / +1 segment(s) ; +37 car. « Historique · 9 étapes »
+      (remplace : « Historique · 8 étapes »)
+   insert : -0 / +5 segment(s) ; +390 car. « 03/12 12:59 Contrôle automatique de l'interface ✕ »
+   replace : -6 / +1 segment(s) ; +97 car. « Les 8 plus récentes sont affichées sur 9. »
+      (remplace : « 21/11 06:32 Mise à jour du moteur Hermes v0.21.0 ✕ »)
+== historique-ouvert : 10324 -> 10364 car. (+40) ; 94 -> 94 segments, 87 identiques, 3 écart(s)
+   replace : -1 / +1 segment(s) ; +37 car. « Historique · 9 étapes »
+      (remplace : « Historique · 8 étapes »)
+   insert : -0 / +5 segment(s) ; +390 car. « 03/12 12:59 Contrôle automatique de l'interface ✕ »
+   replace : -6 / +1 segment(s) ; +97 car. « Les 8 plus récentes sont affichées sur 9. »
+      (remplace : « 21/11 06:32 Mise à jour du moteur Hermes v0.21.0 ✕ »)
+== autre-poste-ouvert : 13917 -> 13957 car. (+40) ; 108 -> 108 segments, 101 identiques, 3 écart(s)
+   replace : -1 / +1 segment(s) ; +37 car. « Historique · 9 étapes »
+      (remplace : « Historique · 8 étapes »)
+   insert : -0 / +5 segment(s) ; +390 car. « 03/12 12:59 Contrôle automatique de l'interface ✕ »
+   replace : -6 / +1 segment(s) ; +97 car. « Les 8 plus récentes sont affichées sur 9. »
+      (remplace : « 21/11 06:32 Mise à jour du moteur Hermes v0.21.0 ✕ »)
+== notes-toutes : 16439 -> 16479 car. (+40) ; 124 -> 124 segments, 117 identiques, 3 écart(s)
+   replace : -1 / +1 segment(s) ; +37 car. « Historique · 9 étapes »
+      (remplace : « Historique · 8 étapes »)
+   insert : -0 / +5 segment(s) ; +390 car. « 03/12 12:59 Contrôle automatique de l'interface ✕ »
+   replace : -6 / +1 segment(s) ; +97 car. « Les 8 plus récentes sont affichées sur 9. »
+      (remplace : « 21/11 06:32 Mise à jour du moteur Hermes v0.21.0 ✕ »)
+
+TOTAL écarts : 12 — tous dans le bloc « Cause connue » (AgentMotorEnTete, donnée state.gatewayCause) ou l'historique (AgentMotorReplis, données du journal).
+
+
+--- APRES 13:12 (cause disparue seule apres la re-sonde > 15 min) vs AVANT ---
+== defaut (AVANT 12:47 vs APRES 13:12, cause disparue) : 9594 -> 9634 car. (+40) ; 91 -> 91 segments, 84 identiques
+   replace : « Historique · 8 étapes » -> « Historique · 9 étapes »
+   insert : «  » -> « 03/12 12:59 Contrôle automatique de l'interface ✕ »
+   replace : « 21/11 06:32 Mise à jour du moteur Hermes v0.21.0 ✕ » -> « Les 8 plus récentes sont affichées sur 9. »
+Delta « Toute la liste » (notes depliees) : AVANT +2522 · APRES +2522
+Delta « autre poste » (formulaire ouvert) : AVANT +3593 · APRES +3593
+Delta « historique » ouvert (attribut open) : AVANT +8 (9602 - 9594)

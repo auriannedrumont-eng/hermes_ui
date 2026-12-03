@@ -1705,3 +1705,74 @@ import » du premier coup ; à chaque boot la copie du mini-service gagne la
 course au port 9140 (ligne « le port est occupé mais la sonde n'a pas prouvé
 que c'est NOTRE passerelle » du lanceur, sans effet : 9140 tenu par le
 python-portable du dossier, « mode gateway », aucun bandeau).
+
+## 28 — Séance du 2026-12-03 : P4-j — AgentMotorBlocs en feuilles (57 → 1)
+
+Demande (première cible du classement final §27) : AgentMotorBlocs 57
+(src/components/settings/agent-motor-card.tsx, 1002 lignes CRLF) — la feuille
+« blocs d'état » de la carte Hermes (Paramètres > Système) : aperçu des
+changements de la release, scénario « problème » avec message prêt à copier,
+fil live de l'opération.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4j_agent_motor_blocs_feuilles.py` : le corps d'avant le return
+(59 lignes : états, message à transmettre, copie, fil, notes) est coupé en UN
+bloc puis TRANCHÉ PAR LIGNES (chaque bordure assertée — aucun caractère de
+bordure recopié) en trois feuilles de fonction :
+- messageDiagnostic (11) — fonction pure : le texte « message à transmettre » ;
+- useCopieMessage (2) — hook : toast, état `copied`, copierMessage ;
+- useFilOperation (8) — hook : verdict, fil, jalonCourant, tick, ageLigne.
+Les trois blocs JSX deviennent des composants qui RÉÉMETTENT leur ouvrant
+(`{cond ? (`, avalé par l'ancre) et possèdent leur état local :
+ApercuNotes (15 : notesOpen + les 3 const de notes) · ScenarioProbleme (7 :
+diagOpen) · FilLive (9, via useFilOperation). Dans la boucle du fil, le `<p>`
+devient LigneFil (11) et `key={i}` passe sur l'appel (précédent P4-c) — la
+seule ligne du corps frappée à la main hors gabarits. Le docblock « Feuille 2 »
+est mis à jour (commentaire, hors corps). AgentMotorBlocs garde signature et
+props (AgentMotorCard 52 ne bouge pas) et devient un emballage sans état.
+Aucun incident de séance côté code : tsc front propre à la première écriture.
+
+`scripts/preuve_p4j_verbatim.py` : rejeu de la transformation sur eaaee2b
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (1002 → 1102 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD eaaee2b, arbre propre —
+### APRÈS = fichier réel — `p4j-agent-motor-card-{avant,apres}.txt`)
+
+   AgentMotorBlocs             57 → 1
+   ApercuNotes                 —   15 (feuille, la plus lourde)
+   LigneFil · messageDiagnostic — 11
+   FilLive 9 · useFilOperation 8 · ScenarioProbleme 7 · useCopieMessage 2
+   AgentMotorCard 52 · AgentMotorEnTete 43 · AgentMotorReplis 30 — inchangés
+   (4 fonctions avant, 11 après)
+Aucune fonction existante n'a grossi (cliquet crap-delta). Interface entière
+(`p4j-crap-interface.txt`) : 565 fonctions, 21 au-dessus de 30, max 55.
+
+### C. Vérification (`p4j-verifs.txt`, `p4j-preuve-dom.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 1 erreur + 1 avertissement avant comme après,
+  identiques et antérieurs (preserve-manual-memoization sur verifieLabel,
+  logAt non utilisé — dans AgentMotorCard, non touché).
+- Vitest : 144/144. Suite autonome : référence worktree HEAD 24/38 (13
+  échecs) → livré 22/38 — 13 noms IDENTIQUES + 2 échecs neufs, environnement
+  seulement (EBUSY pile vivante).
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : marqueur falsifié
+  (fichier non commité), build 26 s, 14/14 chunks 200, chunk principal changé,
+  BUILD_ID postérieur à la modification du source, empreinte de LigneFil et
+  FilLive lisible dans le chunk. INCIDENT D'ENVIRONNEMENT (le troisième,
+  §27) : l'étape dépendances a cassé python_dotenv (dist-info sans dossier),
+  agent muet [HERMES_OFFLINE] — réparé par force-reinstall ciblé, prouvé par
+  import, pile relancée, « OK agent branché (9140) », aucun bandeau.
+- Rendu servi (1440x900, clics réels), références capturées sur le build 145 :
+  DOM de la carte IDENTIQUE segment par segment dans 4 états (défaut,
+  historique ouvert, « autre poste », notes dépliées par « Toute la liste »)
+  — un seul écart, identique dans les 4 : le bloc « Cause connue » de
+  AgentMotorEnTete (feuille non touchée), donnée state.gatewayCause périmée
+  de l'incident dotenv (calculée au boot du mini-service avant l'agent, gardée
+  15 min) ; disparue seule à 13:12, défaut = AVANT + l'entrée de journal de
+  mon propre « Revérifier ».
+- Chemins NON exercés (corps verbatim + preuve par rejeu) : scénario
+  « problème », fil live d'une opération en cours, mise à jour, liaison
+  gateway, documents générés. Le QA DOM dédié (qa-motor-card-v3-dom.ts) est
+  Linux-only : non jouable ici.

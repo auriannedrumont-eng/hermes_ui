@@ -1,0 +1,118 @@
+== P4-j 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Première cible du classement final (145) : AgentMotorBlocs 57
+(src/components/settings/agent-motor-card.tsx, 1002 lignes CRLF) — la feuille
+« blocs d'état » de la carte Hermes (Paramètres > Système) : aperçu des
+changements de la release, scénario « problème » avec message prêt à copier,
+fil live de l'opération. Découpage en 2 hooks + 1 fonction pure + 4 composants
+feuille, corps VERBATIM découpés du HEAD ; AgentMotorBlocs devient un
+emballage sans état (CC 1), même signature, mêmes props — AgentMotorCard (52)
+ne bouge pas. Aucun incident de séance côté code : tsc front propre à la
+première écriture (la règle de l'ouvrant réémis, appliquée dès le gabarit).
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/settings/agent-motor-card.tsx --
+AVANT (HEAD eaaee2b, worktree détaché) : 1 erreur, 1 avertissement
+APRÈS (fichier livré)                  : 1 erreur, 1 avertissement
+Les deux sont ANTÉRIEURS et identiques, dans AgentMotorCard (non touché) :
+  react-hooks/preserve-manual-memoization sur le useMemo `verifieLabel`
+  (déps [state?.checkedAt] vs `state` inféré) — ligne 837 → 937 ;
+  no-unused-vars `logAt` — ligne 772 → 872.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence, worktree détaché HEAD eaaee2b) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (arbre livré, pile vivante)              : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+13 noms d'échecs IDENTIQUES (429-reasons, agent-motor-flow, agent-starter-core,
+gateway-canonique, integration-fixes, origin-guards, providers-opencode,
+providers-wallets, providers-zai-coding, reattach-stream, render-pipeline,
+service-token, source-guards). 2 échecs NEUFS, environnement seulement :
+  scripts/test-agent-resolution.ts — EBUSY rename F:\hermes_web\hermes-agent
+  scripts/test-pool-ghost-streams.ts — EBUSY rename db\hermes-chat.sqlite
+  (fichiers tenus par la passerelle et le service de la pile vivante ; ces deux
+  tests PASSENT dans le worktree — piège connu).
+
+-- crapper (--no-coverage ; p4j-agent-motor-card-{avant,apres}.txt ; cliquet crap-delta OK) --
+   AgentMotorBlocs           57 → 1
+   ApercuNotes               —   15 (feuille, la plus lourde : bloc notes + état + 3 const)
+   LigneFil · messageDiagnostic — 11
+   FilLive 9 · useFilOperation 8 · ScenarioProbleme 7 · useCopieMessage 2
+   AgentMotorCard 52 → 52 · AgentMotorEnTete 43 → 43 · AgentMotorReplis 30 → 30
+   (4 fonctions avant, 11 après) — GROSSIES 0, BAISSES 1, NOUVELLES 7.
+Interface entière (p4j-crap-interface.txt) : 565 fonctions, 21 au-dessus de 30
+(22 avant), max 55 (SystemSection).
+
+-- Preuve --
+preuve_p4j_verbatim.py : rejeu de la transformation sur eaaee2b (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (1002 → 1102 lignes, CRLF
+intact : 1102 CRLF / 1102 LF).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre 12:51:22, 5 ports fermés, 2 superviseurs survivants tués par
+taskkill /T (RESTANTS=0), pas de drapeau build-echoue.flag. build-rev = eaaee2b
+= HEAD (fichier non commité) : marqueur FALSIFIÉ pour forcer la reconstruction.
+Hermes-Web.exe 12:51:56 :
+  12:52:05   build de production… 12:52:31 OK (26 s), BUILD_ID bZC-TE07cMmVWI4Il2fTU
+             (12:52:27)
+  12:52:33   « le marqueur des dépendances ment » → réinstallation
+  12:52:48   « l'installation dit ok mais l'import de ruamel.yaml échoue »
+  12:53:01   OK interface · 12:53:04 OK passerelle · 12:53:34 agent muet en
+             45 s : ModuleNotFoundError 'dotenv' → [HERMES_OFFLINE] (3e
+             occurrence de l'incident d'ENVIRONNEMENT documenté §27).
+Réparation 12:54:37 : pip --force-reinstall --no-deps python_dotenv==1.2.4
+(dist-info sans dossier dotenv/), preuve par IMPORT OK (ruamel.yaml, dotenv,
+anyio, starlette, uvicorn, click). Le lanceur ne relance pas un agent mort
+après son boot → arrêt + arbres tués (RESTANTS=0, 5 ports fermés) + Hermes-Web.exe
+12:55:55 (mon script de lancement a refalsifié le marqueur → seconde
+reconstruction 24 s, même source, inoffensive) :
+  12:56:27   « dépendances installées et PROUVÉES par import (ruamel.yaml) »
+  12:56:39   OK interface · 12:56:42 OK passerelle
+  12:56:44   OK agent branché (9140) — aucun bandeau, pastille « Hermes branché ».
+.next/build-rev = eaaee2b (= HEAD 145). BUILD_ID 7NnqhBl464UymDQPyXuB4 écrit
+12:56:19, POSTÉRIEUR à la modification du source (12:49:08). Page
+http://127.0.0.1:81/ : HTTP 200, 40 038 octets ; 14 chunks cités, 14/14
+répondent 200 ; chunk principal changé (1lyx2qh → 3h3-e_h48m43y.js). Empreinte
+de la structure NEUVE dans ce chunk (clés de props lisibles) :
+`function pZ(e){let{l:t,i:r,arr:n,op:s,ageLigne:a}=e;return(0,A.jsxs)("p",{className:"flex
+items-baseline gap-2.5 text-[12.5px] "…` = LigneFil ; `{op:a,log:i}=e,{verdict:o,fil:l,jalonCourant:d,ageLigne:c}=`
+= FilLive (useFilOperation inliné par React Compiler).
+
+-- Rendu servi (navigateur 1440x900, clics réels souris) --
+Références capturées AVANT (12:47, build 145, BUILD_ID wuLuy9aAqRxRjdE4gM8mG) sur
+la carte en état « Mise à jour disponible » (0.23.6) : défaut 9 594 car. ;
+historique ouvert 9 602 ; « autre poste » ouvert 13 195 ; notes dépliées
+(« Toute la liste ») 15 717. APRÈS (12:57, build P4-j) mêmes gestes : 10 316 /
+10 324 / 13 917 / 16 439 — comparaison SEGMENT PAR SEGMENT (p4j_dom_compare.py,
+p4j-preuve-dom.txt) : 91/91, 91/91, 105/105, 121/121 segments identiques, UN
+seul écart identique dans les 4 états = le bloc « Cause connue » (+722 car.)
+de AgentMotorEnTete (feuille NON touchée) : donnée state.gatewayCause encore
+« No module named 'dotenv' » — l'état moteur est calculé au boot du
+mini-service (12:56:31) alors que l'agent n'ouvrait 9140 qu'à 12:56:44, et
+agent:motor-state ne recalcule que si la dernière vérification a > 15 min.
+Comportement ANTÉRIEUR du service, hors périmètre. Clic réel « Revérifier »
+12:59 : entrée d'historique « Contrôle automatique de l'interface » (✕ comme
+toutes les entrées depuis le 21/11 — état antérieur) → +40 car. de DONNÉES.
+À 13:12:40 (re-sonde passée) : cause disparue seule, pastille « Hermes branché »,
+aucun [HERMES_OFFLINE] ; défaut 9 634 = AVANT + les 40 car. du journal (84/91
+segments identiques, 3 écarts = cette entrée) ; deltas des replis identiques
+(notes +2 522 · autre poste +3 593).
+Chemins NON exercés (corps verbatim + preuve par rejeu ; non joués pour ne pas
+lancer de mise à jour ni casser l'installation) : scénario « problème »
+(pbDetecte : retour arrière, message prêt à copier, copie), fil live d'une
+opération en cours (jalons, âge des lignes, « Terminé »), clic « Mettre Hermes
+à jour », « Relier/Débrancher cette gateway », « Documents générés ». Le QA DOM
+dédié (scripts/qa-motor-card-v3-dom.ts, 41 vérifications) est Linux-only
+(chemins /home/z, /tmp, stub sh) et monte sa propre pile sur 81/3000/3003 :
+non jouable ici.
+
+Observations hors périmètre (à part) :
+  1. « Cause connue » PÉRIMÉE jusqu'à 15 min après une relance où l'agent
+     démarre après le mini-service (cause lue au boot, gardée jusqu'à la
+     prochaine sonde) — ici encore nourrie par l'incident dotenv.
+  2. « Contrôle automatique de l'interface » en échec (✕) sur TOUTES les
+     entrées du journal depuis le 21/11 (runSensesCheck).
+  3. Étape dépendances du lanceur : python_dotenv cassé (dist-info sans
+     dossier) au 3e démarrage sur 6 (§27 : 2 sur 5).

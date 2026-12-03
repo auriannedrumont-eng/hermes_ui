@@ -290,33 +290,14 @@ function AgentMotorEnTete({
   );
 }
 
-/** Feuille 2 — les blocs d'état conditionnels : aperçu des changements de
- *  la release, scénario « problème » avec message prêt à copier, fil live
- *  de l'opération (jalons + déroulé + verdict frais). Corps déplacés
- *  VERBATIM de l'orchestrateur (chantier UI 2026-11-25) ; les états
- *  purement locaux de ces blocs (replis notes/diagnostic, copie) descendent
- *  ici — même durée de vie (la feuille est montée en continu). */
-interface AgentMotorBlocsProps {
-  release: AgentRelease | null;
-  op: MotorOp;
-  pbDetecte: boolean;
-  previous: string | null;
-  control: MotorControl | null;
-  log: string | null;
-}
+// ── Sous-feuilles d'AgentMotorBlocs (audit CRAP 2026-11, P4-j) : corps VERBATIM
+// découpés du HEAD (aucun renommage) ; les commentaires qui PRÉCÈDENT un bloc
+// restent au site d'appel, ceux qui sont DANS un bloc partent avec leur corps.
+// Les états purement locaux descendent dans leur feuille, montée en continu
+// (chaque bloc RÉÉMET son `{cond ? (` ouvrant) — durée de vie et DOM identiques.
 
-function AgentMotorBlocs({
-  release,
-  op,
-  pbDetecte,
-  previous,
-  control,
-  log,
-}: AgentMotorBlocsProps) {
-  const { toast } = useToast();
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [diagOpen, setDiagOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+/** Texte « message à transmettre » du scénario problème : vide hors problème. */
+function messageDiagnostic(pbDetecte: boolean, control: MotorControl | null, previous: string | null) {
   /** Message à transmettre (copier-coller) si le contrôle échoue. */
   const messageATransmettre = pbDetecte
     ? [
@@ -328,6 +309,15 @@ function AgentMotorBlocs({
         previous ? `— retour arrière vers ${previous} : disponible` : "-",
       ].join("\n")
     : "";
+
+  return messageATransmettre;
+}
+
+/** Copie du message préparé : « Copié » 2 s, ou toast d'échec. */
+function useCopieMessage(messageATransmettre: string) {
+  const { toast } = useToast();
+
+  const [copied, setCopied] = useState(false);
 
   const copierMessage = async () => {
     try {
@@ -345,6 +335,11 @@ function AgentMotorBlocs({
     }
   };
 
+  return { copied, copierMessage };
+}
+
+/** Fil de l'opération en cours : verdict, lignes, jalon courant, âge d'une ligne. */
+function useFilOperation(op: MotorOp, log: string | null) {
   // ── Fil de l'opération en cours ─────────────────────────────────────
   const verdict = log !== null ? verdictMotor(log) : null;
   const fil = useMemo(() => (log !== null ? parseFil(log, traduireLigneMotor) : []), [log]);
@@ -364,6 +359,14 @@ function AgentMotorBlocs({
     return `il y a ${Math.floor(age / 60)} min`;
   };
 
+  return { verdict, fil, jalonCourant, ageLigne };
+}
+
+/** Aperçu des changements de la release : 3 lignes, repli, marqueur « touche l'interface ». */
+function ApercuNotes(props: { release: AgentRelease | null; op: MotorOp }) {
+  const { release, op } = props;
+  const [notesOpen, setNotesOpen] = useState(false);
+
   // Notes de version : les 3 premières entrées (aperçu borné maquette),
   // tout le reste au repli — jamais un mur.
   const notesToutes = (release?.notes ?? "")
@@ -374,10 +377,6 @@ function AgentMotorBlocs({
 
   return (
     <>
-        {/* Aperçu des changements (état disponible) : 3 lignes + repli +
-            marqueur « touche l'interface ». Arbitrage v3 : cet aperçu
-            n'existe que pour Hermes — l'application n'a pas de notes de
-            version publiées (elle se compare en révisions brutes). */}
         {release && !op ? (
           <div className="mt-3">
             {release.touchesInterface ? (
@@ -438,9 +437,25 @@ function AgentMotorBlocs({
           </div>
         ) : null}
 
-        {/* Scénario problème : deux façons de s'en sortir (maquette) —
-            retour arrière d'abord (procédure officielle), message prêt
-            à copier ensuite. */}
+    </>
+  );
+}
+
+/** Scénario « problème » : retour arrière d'abord, message prêt à copier ensuite. */
+function ScenarioProbleme(props: {
+  pbDetecte: boolean;
+  op: MotorOp;
+  previous: string | null;
+  control: MotorControl | null;
+}) {
+  const { pbDetecte, op, previous, control } = props;
+  const [diagOpen, setDiagOpen] = useState(false);
+
+  const messageATransmettre = messageDiagnostic(pbDetecte, control, previous);
+  const { copied, copierMessage } = useCopieMessage(messageATransmettre);
+
+  return (
+    <>
         {pbDetecte && !op ? (
           <div className="mt-3 rounded-lg border border-border px-3.5 py-3">
             <p className="text-[12.5px] font-bold">Deux façons de s&apos;en sortir</p>
@@ -485,19 +500,21 @@ function AgentMotorBlocs({
           </div>
         ) : null}
 
-        {/* Opération en cours (ou verdict frais) : le fil live. */}
-        {(op || (log !== null && verdict !== null)) && log !== null ? (
-          <div className="mt-3 overflow-hidden rounded-[10px] border border-border">
-            {op ? (
-              <div className="flex flex-wrap items-center gap-2.5 px-3.5 pb-0.5 pt-2.5">
-                {jalonsHtml(op.kind === "update" ? JALONS_MAJ : JALONS_RETOUR, jalonCourant)}
-              </div>
-            ) : null}
-            <div className="mt-2 border-t border-border bg-background px-3.5 pb-3 pt-2.5">
-              <div className="flex flex-col gap-1">
-                {fil.slice(-6).map((l, i, arr) => (
+    </>
+  );
+}
+
+/** Une ligne du fil live : heure, texte, âge de la dernière ligne en cours. */
+function LigneFil(props: {
+  l: FilLigne;
+  i: number;
+  arr: FilLigne[];
+  op: MotorOp;
+  ageLigne: (l: FilLigne) => string | null;
+}) {
+  const { l, i, arr, op, ageLigne } = props;
+  return (
                   <p
-                    key={i}
                     className={
                       "flex items-baseline gap-2.5 text-[12.5px] " +
                       (l.classe === "cur" || (l.classe === "" && i === arr.length - 1 && op)
@@ -519,6 +536,33 @@ function AgentMotorBlocs({
                       <span className="flex-none text-[11px] text-muted-foreground">{ageLigne(l)}</span>
                     ) : null}
                   </p>
+  );
+}
+
+/** Fil live de l'opération (ou verdict frais) : jalons, déroulé, « Terminé ». */
+function FilLive(props: { op: MotorOp; log: string | null }) {
+  const { op, log } = props;
+  const { verdict, fil, jalonCourant, ageLigne } = useFilOperation(op, log);
+  return (
+    <>
+        {(op || (log !== null && verdict !== null)) && log !== null ? (
+          <div className="mt-3 overflow-hidden rounded-[10px] border border-border">
+            {op ? (
+              <div className="flex flex-wrap items-center gap-2.5 px-3.5 pb-0.5 pt-2.5">
+                {jalonsHtml(op.kind === "update" ? JALONS_MAJ : JALONS_RETOUR, jalonCourant)}
+              </div>
+            ) : null}
+            <div className="mt-2 border-t border-border bg-background px-3.5 pb-3 pt-2.5">
+              <div className="flex flex-col gap-1">
+                {fil.slice(-6).map((l, i, arr) => (
+                  <LigneFil
+                    key={i}
+                    l={l}
+                    i={i}
+                    arr={arr}
+                    op={op}
+                    ageLigne={ageLigne}
+                  />
                 ))}
               </div>
               {!op && verdict === "ok" ? (
@@ -529,6 +573,62 @@ function AgentMotorBlocs({
             </div>
           </div>
         ) : null}
+
+    </>
+  );
+}
+
+/** Feuille 2 — les blocs d'état conditionnels : aperçu des changements de
+ *  la release, scénario « problème » avec message prêt à copier, fil live
+ *  de l'opération (jalons + déroulé + verdict frais). Corps déplacés
+ *  VERBATIM de l'orchestrateur (chantier UI 2026-11-25) ; les états
+ *  purement locaux de ces blocs (replis notes/diagnostic, copie) descendent
+ *  dans leurs sous-feuilles (ApercuNotes, ScenarioProbleme, FilLive — audit
+ *  CRAP 2026-11, P4-j) ; mêmes nœuds, même durée de vie (les feuilles sont
+ *  montées en continu et réémettent leur ouvrant). */
+interface AgentMotorBlocsProps {
+  release: AgentRelease | null;
+  op: MotorOp;
+  pbDetecte: boolean;
+  previous: string | null;
+  control: MotorControl | null;
+  log: string | null;
+}
+
+function AgentMotorBlocs({
+  release,
+  op,
+  pbDetecte,
+  previous,
+  control,
+  log,
+}: AgentMotorBlocsProps) {
+  return (
+    <>
+        {/* Aperçu des changements (état disponible) : 3 lignes + repli +
+            marqueur « touche l'interface ». Arbitrage v3 : cet aperçu
+            n'existe que pour Hermes — l'application n'a pas de notes de
+            version publiées (elle se compare en révisions brutes). */}
+        <ApercuNotes
+          release={release}
+          op={op}
+        />
+
+        {/* Scénario problème : deux façons de s'en sortir (maquette) —
+            retour arrière d'abord (procédure officielle), message prêt
+            à copier ensuite. */}
+        <ScenarioProbleme
+          pbDetecte={pbDetecte}
+          op={op}
+          previous={previous}
+          control={control}
+        />
+
+        {/* Opération en cours (ou verdict frais) : le fil live. */}
+        <FilLive
+          op={op}
+          log={log}
+        />
     </>
   );
 }

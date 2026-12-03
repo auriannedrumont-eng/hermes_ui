@@ -1,0 +1,4 @@
+transformation P4-j rejouée sur eaaee2b (1002 lignes) -> 1102 lignes
+7 feuilles présentes dans le rejeu : messageDiagnostic, useCopieMessage, useFilOperation, ApercuNotes, ScenarioProbleme, LigneFil, FilLive
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-j (octet par octet)
