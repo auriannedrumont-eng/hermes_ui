@@ -1,0 +1,4 @@
+transformation P4-k rejouée sur 8303d87 (674 lignes) -> 854 lignes
+12 feuilles présentes dans le rejeu : libelleVerification, sondeMajCheck, useVerificationMaj, appliquerJournal, lireJournalMaj, demanderMaj, brancherRelaisJournal, sondeSilence, reprendreJournal, jalonDuFil, useJournalMaj, useSynchroUpdateDispo
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-k (octet par octet)

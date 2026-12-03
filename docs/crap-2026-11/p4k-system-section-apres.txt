@@ -1,0 +1,22 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+SystemEnteteApp                components.settings.system-section    26   N/A       N/A
+SystemFilApp                   components.settings.system-section    23   N/A       N/A
+sondeMajCheck                  components.settings.system-section    10   N/A       N/A
+useJournalMaj                  components.settings.system-section    10   N/A       N/A
+demanderMaj                    components.settings.system-section     7   N/A       N/A
+reprendreJournal               components.settings.system-section     7   N/A       N/A
+appliquerJournal               components.settings.system-section     6   N/A       N/A
+useSynchroUpdateDispo          components.settings.system-section     6   N/A       N/A
+jalonDuFil                     components.settings.system-section     4   N/A       N/A
+libelleVerification            components.settings.system-section     4   N/A       N/A
+lireJournalMaj                 components.settings.system-section     4   N/A       N/A
+brancherRelaisJournal          components.settings.system-section     3   N/A       N/A
+sondeSilence                   components.settings.system-section     3   N/A       N/A
+SystemSection                  components.settings.system-section     2   N/A       N/A
+useVerificationMaj             components.settings.system-section     1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

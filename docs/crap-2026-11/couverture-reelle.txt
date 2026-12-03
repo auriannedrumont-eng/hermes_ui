@@ -1776,3 +1776,75 @@ Aucune fonction existante n'a grossi (cliquet crap-delta). Interface entière
   « problème », fil live d'une opération en cours, mise à jour, liaison
   gateway, documents générés. Le QA DOM dédié (qa-motor-card-v3-dom.ts) est
   Linux-only : non jouable ici.
+
+## 29 — Séance du 2026-12-03 : P4-k — SystemSection en 3 hooks + 9 feuilles (55 → 2)
+
+Demande (deuxième cible du classement final §27) : SystemSection 55
+(src/components/settings/system-section.tsx, 674 lignes CRLF) — l'orchestrateur
+de la page Paramètres > Système : disponibilité d'une mise à jour (sonde unique
+prodeMajCheck), journal MAJ, fil live, garde-fou « aucune nouvelle depuis 30 s »,
+synchro du prop updateAvailable pendant le rendu.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4k_system_section_feuilles.py` : trois plages de l'orchestrateur sont
+coupées par ancres (comptage de lignes asserté : 59 / 16 / 183) —
+R1 → useVerificationMaj() (état disponibilité + LA sonde + effet de montage),
+SYNC → useSynchroUpdateDispo(...) (synchro du prop pendant le rendu, telle
+quelle avec son commentaire), R2 → useJournalMaj(prodeMajCheck) (journal, fil
+dérivé, garde-fou, reprise, 4 effets). PUIS, dans chaque plage, les corps des
+callbacks partent en feuilles de fonction (patron P4-h : signature et fermeture
+avalées, lignes de corps assertées) ; le useCallback / useMemo / useEffect
+d'origine devient un wrapper d'une ligne — tableau de deps INCHANGÉ. Les valeurs
+du hook passent en deps déstructurés sous le MÊME NOM (type `Setter<T>`, même
+forme que Dispatch<SetStateAction<T>>). Neuf feuilles : libelleVerification 4 ·
+sondeMajCheck 10 · appliquerJournal 6 · lireJournalMaj 4 · demanderMaj 7 ·
+brancherRelaisJournal 3 · sondeSilence 3 · reprendreJournal 7 · jalonDuFil 4.
+Les dérivations à CC 1 (fil, ageLigne, ageJournal, majAttendGitHub) restent
+verbatim — zéro ligne retapée. SystemSection garde signature, props et JSX
+(lignes 615-673 verbatim) : trois hooks déstructurés sous les mêmes noms + le
+rendu. Le bandeau « Découpage en feuilles » reçoit une note P4-k (commentaire).
+Aucun incident de séance côté code : tsc ×3 propre à la première écriture.
+
+`scripts/preuve_p4k_verbatim.py` : rejeu de la transformation sur 8303d87
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (674 → 854 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 8303d87, arbre propre —
+### APRÈS = fichier réel — `p4k-system-section-{avant,apres}.txt`)
+
+   SystemSection             55 → 2
+   sondeMajCheck · useJournalMaj — 10 (max) · demanderMaj · reprendreJournal 7
+   appliquerJournal · useSynchroUpdateDispo 6 · jalonDuFil · libelleVerification
+   · lireJournalMaj 4 · brancherRelaisJournal · sondeSilence 3 · useVerificationMaj 1
+   SystemEnteteApp 26 · SystemFilApp 23 — inchangés (3 fonctions avant, 15 après)
+Aucune fonction existante n'a grossi (cliquet : GROSSIES 0, BAISSES 1,
+NOUVELLES 12). Interface entière (`p4k-crap-interface.txt`, ≥ 30 = convention
+des comptes rendus) : 577 fonctions, 20 au-dessus de 30 (21 après P4-j), max 54.
+
+### C. Vérification (`p4k-verifs.txt`, `p4k-preuve-dom.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur + 1 avertissement avant comme après,
+  identique et antérieur (`majAJour` non utilisé, const morte à HEAD — l. 377 → 445).
+- Vitest : 144/144. Suite autonome : référence P4-j (même contenu) 22/38 (15
+  échecs) → livré 22/38 — 15 NOMS identiques (comparaison d'ensembles), dont les
+  2 EBUSY de la pile vivante.
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : arrêt propre + 1
+  superviseur tué par taskkill /T (RESTANTS=0, 5 ports fermés), marqueur
+  eaaee2b ≠ HEAD → reconstruction NATURELLE (24 s), 14/14 chunks 200, chunk
+  principal changé, BUILD_ID postérieur à la modification du source, empreinte
+  du wrapper → sondeMajCheck et de SystemSection déstructurant
+  useVerificationMaj lisible dans le chunk. Dépendances : marqueur déclaré
+  menteur → réinstallation 10 s, imports PROUVÉS, agent branché (pas de casse
+  dotenv cette fois) ; la ligne « [HERMES_OFFLINE] » du lanceur est la fausse
+  alerte connue de la course d'amorçage.
+- Rendu servi (1440x900, clics réels), références capturées sur le build 146 :
+  carte application IDENTIQUE segment par segment en vol (12/12) ; 11/12 en
+  défaut et après clic « Vérifier maintenant » — le seul écart est la donnée
+  « aujourd'hui à 13:57 → 14:08 » (heure de la sonde au boot, +0 car.). Page
+  entière : un seul autre écart (+207 car.) = le bloc « Cause connue » de la
+  carte Hermes (AgentMotorEnTete, non touchée), dont la « cause » est une ligne
+  de cadre du journal de démarrage lue au boot de l'agent — comportement
+  antérieur, disparaît à la re-sonde.
+- Chemins NON exercés (corps verbatim + preuve par rejeu) : « Mettre à jour »,
+  fil live d'une mise à jour en cours, état « erreur » (service muet).

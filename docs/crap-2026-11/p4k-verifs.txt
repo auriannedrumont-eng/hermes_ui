@@ -1,0 +1,103 @@
+== P4-k 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Deuxième cible du classement final : SystemSection 55
+(src/components/settings/system-section.tsx, 674 lignes CRLF) — l'orchestrateur
+de la page Paramètres > Système : disponibilité d'une mise à jour, journal MAJ,
+fil live, garde-fou. Découpage en 3 hooks + 9 feuilles de fonction, corps VERBATIM
+découpés du HEAD 8303d87 ; SystemSection garde signature, props et JSX (CC 2).
+Aucun incident de séance côté code : tsc ×3 propre à la première écriture.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/settings/system-section.tsx --
+AVANT (HEAD 8303d87, arbre propre)  : 0 erreur, 1 avertissement
+APRÈS (fichier livré)               : 0 erreur, 1 avertissement
+Identique et antérieur : no-unused-vars `majAJour` (const morte à HEAD) —
+ligne 377 → 445 (dans useVerificationMaj, non renommée, non supprimée).
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence P4-j = même contenu 8303d87, pile vivante) : 22/38, 1 ignoré, 15 échecs
+APRÈS (arbre livré, pile vivante)                             : 22/38, 1 ignoré, 15 échecs
+15 NOMS D'ÉCHECS IDENTIQUES (comparaison d'ensembles : 0 neuf, 0 disparu) :
+429-reasons, agent-motor-flow, agent-resolution (EBUSY), agent-starter-core,
+gateway-canonique, integration-fixes, origin-guards, pool-ghost-streams (EBUSY),
+providers-opencode, providers-wallets, providers-zai-coding, reattach-stream,
+render-pipeline, service-token, source-guards. Les 2 EBUSY = fichiers tenus par
+la pile vivante (hermes-agent/, db/hermes-chat.sqlite) — pièges connus.
+
+-- crapper (--no-coverage ; p4k-system-section-{avant,apres}.txt ; cliquet OK) --
+   SystemSection             55 → 2
+   sondeMajCheck · useJournalMaj — 10 (max)
+   demanderMaj · reprendreJournal — 7
+   appliquerJournal · useSynchroUpdateDispo — 6
+   jalonDuFil · libelleVerification · lireJournalMaj — 4
+   brancherRelaisJournal · sondeSilence — 3 · useVerificationMaj 1
+   SystemEnteteApp 26 → 26 · SystemFilApp 23 → 23 (inchangés)
+   (3 fonctions avant, 15 après) — GROSSIES 0, BAISSES 1, NOUVELLES 12.
+Interface entière (p4k-crap-interface.txt ; « au-dessus de 30 » = ≥ 30,
+convention des comptes rendus précédents) : 577 fonctions, 20 au-dessus de 30
+(21 après P4-j), max 54 (ExtensionRow, StorageSection, useChatStream).
+
+-- Preuve --
+preuve_p4k_verbatim.py : rejeu de la transformation sur 8303d87 (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (674 → 854 lignes, CRLF
+intact : 854 CRLF / 854 LF).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre 14:05:29 (hermes-ui.ps1 stop : tours clôturés, composants arrêtés),
+5 ports fermés ; 1 superviseur survivant (20848) tué par taskkill /T /F avec ses
+enfants (dont un Caddy déjà relancé) — RESTANTS=0. Pas de drapeau
+build-echoue.flag. Marqueur eaaee2b ≠ HEAD 8303d87 : reconstruction NATURELLE,
+aucune falsification. Hermes-Web.exe 14:06:19 :
+  14:06:23   « construite sur la révision eaaee2b et le dossier est en 8303d87 → reconstruction »
+  14:06:25   build de production… 14:06:49 OK (24 s), BUILD_ID P54cX0KFDyO_nSWNtob6v
+             (14:06:45) — POSTÉRIEUR à la modification du source (14:03:20)
+  14:06:50   « le marqueur des dépendances ment » → réinstallation (10 s)
+  14:07:00   « dépendances installées et PROUVÉES par import (ruamel.yaml) »
+  14:07:14   OK interface · 14:07:17 OK passerelle · liaison temps réelle vérifiée
+  14:07:18   « port 9140 occupé mais non prouvé NOTRE passerelle → [HERMES_OFFLINE] »
+             = fausse alerte connue (course d'amorçage, mise-a-jour-pile.md) :
+             mini-service.log « agent Hermes détecté sur ws://127.0.0.1:9140 → mode gateway ».
+.next/build-rev = 8303d87 (= HEAD). Page http://127.0.0.1:81/ : HTTP 200,
+40 038 octets ; 14 chunks cités, 14/14 → 200 ; chunk principal changé
+(3h3-e_h48m43y → 2wtld4g8le7sc.js, 639 154 octets). Empreinte de la structure
+NEUVE dans ce chunk : `(e=!1)=>(function({setMajEtat:e,setMajMotif:t,setMajVerifieAt:r},n=!1){…`
+= wrapper useCallback → sondeMajCheck (deps déstructurés) ;
+`let{majEtat:a,setMajEtat:i,majMotif:o,setMajVerifieAt:l,majVerifieLabel:d,prodeMajCheck:c}=function(){…`
+= SystemSection déstructurant useVerificationMaj (hook inliné par le compilateur).
+
+-- Rendu servi (navigateur 1440x900, clics réels souris) --
+Références capturées AVANT (13:57-14:00, build 146 P4-j) sur la page Système
+(section[aria-label="Système"]) et sa carte application
+(section[aria-labelledby="t-app"]) dans 3 états : défaut (À jour, 1 597 car.),
+état en vol « Vérification… » (bouton grisé, 1 518 car., attrapé 28 ms après le
+clic réel), après clic « Vérifier maintenant » (1 597). APRÈS (14:08, build
+P4-k) mêmes gestes : 1 597 / 1 518 / 1 597. Comparaison SEGMENT PAR SEGMENT
+(p4k_dom_compare.py, p4k-preuve-dom.txt) : carte application — en vol 12/12
+identiques ; défaut et après-clic 11/12, le seul écart = la DONNÉE
+« aujourd'hui à 13:57 » → « 14:08 » (heure de la sonde au boot, +0 car.). Page
+entière : 110/113 et 111/113 — l'autre écart (+207 car.) est le bloc « Cause
+connue » de la carte Hermes (AgentMotorEnTete, feuille NON touchée) : sa
+« cause » est une ligne de cadre du journal de démarrage (└───┘), donnée lue au
+boot de l'agent (démarré après le mini-service) — comportement antérieur,
+disparaît à la re-sonde.
+Chemins NON exercés (corps verbatim + preuve par rejeu ; non joués pour ne pas
+lancer de mise à jour ni casser l'installation) : « Mettre à jour »
+(demanderMaj), fil live d'une mise à jour en cours (appliquerJournal,
+brancherRelaisJournal, reprendreJournal, sondeSilence, jalonDuFil), état
+« erreur » (service muet, chien de garde 8 s).
+
+Observations hors périmètre (à part) :
+  1. « Cause connue » de la carte Hermes : après une relance où l'agent démarre
+     après le mini-service, le bloc affiche une ligne de cadre du journal (ou une
+     erreur périmée) jusqu'à la re-sonde > 15 min.
+  2. « Contrôle automatique de l'interface » en ✕ (runSensesCheck) — non re-testé
+     cette séance (pas de clic « Revérifier »).
+  3. Lanceur : « le marqueur des dépendances ment » à chaque démarrage
+     (réinstallation ~10 s) — 7e démarrage observé, SANS casse dotenv cette fois
+     (3 casses sur 7 ; imports prouvés, agent branché). La ligne
+     « [HERMES_OFFLINE] » du lanceur est une fausse alerte tant que la course
+     d'amorçage n'est pas corrigée (correctif (124) proposé, non appliqué).

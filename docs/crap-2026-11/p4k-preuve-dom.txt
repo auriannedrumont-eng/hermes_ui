@@ -1,0 +1,19 @@
+== apres-verifier / app : 1597 -> 1597 car. (+0) ; 12 -> 12 segments, 11 identiques, 1 écart(s)
+   replace : -1 / +1 segment(s) ; +224 car. « Dernière vérification&nbsp;: aujourd'hui à 14:08. Votre version est la plus récente. »
+      (remplace : « Dernière vérification&nbsp;: aujourd'hui à 13:57. Votre version est la plus récente. »)
+== apres-verifier / page : 11752 -> 11959 car. (+207) ; 111 -> 113 segments, 110 identiques, 2 écart(s)
+   replace : -1 / +1 segment(s) ; +224 car. « Dernière vérification&nbsp;: aujourd'hui à 14:08. Votre version est la plus récente. »
+      (remplace : « Dernière vérification&nbsp;: aujourd'hui à 13:57. Votre version est la plus récente. »)
+   insert : -0 / +2 segment(s) ; +207 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: └─────────────────────────────────────────────────────────┘ »
+== defaut / app : 1597 -> 1597 car. (+0) ; 12 -> 12 segments, 11 identiques, 1 écart(s)
+   replace : -1 / +1 segment(s) ; +224 car. « Dernière vérification&nbsp;: aujourd'hui à 14:08. Votre version est la plus récente. »
+      (remplace : « Dernière vérification&nbsp;: aujourd'hui à 13:57. Votre version est la plus récente. »)
+== defaut / page : 11752 -> 11959 car. (+207) ; 111 -> 113 segments, 110 identiques, 2 écart(s)
+   replace : -1 / +1 segment(s) ; +224 car. « Dernière vérification&nbsp;: aujourd'hui à 14:08. Votre version est la plus récente. »
+      (remplace : « Dernière vérification&nbsp;: aujourd'hui à 13:57. Votre version est la plus récente. »)
+   insert : -0 / +2 segment(s) ; +207 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: └─────────────────────────────────────────────────────────┘ »
+== en-vol / app : 1518 -> 1518 car. (+0) ; 12 -> 12 segments, 12 identiques, 0 écart(s)
+== en-vol / page : 11673 -> 11880 car. (+207) ; 111 -> 113 segments, 111 identiques, 1 écart(s)
+   insert : -0 / +2 segment(s) ; +207 car. « Cause connue, lue dans le journal d'Hermes&nbsp;: └─────────────────────────────────────────────────────────┘ »
+
+TOTAL écarts : 7

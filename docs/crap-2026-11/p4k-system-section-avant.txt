@@ -1,0 +1,10 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+SystemSection                  components.settings.system-section    55   N/A       N/A
+SystemEnteteApp                components.settings.system-section    26   N/A       N/A
+SystemFilApp                   components.settings.system-section    23   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
