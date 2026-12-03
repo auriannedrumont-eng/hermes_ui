@@ -1,0 +1,17 @@
+avant : 9 fonctions, max 44 ; après : 19 fonctions, max 16
+GROSSIES (0) :
+BAISSES (1) :
+    44 ->    5  (-39)  Sidebar
+NOUVELLES (10) :
+    16              gererDragEnd
+     6              useRenommageDossier
+     5              useSousDossier
+     4              ouvrirDossierTrouve
+     4              useRecherche
+     4              useTriDossiers
+     3              lierDossierDisque
+     3              useNonRangees
+     2              itemPropsDe
+     2              useRepliDossier
+
+CLIQUET : aucune fonction existante n'a grossi — OK

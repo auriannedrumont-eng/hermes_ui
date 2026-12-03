@@ -2237,3 +2237,60 @@ comparé OCTET PAR OCTET, OK (1 057 → 1 121 lignes, LF intact).
   changé, même sha256 servi sur :81), `clearAll:` 0 → 4 dans le minifié, BUILD_ID
   postérieur au source. Non exercés : refus d'envoi, pièces jointes réelles,
   drop réel, dictée, réglage de jauge en direct.
+## 36 — Séance du 2026-12-03 : P4-r — Sidebar en 10 feuilles (44 → 5)
+
+Demande (neuvième cible du classement final §27) : Sidebar 44
+(src/components/chat/sidebar.tsx, 692 lignes, LF) — l'orchestrateur de la colonne
+unique : recherche, tri des conversations, props partagées des lignes, repli des
+dossiers, renommage et sous-dossier, ouverture d'un dossier trouvé, liaison disque,
+fin de glisser-déposer et le JSX.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4r_sidebar_feuilles.py` : le corps du composant (l. 388-690) pris en UN
+bloc (fin de signature → l. 691), puis TRANCHÉ PAR LIGNES (bordures assertées) en
+18 tranches composant 10 feuilles : useTriDossiers 4 (conversationsDe, réglage de
+tri + effet settings, useMemo verbatim avec son disable-next-line), useRecherche 4
+(états + effet débouncé, disable/enable eslint verbatim), itemPropsDe 2 (pur),
+useNonRangees 3 (useMemo tel quel), useRepliDossier 2 (setFermes retourné),
+useRenommageDossier 6, useSousDossier 5 (commencerSousDossier = corps de
+actionsDossier.onSousDossier en const nommé), ouvrirDossierTrouve 4, lierDossierDisque
+3, gererDragEnd 16 (chaîne if / else if gardée telle quelle) ; l'orchestrateur garde
+CC 5 (wrappers à ouvrant/fermant verbatim, une ligne frappée dans actionsDossier).
+Deux aborts / retouches au dry-run (préfixe de la l. 468, `},` orphelin d'actionsDossier
+vu à la relecture), aucune écriture cassée, tsc 0 à la seule écriture.
+
+`scripts/preuve_p4r_verbatim.py` : rejeu sur 68bab3b (git show) — fichier livré
+comparé OCTET PAR OCTET, OK (692 → 817 lignes, LF intact), 18 tranches verbatim
+retrouvées telles quelles.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 68bab3b, worktree détaché —
+### APRÈS = fichier réel — `p4r-sidebar-{avant,apres}.txt`)
+
+   Sidebar                    44 → 5
+   gererDragEnd 16 · useRenommageDossier 6 · useSousDossier 5 · ouvrirDossierTrouve 4 ·
+   useRecherche 4 · useTriDossiers 4 · lierDossierDisque 3 · useNonRangees 3 ·
+   itemPropsDe 2 · useRepliDossier 2
+   (9 fonctions avant, 19 après) — GROSSIES 0, BAISSES 1, NOUVELLES 10
+(`p4r-cliquet.txt`, crap-delta.py du skill crapper). Interface entière
+(`p4r-crap-interface.txt`, ≥ 30 = convention des comptes rendus) : 640 fonctions,
+13 au-dessus de 30 (14 après P4-q), max 43 (VersionPopover).
+
+### C. Vérification (`p4r-verifs.txt`, `p4r-preuve-sidebar.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur / 0 avertissement avant ET après. Vitest :
+  144/144. Suite autonome : worktree détaché de HEAD 26/38 (11 échecs) → livré
+  25/38 (12) — 11 noms identiques + agent-resolution EXDEV environnemental.
+- Rendu servi (1440x900, même script AVANT / APRÈS) : 13 états de la sidebar
+  IDENTIQUES EN BRUT (repos, recherche fructueuse et vide, retour, renommage
+  ouvert / fermé, sous-dossier ouvert / fermé, dossier ouvert depuis les résultats,
+  deux glisser-déposer réels SANS mutation — zone en surbrillance, relâche sans
+  effet —, dialogue de liaison et retour) ; drapeaux identiques ; 0 erreur console.
+- Build servi prouvé : chunk principal 1srbz1673mwf1 → 2tpy-_rmxhstb (sha256
+  c6978e47… → 33e73a75…, même sha256 servi sur :81), `onReorderProjects` 2 → 4 et
+  `commencerSousDossier` 0 → 2 dans le minifié, BUILD_ID IQOmPOavVLvB1XFv3i4py
+  postérieur au source. SANS OBJET (dit) : repli par chevron (pas de chevron sur
+  le seul dossier), archives, création / renommage / déplacement réels, sélecteur
+  natif. Observation antérieure : le focus revient au bouton ⋯ après « Renommer »
+  (Échap sans effet avant un clic dans le champ).

@@ -1,0 +1,16 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+Sidebar                        components.chat.sidebar               44   N/A       N/A
+reorderRacines                 components.chat.sidebar               10   N/A       N/A
+VueRecherche                   components.chat.sidebar                8   N/A       N/A
+VueSansDossier                 components.chat.sidebar                5   N/A       N/A
+groupLabel                     components.chat.sidebar                5   N/A       N/A
+triConversations               components.chat.sidebar                5   N/A       N/A
+VueArchives                    components.chat.sidebar                3   N/A       N/A
+EtiquetteSection               components.chat.sidebar                1   N/A       N/A
+foldAccents                    components.chat.sidebar                1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

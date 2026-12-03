@@ -1,0 +1,26 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+gererDragEnd                   components.chat.sidebar               16   N/A       N/A
+reorderRacines                 components.chat.sidebar               10   N/A       N/A
+VueRecherche                   components.chat.sidebar                8   N/A       N/A
+useRenommageDossier            components.chat.sidebar                6   N/A       N/A
+Sidebar                        components.chat.sidebar                5   N/A       N/A
+VueSansDossier                 components.chat.sidebar                5   N/A       N/A
+groupLabel                     components.chat.sidebar                5   N/A       N/A
+triConversations               components.chat.sidebar                5   N/A       N/A
+useSousDossier                 components.chat.sidebar                5   N/A       N/A
+ouvrirDossierTrouve            components.chat.sidebar                4   N/A       N/A
+useRecherche                   components.chat.sidebar                4   N/A       N/A
+useTriDossiers                 components.chat.sidebar                4   N/A       N/A
+VueArchives                    components.chat.sidebar                3   N/A       N/A
+lierDossierDisque              components.chat.sidebar                3   N/A       N/A
+useNonRangees                  components.chat.sidebar                3   N/A       N/A
+itemPropsDe                    components.chat.sidebar                2   N/A       N/A
+useRepliDossier                components.chat.sidebar                2   N/A       N/A
+EtiquetteSection               components.chat.sidebar                1   N/A       N/A
+foldAccents                    components.chat.sidebar                1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

@@ -1,0 +1,31 @@
+horodatage : 2026-12-03 22:25:25 vs 2026-12-03 22:29:56 ; page 59874 vs 59874 car.
+== repos : 25025 -> 25025 car. ; brut IDENTIQUE ; neutralisé 278 -> 278 segments, 0 écart(s)
+== recherche : 5122 -> 5122 car. ; brut IDENTIQUE ; neutralisé 65 -> 65 segments, 0 écart(s)
+== recherche_vide : 4465 -> 4465 car. ; brut IDENTIQUE ; neutralisé 58 -> 58 segments, 0 écart(s)
+== apres_recherche : 25035 -> 25035 car. ; brut IDENTIQUE ; neutralisé 278 -> 278 segments, 0 écart(s)
+== renommer : 27721 -> 27721 car. ; brut IDENTIQUE ; neutralisé 297 -> 297 segments, 0 écart(s)
+== renommer_ferme : 25035 -> 25035 car. ; brut IDENTIQUE ; neutralisé 278 -> 278 segments, 0 écart(s)
+== sous_dossier : 27727 -> 27727 car. ; brut IDENTIQUE ; neutralisé 297 -> 297 segments, 0 écart(s)
+== sous_dossier_ferme : 25035 -> 25035 car. ; brut IDENTIQUE ; neutralisé 278 -> 278 segments, 0 écart(s)
+== ouvert_trouve : 25035 -> 25035 car. ; brut IDENTIQUE ; neutralisé 278 -> 278 segments, 0 écart(s)
+== glisser_conv_apres : 25044 -> 25044 car. ; brut IDENTIQUE ; neutralisé 278 -> 278 segments, 0 écart(s)
+== glisser_dossier_apres : 25053 -> 25053 car. ; brut IDENTIQUE ; neutralisé 278 -> 278 segments, 0 écart(s)
+== liaison_ferme : 25053 -> 25053 car. ; brut IDENTIQUE ; neutralisé 278 -> 278 segments, 0 écart(s)
+== liaison_dialogue : 7891 -> 7891 car. ; brut IDENTIQUE ; neutralisé 102 -> 102 segments, 0 écart(s)
+glisser_conv : zone en surbrillance au relâcher oui / oui ; pendant 25164 -> 25164 car. (non comparé : le transform dépend du trajet) -> OK
+glisser_dossier : zone en surbrillance au relâcher oui / oui ; pendant 25169 -> 25169 car. (non comparé : le transform dépend du trajet) -> OK
+recherche_valeur : 'BOUGANNE' vs 'BOUGANNE' -> OK
+recherche_sections : "['Dossiers']" vs "['Dossiers']" -> OK
+recherche_vide_valeur : 'zzqkxjw' vs 'zzqkxjw' -> OK
+apres_recherche_valeur : '' vs '' -> OK
+renommer_champ : '__ANTOINE BOUGANNE - Tiktok Organique' vs '__ANTOINE BOUGANNE - Tiktok Organique' -> OK
+focus_apres_menu : 'BUTTON Options pour __ANTOINE BOUGANNE - Tiktok' vs 'BUTTON Options pour __ANTOINE BOUGANNE - Tiktok' -> OK
+sous_dossier_placeholder : 'Nom du nouveau dossier' vs 'Nom du nouveau dossier' -> OK
+ouvert_trouve_valeur : '' vs '' -> OK
+picker_desactive : 'undefined' vs 'undefined' -> OK
+liaison_dialogue_ferme : 'False' vs 'False' -> OK
+erreurs : '[]' vs '[]' -> OK
+notes : '["repli par chevron SANS OBJET : le dossier n\'a ni sous-dossier ni conversation directe (p' vs '["repli par chevron SANS OBJET : le dossier n\'a ni sous-dossier ni conversation directe (p' -> OK
+erreurs console APRÈS : []
+
+VERDICT : STRUCTURE IDENTIQUE — 13/13 états identiques après neutralisation (Radix, dnd-kit, style), drapeaux identiques, 0 erreur console

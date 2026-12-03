@@ -1,0 +1,5 @@
+transformation P4-r rejouée sur 68bab3b (692 lignes) -> 817 lignes
+10 feuilles présentes dans le rejeu : useTriDossiers, useRecherche, itemPropsDe, useNonRangees, useRepliDossier, useRenommageDossier, useSousDossier, ouvrirDossierTrouve, lierDossierDisque, gererDragEnd
+18 tranches verbatim retrouvées telles quelles dans le fichier livré
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-r (octet par octet)

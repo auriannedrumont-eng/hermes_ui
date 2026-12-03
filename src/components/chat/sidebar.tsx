@@ -364,46 +364,14 @@ function VueSansDossier({
   );
 }
 
-export function Sidebar({
-  conversations,
-  projects,
-  activeId,
-  onNew,
-  onOpen,
-  onDelete,
-  onRename,
-  onTogglePin,
-  onSearchMessages,
-  onCreateProject,
-  onUnlinkProject,
-  onRetirerProject,
-  onRenameProject,
-  onDeleteProject,
-  onSetProjectArchived,
-  onReorderProjects,
-  onMoveConversation,
-  onExportConversation,
-  onCopyConversationId,
-}: SidebarProps) {
-  const [query, setQuery] = useState("");
-  const champRecherche = useRef<HTMLInputElement>(null);
-  const [messageHits, setMessageHits] = useState<SearchHit[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [deleteConvTarget, setDeleteConvTarget] = useState<ConversationMeta | null>(null);
-  const [deleteProjectTarget, setDeleteProjectTarget] = useState<Project | null>(null);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState("");
-  const [renamingProjectId, setRenamingProjectId] = useState<string | null>(null);
-  const [projectRenameValue, setProjectRenameValue] = useState("");
-  const [attachDiskOpen, setAttachDiskOpen] = useState(false);
-  const [creatingSubId, setCreatingSubId] = useState<string | null>(null);
-  const [newSubName, setNewSubName] = useState("");
-  /** Dossiers repliés — état de session, tout est déplié au départ. */
-  const [fermes, setFermes] = useState<Set<string>>(new Set());
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+// ── Feuilles de Sidebar (audit CRAP 2026-11, P4-r) : corps VERBATIM découpés du HEAD
+// (aucun renommage) ; les valeurs passent par un objet `deps` déstructuré sous le
+// MÊME NOM ; un commentaire qui resterait orphelin part avec son bloc, celui qui
+// précède une déclaration restée en place reste au site d'appel.
 
-  const actifs = useMemo(() => projects.filter((p) => !p.archived), [projects]);
-  const archives = useMemo(() => projects.filter((p) => p.archived), [projects]);
+/** Conversations d'un dossier (brutes) et triées selon le réglage « fork.projects.sort ». */
+function useTriDossiers(deps: Pick<SidebarProps, "conversations">) {
+  const { conversations } = deps;
   const conversationsDe = (id: string) => conversations.filter((c) => c.projectId === id);
 
   // Tri des conversations (fork.projects.sort, épinglées d'abord) — le
@@ -418,6 +386,14 @@ export function Sidebar({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- conversations + mode suffisent
     [conversations, sortMode]
   );
+  return { conversationsDe, conversationsDeTri };
+}
+
+/** Recherche : requête affûtée (2 caractères ou plus), résultats dans les messages, indicateur. */
+function useRecherche(deps: Pick<SidebarProps, "onSearchMessages"> & { query: string }) {
+  const { query, onSearchMessages } = deps;
+  const [messageHits, setMessageHits] = useState<SearchHit[]>([]);
+  const [searching, setSearching] = useState(false);
 
   const q = query.trim();
   const enRecherche = q.length >= 2;
@@ -446,7 +422,36 @@ export function Sidebar({
     };
   }, [q, enRecherche, onSearchMessages]);
   /* eslint-enable react-hooks/set-state-in-effect */
+  return { q, enRecherche, messageHits, searching };
+}
 
+/** Props partagées des lignes de conversation : ouverture, renommage, épingle, menu, déplacement. */
+function itemPropsDe(
+  deps: Pick<
+    SidebarProps,
+    | "conversations"
+    | "projects"
+    | "onOpen"
+    | "onRename"
+    | "onTogglePin"
+    | "onMoveConversation"
+    | "onExportConversation"
+    | "onCopyConversationId"
+  > & {
+    setDeleteConvTarget: Dispatch<SetStateAction<ConversationMeta | null>>;
+  }
+): ConvItemShared {
+  const {
+    conversations,
+    setDeleteConvTarget,
+    onOpen,
+    onRename,
+    onTogglePin,
+    onMoveConversation,
+    onExportConversation,
+    onCopyConversationId,
+    projects,
+  } = deps;
   const itemProps: ConvItemShared = {
     onOpen,
     onRename,
@@ -460,12 +465,11 @@ export function Sidebar({
     onCopyId: onCopyConversationId,
     projects,
   };
+  return itemProps;
+}
 
-  const racines = actifs
-    .filter((p) => !p.parentId)
-    .sort((a, b) => a.position - b.position);
-  const sousDossiersDe = (id: string) =>
-    actifs.filter((p) => p.parentId === id).sort((a, b) => a.position - b.position);
+/** Conversations « Sans dossier » : épinglées d'abord, puis les plus récentes. */
+function useNonRangees(conversations: ConversationMeta[]) {
   const nonRangees = useMemo(
     () => conversations.filter((c) => !c.projectId).sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -473,7 +477,13 @@ export function Sidebar({
     }),
     [conversations]
   );
-  const baseVide = conversations.length === 0 && projects.length === 0;
+  return nonRangees;
+}
+
+/** Repli des dossiers (chevron) : basculer un dossier, savoir s'il est ouvert. */
+function useRepliDossier() {
+  /** Dossiers repliés — état de session, tout est déplié au départ. */
+  const [fermes, setFermes] = useState<Set<string>>(new Set());
 
   const basculer = (id: string) =>
     setFermes((prev) => {
@@ -483,6 +493,14 @@ export function Sidebar({
       return suivant;
     });
   const estOuvert = (id: string) => !fermes.has(id);
+  return { estOuvert, basculer, setFermes };
+}
+
+/** Renommage d'un dossier : identifiant et valeur en cours de saisie, validation, annulation. */
+function useRenommageDossier(deps: Pick<SidebarProps, "projects" | "onRenameProject">) {
+  const { projects, onRenameProject } = deps;
+  const [renamingProjectId, setRenamingProjectId] = useState<string | null>(null);
+  const [projectRenameValue, setProjectRenameValue] = useState("");
 
   const startRename = (id: string) => {
     const p = projects.find((x) => x.id === id);
@@ -495,6 +513,24 @@ export function Sidebar({
     setRenamingProjectId(null);
     if (id && name) onRenameProject(id, name);
   };
+  const editionDe = (id: string): EditionDossier | null =>
+    renamingProjectId === id
+      ? {
+          valeur: projectRenameValue,
+          onChange: setProjectRenameValue,
+          onValider: commitRename,
+          onAnnuler: () => setRenamingProjectId(null),
+        }
+      : null;
+  return { startRename, editionDe };
+}
+
+/** Sous-dossier en cours de création (un niveau) : champ ouvert, validation, annulation. */
+function useSousDossier(deps: Pick<SidebarProps, "onCreateProject">) {
+  const { onCreateProject } = deps;
+  const [creatingSubId, setCreatingSubId] = useState<string | null>(null);
+  const [newSubName, setNewSubName] = useState("");
+
   const creerSousDossier = async () => {
     const name = newSubName.trim();
     const parentId = creatingSubId;
@@ -511,15 +547,6 @@ export function Sidebar({
       setNewSubName("");
     }
   };
-  const editionDe = (id: string): EditionDossier | null =>
-    renamingProjectId === id
-      ? {
-          valeur: projectRenameValue,
-          onChange: setProjectRenameValue,
-          onValider: commitRename,
-          onAnnuler: () => setRenamingProjectId(null),
-        }
-      : null;
   const creationDe = (id: string): CreationSousDossier | null =>
     creatingSubId === id
       ? {
@@ -533,10 +560,22 @@ export function Sidebar({
           },
         }
       : null;
+  const commencerSousDossier = (id: string) => {
+      setCreatingSubId(id);
+      setNewSubName("");
+  };
+  return { creationDe, commencerSousDossier };
+}
 
-  /** Résultat de recherche « dossier » : l'arbre reprend, la lignée ouverte, la
-   *  ligne amenée à l'écran (une ligne qu'on ne voit pas ne sert à rien). */
-  const ouvrirDossier = (id: string) => {
+/** Ouvre un dossier trouvé par la recherche : la requête s'efface, la lignée se déplie, la ligne vient à l'écran. */
+function ouvrirDossierTrouve(
+  deps: Pick<SidebarProps, "projects"> & {
+    setQuery: Dispatch<SetStateAction<string>>;
+    setFermes: Dispatch<SetStateAction<Set<string>>>;
+  },
+  id: string
+) {
+  const { projects, setQuery, setFermes } = deps;
     const p = projects.find((x) => x.id === id);
     setQuery("");
     setFermes((prev) => {
@@ -548,18 +587,32 @@ export function Sidebar({
     window.setTimeout(() => {
       document.getElementById(`dossier-${id}`)?.scrollIntoView({ block: "nearest" });
     }, 60);
-  };
+}
 
-  const ajoutDossier = async () => {
+/** Liaison d'un dossier du disque : sélecteur natif du navigateur d'abord, modale maison en repli. */
+async function lierDossierDisque(
+  deps: Pick<SidebarProps, "onCreateProject"> & {
+    setAttachDiskOpen: Dispatch<SetStateAction<boolean>>;
+  }
+) {
+  const { onCreateProject, setAttachDiskOpen } = deps;
     const picked = await pickWindowsDirectory();
     if (picked?.name) {
       await onCreateProject(picked.name, null, null);
       return;
     }
     setAttachDiskOpen(true);
-  };
+}
 
-  const handleDragEnd = (event: DragEndEvent) => {
+/** Fin de glisser-déposer : déposer une conversation sur un dossier, réordonner les racines. */
+function gererDragEnd(
+  deps: Pick<
+    SidebarProps,
+    "conversations" | "projects" | "onMoveConversation" | "onReorderProjects"
+  >,
+  event: DragEndEvent
+) {
+  const { conversations, projects, onMoveConversation, onReorderProjects } = deps;
     const { active, over } = event;
     if (!over) return;
     const a = active.data.current as { type?: string; id?: string } | undefined;
@@ -573,14 +626,86 @@ export function Sidebar({
       const plat = reorderRacines(projects, a.id, o.projectId);
       if (plat) onReorderProjects(plat);
     }
+}
+
+export function Sidebar({
+  conversations,
+  projects,
+  activeId,
+  onNew,
+  onOpen,
+  onDelete,
+  onRename,
+  onTogglePin,
+  onSearchMessages,
+  onCreateProject,
+  onUnlinkProject,
+  onRetirerProject,
+  onRenameProject,
+  onDeleteProject,
+  onSetProjectArchived,
+  onReorderProjects,
+  onMoveConversation,
+  onExportConversation,
+  onCopyConversationId,
+}: SidebarProps) {
+  const [query, setQuery] = useState("");
+  const champRecherche = useRef<HTMLInputElement>(null);
+  const [deleteConvTarget, setDeleteConvTarget] = useState<ConversationMeta | null>(null);
+  const [deleteProjectTarget, setDeleteProjectTarget] = useState<Project | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [attachDiskOpen, setAttachDiskOpen] = useState(false);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  const actifs = useMemo(() => projects.filter((p) => !p.archived), [projects]);
+  const archives = useMemo(() => projects.filter((p) => p.archived), [projects]);
+  const { conversationsDe, conversationsDeTri } = useTriDossiers({ conversations });
+
+  const { q, enRecherche, messageHits, searching } = useRecherche({ query, onSearchMessages });
+
+  const itemProps: ConvItemShared = itemPropsDe({
+    conversations,
+    setDeleteConvTarget,
+    onOpen,
+    onRename,
+    onTogglePin,
+    onMoveConversation,
+    onExportConversation,
+    onCopyConversationId,
+    projects,
+  });
+
+  const racines = actifs
+    .filter((p) => !p.parentId)
+    .sort((a, b) => a.position - b.position);
+  const sousDossiersDe = (id: string) =>
+    actifs.filter((p) => p.parentId === id).sort((a, b) => a.position - b.position);
+  const nonRangees = useNonRangees(conversations);
+  const baseVide = conversations.length === 0 && projects.length === 0;
+
+  const { estOuvert, basculer, setFermes } = useRepliDossier();
+
+  const { startRename, editionDe } = useRenommageDossier({ projects, onRenameProject });
+  const { creationDe, commencerSousDossier } = useSousDossier({ onCreateProject });
+
+  /** Résultat de recherche « dossier » : l'arbre reprend, la lignée ouverte, la
+   *  ligne amenée à l'écran (une ligne qu'on ne voit pas ne sert à rien). */
+  const ouvrirDossier = (id: string) => {
+    ouvrirDossierTrouve({ projects, setQuery, setFermes }, id);
+  };
+
+  const ajoutDossier = async () => {
+    await lierDossierDisque({ onCreateProject, setAttachDiskOpen });
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    gererDragEnd({ conversations, projects, onMoveConversation, onReorderProjects }, event);
   };
 
   const actionsDossier = {
     onNouvelle: (id: string) => onNew(id),
-    onSousDossier: (id: string) => {
-      setCreatingSubId(id);
-      setNewSubName("");
-    },
+    onSousDossier: commencerSousDossier,
     onRenommer: startRename,
     onArchiver: (id: string) => onSetProjectArchived(id, true),
     onRetirer: (id: string) => void onRetirerProject(id),
