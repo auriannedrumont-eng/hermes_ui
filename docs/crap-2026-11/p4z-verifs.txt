@@ -1,0 +1,112 @@
+== P4-z 2026-12-04 — verifications (tsc, eslint, Vitest, suite, crapper, pile, ecrans servis) ==
+
+Dix-septieme, dix-huitieme et dix-neuvieme cibles du classement final (apres
+P4-y) : useSystemPrompts 36 (src/hooks/use-system-prompts.ts, 316 lignes,
+11 361 octets, CRLF), PromptPanelBody 36
+(src/components/settings/system-prompt-panel.tsx, 352 lignes, 16 337 octets,
+CRLF) et AttachDiskDialog 31 (src/components/chat/attach-disk-dialog.tsx,
+219 lignes, 7 585 octets, LF).
+
+1) useSystemPrompts : le CC venait des six corps de `.then` d'ack (chaine
+   null / succes / error / inattendu) et du chargement d'ouverture. Sept
+   feuilles de module (resoudreSauvegardePrompt, resoudreRetraitPrompt,
+   resoudreCreationPreset, resoudreMajPreset, resoudreSuppressionPreset,
+   resoudreInstructions, rafraichirBibliotheque), deps destructurés sous le
+   MEME nom ; les huit useCallback gardent signature et tableau de dependances.
+   CC 36 -> 15.
+
+2) PromptPanelBody : deux hooks (usePromptBrouillon 8 : etat, compteur,
+   preset applique ; usePromptActes 11 : sauvegarde, preset de bibliotheque,
+   retrait) et cinq composants feuille (EntetePanneau 2, PresetsBibliotheque 3,
+   ZoneEdition 2, BlocNouveauPreset 7, PiedPanneau 7) + classeCompteur 3
+   (chaine de ternaires en constante, `return (` pour eviter l'ASI).
+   Le corps ne garde que la coquille : CC 36 -> 1. SystemPromptPanel intact (7).
+
+3) AttachDiskDialog : dix feuilles de module (chargerLecteurs 3,
+   chargerDossier 3, lierDossier 2, delierDossier 3, projetLieDe 4,
+   gesteRetourParent 4, gesteRafraichir 3, gesteLierCourant 3,
+   gesteDelierCourant 3, gesteLierCase 3) et basename remonte au module (2) ;
+   la coquille garde etats, effet d'ouverture (verbatim), bloc du champ
+   « nouveau dossier » et bandeau d'erreur. CC 31 -> 9.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint --
+src/hooks/use-system-prompts.ts        AVANT 0 erreur / 0 avertissement — APRES idem
+src/components/chat/attach-disk-dialog.tsx  AVANT 0 / 0 — APRES idem
+src/components/settings/system-prompt-panel.tsx
+  AVANT (HEAD decfbe4, worktree detache) : 5 erreurs + 1 avertissement
+  APRES (fichier livre)                  : 5 erreurs + 1 avertissement, MEMES lignes
+  (react-hooks/refs sur openedAtRef de SystemPromptPanel, l. 56-72, et
+  `useEffect` importe non utilise, l. 8 — anterieurs au diff, intacts)
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRETEE pour les deux runs) --
+AVANT (reference : worktree detache de HEAD decfbe4) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                  : 25/38, 1 ignore, 12 echecs
+11 NOMS identiques + test-agent-resolution (EXDEV) : ecart environnemental
+identique a P4-m/n/o/p/q/r/s/t/u/v/w/x/y (deja dans le journal des lots).
+(p4z-suite-{avant,apres}.txt, scripts/p4z_suite_compare.py)
+
+-- crapper (--no-coverage ; p4z-{avant,apres}.txt ; p4z-cliquet.txt OK) --
+   useSystemPrompts   36 -> 15   (7 feuilles a 4)
+   PromptPanelBody    36 -> 1    (usePromptActes 11 · usePromptBrouillon 8 ·
+                                  BlocNouveauPreset 7 · PiedPanneau 7 ·
+                                  PresetsBibliotheque 3 · classeCompteur 3 ·
+                                  EntetePanneau 2 · ZoneEdition 2)
+   AttachDiskDialog   31 -> 9    (gesteRetourParent 4 · projetLieDe 4 ·
+                                  charger{Dossier,Lecteurs} 3 · delierDossier 3 ·
+                                  geste{Delier,Lier}{Case,Courant} 3 ·
+                                  gesteRafraichir 3 · basename 2 · lierDossier 2)
+   GROSSIES 0, BAISSES 3, NOUVELLES 26 (crap-delta : p4z-cliquet.txt).
+Interface entiere (p4z-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+725 fonctions, 3 au-dessus de 30 (MemoryCard 30, ArtifactCard 30,
+AgentMotorReplis 30 — les trois dernieres cibles), max 30 (36 apres P4-y).
+
+-- Preuves verbatim (rejeu du transformer sur `git show decfbe4:`, OCTET PAR OCTET) --
+preuve_p4z_prompts_verbatim.py : 11 045 -> 14 248 octets, 7 corps VERBATIM
+  (p4z-preuve-verbatim.txt)
+preuve_p4z_panneau_verbatim.py : 15 985 -> 21 683 octets, 10 blocs (9 VERBATIM,
+  8 reprises listees : onAppliquer, onDraft, classeCompteur, onNom, onFermer x2,
+  onOuvrir, onRetirer) (p4z-panneau-preuve-verbatim.txt)
+preuve_p4z_attach_verbatim.py  : 7 585 -> 11 313 octets, 11 tranches VERBATIM
+  (declarations entieres, fleches interieures, derivation retournee)
+  (p4z-attach-preuve-verbatim.txt)
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret : taskkill /T /F des trois arbres (6040 diag-lanceur, 12564 splash-tray,
+6204 hermes-ui) — 5 ports fermes (3000/3003/3004/9140/81). Suite (2 runs).
+Marqueur .next/build-rev falsifie (f8c0b6a -> « falsifie ») : relance 00:28:07,
+reconstruction nommee, BUILD_ID 4WGwTRAU5x9uh-7lEnZWc ecrit a 00:28:36 —
+POSTERIEUR aux sources (00:14:51, 00:20:29, 00:23:37) ; build-rev realigne sur
+decfbe4 ; 5 ports ouverts.
+Empreinte du build SERVI : le chunk qui porte le panneau
+(_next/static/chunks/3m7qbql3wk827.js, 655 794 octets, sha256
+5335a096049247eda1e91ff66bd1a4f7, date 00:28:25) contient la chaine du panneau
+(« Enregistrer dans la bibliotheque… ») ET la cle de prop NOUVELLE `onAppliquer` ;
+c'est la SEULE copie de ce texte sur disque et il se sert avec le meme sha256
+sur :81.
+
+-- Rendu servi (navigateur 1440x900 ; meme script AVANT / APRES :
+   scripts/capture_p4z_ecrans.py ; comparateur p4z_ecrans_compare.py) --
+AVANT = build P4-y encore servi (capture faite pile vivante, avant arret) ;
+APRES = build P4-z. Sept etats par gestes REELS :
+   panneau          (pastille « Definir/editer le prompt systeme »)  11 007 car. IDENTIQUE
+   panneau_frappe   (frappe locale « sonde p4z », badge Non enregistre) 11 052 IDENTIQUE
+   panneau_preset   (bloc « Enregistrer dans la bibliotheque… » ouvert) 12 704 IDENTIQUE
+   modale           (« Ajouter un dossier » sur « Ce PC »)            7 841 IDENTIQUE
+   modale_dossier   (lecteur C: ouvert)                              22 535 IDENTIQUE
+   modale_retour    (retour a « Ce PC »)                              7 841 IDENTIQUE
+   modale_champ     (champ « Nouveau dossier » ouvert)               23 283 IDENTIQUE
+   IDENTIQUES en forme canonique (attributs tries) ET en brut ; 0 erreur console.
+   Aucune ecriture : le prompt n'est jamais enregistre (Echap), aucun preset cree,
+   aucun dossier coche, le champ « Nouveau dossier » n'est jamais valide.
+SANS OBJET ou neutralise (dit) :
+  - le SELECTEUR NATIF (window.showDirectoryPicker) est supprime AVANT le clic :
+    la modale maison est le REPLI prevu, c'est lui qui est teste ici ;
+  - sauvegarde du prompt et creation de preset : jamais declenchees (elles
+    ecriraient en base) — corps verbatim + rejeu ;
+  - coche / decoche d'un dossier et navigation profonde : non exercees (elles
+    creeraient un projet) ; la navigation lecteur -> Ce PC l'est.

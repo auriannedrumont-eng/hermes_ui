@@ -1,0 +1,35 @@
+avant : 699 fonctions, max 36 ; après : 725 fonctions, max 30
+GROSSIES (0) :
+BAISSES (3) :
+    36 ->    1  (-35)  PromptPanelBody
+    31 ->    9  (-22)  AttachDiskDialog
+    36 ->   15  (-21)  useSystemPrompts
+NOUVELLES (26) :
+    11              usePromptActes
+     8              usePromptBrouillon
+     7              BlocNouveauPreset
+     7              PiedPanneau
+     4              gesteRetourParent
+     4              projetLieDe
+     4              rafraichirBibliotheque
+     4              resoudreCreationPreset
+     4              resoudreInstructions
+     4              resoudreMajPreset
+     4              resoudreRetraitPrompt
+     4              resoudreSauvegardePrompt
+     4              resoudreSuppressionPreset
+     3              chargerDossier
+     3              chargerLecteurs
+     3              delierDossier
+     3              gesteDelierCourant
+     3              gesteLierCase
+     3              gesteLierCourant
+     3              gesteRafraichir
+     3              PresetsBibliotheque
+     3              classeCompteur
+     2              basename
+     2              lierDossier
+     2              EntetePanneau
+     2              ZoneEdition
+
+CLIQUET : aucune fonction existante n'a grossi — OK

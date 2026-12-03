@@ -6,7 +6,7 @@
 // qu'on veut. Le dossier reste où il est — rien n'est lu (noms seuls).
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { FolderSymlink } from "lucide-react";
 import {
   Dialog,
@@ -22,6 +22,153 @@ import { ChampMkdirDossier } from "@/components/chat/champ-mkdir-dossier";
 import { lireDossier, lireLecteurs, memeDossier } from "@/lib/disk-listing";
 import type { VueCourante } from "@/lib/disk-listing";
 import type { Project, ProjectsUnlinkResult } from "@/lib/chat-types";
+
+// ── Feuilles d'AttachDiskDialog (audit CRAP 2026-11, P4-z) : chargements,
+// liaisons et gestes de navigation en fonctions de module ; les corps sont
+// VERBATIM du HEAD, les dépendances arrivent par un objet `deps` déstructuré.
+
+type AttachFn = (
+  name: string,
+  diskPath: string,
+  parentId: string | null
+) => Promise<Project | null>;
+type UnlinkFn = (diskPath: string) => Promise<ProjectsUnlinkResult>;
+type ChargeFn = (path?: string) => void;
+type LierFn = (name: string, path: string, parentId: string | null) => void;
+type DelierFn = (name: string, path: string) => void;
+
+interface LienDeps {
+  setError: Dispatch<SetStateAction<string | null>>;
+  setAttaching: Dispatch<SetStateAction<string | null>>;
+}
+
+interface ChargeurDeps {
+  setLoading: Dispatch<SetStateAction<boolean>>;
+  setError: Dispatch<SetStateAction<string | null>>;
+  setVue: Dispatch<SetStateAction<VueCourante | null>>;
+}
+
+/** Nom du dernier segment d'un chemin (Windows ou POSIX). */
+const basename = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+
+/** Lecteurs du poste : la vue « Ce PC » de la modale. */
+async function chargerLecteurs(deps: ChargeurDeps): Promise<void> {
+  const { setLoading, setError, setVue } = deps;
+    setLoading(true);
+    setError(null);
+    try {
+      const json = await lireLecteurs();
+      setVue({ vue: "drives", drives: json });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Service injoignable");
+    } finally {
+      setLoading(false);
+    }
+}
+
+/** Contenu d'un dossier (ou des lecteurs si `path` manque). */
+async function chargerDossier(path: string | undefined, deps: ChargeurDeps): Promise<void> {
+  const { setLoading, setError, setVue } = deps;
+    setLoading(true);
+    setError(null);
+    try {
+      const json = await lireDossier(path);
+      setVue({ vue: "dossier", listing: json });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Service injoignable");
+    } finally {
+      setLoading(false);
+    }
+}
+
+/** Coche un dossier : crée la liaison, un échec se lit sur place. */
+async function lierDossier(
+  name: string,
+  path: string,
+  parentId: string | null,
+  deps: LienDeps & { onAttach: AttachFn }
+): Promise<void> {
+  const { setError, setAttaching, onAttach } = deps;
+    setError(null);
+    setAttaching(path);
+    try {
+      const created = await onAttach(name, path, parentId);
+      if (!created) setError(`La liaison de « ${name} » a échoué.`);
+    } finally {
+      setAttaching(null);
+    }
+}
+
+/** Décoche un dossier : le projet quitte la sidebar, rien n'est supprimé. */
+async function delierDossier(
+  name: string,
+  path: string,
+  deps: LienDeps & { onDelier: UnlinkFn }
+): Promise<void> {
+  const { setError, setAttaching, onDelier } = deps;
+    setError(null);
+    setAttaching(path);
+    try {
+      const res = await onDelier(path);
+      if (!res.ok) setError(res.error ?? `La déliaison de « ${name} » a échoué.`);
+    } finally {
+      setAttaching(null);
+    }
+}
+
+/** Le dossier courant est-il déjà un projet ? (casse et séparateurs tolérés) */
+function projetLieDe(vue: VueCourante | null, projects: Project[]): Project | undefined {
+  return (
+    vue?.vue === "dossier"
+      ? projects.find((p) => p.diskPath && memeDossier(p.diskPath, vue.listing.path))
+      : undefined
+  );
+}
+
+/** Retour au parent, ou « Ce PC » à la racine d'un lecteur. */
+function gesteRetourParent(
+  vue: VueCourante | null,
+  deps: { load: ChargeFn; loadDrives: () => void }
+): void {
+  const { load, loadDrives } = deps;
+            // Retour au parent, ou « Ce PC » à la racine d'un lecteur.
+            if (vue?.vue !== "dossier") return;
+            if (vue.listing.parent) void load(vue.listing.parent);
+            else void loadDrives();
+}
+
+/** Recharge le dossier affiché (le disque a pu changer). */
+function gesteRafraichir(vue: VueCourante | null, deps: { load: ChargeFn }): void {
+  const { load } = deps;
+            if (vue?.vue === "dossier") void load(vue.listing.path);
+}
+
+/** Coche le dossier courant. */
+function gesteLierCourant(vue: VueCourante | null, deps: { lier: LierFn }): void {
+  const { lier } = deps;
+            if (vue?.vue !== "dossier") return;
+            void lier(basename(vue.listing.path), vue.listing.path, null);
+}
+
+/** Décoche le dossier courant. */
+function gesteDelierCourant(vue: VueCourante | null, deps: { delier: DelierFn }): void {
+  const { delier } = deps;
+            if (vue?.vue !== "dossier") return;
+            void delier(basename(vue.listing.path), vue.listing.path);
+}
+
+/** Coche une case : sous-dossier du courant si celui-ci est coché. */
+function gesteLierCase(
+  name: string,
+  path: string,
+  sousCourant: boolean,
+  deps: { projetLie: Project | undefined; lier: LierFn }
+): void {
+  const { projetLie, lier } = deps;
+            // Coché sous un courant lui-même coché = projet DANS ce dossier ;
+            // sinon le sous-dossier est un projet racine.
+            void lier(name, path, sousCourant && projetLie ? projetLie.id : null);
+}
 
 export function AttachDiskDialog({
   open,
@@ -58,31 +205,9 @@ export function AttachDiskDialog({
   );
 
   /** Charge la vue « Ce PC » : les lecteurs du poste. (31) */
-  const loadDrives = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const json = await lireLecteurs();
-      setVue({ vue: "drives", drives: json });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Service injoignable");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadDrives = useCallback(() => chargerLecteurs({ setLoading, setError, setVue }), []);
 
-  const load = useCallback(async (path?: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const json = await lireDossier(path);
-      setVue({ vue: "dossier", listing: json });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Service injoignable");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const load = useCallback((path?: string) => chargerDossier(path, { setLoading, setError, setVue }), []);
 
   useEffect(() => {
     // Point d'entrée (31) : la vue « Ce PC » à l'ouverture. Recharge à
@@ -108,41 +233,16 @@ export function AttachDiskDialog({
 
   /** Coche un dossier (le courant, ou un sous-dossier). La modale reste
    *  ouverte : on coche tout ce qu'on veut, une erreur se lit sur place. */
-  const lier = async (
-    name: string,
-    path: string,
-    parentId: string | null
-  ) => {
-    setError(null);
-    setAttaching(path);
-    try {
-      const created = await onAttach(name, path, parentId);
-      if (!created) setError(`La liaison de « ${name} » a échoué.`);
-    } finally {
-      setAttaching(null);
-    }
-  };
+  const lier = (name: string, path: string, parentId: string | null) =>
+    lierDossier(name, path, parentId, { setError, setAttaching, onAttach });
 
   /** Décoche un dossier : le projet quitte la sidebar, rien n'est supprimé. */
-  const delier = async (name: string, path: string) => {
-    setError(null);
-    setAttaching(path);
-    try {
-      const res = await onDelier(path);
-      if (!res.ok) setError(res.error ?? `La déliaison de « ${name} » a échoué.`);
-    } finally {
-      setAttaching(null);
-    }
-  };
-
-  const basename = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+  const delier = (name: string, path: string) =>
+    delierDossier(name, path, { setError, setAttaching, onDelier });
 
   // Le dossier courant est-il déjà un projet ? (comparaison tolérante :
   // casse et séparateurs de Windows)
-  const projetLie =
-    vue?.vue === "dossier"
-      ? projects.find((p) => p.diskPath && memeDossier(p.diskPath, vue.listing.path))
-      : undefined;
+  const projetLie = projetLieDe(vue, projects);
   const courantLie = !!projetLie;
 
   return (
@@ -159,15 +259,8 @@ export function AttachDiskDialog({
           vue={vue}
           loading={loading}
           mkdirOuverte={mkdirOuverte}
-          onParent={() => {
-            // Retour au parent, ou « Ce PC » à la racine d'un lecteur.
-            if (vue?.vue !== "dossier") return;
-            if (vue.listing.parent) void load(vue.listing.parent);
-            else void loadDrives();
-          }}
-          onRafraichir={() => {
-            if (vue?.vue === "dossier") void load(vue.listing.path);
-          }}
+          onParent={() => gesteRetourParent(vue, { load, loadDrives })}
+          onRafraichir={() => gesteRafraichir(vue, { load })}
           onBasculerMkdir={() => setMkdirOuverte((v) => !v)}
         />
 
@@ -192,19 +285,9 @@ export function AttachDiskDialog({
           linkedPaths={linkedPaths}
           attaching={attaching}
           onOuvrir={(path) => void load(path)}
-          onLierCourant={() => {
-            if (vue?.vue !== "dossier") return;
-            void lier(basename(vue.listing.path), vue.listing.path, null);
-          }}
-          onDelierCourant={() => {
-            if (vue?.vue !== "dossier") return;
-            void delier(basename(vue.listing.path), vue.listing.path);
-          }}
-          onLier={(name, path, sousCourant) => {
-            // Coché sous un courant lui-même coché = projet DANS ce dossier ;
-            // sinon le sous-dossier est un projet racine.
-            void lier(name, path, sousCourant && projetLie ? projetLie.id : null);
-          }}
+          onLierCourant={() => gesteLierCourant(vue, { lier })}
+          onDelierCourant={() => gesteDelierCourant(vue, { delier })}
+          onLier={(name, path, sousCourant) => gesteLierCase(name, path, sousCourant, { projetLie, lier })}
           onDelier={(name, path) => void delier(name, path)}
         />
 

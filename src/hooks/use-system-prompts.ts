@@ -7,7 +7,7 @@
 // service (table `system_prompts` / réglage `hermes.instructions.custom`).
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { emitAck } from "@/lib/emit-ack";
 import { getSocket } from "@/lib/socket";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +27,198 @@ const INSTRUCTIONS_TOAST = {
 // coupée = promesse jamais résolue, bouton « Enregistrer » bloqué à vie)
 // et aucun échec silencieux — chaque `null`/ack inattendu est toasté.
 
+// ── Feuilles de useSystemPrompts (audit CRAP 2026-11, P4-z) : corps VERBATIM
+// découpés du HEAD ; les dépendances arrivent par un objet `deps` déstructuré
+// sous le MÊME nom, les useCallback gardent signature et deps inchangés.
+
+type PromptToast = ReturnType<typeof useToast>["toast"];
+type ChatSocket = ReturnType<typeof getSocket>;
+
+interface DepsPrompt {
+  setPrompt: Dispatch<SetStateAction<ConversationPrompt | null>>;
+  toast: PromptToast;
+}
+
+/** Ack de `system-prompt:set` : pose le prompt, ou toasté l'échec. */
+function resoudreSauvegardePrompt(
+  res: { prompt?: ConversationPrompt; error?: string } | null,
+  deps: DepsPrompt
+): ConversationPrompt | null {
+  const { setPrompt, toast } = deps;
+        if (res === null) {
+          toast({
+            title: "Prompt non enregistré",
+            description: "Le service n'a pas répondu (8 s).",
+            variant: "destructive",
+          });
+          return null;
+        }
+        if (res.prompt) {
+          setPrompt(res.prompt);
+          toast(SAVED_TOAST);
+          return res.prompt;
+        }
+        if (res.error) {
+          toast({ title: "Prompt refusé", description: res.error, variant: "destructive" });
+          return null;
+        }
+        // Ack inattendu (ni prompt ni error) — ne pas faire croire au succès.
+        toast({
+          title: "Prompt non enregistré",
+          description: "Réponse inattendue du service.",
+          variant: "destructive",
+        });
+        return null;
+}
+
+/** Ack de `system-prompt:clear` : retire le prompt affiché sur succès. */
+function resoudreRetraitPrompt(
+  res: { ok?: boolean; error?: string } | null,
+  deps: DepsPrompt
+): boolean {
+  const { setPrompt, toast } = deps;
+        if (res === null) {
+          toast({
+            title: "Retrait impossible",
+            description: "Le service n'a pas répondu (8 s).",
+            variant: "destructive",
+          });
+          return false;
+        }
+        if (res.ok) {
+          setPrompt(null);
+          return true;
+        }
+        toast({
+          title: "Retrait impossible",
+          description: res.error ?? "Réponse inattendue du service.",
+          variant: "destructive",
+        });
+        return false;
+}
+
+/** Ack de `system-prompts:create` (bibliothèque de presets). */
+function resoudreCreationPreset(
+  res: { preset?: SystemPromptPreset; error?: string } | null,
+  deps: { toast: PromptToast }
+): SystemPromptPreset | null {
+  const { toast } = deps;
+        if (res === null) {
+          toast({
+            title: "Preset non créé",
+            description: "Le service n'a pas répondu (8 s).",
+            variant: "destructive",
+          });
+          return null;
+        }
+        if (res.preset) return res.preset;
+        toast({
+          title: "Preset refusé",
+          description: res.error ?? "Réponse inattendue du service.",
+          variant: "destructive",
+        });
+        return null;
+}
+
+/** Ack de `system-prompts:update`. */
+function resoudreMajPreset(
+  res: { preset?: SystemPromptPreset; error?: string } | null,
+  deps: { toast: PromptToast }
+): SystemPromptPreset | null {
+  const { toast } = deps;
+        if (res === null) {
+          toast({
+            title: "Preset non enregistré",
+            description: "Le service n'a pas répondu (8 s).",
+            variant: "destructive",
+          });
+          return null;
+        }
+        if (res.preset) return res.preset;
+        toast({
+          title: "Preset refusé",
+          description: res.error ?? "Réponse inattendue du service.",
+          variant: "destructive",
+        });
+        return null;
+}
+
+/** Ack de `system-prompts:delete`. */
+function resoudreSuppressionPreset(
+  res: { ok?: boolean; error?: string } | null,
+  deps: { toast: PromptToast }
+): boolean {
+  const { toast } = deps;
+          if (res === null) {
+            toast({
+              title: "Suppression impossible",
+              description: "Le service n'a pas répondu (8 s).",
+              variant: "destructive",
+            });
+            return false;
+          }
+          if (res.ok) return true;
+          toast({
+            title: "Suppression impossible",
+            description: res.error ?? "Réponse inattendue du service.",
+            variant: "destructive",
+          });
+          return false;
+}
+
+/** Ack de `custom-instructions:set` (F-19). */
+function resoudreInstructions(
+  res: { ok?: boolean; error?: string } | null,
+  deps: {
+    setCustomInstructions: Dispatch<SetStateAction<string | null>>;
+    toast: PromptToast;
+    /** Valeur envoyée : le corps la cite (« setCustomInstructions(value) »). */
+    value: string;
+  }
+): boolean {
+  const { setCustomInstructions, toast, value } = deps;
+          if (res === null) {
+            toast({
+              title: "Instructions non enregistrées",
+              description: "Le service n'a pas répondu (8 s).",
+              variant: "destructive",
+            });
+            return false;
+          }
+          if (res.ok) {
+            setCustomInstructions(value);
+            toast(INSTRUCTIONS_TOAST);
+            return true;
+          }
+          toast({
+            title: "Instructions refusées",
+            description: res.error ?? "Réponse inattendue du service.",
+            variant: "destructive",
+          });
+          return false;
+}
+
+interface DepsChargement {
+  setPresets: Dispatch<SetStateAction<SystemPromptPreset[]>>;
+  setCustomInstructions: Dispatch<SetStateAction<string | null>>;
+  setCustomMaxChars: Dispatch<SetStateAction<number>>;
+}
+
+/** Charge la bibliothèque de presets et les instructions globales. */
+function rafraichirBibliotheque(socket: ChatSocket, deps: DepsChargement): void {
+  const { setPresets, setCustomInstructions, setCustomMaxChars } = deps;
+      socket.emit("system-prompts:list", (res: { presets?: SystemPromptPreset[] } = {}) => {
+        if (Array.isArray(res.presets)) setPresets(res.presets);
+      });
+      socket.emit(
+        "custom-instructions:get",
+        (res: { value?: string; maxChars?: number } = {}) => {
+          if (typeof res.value === "string") setCustomInstructions(res.value);
+          if (typeof res.maxChars === "number") setCustomMaxChars(res.maxChars);
+        }
+      );
+}
+
 export function useSystemPrompts(activeConversationId: string | null) {
   const { toast } = useToast();
   const [prompt, setPrompt] = useState<ConversationPrompt | null>(null);
@@ -40,18 +232,8 @@ export function useSystemPrompts(activeConversationId: string | null) {
   // Charge l'état à la connexion / au changement de conversation active.
   useEffect(() => {
     const socket = getSocket();
-    const refresh = () => {
-      socket.emit("system-prompts:list", (res: { presets?: SystemPromptPreset[] } = {}) => {
-        if (Array.isArray(res.presets)) setPresets(res.presets);
-      });
-      socket.emit(
-        "custom-instructions:get",
-        (res: { value?: string; maxChars?: number } = {}) => {
-          if (typeof res.value === "string") setCustomInstructions(res.value);
-          if (typeof res.maxChars === "number") setCustomMaxChars(res.maxChars);
-        }
-      );
-    };
+    const refresh = () =>
+      rafraichirBibliotheque(socket, { setPresets, setCustomInstructions, setCustomMaxChars });
     if (socket.connected) refresh();
     socket.on("connect", refresh);
     return () => {
@@ -128,32 +310,7 @@ export function useSystemPrompts(activeConversationId: string | null) {
         conversationId: activeConversationId,
         content,
         presetTitle: presetTitle ?? null,
-      }).then((res) => {
-        if (res === null) {
-          toast({
-            title: "Prompt non enregistré",
-            description: "Le service n'a pas répondu (8 s).",
-            variant: "destructive",
-          });
-          return null;
-        }
-        if (res.prompt) {
-          setPrompt(res.prompt);
-          toast(SAVED_TOAST);
-          return res.prompt;
-        }
-        if (res.error) {
-          toast({ title: "Prompt refusé", description: res.error, variant: "destructive" });
-          return null;
-        }
-        // Ack inattendu (ni prompt ni error) — ne pas faire croire au succès.
-        toast({
-          title: "Prompt non enregistré",
-          description: "Réponse inattendue du service.",
-          variant: "destructive",
-        });
-        return null;
-      }),
+      }).then((res) => resoudreSauvegardePrompt(res, { setPrompt, toast })),
     [activeConversationId, toast]
   );
 
@@ -170,26 +327,7 @@ export function useSystemPrompts(activeConversationId: string | null) {
       }
       return emitAck<{ ok?: boolean; error?: string }>("system-prompt:clear", {
         conversationId: activeConversationId,
-      }).then((res) => {
-        if (res === null) {
-          toast({
-            title: "Retrait impossible",
-            description: "Le service n'a pas répondu (8 s).",
-            variant: "destructive",
-          });
-          return false;
-        }
-        if (res.ok) {
-          setPrompt(null);
-          return true;
-        }
-        toast({
-          title: "Retrait impossible",
-          description: res.error ?? "Réponse inattendue du service.",
-          variant: "destructive",
-        });
-        return false;
-      });
+      }).then((res) => resoudreRetraitPrompt(res, { setPrompt, toast }));
     },
     [activeConversationId, toast]
   );
@@ -200,23 +338,7 @@ export function useSystemPrompts(activeConversationId: string | null) {
       emitAck<{ preset?: SystemPromptPreset; error?: string }>("system-prompts:create", {
         title,
         content,
-      }).then((res) => {
-        if (res === null) {
-          toast({
-            title: "Preset non créé",
-            description: "Le service n'a pas répondu (8 s).",
-            variant: "destructive",
-          });
-          return null;
-        }
-        if (res.preset) return res.preset;
-        toast({
-          title: "Preset refusé",
-          description: res.error ?? "Réponse inattendue du service.",
-          variant: "destructive",
-        });
-        return null;
-      }),
+      }).then((res) => resoudreCreationPreset(res, { toast })),
     [toast]
   );
 
@@ -227,23 +349,7 @@ export function useSystemPrompts(activeConversationId: string | null) {
         id,
         title,
         content,
-      }).then((res) => {
-        if (res === null) {
-          toast({
-            title: "Preset non enregistré",
-            description: "Le service n'a pas répondu (8 s).",
-            variant: "destructive",
-          });
-          return null;
-        }
-        if (res.preset) return res.preset;
-        toast({
-          title: "Preset refusé",
-          description: res.error ?? "Réponse inattendue du service.",
-          variant: "destructive",
-        });
-        return null;
-      }),
+      }).then((res) => resoudreMajPreset(res, { toast })),
     [toast]
   );
 
@@ -251,23 +357,7 @@ export function useSystemPrompts(activeConversationId: string | null) {
   const deletePreset = useCallback(
     (id: string): Promise<boolean> =>
       emitAck<{ ok?: boolean; error?: string }>("system-prompts:delete", { id }).then(
-        (res) => {
-          if (res === null) {
-            toast({
-              title: "Suppression impossible",
-              description: "Le service n'a pas répondu (8 s).",
-              variant: "destructive",
-            });
-            return false;
-          }
-          if (res.ok) return true;
-          toast({
-            title: "Suppression impossible",
-            description: res.error ?? "Réponse inattendue du service.",
-            variant: "destructive",
-          });
-          return false;
-        }
+        (res) => resoudreSuppressionPreset(res, { toast })
       ),
     [toast]
   );
@@ -276,27 +366,7 @@ export function useSystemPrompts(activeConversationId: string | null) {
   const saveCustomInstructions = useCallback(
     (value: string): Promise<boolean> =>
       emitAck<{ ok?: boolean; error?: string }>("custom-instructions:set", { value }).then(
-        (res) => {
-          if (res === null) {
-            toast({
-              title: "Instructions non enregistrées",
-              description: "Le service n'a pas répondu (8 s).",
-              variant: "destructive",
-            });
-            return false;
-          }
-          if (res.ok) {
-            setCustomInstructions(value);
-            toast(INSTRUCTIONS_TOAST);
-            return true;
-          }
-          toast({
-            title: "Instructions refusées",
-            description: res.error ?? "Réponse inattendue du service.",
-            variant: "destructive",
-          });
-          return false;
-        }
+        (res) => resoudreInstructions(res, { setCustomInstructions, toast, value })
       ),
     [toast]
   );

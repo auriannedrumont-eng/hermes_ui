@@ -1,0 +1,14 @@
+P4-z — ecrans servis AVANT (build P4-y) / APRES (build P4-z)
+
+  panneau          brut  11007/ 11007 IDENTIQUE | canonique  10902/ 10902 IDENTIQUE
+  panneau_frappe   brut  11052/ 11052 IDENTIQUE | canonique  10947/ 10947 IDENTIQUE
+  panneau_preset   brut  12704/ 12704 IDENTIQUE | canonique  12584/ 12584 IDENTIQUE
+  modale           brut   7841/  7841 IDENTIQUE | canonique   7793/  7793 IDENTIQUE
+  modale_dossier   brut  22535/ 22535 IDENTIQUE | canonique  22487/ 22487 IDENTIQUE
+  modale_retour    brut   7841/  7841 IDENTIQUE | canonique   7793/  7793 IDENTIQUE
+  modale_champ     brut  23283/ 23283 IDENTIQUE | canonique  23235/ 23235 IDENTIQUE
+
+Donnees de sonde : textarea « 'sonde p4z' » (frappe locale, aucune sauvegarde) ; premier lecteur 'C:' ; panneau rouvert apres fermeture : False ; ferme : panneau None / modale None
+Erreurs console : AVANT [] / APRES []
+
+VERDICT : les six etats sont IDENTIQUES en forme canonique

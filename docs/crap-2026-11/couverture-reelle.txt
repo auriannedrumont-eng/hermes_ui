@@ -2672,3 +2672,90 @@ useSystemPrompts).
   pXsKDRzc-LwgQhQmcZXbK postérieur au source (00:02:55).
 - SANS OBJET (dit) : application, duplication, « Annuler » du formulaire,
   Entrée / Échap, bandeaux de service muet — corps verbatim + rejeu.
+
+## 44 — Séance du 2026-12-04 : P4-z — trois feuilles de plus (36 → 15, 36 → 1, 31 → 9)
+
+Demande (dix-septième à dix-neuvième cibles du classement final §27) :
+useSystemPrompts 36 (hooks/use-system-prompts.ts), PromptPanelBody 36
+(settings/system-prompt-panel.tsx) et AttachDiskDialog 31
+(chat/attach-disk-dialog.tsx) — le panneau « Prompt de la conversation » et la
+modale « Ajouter un dossier » (repli maison du sélecteur natif).
+
+### A. Chirurgie (trois passes scriptées, corps CALCULÉS — HEAD découpé)
+
+1. `p4z_system_prompts_feuilles.py` : sept tranches verbatim — les six corps de
+   `.then` d'ack (`system-prompt:set`, `clear`, `system-prompts:create`,
+   `update`, `delete`, `custom-instructions:set`) et le chargement d'ouverture
+   (`system-prompts:list` + `custom-instructions:get`). Chaque feuille reçoit un
+   objet `deps` déstructuré sous le même nom (`setPrompt`, `toast`,
+   `setCustomInstructions`, `value`) ; les huit `useCallback` gardent signature
+   et tableau de dépendances. CC 15.
+2. `p4z_system_prompt_panel_feuilles.py` : état et gestes dans deux hooks
+   (`usePromptBrouillon` 8 : brouillon, compteur, preset appliqué, `canSave`,
+   `changerBrouillon` ; `usePromptActes` 11 : sauvegarde, preset de
+   bibliothèque, retrait, `activePresetId`), blocs d'affichage en cinq
+   composants (`EntetePanneau`, `PresetsBibliotheque`, `ZoneEdition`,
+   `BlocNouveauPreset`, `PiedPanneau`) et `classeCompteur` en fonction pure
+   (chaîne de ternaires en constante rendue par `return (` — ASI évitée).
+   8 reprises de nom comptées (`onAppliquer`, `onDraft`, `classeCompteur`,
+   `onNom`, `onFermer` ×2, `onOuvrir`, `onRetirer`). CC 1 ; `SystemPromptPanel`
+   intact (7).
+3. `p4z_attach_disk_feuilles.py` : dix feuilles de module (`chargerLecteurs`,
+   `chargerDossier`, `lierDossier`, `delierDossier`, `projetLieDe`,
+   `gesteRetourParent`, `gesteRafraichir`, `gesteLierCourant`,
+   `gesteDelierCourant`, `gesteLierCase`) et `basename` remonté au module. La
+   coquille garde ses cinq états, l'effet d'ouverture (verbatim), le bloc du
+   champ « Nouveau dossier » et le bandeau d'erreur. CC 9.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD decfbe4 — APRÈS = fichiers
+
+livrés — `p4z-{avant,apres}.txt`)
+
+   useSystemPrompts        36 → 15   (7 feuilles à 4)
+   PromptPanelBody         36 → 1    (usePromptActes 11 · usePromptBrouillon 8 ·
+                                      BlocNouveauPreset 7 · PiedPanneau 7 ·
+                                      PresetsBibliotheque 3 · classeCompteur 3 ·
+                                      EntetePanneau 2 · ZoneEdition 2)
+   AttachDiskDialog        31 → 9    (gesteRetourParent 4 · projetLieDe 4 ·
+                                      chargerLecteurs 3 · chargerDossier 3 ·
+                                      delierDossier 3 · gesteRafraichir 3 ·
+                                      gesteLierCourant 3 · gesteDelierCourant 3 ·
+                                      gesteLierCase 3 · basename 2 · lierDossier 2)
+   (4 fonctions avant, 30 après) — GROSSIES 0, BAISSES 3, NOUVELLES 26
+(`p4z-cliquet.txt`). Interface entière (`p4z-crap-interface.txt`) : 725
+fonctions, 3 au-dessus de 30 (MemoryCard 30, ArtifactCard 30,
+AgentMotorReplis 30 — les trois cibles restantes), max 30 (36 après P4-y).
+
+### C. Vérification (`p4z-verifs.txt`, `p4z-*-preuve-verbatim.txt`, `p4z-ecrans-compare.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0/0 sur les deux premiers fichiers avant ET après ;
+  le panneau porte 5 erreurs + 1 avertissement (`react-hooks/refs` sur
+  `openedAtRef`, `useEffect` importé non utilisé), MÊMES lignes avant et après —
+  antérieurs au diff. Vitest : 144/144. Suite autonome : 26/38 (worktree
+  détaché) → 25/38 pile arrêtée — 11 noms identiques + agent-resolution EXDEV.
+- Preuves verbatim : rejeu sur `git show decfbe4:` — OCTET PAR OCTET pour les
+  trois fichiers (11 045 → 14 248 ; 15 985 → 21 683 ; 7 585 → 11 313 octets),
+  7 corps, 10 blocs (dont 8 reprises) et 11 tranches.
+- Rendu servi (1440x900, 7 états par gestes réels) : panneau 11 007 caractères,
+  frappe locale 11 052, bloc « Enregistrer dans la bibliothèque… » 12 704,
+  modale sur « Ce PC » 7 841, lecteur C: 22 535, retour 7 841, champ « Nouveau
+  dossier » 23 283 — IDENTIQUES en brut ET en forme canonique (attributs triés).
+  0 erreur console. Aucune écriture : prompt jamais enregistré (Échap), aucun
+  preset créé, aucun dossier coché, champ jamais validé.
+- Build servi prouvé : le chunk qui porte le panneau
+  (3m7qbql3wk827.js, 655 794 octets, sha256 5335a096…, daté 00:28:25) contient
+  la clé de prop NOUVELLE `onAppliquer`, c'est la seule copie de ce texte sur
+  disque et il se sert avec le même sha256 sur :81 ; BUILD_ID
+  4WGwTRAU5x9uh-7lEnZWc postérieur aux sources.
+- SANS OBJET ou neutralisé (dit) : le sélecteur natif
+  (`window.showDirectoryPicker`) est supprimé avant le clic — la modale maison
+  est le repli prévu, c'est lui qui est testé ; sauvegarde du prompt et création
+  de preset jamais déclenchées (elles écriraient en base) ; coche / décolle d'un
+  dossier et navigation profonde non exercées (elles créeraient un projet).
+
+### D. Suite
+
+Les trois cibles restantes sont à CC 30 : MemoryCard (settings/memory-card.tsx),
+ArtifactCard (chat/artifact-card.tsx) et AgentMotorReplis
+(settings/agent-motor-card.tsx). Après elles, la seconde zone est le service
+(mini-services/hermes-chat), jamais mesurée dans ce chantier d'interface.

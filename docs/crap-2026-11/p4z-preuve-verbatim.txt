@@ -1,0 +1,24 @@
+P4-z — preuve verbatim sur decfbe4
+
+source HEAD : 11045 octets, 316 lignes
+attendu     : 14248 octets (rejeu du transformer)
+livre       : 14248 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Corps deplaces (chacun present tel quel dans le fichier livre) :
+  refresh        10 lignes : VERBATIM
+  save           24 lignes : VERBATIM
+  clear          18 lignes : VERBATIM
+  create         15 lignes : VERBATIM
+  update         15 lignes : VERBATIM
+  delete         15 lignes : VERBATIM
+  instructions   19 lignes : VERBATIM
+
+Feuilles presentes dans le fichier livre :
+  resoudreSauvegardePrompt   : OUI
+  resoudreRetraitPrompt      : OUI
+  resoudreCreationPreset     : OUI
+  resoudreMajPreset          : OUI
+  resoudreSuppressionPreset  : OUI
+  resoudreInstructions       : OUI
+  rafraichirBibliotheque     : OUI

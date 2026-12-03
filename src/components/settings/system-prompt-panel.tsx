@@ -5,7 +5,7 @@
 // (le service recompose les instructions de base + F-19 + ce prompt).
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Check, FileText, Sparkle, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,31 +82,18 @@ export function SystemPromptPanel({
   );
 }
 
-/** Corps du sheet : en-tête, presets, zone d'édition, sauvegarde. */
-function PromptPanelBody({
-  prompt,
-  presets,
-  conversationTitle,
-  onSave,
-  onClear,
-  onCreatePreset,
-}: {
-  prompt: ConversationPrompt | null;
-  presets: SystemPromptPreset[];
-  conversationTitle: string | null;
-  onSave: (content: string, presetTitle?: string | null) => Promise<boolean>;
-  onClear: () => Promise<boolean>;
-  onCreatePreset: (title: string, content: string) => Promise<SystemPromptPreset | null>;
-}) {
+// ── Feuilles de PromptPanelBody (audit CRAP 2026-11, P4-z) : brouillon et
+// gestes dans deux hooks, blocs d'affichage en composants. Corps VERBATIM :
+// seules les références sorties de portée sont reprises (liste dans la preuve).
+
+type BrouillonPrompt = ReturnType<typeof usePromptBrouillon>;
+
+/** Brouillon d'édition : état local, compteur, preset appliqué. */
+function usePromptBrouillon(prompt: ConversationPrompt | null) {
   // Brouillon initialisé depuis l'état serveur (remontée à l'ouverture).
   const [draft, setDraft] = useState(prompt?.content ?? "");
   const [presetTitle, setPresetTitle] = useState<string | null>(prompt?.presetTitle ?? null);
   const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [clearing, setClearing] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [presetSaving, setPresetSaving] = useState(false);
-  const [newPresetName, setNewPresetName] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const remaining = MAX_PROMPT_CHARS - draft.length;
@@ -120,6 +107,44 @@ function PromptPanelBody({
   };
 
   const canSave = dirty && draft.trim().length > 0 && remaining >= 0;
+
+  /** Écrit la frappe dans le brouillon (le badge « Non enregistré » suit). */
+  const changerBrouillon = (valeur: string) => {
+    setDraft(valeur);
+    setDirty(true);
+  };
+
+  return {
+    draft,
+    presetTitle,
+    dirty,
+    setDraft,
+    setPresetTitle,
+    setDirty,
+    textareaRef,
+    remaining,
+    canSave,
+    applyPreset,
+    changerBrouillon,
+  };
+}
+
+interface PromptActesDeps {
+  presets: SystemPromptPreset[];
+  onSave: (content: string, presetTitle?: string | null) => Promise<boolean>;
+  onCreatePreset: (title: string, content: string) => Promise<SystemPromptPreset | null>;
+  onClear: () => Promise<boolean>;
+  brouillon: BrouillonPrompt;
+}
+
+/** Gestes asynchrones : sauvegarde, preset de bibliothèque, retrait. */
+function usePromptActes({ presets, onSave, onCreatePreset, onClear, brouillon }: PromptActesDeps) {
+  const { draft, presetTitle, setDraft, setPresetTitle, setDirty, canSave } = brouillon;
+  const [saving, setSaving] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [presetSaving, setPresetSaving] = useState(false);
+  const [newPresetName, setNewPresetName] = useState("");
 
   // Lot audit 2026-11-21 : la sauvegarde est ATTENDUE et son résultat fait
   // foi — avant, `dirty` repassait à false sans attendre l'ack : en cas
@@ -153,9 +178,43 @@ function PromptPanelBody({
     [presets, presetTitle]
   );
 
+  /** Retire le prompt de la conversation (un échec n'efface rien à l'écran). */
+  const retirer = async () => {
+                  // Lot audit : le retrait est ATTENDU — en cas d'échec le
+                  // prompt serveur subsiste et réapparaît à la réouverture,
+                  // l'UI ne doit donc pas l'effacer localement.
+                  setClearing(true);
+                  const ok = await onClear();
+                  setClearing(false);
+                  if (!ok) return;
+                  setDraft("");
+                  setPresetTitle(null);
+                  setDirty(false);
+  };
+
+  const fermerCreation = () => setCreating(false);
+
+  const ouvrirCreation = () => setCreating(true);
+
+  return {
+    saving,
+    clearing,
+    creating,
+    presetSaving,
+    newPresetName,
+    activePresetId,
+    save,
+    saveAsPreset,
+    retirer,
+    fermerCreation,
+    ouvrirCreation,
+    setNewPresetName,
+  };
+}
+
+/** En-tête du panneau : icône, titre, conversation visée. */
+function EntetePanneau({ conversationTitle }: { conversationTitle: string | null }) {
   return (
-    <div className="flex h-app-full w-full flex-col overflow-hidden">
-      {/* ── En-tête ─────────────────────────────────────────────── */}
       <div className="flex flex-none items-center gap-2.5 px-5 pt-5 min-[640px]:px-6">
         <span className="flex size-[26px] items-center justify-center rounded-sm bg-hermes/10 text-hermes-text">
           <Sparkle className="size-[14px]" strokeWidth={2} />
@@ -169,17 +228,28 @@ function PromptPanelBody({
           </p>
         </div>
       </div>
+  );
+}
 
-          {/* ── Corps ──────────────────────────────────────────────── */}
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-4 pt-4 min-[640px]:px-6">
-            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-              Ces instructions s&apos;ajoutent à celles d&apos;Hermes pour{" "}
-              <b className="font-semibold text-foreground">cette conversation</b>{" "}
-              — elles prennent effet au prochain message. Les instructions
-              personnalisées globales restent actives (section Hermes du volet).
-            </p>
+/** Largeur du compteur : rouge au dépassement, orange à l'approche. */
+function classeCompteur(remaining: number): string | undefined {
+  return remaining < 0
+    ? "font-semibold text-destructive"
+    : remaining < 800
+      ? "text-warning"
+      : undefined;
+}
 
-            {/* Presets applicables */}
+interface PresetsBibliothequeProps {
+  presets: SystemPromptPreset[];
+  activePresetId: string | null;
+  onAppliquer: (p: SystemPromptPreset) => void;
+}
+
+/** Pastilles des presets applicables (rien quand la bibliothèque est vide). */
+function PresetsBibliotheque({ presets, activePresetId, onAppliquer }: PresetsBibliothequeProps) {
+  return (
+    <>
             {presets.length > 0 ? (
               <div>
                 <div className="mb-2 flex items-center justify-between">
@@ -197,7 +267,7 @@ function PromptPanelBody({
                       type="button"
                       variant="ghost"
                       title={p.content.slice(0, 120)}
-                      onClick={() => applyPreset(p)}
+                      onClick={() => onAppliquer(p)}
                       className={cn(
                         "inline-flex cursor-pointer items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium transition-colors hover:border-hermes/60 hover:text-hermes-text focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-hermes",
                         activePresetId === p.id
@@ -211,16 +281,26 @@ function PromptPanelBody({
                 </div>
               </div>
             ) : null}
+    </>
+  );
+}
 
-            {/* Zone d'édition */}
+interface ZoneEditionProps {
+  draft: string;
+  presetTitle: string | null;
+  remaining: number;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  onDraft: (valeur: string) => void;
+}
+
+/** Zone d'édition libre et compteur de caractères. */
+function ZoneEdition({ draft, presetTitle, remaining, textareaRef, onDraft }: ZoneEditionProps) {
+  return (
             <div className="flex min-h-[220px] flex-1 flex-col">
               <Textarea
                 ref={textareaRef}
                 value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  setDirty(true);
-                }}
+                onChange={(e) => onDraft(e.target.value)}
                 aria-label="Prompt système de la conversation"
                 placeholder="Ex. : Tu réponds en une phrase, toujours en français, sans liste…"
                 spellCheck={false}
@@ -239,11 +319,7 @@ function PromptPanelBody({
                 <span
                   className={cn(
                     "tabular-nums",
-                    remaining < 0
-                      ? "font-semibold text-destructive"
-                      : remaining < 800
-                        ? "text-warning"
-                        : undefined
+                    classeCompteur(remaining)
                   )}
                 >
                   {draft.length.toLocaleString("fr-FR")} /{" "}
@@ -251,19 +327,44 @@ function PromptPanelBody({
                 </span>
               </div>
             </div>
+  );
+}
 
-            {/* Enregistrer comme preset */}
+interface BlocNouveauPresetProps {
+  creating: boolean;
+  newPresetName: string;
+  draft: string;
+  presetSaving: boolean;
+  saveAsPreset: () => void;
+  onNom: (valeur: string) => void;
+  onOuvrir: () => void;
+  onFermer: () => void;
+}
+
+/** « Enregistrer dans la bibliothèque… » et son champ de nom. */
+function BlocNouveauPreset({
+  creating,
+  newPresetName,
+  draft,
+  presetSaving,
+  saveAsPreset,
+  onNom,
+  onOuvrir,
+  onFermer,
+}: BlocNouveauPresetProps) {
+  return (
+    <>
             {creating ? (
               <div className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2.5">
                 <Input
                   value={newPresetName}
-                  onChange={(e) => setNewPresetName(e.target.value)}
+                  onChange={(e) => onNom(e.target.value)}
                   placeholder="Nom du preset"
                   aria-label="Nom du nouveau preset"
                   className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 text-[12.5px] outline-none focus-visible:border-hermes/60"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") void saveAsPreset();
-                    if (e.key === "Escape") setCreating(false);
+                    if (e.key === "Escape") onFermer();
                   }}
                 />
                 <Button
@@ -279,7 +380,7 @@ function PromptPanelBody({
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => setCreating(false)}
+                  onClick={onFermer}
                   className="size-8 cursor-pointer rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Annuler la création"
                 >
@@ -290,7 +391,7 @@ function PromptPanelBody({
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setCreating(true)}
+                onClick={onOuvrir}
                 disabled={!draft.trim()}
                 className="inline-flex w-fit cursor-pointer items-center gap-2 text-[12.5px] font-semibold text-hermes-text transition-opacity hover:opacity-75 disabled:opacity-40"
               >
@@ -298,27 +399,30 @@ function PromptPanelBody({
                 Enregistrer dans la bibliothèque…
               </Button>
             )}
-          </div>
+    </>
+  );
+}
 
-          {/* ── Pied : sauvegarde explicite ─────────────────────────── */}
+interface PiedPanneauProps {
+  prompt: ConversationPrompt | null;
+  dirty: boolean;
+  canSave: boolean;
+  saving: boolean;
+  clearing: boolean;
+  save: () => void;
+  onRetirer: () => void;
+}
+
+/** Pied : retrait à gauche, badge « Non enregistré » et sauvegarde à droite. */
+function PiedPanneau({ prompt, dirty, canSave, saving, clearing, save, onRetirer }: PiedPanneauProps) {
+  return (
           <div className="flex flex-none items-center justify-between gap-3 border-t border-border bg-background px-5 py-3 min-[640px]:px-6">
             {prompt ? (
               <Button
                 type="button"
                 variant="ghost"
                 disabled={clearing}
-                onClick={async () => {
-                  // Lot audit : le retrait est ATTENDU — en cas d'échec le
-                  // prompt serveur subsiste et réapparaît à la réouverture,
-                  // l'UI ne doit donc pas l'effacer localement.
-                  setClearing(true);
-                  const ok = await onClear();
-                  setClearing(false);
-                  if (!ok) return;
-                  setDraft("");
-                  setPresetTitle(null);
-                  setDirty(false);
-                }}
+                onClick={() => void onRetirer()}
                 className="inline-flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-destructive dark:hover:text-destructive"
               >
                 <Trash2 className="size-[13px]" strokeWidth={2} />
@@ -347,6 +451,104 @@ function PromptPanelBody({
               </Button>
             </div>
           </div>
+  );
+}
+
+/** Corps du sheet : en-tête, presets, zone d'édition, sauvegarde. */
+function PromptPanelBody({
+  prompt,
+  presets,
+  conversationTitle,
+  onSave,
+  onClear,
+  onCreatePreset,
+}: {
+  prompt: ConversationPrompt | null;
+  presets: SystemPromptPreset[];
+  conversationTitle: string | null;
+  onSave: (content: string, presetTitle?: string | null) => Promise<boolean>;
+  onClear: () => Promise<boolean>;
+  onCreatePreset: (title: string, content: string) => Promise<SystemPromptPreset | null>;
+}) {
+  const brouillon = usePromptBrouillon(prompt);
+  const {
+    draft,
+    presetTitle,
+    dirty,
+    textareaRef,
+    remaining,
+    canSave,
+    applyPreset,
+    changerBrouillon,
+  } = brouillon;
+  const {
+    saving,
+    clearing,
+    creating,
+    presetSaving,
+    newPresetName,
+    activePresetId,
+    save,
+    saveAsPreset,
+    retirer,
+    fermerCreation,
+    ouvrirCreation,
+    setNewPresetName,
+  } = usePromptActes({ presets, onSave, onCreatePreset, onClear, brouillon });
+
+  return (
+    <div className="flex h-app-full w-full flex-col overflow-hidden">
+      {/* ── En-tête ─────────────────────────────────────────────── */}
+      <EntetePanneau conversationTitle={conversationTitle} />
+
+          {/* ── Corps ──────────────────────────────────────────────── */}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-4 pt-4 min-[640px]:px-6">
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Ces instructions s&apos;ajoutent à celles d&apos;Hermes pour{" "}
+              <b className="font-semibold text-foreground">cette conversation</b>{" "}
+              — elles prennent effet au prochain message. Les instructions
+              personnalisées globales restent actives (section Hermes du volet).
+            </p>
+
+            {/* Presets applicables */}
+            <PresetsBibliotheque
+              presets={presets}
+              activePresetId={activePresetId}
+              onAppliquer={applyPreset}
+            />
+
+            {/* Zone d'édition */}
+            <ZoneEdition
+              draft={draft}
+              presetTitle={presetTitle}
+              remaining={remaining}
+              textareaRef={textareaRef}
+              onDraft={changerBrouillon}
+            />
+
+            {/* Enregistrer comme preset */}
+            <BlocNouveauPreset
+              creating={creating}
+              newPresetName={newPresetName}
+              draft={draft}
+              presetSaving={presetSaving}
+              saveAsPreset={saveAsPreset}
+              onNom={setNewPresetName}
+              onOuvrir={ouvrirCreation}
+              onFermer={fermerCreation}
+            />
+          </div>
+
+          {/* ── Pied : sauvegarde explicite ─────────────────────────── */}
+          <PiedPanneau
+            prompt={prompt}
+            dirty={dirty}
+            canSave={canSave}
+            saving={saving}
+            clearing={clearing}
+            save={save}
+            onRetirer={retirer}
+          />
     </div>
   );
 }

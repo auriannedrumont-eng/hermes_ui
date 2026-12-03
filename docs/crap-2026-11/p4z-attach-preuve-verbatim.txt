@@ -1,0 +1,31 @@
+P4-z — preuve verbatim sur decfbe4
+
+source HEAD : 7585 octets, 219 lignes
+attendu     : 11313 octets (rejeu du transformer)
+livre       : 11313 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Corps deplaces (chacun present tel quel dans le fichier livre) :
+  drives              lignes  61- 72 (declaration   ) : VERBATIM
+  dossier             lignes  74- 85 (declaration   ) : VERBATIM
+  lier                lignes 111-124 (declaration   ) : VERBATIM
+  delier              lignes 127-136 (declaration   ) : VERBATIM
+  basename            lignes 138-139 (ligne_plus_vide) : VERBATIM
+  projet_lie          lignes 142-145 (entier        ) : VERBATIM
+  geste_parent        lignes 162-167 (interieur     ) : VERBATIM
+  geste_rafraichir    lignes 168-170 (interieur     ) : VERBATIM
+  geste_lier_courant  lignes 195-198 (interieur     ) : VERBATIM
+  geste_delier_courant lignes 199-202 (interieur     ) : VERBATIM
+  geste_lier_case     lignes 203-207 (interieur     ) : VERBATIM
+
+Feuilles presentes dans le fichier livre :
+  chargerLecteurs      : OUI
+  chargerDossier       : OUI
+  lierDossier          : OUI
+  delierDossier        : OUI
+  projetLieDe          : OUI
+  gesteRetourParent    : OUI
+  gesteRafraichir      : OUI
+  gesteLierCourant     : OUI
+  gesteDelierCourant   : OUI
+  gesteLierCase        : OUI

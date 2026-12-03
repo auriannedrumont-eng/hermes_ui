@@ -1,0 +1,38 @@
+P4-z — preuve verbatim sur decfbe4
+
+source HEAD : 15985 octets, 352 lignes
+attendu     : 21683 octets (rejeu du transformer)
+livre       : 21683 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Blocs deplaces (chacun present tel quel dans le fichier livre) :
+  etats            lignes 101-104 ( 4) : VERBATIM
+  actes_etats      lignes 105-109 ( 5) : VERBATIM
+  brouillon_suite  lignes 110-122 (13) : VERBATIM
+  gestes           lignes 124-154 (31) : VERBATIM
+  entete           lignes 159-171 (13) : VERBATIM
+  presets          lignes 183-213 (31) : VERBATIM — 1 reprise(s)
+  edition          lignes 216-253 (38) : VERBATIM — 2 reprise(s)
+  preset           lignes 256-300 (45) : VERBATIM — 4 reprise(s)
+  retrait          lignes 311-320 (10) : VERBATIM
+  pied             lignes 304-349 (46) : VERBATIM — 1 reprise(s)
+
+Reprises (renommage des references sorties de portee, compte = 1) :
+  presets   'onClick={() => applyPreset(p)}' -> 'onClick={() => onAppliquer(p)}'
+  edition   'onChange={(e) => {' -> 'onChange={(e) => onDraft(e.target.value)}'
+  edition   'remaining < 0' -> 'classeCompteur(remaining)'
+  preset    'onChange={(e) => setNewPresetName(e.target.value)}' -> 'onChange={(e) => onNom(e.target.value)}'
+  preset    'if (e.key === "Escape") setCreating(false);' -> 'if (e.key === "Escape") onFermer();'
+  preset    'onClick={() => setCreating(false)}' -> 'onClick={onFermer}'
+  preset    'onClick={() => setCreating(true)}' -> 'onClick={onOuvrir}'
+  pied      'onClick={async () => {' -> 'onClick={() => void onRetirer()}'
+
+Feuilles presentes dans le fichier livre :
+  usePromptBrouillon     : OUI
+  usePromptActes         : OUI
+  classeCompteur         : OUI
+  EntetePanneau          : OUI
+  PresetsBibliotheque    : OUI
+  ZoneEdition            : OUI
+  BlocNouveauPreset      : OUI
+  PiedPanneau            : OUI

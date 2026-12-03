@@ -58,6 +58,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4w-settings-avant.txt` / `p4w-settings-apres.txt` / `p4w-crap-interface.txt` / `p4w-cliquet.txt` / `p4w-preuve-verbatim.txt` / `p4w-preuve-reglages.txt` / `p4w-reglages-{avant,apres}.json` / `p4w-suite-{avant,apres}.txt` / `p4w-suite-compare.txt` / `p4w-verifs.txt` | P4-w (03/12) — classement crapper du fichier AVANT (HEAD a0c8047) et APRÈS (useChatSettings 39 → 7, feuille max 11) et de l'interface entière (681 fonctions, 8 au-dessus de 30, max 38) ; preuve par rejeu sur git show (octet par octet, 5 tranches dont 1 reprise) ; preuve DOM des réglages SERVIES : compositeur (10 739 caractères) et popover du sélecteur de modèle (50 291 caractères, bloc effort compris) IDENTIQUES octet par octet ; build servi prouvé par le chunk du hook (même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint 0/0 avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4x-composer-avant.txt` / `p4x-composer-apres.txt` / `p4x-crap-interface.txt` / `p4x-cliquet.txt` / `p4x-preuve-verbatim.txt` / `p4x-preuve-saisie.txt` / `p4x-saisie-{avant,apres}.json` / `p4x-suite-{avant,apres}.txt` / `p4x-suite-compare.txt` / `p4x-verifs.txt` | P4-x (03/12) — classement crapper du fichier AVANT (HEAD 62335e3) et APRÈS (ComposerSaisie 38 → 1, feuille max 15 : toucheSaisie) et de l'interface entière (689 fonctions, 7 au-dessus de 30, max 36) ; preuve par rejeu sur git show (octet par octet) ; preuve DOM de la rangée de saisie SERVIE par gestes réels (frappe « / », Flèche bas, Échap, effacement) : 4 états identiques, comportement identique, 0 erreur console (ordre d'attributs du bouton d'envoi neutralisé, dit) ; build servi prouvé par le chunk de la rangée (même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint 1 avertissement antérieur avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4y-profiles-avant.txt` / `p4y-profiles-apres.txt` / `p4y-crap-interface.txt` / `p4y-cliquet.txt` / `p4y-preuve-verbatim.txt` / `p4y-preuve-profils.txt` / `p4y-profils-{avant,apres}.json` / `p4y-suite-{avant,apres}.txt` / `p4y-suite-compare.txt` / `p4y-verifs.txt` | P4-y (03-04/12) — classement crapper du fichier AVANT (HEAD f8c0b6a) et APRÈS (ProfilesSection 36 → 7, feuille max 7) et de l'interface entière (700 fonctions, 6 au-dessus de 30, max 36) ; preuve par rejeu sur git show (octet par octet, 7 reprises dont la boucle réécrite) ; preuve DOM de la section « Profils » SERVIE par 5 états à gestes réels (liste vide, formulaire, profil de sonde créé, dialogue, après suppression) identiques, liste rendue à zéro vérifiée ; build servi prouvé par le chunk de la section (même sha256 sur :81) ; tsc ×3, eslint 0/0 avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
+| `p4z-avant.txt` / `p4z-apres.txt` / `p4z-crap-interface.txt` / `p4z-cliquet.txt` / `p4z-preuve-verbatim.txt` / `p4z-panneau-preuve-verbatim.txt` / `p4z-attach-preuve-verbatim.txt` / `p4z-ecrans-{avant,apres}.json` / `p4z-ecrans-compare.txt` / `p4z-suite-{avant,apres}.txt` / `p4z-suite-compare.txt` / `p4z-verifs.txt` | P4-z (04/12) — classement crapper des trois fichiers AVANT (HEAD decfbe4) et APRÈS (useSystemPrompts 36 → 15, PromptPanelBody 36 → 1, AttachDiskDialog 31 → 9 ; feuille max 11) et de l'interface entière (725 fonctions, 3 au-dessus de 30, max 30) ; preuve par rejeu sur git show octet par octet sur les trois fichiers (7 corps, 10 blocs dont 8 reprises, 11 tranches) ; preuve DOM SERVIE du panneau « Prompt de la conversation » et de la modale « Ajouter un dossier » par sept états à gestes réels, identiques en brut ET en forme canonique, sans aucune écriture (prompt jamais enregistré, preset jamais créé, aucun dossier coché, champ « Nouveau dossier » jamais validé) ; sélecteur natif neutralisé (c'est le repli maison qui est testé, dit) ; build servi prouvé par le chunk du panneau (chaîne du panneau + clé `onAppliquer` NOUVELLE, même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint identique au HEAD sur les trois fichiers, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -102,6 +103,9 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | useChatSettings (hooks/use-chat-settings.ts) | 39 | 7 | 5 feuilles VERBATIM (appliquerReglageReglages 11 · cranEffortPourEchelle 11 · fusionnerReglageExpert 7 · lireExpertPersiste 4 · persisterCranEffort 4 — la chaîne du bus reçoit ses cinq setters par un `deps` déstructuré, l'updateur expert délègue à la feuille de fusion, le cran d'effort et sa persistance sortent des hooks ; états, effets de refs et ajustement d'état au rendu gardés), preuve par rejeu sur git show — P4-w, 03/12 |
 | ComposerSaisie (chat/composer.tsx) | 38 | 1 | 8 feuilles VERBATIM (toucheSaisie 15 · BoutonDictee 12 · BoutonEnvoi 4 · collerFichiers 4 · BoutonJoindre 3 · ChampFichier 3 · texteInvite 3 · ChampTexte 1 — le clavier du textarea et le collage par `deps`/paramètres, le placeholder en fonction pure, input caché et trombone, textarea (trois gestionnaires remplacés par des appels), dictée et envoi en fragments ; deux types d'événement React ajoutés), coquille du div et 5 appels, preuve par rejeu sur git show — P4-x, 03/12 |
 | ProfilesSection (settings/profiles-section.tsx) | 36 | 7 | 11 feuilles VERBATIM (FormulaireCreation 7 · ListeProfils 6 · creerProfil 5 · supprimerProfil 5 · LigneProfil 4 · dupliquerProfil 4 · persisterProfils 3 · AlerteService 2 · BandeauFlash 2 · EnTeteListe 1 · appliquerProfil 1 — les quatre gestes par `deps`, bandeaux en fragments, formulaire et liste en composants, la ligne recevant `applied`/`premier` et trois handlers, la boucle réécrite en appel de LigneProfil), états, bus, wrappers et garde destructive gardés, preuve par rejeu sur git show — P4-y, 03/12 |
+| useSystemPrompts (hooks/use-system-prompts.ts) | 36 | 15 | 7 feuilles VERBATIM (resoudreSauvegardePrompt · resoudreRetraitPrompt · resoudreCreationPreset · resoudreMajPreset · resoudreSuppressionPreset · resoudreInstructions · rafraichirBibliotheque, 4 chacune — les six corps de `.then` d'ack (chaîne null / succès / error / inattendu) et le chargement d'ouverture sortent en fonctions de module à `deps` déstructuré sous le même nom, les huit useCallback gardent signature et tableau de dépendances), états, remise à null « adjust state », bus des trois diffusions gardés, preuve par rejeu sur git show — P4-z, 04/12 |
+| PromptPanelBody (settings/system-prompt-panel.tsx) | 36 | 1 | 2 hooks + 6 feuilles VERBATIM (usePromptActes 11 · usePromptBrouillon 8 · BlocNouveauPreset 7 · PiedPanneau 7 · PresetsBibliotheque 3 · classeCompteur 3 · EntetePanneau 2 · ZoneEdition 2 — brouillon et gestes dans deux hooks liés par l'objet `brouillon`, blocs d'affichage en composants (fragments), compteur en fonction pure, 8 reprises de nom comptées), SystemPromptPanel intact (7), preuve par rejeu sur git show — P4-z, 04/12 |
+| AttachDiskDialog (chat/attach-disk-dialog.tsx) | 31 | 9 | 11 feuilles VERBATIM (gesteRetourParent 4 · projetLieDe 4 · chargerLecteurs 3 · chargerDossier 3 · delierDossier 3 · gesteRafraichir 3 · gesteLierCourant 3 · gesteDelierCourant 3 · gesteLierCase 3 · basename 2 · lierDossier 2 — chargements, liaisons et gestes de navigation en fonctions de module, `basename` remonté, états, effet d'ouverture et JSX (champ « nouveau dossier », bandeau d'erreur) intacts), preuve par rejeu sur git show — P4-z, 04/12 |
 | HermesWebPage (app/page.tsx) | 93 | 26 | partage → hook useShareConversation (nouveau fichier), 9 feuilles de module + BandeauEcranPerime (JSX verbatim), wrappers en deps explicites, renommages énumérés, preuve par rejeu page+hook — P4-a, 02/12 |
 | WebchatSection (settings/webchat-section.tsx) | 75 | 21 | 6 feuilles de module VERBATIM (valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7) + composant ReglagesAvances (JSX verbatim, 16), setters en deps explicites, dérive calculée avant les callbacks, preuve par rejeu sur git show — P4-b, 03/12 |
 | ProviderCard (settings/providers-section.tsx) | 69 | 4 | 7 feuilles de module VERBATIM (ajouterCle 11 · testerCle 8 · enregistrerAdresseAvancee 8 · reinitialiserAdresse 4 · retirerCle · retirerFournisseur · appliquerStrategie 3) + 5 composants feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 · FormulaireAjoutCle 6 · GardesDestructives 5 — JSX verbatim, fragments), api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers, preuve par rejeu sur git show — P4-c, 03/12 |
@@ -784,9 +788,34 @@ Interface : 700 fonctions, 6 au-dessus de 30, max 36. SANS OBJET (dit) :
 application, duplication, « Annuler », Entrée / Échap, bandeaux de service muet.
 
 
+P4-z (2026-12-04, §44 de couverture-reelle.txt) : trois cibles d'un même lot,
+**useSystemPrompts 36 → 15**, **PromptPanelBody 36 → 1** et **AttachDiskDialog
+31 → 9**. Sept corps de `.then` d'ack sortent en fonctions de module à `deps`
+déstructuré ; le panneau du prompt se scinde en deux hooks (brouillon 8, gestes
+11) et six feuilles, le compteur de caractères en fonction pure ; la modale
+d'ajout passe ses chargements, liaisons et six gestes de navigation en fonctions
+de module, `basename` remonté, effet d'ouverture et JSX intacts. Preuve par
+REJEU sur `git show` octet par octet pour les trois fichiers
+(`preuve_p4z_{prompts,panneau,attach}_verbatim.py` : 11 045 → 14 248, 15 985 →
+21 683, 7 585 → 11 313 octets). **Preuve d'écran par le rendu SERVI** (1440x900,
+7 états à gestes réels) : panneau (11 007 caractères), frappe locale (11 052),
+bloc « Enregistrer dans la bibliothèque… » (12 704), modale sur « Ce PC »
+(7 841), lecteur C: (22 535), retour (7 841) et champ « Nouveau dossier »
+(23 283) IDENTIQUES en brut ET en forme canonique ; aucune écriture (prompt
+jamais enregistré, preset jamais créé, aucun dossier coché) ; sélecteur natif
+neutralisé (c'est le repli maison qui est testé, dit), 0 erreur console. Build
+servi prouvé par le chunk du panneau (3m7qbql3wk827.js, 655 794 octets, sha256
+5335a096…, porte la clé de prop NOUVELLE `onAppliquer`, même sha256 sur :81).
+tsc ×3, Vitest 144/144, suite 26/38 → 25/38 (11 noms identiques +
+agent-resolution EXDEV), eslint identique au HEAD (5 erreurs + 1 avertissement
+antérieurs sur le panneau, 0/0 sur les deux autres fichiers). Interface : 725
+fonctions, 3 au-dessus de 30, max 30. SANS OBJET (dit) : sauvegarde du prompt,
+création de preset, coche / décolle d'un dossier, navigation profonde.
+
+
 Prochaines cibles (classement final du 03/12, après le lot P4 et ses douze
 chantiers de séance — `hausses-p4-classement.txt`, delta contre
-`hotspots.json` du 25/11 ; mis à jour après P4-y) : plus aucune fonction de
+`hotspots.json` du 25/11 ; mis à jour après P4-z) : plus aucune fonction de
 production au-dessus de CC 100 ; les hooks du chat sont tous sous la barre des
 30 (useHermesChat 16 · useChatSocketEvents 10 · useTurnActions 9 ·
 useConversations 16), le hook du flux de réponse aussi (useChatStream 54 → 5),
@@ -796,7 +825,9 @@ aussi (VersionPopover 43 → 1), l'en-tête de la carte Hermes aussi (AgentMotor
 43 → 1), la garde « un seul onglet » aussi (SingleTabGuard 40 → 14), l'orchestrateur des
 modes aussi (ModesSection 40 → 6), les réglages du compositeur aussi
 (useChatSettings 39 → 7), la rangée de saisie aussi (ComposerSaisie 38 → 1), l'écran des profils aussi
-(ProfilesSection 36 → 7), la page d'accueil aussi (26), les six écrans du
+(ProfilesSection 36 → 7), le prompt de la conversation et la modale d'ajout
+d'un dossier aussi (PromptPanelBody 36 → 1, useSystemPrompts 36 → 15,
+AttachDiskDialog 31 → 9), la page d'accueil aussi (26), les six écrans du
 lot P4 (WebchatSection 75 → 21 · ProviderCard 69 → 4 · ModelPicker 57 → 22 ·
 ModePicker 56 → 18 · AddProviderPanel 37 → 7), le corps du panneau d'artefact
 (ArtifactBody 78 → 8), l'en-tête du chat (ChatHeader 37 → 8), la feuille
@@ -960,6 +991,14 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   `p4y_profiles_feuilles.py` + `preuve_p4y_verbatim.py` + `p4y_profils_compare.py`
   + `capture_p4y_profils.py` + `p4y_suite_compare.py` (P4-y 03/12 — ProfilesSection :
   8 tranches verbatim + 3 reprises, gestes par `deps`, bandeaux en fragments, ligne et
+  `p4z_system_prompts_feuilles.py` + `p4z_system_prompt_panel_feuilles.py`
+  + `p4z_attach_disk_feuilles.py` + `preuve_p4z_prompts_verbatim.py`
+  + `preuve_p4z_panneau_verbatim.py` + `preuve_p4z_attach_verbatim.py`
+  + `p4z_ecrans_compare.py` + `capture_p4z_ecrans.py` + `p4z_suite_compare.py`
+  (P4-z 04/12 — lot des trois dernieres cibles : 7 corps de `.then` en feuilles,
+  2 hooks + 6 feuilles pour le panneau du prompt, 11 feuilles pour la modale
+  d'ajout ; preuve par rejeu des trois fichiers ; preuve des sept etats servis,
+  forme canonique des attributs).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
