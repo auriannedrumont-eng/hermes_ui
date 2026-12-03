@@ -1,0 +1,87 @@
+== P4-y 2026-12-03/04 — verifications (tsc, eslint, Vitest, suite, crapper, pile, profils servis) ==
+
+Seizieme cible du classement final (apres P4-x) : ProfilesSection 36
+(src/components/settings/profiles-section.tsx, 324 lignes, 13 407 octets ;
+blob LF, copie de travail CRLF) — la section « Profils » des Parametres :
+liste lue cote service (hermes.profiles), creation (capture des reglages
+courants), duplication, application par le bus client, suppression gardee par
+ConfirmDestructiveDialog, bandeaux de confirmation et de service muet.
+Decoupage en 11 feuilles (5 fonctions de module, 6 composants) ; la section
+garde ses etats, le bus du profil applique, les quatre wrappers, la garde
+destructive et sa coquille : CC 36 -> 7.
+
+Decisions de coupe :
+  - persisterProfils : l'ecriture de la liste (ack verifie, toasts) ;
+  - creerProfil / dupliquerProfil / supprimerProfil / appliquerProfil : les
+    quatre gestes, corps VERBATIM, dependances par un objet `deps` ;
+  - EnTeteListe / BandeauFlash / AlerteService : l'en-tete, le bandeau de
+    confirmation (role=status) et celui du service muet (role=alert), en
+    fragments ;
+  - FormulaireCreation : le champ de nom + Annuler / Creer (Entree cree, Echap
+    annule), `create()` -> `onCreate()` (2 reprises) ;
+  - ListeProfils / LigneProfil : le cadre (chargement, liste vide) et la ligne
+    (nom, pastille « applique », resume, trois boutons) ; la boucle est
+    RÉÉCRITE en appel de LigneProfil (key sur l'appel), et la ligne recoit
+    `applied` / `premier` / `onApply` / `onDuplicate` / `onSupprimer`
+    (4 reprises : `i > 0` -> `premier`, trois handlers -> props).
+`Dispatch` / `SetStateAction` ajoutes a l'import react.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint src/components/settings/profiles-section.tsx --
+AVANT (HEAD f8c0b6a, worktree detache) : 0 erreur, 0 avertissement
+APRES (fichier livre)                  : 0 erreur, 0 avertissement
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, pile ARRETEE pour les deux runs) --
+AVANT (reference : worktree detache de HEAD f8c0b6a) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                  : 25/38, 1 ignore, 12 echecs
+11 NOMS identiques + agent-resolution (EXDEV) : ecart environnemental identique
+a P4-m/n/o/p/q/r/s/t/u/v/w/x.
+(p4y-suite-{avant,apres}.txt, p4y-suite-compare.txt, scripts/p4y_suite_compare.py)
+
+-- crapper (--no-coverage ; p4y-profiles-{avant,apres}.txt ; p4y-cliquet.txt OK) --
+   ProfilesSection            36 -> 7
+   FormulaireCreation 7 · ListeProfils 6 · creerProfil 5 · supprimerProfil 5 ·
+   LigneProfil 4 · dupliquerProfil 4 · persisterProfils 3 · AlerteService 2 ·
+   BandeauFlash 2 · EnTeteListe 1 · appliquerProfil 1
+   (1 fonction avant, 12 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 11 (crap-delta).
+Interface entiere (p4y-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+700 fonctions, 6 au-dessus de 30 (7 apres P4-x), max 36 (PromptPanelBody,
+useSystemPrompts).
+
+-- Preuve verbatim --
+preuve_p4y_verbatim.py : rejeu de la transformation sur f8c0b6a (git show),
+fichier livre compare OCTET PAR OCTET — PREUVE OK (13 407 -> 19 490 octets,
+324 -> 509 lignes) ; 8 tranches verbatim + 3 tranches reprises (7 reprises
+listees) + la boucle de la liste RÉÉCRITE en appel de composant
+(p4y-preuve-verbatim.txt).
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret propre 00:04:50 + kill des arbres de superviseur : RESTANTS=0. Suite
+(2 runs). Lancement : marqueur 62335e3 vs HEAD f8c0b6a -> reconstruction
+(00:05:4x -> 00:06:08) ; BUILD_ID pXsKDRzc-LwgQhQmcZXbK (00:06:03),
+POSTERIEUR au source (00:02:55) ; mini-service 00:06:14, interface 00:06:21,
+passerelle 00:06:24, surveillance 00:06:27. build-rev = f8c0b6a.
+Empreinte du build SERVI : le chunk qui porte la section (« Creer un profil »)
+est 40-hvz0attled.js — 652 897 octets, sha256 6ab0c0e855287662…, date
+00:05:52, UNE SEULE copie de ce texte sur disque, meme sha256 servi sur :81.
+
+-- Rendu servi (navigateur 1440x900 ; meme script AVANT / APRES :
+   scripts/capture_p4y_profils.py ; comparateur p4y_profils_compare.py) --
+Parametres (⚙) > « Profils ». Cinq etats par gestes REELS : liste vide (0
+profil), formulaire ouvert, profil de SONDE « sonde p4y » CREE par le
+formulaire, dialogue de suppression ouvert, puis profil SUPPRIME.
+   vide        : 1 899 caracteres IDENTIQUE
+   formulaire  : 4 713 caracteres IDENTIQUE
+   creee       : 5 674 caracteres IDENTIQUE
+   dialogue    : 22 486 caracteres IDENTIQUE
+   apres       : 2 418 caracteres IDENTIQUE
+   donnees : 0 profil avant la sonde, 0 apres suppression DANS LES DEUX PASSES
+   (le profil de sonde ne reste pas : la creation est refusee si la liste n'est
+   pas vide, et le controle final avorte sinon) · 0 erreur console.
+SANS OBJET avec ces gestes (dit) : application d'un profil (aucun profil
+applique), duplication, « Annuler » du formulaire, Entree / Echap dans le
+champ, bandeaux de service muet (le service repond) — corps verbatim + rejeu.

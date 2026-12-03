@@ -1,0 +1,18 @@
+avant : 1 fonctions, max 36 ; après : 12 fonctions, max 7
+GROSSIES (0) :
+BAISSES (1) :
+    36 ->    7  (-29)  ProfilesSection
+NOUVELLES (11) :
+     7              FormulaireCreation
+     6              ListeProfils
+     5              creerProfil
+     5              supprimerProfil
+     4              LigneProfil
+     4              dupliquerProfil
+     3              persisterProfils
+     2              AlerteService
+     2              BandeauFlash
+     1              EnTeteListe
+     1              appliquerProfil
+
+CLIQUET : aucune fonction existante n'a grossi — OK

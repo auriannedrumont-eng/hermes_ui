@@ -2623,3 +2623,52 @@ PromptPanelBody, useSystemPrompts).
   f0tKmYOW-TuAFXzhjfGj2 postérieur au source (23:54:29).
 - SANS OBJET (dit) : Entrée = envoi (aucun message envoyé), collage de fichiers,
   dictée, plafond de pièces jointes, arrêt de génération — corps verbatim + rejeu.
+
+## 43 — Séance du 2026-12-03/04 : P4-y — ProfilesSection en 11 feuilles (36 → 7)
+
+Demande (seizième cible du classement final §27) : ProfilesSection 36
+(src/components/settings/profiles-section.tsx) — la section « Profils » :
+liste lue côté service, création (capture des réglages courants), duplication,
+application par le bus client, suppression gardée, bandeaux.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé)
+
+`scripts/p4y_profiles_feuilles.py` : huit tranches verbatim (`persisterProfils`,
+`creerProfil`, `dupliquerProfil`, `supprimerProfil`, `appliquerProfil`,
+`EnTeteListe`, `BandeauFlash`, `AlerteService`), trois tranches reprises
+(`FormulaireCreation`, `ListeProfils`, `LigneProfil`) — 7 reprises comptées,
+dont la ligne qui reçoit `applied` / `premier` et trois handlers en props, et la
+boucle de la liste réécrite en appel de `LigneProfil` (`key` sur l'appel). La
+section garde ses états, le bus du profil appliqué, les quatre wrappers et la
+garde destructive : CC 7.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD f8c0b6a — APRÈS = fichier
+### livré — `p4y-profiles-{avant,apres}.txt`)
+
+   ProfilesSection            36 → 7
+   FormulaireCreation 7 · ListeProfils 6 · creerProfil 5 · supprimerProfil 5 ·
+   LigneProfil 4 · dupliquerProfil 4 · persisterProfils 3 · AlerteService 2 ·
+   BandeauFlash 2 · EnTeteListe 1 · appliquerProfil 1
+   (1 fonction avant, 12 après) — GROSSIES 0, BAISSES 1, NOUVELLES 11
+(`p4y-cliquet.txt`). Interface entière (`p4y-crap-interface.txt`) : 700
+fonctions, 6 au-dessus de 30 (7 après P4-x), max 36 (PromptPanelBody,
+useSystemPrompts).
+
+### C. Vérification (`p4y-verifs.txt`, `p4y-preuve-profils.txt`, `p4y-preuve-verbatim.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur / 0 avertissement avant ET après.
+  Vitest : 144/144. Suite autonome : 26/38 (worktree détaché) → 25/38 pile
+  arrêtée — 11 noms identiques + agent-resolution EXDEV.
+- Preuve verbatim : rejeu sur `git show f8c0b6a:` — OCTET PAR OCTET (13 407 →
+  19 490 octets), 8 tranches verbatim + 3 reprises (7 reprises listées).
+- Rendu servi (1440x900, 5 états par gestes réels) : liste vide (1 899
+  caractères), formulaire (4 713), profil de sonde créé (5 674), dialogue de
+  suppression (22 486) et retour à la liste vide (2 418) IDENTIQUES (forme
+  canonique) ; 0 profil avant la sonde et 0 après suppression dans les deux
+  passes ; 0 erreur console.
+- Build servi prouvé : le chunk qui porte la section (40-hvz0attled.js, 652 897
+  octets, sha256 6ab0c0e8…, daté 00:05:52) est la seule copie du texte sur
+  disque et se sert avec le même sha256 sur :81 ; BUILD_ID
+  pXsKDRzc-LwgQhQmcZXbK postérieur au source (00:02:55).
+- SANS OBJET (dit) : application, duplication, « Annuler » du formulaire,
+  Entrée / Échap, bandeaux de service muet — corps verbatim + rejeu.

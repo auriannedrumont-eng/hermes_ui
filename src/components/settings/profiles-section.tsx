@@ -12,7 +12,7 @@
 // retour visible. Le bandeau flash est annoncé aux lecteurs d'écran.
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { Check, Copy, PlusCircle, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AddLine, Pastille } from "@/components/settings/bits";
@@ -33,32 +33,16 @@ import {
 
 const APPLIED_KEY = "hermes.profiles.applied";
 
-export function ProfilesSection() {
-  const { profiles, loaded, error } = useChatProfiles();
-  const { toast } = useToast();
-  // Id du profil appliqué — clé client interne, suivie en direct via le bus.
-  const [appliedId, setAppliedId] = useState<string | null>(() =>
-    readClientSetting<string | null>(APPLIED_KEY)
-  );
-  useEffect(
-    () =>
-      onSettingsChanged(({ key, value }) => {
-        if (key === APPLIED_KEY) setAppliedId(typeof value === "string" ? value : null);
-      }),
-    []
-  );
+// ── Feuilles de ProfilesSection (audit CRAP 2026-11, P4-y) : corps VERBATIM
+// découpés du HEAD ; les dépendances arrivent par un objet `deps` déstructuré
+// sous le MÊME nom, les composants reçoivent les setters en props.
 
-  // Création : nom + capture des réglages courants au moment du clic.
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [flash, setFlash] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  // Suppression : garde destructive (aucun remove en un clic).
-  const [pendingRemove, setPendingRemove] = useState<ChatProfile | null>(null);
+type ProfilToast = ReturnType<typeof useToast>["toast"];
 
-  /** Persiste la nouvelle liste (ack vérifié + broadcast settings:changed).
-   *  Retourne false en cas d'échec — l'appelant n'affiche PAS de succès. */
-  const persist = async (list: ChatProfile[]): Promise<boolean> => {
+/** Persiste la nouvelle liste (ack vérifié + broadcast settings:changed).
+ *  Retourne false en cas d'échec — l'appelant n'affiche PAS de succès. */
+async function persisterProfils(list: ChatProfile[], deps: { toast: ProfilToast }): Promise<boolean> {
+  const { toast } = deps;
     const res = await emitAck<{ ok?: boolean; error?: string }>("settings:set", {
       key: "hermes.profiles",
       value: serializeProfiles(list),
@@ -76,9 +60,23 @@ export function ProfilesSection() {
       return false;
     }
     return true;
-  };
+}
 
-  const create = async () => {
+interface CreationDeps {
+  name: string;
+  setName: Dispatch<SetStateAction<string>>;
+  setCreating: Dispatch<SetStateAction<boolean>>;
+  loaded: boolean;
+  saving: boolean;
+  profiles: ChatProfile[];
+  persist: (list: ChatProfile[]) => Promise<boolean>;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  setFlash: Dispatch<SetStateAction<string | null>>;
+}
+
+/** Crée un profil à partir des réglages courants (garde : liste lue, pas en vol). */
+async function creerProfil(deps: CreationDeps): Promise<void> {
+  const { name, setName, setCreating, loaded, saving, profiles, persist, setSaving, setFlash } = deps;
     const trimmed = name.trim();
     if (!trimmed || !loaded || saving) return;
     const profile: ChatProfile = {
@@ -94,9 +92,21 @@ export function ProfilesSection() {
     setName("");
     setCreating(false);
     setFlash(`Profil « ${profile.name} » créé à partir des réglages actuels.`);
-  };
+}
 
-  const duplicate = async (p: ChatProfile) => {
+interface DuplicationDeps {
+  p: ChatProfile;
+  loaded: boolean;
+  saving: boolean;
+  profiles: ChatProfile[];
+  persist: (list: ChatProfile[]) => Promise<boolean>;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  setFlash: Dispatch<SetStateAction<string | null>>;
+}
+
+/** Duplique un profil (la copie porte le suffixe « (copie) »). */
+async function dupliquerProfil(deps: DuplicationDeps): Promise<void> {
+  const { p, loaded, saving, profiles, persist, setSaving, setFlash } = deps;
     if (!loaded || saving) return;
     const copy: ChatProfile = {
       ...p,
@@ -108,9 +118,22 @@ export function ProfilesSection() {
     const ok = await persist([...profiles, copy]);
     setSaving(false);
     if (ok) setFlash(`Profil dupliqué : « ${copy.name} ».`);
-  };
+}
 
-  const remove = async (p: ChatProfile) => {
+interface SuppressionDeps {
+  p: ChatProfile;
+  loaded: boolean;
+  saving: boolean;
+  appliedId: string | null;
+  profiles: ChatProfile[];
+  persist: (list: ChatProfile[]) => Promise<boolean>;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  setFlash: Dispatch<SetStateAction<string | null>>;
+}
+
+/** Supprime un profil (la mémorisation du profil appliqué tombe avec lui). */
+async function supprimerProfil(deps: SuppressionDeps): Promise<void> {
+  const { p, loaded, saving, appliedId, profiles, persist, setSaving, setFlash } = deps;
     if (!loaded || saving) return;
     setSaving(true);
     const ok = await persist(profiles.filter((x) => x.id !== p.id));
@@ -118,22 +141,19 @@ export function ProfilesSection() {
     if (!ok) return;
     if (appliedId === p.id) deleteClientSetting(APPLIED_KEY);
     setFlash(`Profil « ${p.name} » supprimé.`);
-  };
+}
 
-  const apply = (p: ChatProfile) => {
+/** Applique un profil : le bus de réglages client fait l'effet, sans le moteur. */
+function appliquerProfil(p: ChatProfile, deps: { setFlash: Dispatch<SetStateAction<string | null>> }): void {
+  const { setFlash } = deps;
     applyProfile(p);
     writeClientSetting(APPLIED_KEY, p.id);
     setFlash(`Profil « ${p.name} » appliqué — effet au prochain tour.`);
-  };
+}
 
+/** En-tête de la liste : titre, rappel et bouton « Créer un profil ». */
+function EnTeteListe({ onCreer }: { onCreer: () => void }) {
   return (
-    <section>
-      <h1 className="text-[19px] font-bold tracking-tight">Profils</h1>
-      <p className="mt-1 mb-5 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
-        Des préréglages complets — modèle, effort, permissions, recherche web —
-        applicables en un clic.
-      </p>
-
       <div className="flex items-center justify-between">
         <div className="min-w-0">
           <h2 className="text-[14px] font-semibold tracking-tight">Vos profils</h2>
@@ -143,16 +163,19 @@ export function ProfilesSection() {
           </p>
         </div>
         <AddLine
-          onClick={() => {
-            setCreating((v) => !v);
-            setName("");
-          }}
+          onClick={onCreer}
           className="flex-none"
         >
           Créer un profil
         </AddLine>
       </div>
+  );
+}
 
+/** Bandeau de confirmation (role=status, annoncé aux lecteurs d'écran). */
+function BandeauFlash({ flash }: { flash: string | null }) {
+  return (
+    <>
       {flash ? (
         <div
           role="status"
@@ -162,7 +185,14 @@ export function ProfilesSection() {
           <span className="min-w-0 flex-1">{flash}</span>
         </div>
       ) : null}
+    </>
+  );
+}
 
+/** Bandeau « service muet » : les modifications restent bloquées, dit. */
+function AlerteService({ error }: { error: unknown }) {
+  return (
+    <>
       {error ? (
         <div
           role="alert"
@@ -173,7 +203,32 @@ export function ProfilesSection() {
           elles se débloquent dès la reconnexion.
         </div>
       ) : null}
+    </>
+  );
+}
 
+interface FormulaireCreationProps {
+  creating: boolean;
+  name: string;
+  setName: Dispatch<SetStateAction<string>>;
+  setCreating: Dispatch<SetStateAction<boolean>>;
+  saving: boolean;
+  loaded: boolean;
+  onCreate: () => void;
+}
+
+/** Champ de nom + Annuler / Créer (Entrée crée, Échap annule). */
+function FormulaireCreation({
+  creating,
+  name,
+  setName,
+  setCreating,
+  saving,
+  loaded,
+  onCreate,
+}: FormulaireCreationProps) {
+  return (
+    <>
       {creating ? (
         <div className="mt-2.5 rounded-lg border border-hermes/30 bg-hermes/5 p-3">
           <div className="flex items-center gap-2">
@@ -183,7 +238,7 @@ export function ProfilesSection() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  void create();
+                  void onCreate();
                 } else if (e.key === "Escape") {
                   e.preventDefault();
                   setCreating(false);
@@ -219,7 +274,7 @@ export function ProfilesSection() {
               <Button
                 type="button"
                 variant="primary"
-                onClick={() => void create()}
+                onClick={() => void onCreate()}
                 disabled={!name.trim() || saving || !loaded}
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-hermes-strong px-3 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:bg-hermes-strong/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -230,7 +285,35 @@ export function ProfilesSection() {
           </div>
         </div>
       ) : null}
+    </>
+  );
+}
 
+interface ListeProfilsProps {
+  profiles: ChatProfile[];
+  loaded: boolean;
+  error: unknown;
+  creating: boolean;
+  appliedId: string | null;
+  saving: boolean;
+  onApply: (p: ChatProfile) => void;
+  onDuplicate: (p: ChatProfile) => void;
+  onSupprimer: (p: ChatProfile) => void;
+}
+
+/** Cadre de la liste : chargement, liste vide, lignes. */
+function ListeProfils({
+  profiles,
+  loaded,
+  error,
+  creating,
+  appliedId,
+  saving,
+  onApply,
+  onDuplicate,
+  onSupprimer,
+}: ListeProfilsProps) {
+  return (
       <div className="mt-2.5 rounded-xl border border-border px-4 py-1">
         {!loaded && !error ? (
           <div className="py-4 text-center text-[12.5px] text-muted-foreground">
@@ -246,11 +329,40 @@ export function ProfilesSection() {
         {profiles.map((p, i) => {
           const applied = appliedId === p.id;
           return (
+            <LigneProfil
+              key={p.id}
+              p={p}
+              applied={applied}
+              premier={i > 0}
+              saving={saving}
+              onApply={() => onApply(p)}
+              onDuplicate={() => onDuplicate(p)}
+              onSupprimer={() => onSupprimer(p)}
+            />
+          );
+        })}
+      </div>
+  );
+}
+
+interface LigneProfilProps {
+  p: ChatProfile;
+  applied: boolean;
+  premier: boolean;
+  saving: boolean;
+  onApply: () => void;
+  onDuplicate: () => void;
+  onSupprimer: () => void;
+}
+
+/** Une ligne : nom, pastille « appliqué », résumé, trois boutons. */
+function LigneProfil({ p, applied, premier, saving, onApply, onDuplicate, onSupprimer }: LigneProfilProps) {
+  return (
             <div
               key={p.id}
               className={cn(
                 "border-border py-[11px]",
-                i > 0 && "border-t",
+                premier && "border-t",
                 applied && "bg-hermes/5"
               )}
             >
@@ -270,7 +382,7 @@ export function ProfilesSection() {
                   <Button
                     type="button"
                     variant="primary"
-                    onClick={() => apply(p)}
+                    onClick={onApply}
                     title="Appliquer ce profil maintenant"
                     className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm bg-hermes-strong px-2.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:bg-hermes-strong/90"
                   >
@@ -281,7 +393,7 @@ export function ProfilesSection() {
                     variant="ghost"
                     title="Dupliquer"
                     aria-label={`Dupliquer ${p.name}`}
-                    onClick={() => void duplicate(p)}
+                    onClick={onDuplicate}
                     disabled={saving}
                     className="flex size-[28px] cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
@@ -292,7 +404,7 @@ export function ProfilesSection() {
                     variant="ghost"
                     title="Supprimer"
                     aria-label={`Supprimer ${p.name}`}
-                    onClick={() => setPendingRemove(p)}
+                    onClick={onSupprimer}
                     className="flex size-[28px] cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive dark:hover:text-destructive"
                   >
                     <Trash2 className="size-[13px]" strokeWidth={2} />
@@ -300,9 +412,82 @@ export function ProfilesSection() {
                 </div>
               </div>
             </div>
-          );
-        })}
-      </div>
+  );
+}
+
+export function ProfilesSection() {
+  const { profiles, loaded, error } = useChatProfiles();
+  const { toast } = useToast();
+  // Id du profil appliqué — clé client interne, suivie en direct via le bus.
+  const [appliedId, setAppliedId] = useState<string | null>(() =>
+    readClientSetting<string | null>(APPLIED_KEY)
+  );
+  useEffect(
+    () =>
+      onSettingsChanged(({ key, value }) => {
+        if (key === APPLIED_KEY) setAppliedId(typeof value === "string" ? value : null);
+      }),
+    []
+  );
+
+  // Création : nom + capture des réglages courants au moment du clic.
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [flash, setFlash] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Suppression : garde destructive (aucun remove en un clic).
+  const [pendingRemove, setPendingRemove] = useState<ChatProfile | null>(null);
+
+  /** Persiste la nouvelle liste (ack vérifié + broadcast settings:changed).
+   *  Retourne false en cas d'échec — l'appelant n'affiche PAS de succès. */
+  const persist = (list: ChatProfile[]): Promise<boolean> => persisterProfils(list, { toast });
+  const create = () =>
+    creerProfil({ name, setName, setCreating, loaded, saving, profiles, persist, setSaving, setFlash });
+  const duplicate = (p: ChatProfile) =>
+    dupliquerProfil({ p, loaded, saving, profiles, persist, setSaving, setFlash });
+  const remove = (p: ChatProfile) =>
+    supprimerProfil({ p, loaded, saving, appliedId, profiles, persist, setSaving, setFlash });
+  const apply = (p: ChatProfile) => appliquerProfil(p, { setFlash });
+
+  return (
+    <section>
+      <h1 className="text-[19px] font-bold tracking-tight">Profils</h1>
+      <p className="mt-1 mb-5 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
+        Des préréglages complets — modèle, effort, permissions, recherche web —
+        applicables en un clic.
+      </p>
+
+      <EnTeteListe
+        onCreer={() => {
+          setCreating((v) => !v);
+          setName("");
+        }}
+      />
+
+      <BandeauFlash flash={flash} />
+      <AlerteService error={error} />
+
+      <FormulaireCreation
+        creating={creating}
+        name={name}
+        setName={setName}
+        setCreating={setCreating}
+        saving={saving}
+        loaded={loaded}
+        onCreate={create}
+      />
+
+      <ListeProfils
+        profiles={profiles}
+        loaded={loaded}
+        error={error}
+        creating={creating}
+        appliedId={appliedId}
+        saving={saving}
+        onApply={apply}
+        onDuplicate={duplicate}
+        onSupprimer={setPendingRemove}
+      />
 
       {/* Garde destructive — la suppression d'un profil est irréversible. */}
       <ConfirmDestructiveDialog

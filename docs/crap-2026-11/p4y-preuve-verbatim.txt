@@ -1,0 +1,28 @@
+P4-y — preuve verbatim sur f8c0b6a
+
+source HEAD : 13407 octets, 324 lignes
+attendu     : 19490 octets (rejeu du transformer)
+livre       : 19490 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches (verification par corps) :
+  persist     lignes  62- 78 : OK
+  create      lignes  82- 96 : OK
+  duplicate   lignes 100-110 : OK
+  remove      lignes 114-120 : OK
+  apply       lignes 124-126 : OK
+  entete      lignes 137-154 : repris (1) — present
+  flash       lignes 156-164 : OK
+  erreur      lignes 166-175 : OK
+  formulaire  lignes 177-232 : repris (2) — present
+  liste       lignes 234-305 : present (cadre + boucle reecrite)
+  ligne       lignes 249-302 : repris (4) — present
+
+Reprises de code (attestees a l'execution, compte = 1) :
+  entete      'onClick={() => {\n            setCreating((v) => !v);\n     ' -> 'onClick={onCreer}'
+  formulaire  'void create();' -> 'void onCreate();'
+  formulaire  'onClick={() => void create()}' -> 'onClick={() => void onCreate()}'
+  ligne       'i > 0 && "border-t",' -> 'premier && "border-t",'
+  ligne       'onClick={() => apply(p)}' -> 'onClick={onApply}'
+  ligne       'onClick={() => void duplicate(p)}' -> 'onClick={onDuplicate}'
+  ligne       'onClick={() => setPendingRemove(p)}' -> 'onClick={onSupprimer}'

@@ -57,6 +57,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4v-modes-avant.txt` / `p4v-modes-apres.txt` / `p4v-crap-interface.txt` / `p4v-cliquet.txt` / `p4v-preuve-verbatim.txt` / `p4v-preuve-modes.txt` / `p4v-modes-{avant,apres}.json` / `p4v-suite-{avant,apres}.txt` / `p4v-suite-compare.txt` / `p4v-verifs.txt` | P4-v (03/12) — classement crapper du fichier AVANT (HEAD 5511190) et APRÈS (ModesSection 40 → 6, feuille max 11 : lireDefautsModes) et de l'interface entière (676 fonctions, 9 au-dessus de 30, max 39) ; preuve par rejeu sur git show (octet par octet, 27 tranches, 4 reprises) ; preuve DOM de la section « Modes de chat » SERVIE : 72 162 caractères IDENTIQUES octet par octet, 13 textareas des deux côtés ; build servi prouvé par le chunk de la section (seule copie du texte, même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint 1 avertissement avant → 0/0 après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4w-settings-avant.txt` / `p4w-settings-apres.txt` / `p4w-crap-interface.txt` / `p4w-cliquet.txt` / `p4w-preuve-verbatim.txt` / `p4w-preuve-reglages.txt` / `p4w-reglages-{avant,apres}.json` / `p4w-suite-{avant,apres}.txt` / `p4w-suite-compare.txt` / `p4w-verifs.txt` | P4-w (03/12) — classement crapper du fichier AVANT (HEAD a0c8047) et APRÈS (useChatSettings 39 → 7, feuille max 11) et de l'interface entière (681 fonctions, 8 au-dessus de 30, max 38) ; preuve par rejeu sur git show (octet par octet, 5 tranches dont 1 reprise) ; preuve DOM des réglages SERVIES : compositeur (10 739 caractères) et popover du sélecteur de modèle (50 291 caractères, bloc effort compris) IDENTIQUES octet par octet ; build servi prouvé par le chunk du hook (même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint 0/0 avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4x-composer-avant.txt` / `p4x-composer-apres.txt` / `p4x-crap-interface.txt` / `p4x-cliquet.txt` / `p4x-preuve-verbatim.txt` / `p4x-preuve-saisie.txt` / `p4x-saisie-{avant,apres}.json` / `p4x-suite-{avant,apres}.txt` / `p4x-suite-compare.txt` / `p4x-verifs.txt` | P4-x (03/12) — classement crapper du fichier AVANT (HEAD 62335e3) et APRÈS (ComposerSaisie 38 → 1, feuille max 15 : toucheSaisie) et de l'interface entière (689 fonctions, 7 au-dessus de 30, max 36) ; preuve par rejeu sur git show (octet par octet) ; preuve DOM de la rangée de saisie SERVIE par gestes réels (frappe « / », Flèche bas, Échap, effacement) : 4 états identiques, comportement identique, 0 erreur console (ordre d'attributs du bouton d'envoi neutralisé, dit) ; build servi prouvé par le chunk de la rangée (même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint 1 avertissement antérieur avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
+| `p4y-profiles-avant.txt` / `p4y-profiles-apres.txt` / `p4y-crap-interface.txt` / `p4y-cliquet.txt` / `p4y-preuve-verbatim.txt` / `p4y-preuve-profils.txt` / `p4y-profils-{avant,apres}.json` / `p4y-suite-{avant,apres}.txt` / `p4y-suite-compare.txt` / `p4y-verifs.txt` | P4-y (03-04/12) — classement crapper du fichier AVANT (HEAD f8c0b6a) et APRÈS (ProfilesSection 36 → 7, feuille max 7) et de l'interface entière (700 fonctions, 6 au-dessus de 30, max 36) ; preuve par rejeu sur git show (octet par octet, 7 reprises dont la boucle réécrite) ; preuve DOM de la section « Profils » SERVIE par 5 états à gestes réels (liste vide, formulaire, profil de sonde créé, dialogue, après suppression) identiques, liste rendue à zéro vérifiée ; build servi prouvé par le chunk de la section (même sha256 sur :81) ; tsc ×3, eslint 0/0 avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -100,6 +101,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | ModesSection (settings/modes-section.tsx) | 40 | 6 | 12 feuilles VERBATIM (lireDefautsModes 11 · useConsignesModes 7 · useEnvoiConsignes 7 · BandeauConsignes 4 · CarteAuto 4 · CarteChat/Plan/Code/Comparer/Debat/Conseil 2 · CarteGeneral 1 — les défauts passent en état relu au bus (le useMemo à dépendance factice disparaît), le débounce et le flush dans leur hook, le ref des surcharges synchronisé dans un effet, l'effacement de l'erreur au geste « Réessayer », huit cartes à contexte unique `ContexteModes`), coquille et 9 appels, preuve par rejeu sur git show — P4-v, 03/12 |
 | useChatSettings (hooks/use-chat-settings.ts) | 39 | 7 | 5 feuilles VERBATIM (appliquerReglageReglages 11 · cranEffortPourEchelle 11 · fusionnerReglageExpert 7 · lireExpertPersiste 4 · persisterCranEffort 4 — la chaîne du bus reçoit ses cinq setters par un `deps` déstructuré, l'updateur expert délègue à la feuille de fusion, le cran d'effort et sa persistance sortent des hooks ; états, effets de refs et ajustement d'état au rendu gardés), preuve par rejeu sur git show — P4-w, 03/12 |
 | ComposerSaisie (chat/composer.tsx) | 38 | 1 | 8 feuilles VERBATIM (toucheSaisie 15 · BoutonDictee 12 · BoutonEnvoi 4 · collerFichiers 4 · BoutonJoindre 3 · ChampFichier 3 · texteInvite 3 · ChampTexte 1 — le clavier du textarea et le collage par `deps`/paramètres, le placeholder en fonction pure, input caché et trombone, textarea (trois gestionnaires remplacés par des appels), dictée et envoi en fragments ; deux types d'événement React ajoutés), coquille du div et 5 appels, preuve par rejeu sur git show — P4-x, 03/12 |
+| ProfilesSection (settings/profiles-section.tsx) | 36 | 7 | 11 feuilles VERBATIM (FormulaireCreation 7 · ListeProfils 6 · creerProfil 5 · supprimerProfil 5 · LigneProfil 4 · dupliquerProfil 4 · persisterProfils 3 · AlerteService 2 · BandeauFlash 2 · EnTeteListe 1 · appliquerProfil 1 — les quatre gestes par `deps`, bandeaux en fragments, formulaire et liste en composants, la ligne recevant `applied`/`premier` et trois handlers, la boucle réécrite en appel de LigneProfil), états, bus, wrappers et garde destructive gardés, preuve par rejeu sur git show — P4-y, 03/12 |
 | HermesWebPage (app/page.tsx) | 93 | 26 | partage → hook useShareConversation (nouveau fichier), 9 feuilles de module + BandeauEcranPerime (JSX verbatim), wrappers en deps explicites, renommages énumérés, preuve par rejeu page+hook — P4-a, 02/12 |
 | WebchatSection (settings/webchat-section.tsx) | 75 | 21 | 6 feuilles de module VERBATIM (valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7) + composant ReglagesAvances (JSX verbatim, 16), setters en deps explicites, dérive calculée avant les callbacks, preuve par rejeu sur git show — P4-b, 03/12 |
 | ProviderCard (settings/providers-section.tsx) | 69 | 4 | 7 feuilles de module VERBATIM (ajouterCle 11 · testerCle 8 · enregistrerAdresseAvancee 8 · reinitialiserAdresse 4 · retirerCle · retirerFournisseur · appliquerStrategie 3) + 5 composants feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 · FormulaireAjoutCle 6 · GardesDestructives 5 — JSX verbatim, fragments), api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers, preuve par rejeu sur git show — P4-c, 03/12 |
@@ -760,9 +762,31 @@ max 36. SANS OBJET (dit) : Entrée = envoi (aucun message envoyé), collage,
 dictée, plafond de pièces jointes, arrêt de génération.
 
 
+P4-y (2026-12-03/04, §43 de couverture-reelle.txt) : **ProfilesSection 36 → 7**
+(settings/profiles-section.tsx) — la section « Profils » : liste lue côté
+service, création depuis les réglages courants, duplication, application par le
+bus, suppression gardée, bandeaux ; seizième cible du classement final §27.
+Huit tranches verbatim (`persisterProfils`, les trois gestes de liste,
+`appliquerProfil`, `EnTeteListe`, `BandeauFlash`, `AlerteService`) et trois
+tranches reprises (`FormulaireCreation`, `ListeProfils`, `LigneProfil`) — 7
+reprises comptées, dont la ligne qui reçoit `applied` / `premier` et trois
+handlers en props, et la boucle réécrite en appel de `LigneProfil`. Preuve par
+REJEU sur `git show` octet par octet (`preuve_p4y_verbatim.py` : 13 407 →
+19 490 octets). **Preuve d'écran par le rendu SERVI** (1440x900, 5 états à
+gestes réels) : liste vide (1 899 caractères), formulaire (4 713), profil de
+sonde « sonde p4y » créé (5 674), dialogue de suppression (22 486) et retour à
+la liste vide (2 418) IDENTIQUES ; 0 profil avant la sonde, 0 après
+suppression dans les deux passes, 0 erreur console. Build servi prouvé par le
+chunk de la section (40-hvz0attled.js, 652 897 octets, sha256 6ab0c0e8…, seule
+copie du texte, même sha256 sur :81). tsc ×3, Vitest 144/144, suite 26/38 →
+25/38 (11 noms identiques + agent-resolution EXDEV), eslint 0/0 avant et après.
+Interface : 700 fonctions, 6 au-dessus de 30, max 36. SANS OBJET (dit) :
+application, duplication, « Annuler », Entrée / Échap, bandeaux de service muet.
+
+
 Prochaines cibles (classement final du 03/12, après le lot P4 et ses douze
 chantiers de séance — `hausses-p4-classement.txt`, delta contre
-`hotspots.json` du 25/11 ; mis à jour après P4-x) : plus aucune fonction de
+`hotspots.json` du 25/11 ; mis à jour après P4-y) : plus aucune fonction de
 production au-dessus de CC 100 ; les hooks du chat sont tous sous la barre des
 30 (useHermesChat 16 · useChatSocketEvents 10 · useTurnActions 9 ·
 useConversations 16), le hook du flux de réponse aussi (useChatStream 54 → 5),
@@ -771,8 +795,8 @@ le fil de conversation aussi (MessageList 47 → 5), la barre de saisie aussi
 aussi (VersionPopover 43 → 1), l'en-tête de la carte Hermes aussi (AgentMotorEnTete
 43 → 1), la garde « un seul onglet » aussi (SingleTabGuard 40 → 14), l'orchestrateur des
 modes aussi (ModesSection 40 → 6), les réglages du compositeur aussi
-(useChatSettings 39 → 7), la rangée de saisie aussi (ComposerSaisie 38 → 1),
-la page d'accueil aussi (26), les six écrans du
+(useChatSettings 39 → 7), la rangée de saisie aussi (ComposerSaisie 38 → 1), l'écran des profils aussi
+(ProfilesSection 36 → 7), la page d'accueil aussi (26), les six écrans du
 lot P4 (WebchatSection 75 → 21 · ProviderCard 69 → 4 · ModelPicker 57 → 22 ·
 ModePicker 56 → 18 · AddProviderPanel 37 → 7), le corps du panneau d'artefact
 (ArtifactBody 78 → 8), l'en-tête du chat (ChatHeader 37 → 8), la feuille
@@ -780,9 +804,9 @@ ModePicker 56 → 18 · AddProviderPanel 37 → 7), le corps du panneau d'artefa
 (AgentMotorCard 52 → 4), l'orchestrateur de la page Système (SystemSection
 55 → 2), la carte d'extension (ExtensionRow 54 → 4) et l'orchestrateur de la
 page Stockage (StorageSection 54 → 11).
-Interface (`p4x-crap-interface.txt`) : 689 fonctions, 7 au-dessus de 30 (8
-après P4-w), max 36 ; PLUS AUCUNE HAUSSE depuis l'audit dans l'interface. Par
-ordre décroissant : ProfilesSection 36 · PromptPanelBody 36 · useSystemPrompts 36.
+Interface (`p4y-crap-interface.txt`) : 700 fonctions, 6 au-dessus de 30 (7
+après P4-x), max 36 ; PLUS AUCUNE HAUSSE depuis l'audit dans l'interface. Par
+ordre décroissant : PromptPanelBody 36 · useSystemPrompts 36 · AttachDiskDialog 31.
 Côté service, hors des registres à 1 depuis P1, 24 fonctions dépassent 30
 (testProviderKey 73 · buildMessageVersionsMethods 73 · createLlmPool 69 ·
 parseModelOptions 68 ; hausses restantes : buildArtifacts 36 → 49,
@@ -933,6 +957,11 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   7 tranches + les bords du textarea → 8 feuilles, gestionnaires en feuilles, blocs
   conditionnels en fragments ; preuve par rejeu ; preuve de la rangée servie par gestes
   réels, forme canonique des attributs).
+  `p4y_profiles_feuilles.py` + `preuve_p4y_verbatim.py` + `p4y_profils_compare.py`
+  + `capture_p4y_profils.py` + `p4y_suite_compare.py` (P4-y 03/12 — ProfilesSection :
+  8 tranches verbatim + 3 reprises, gestes par `deps`, bandeaux en fragments, ligne et
+  liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
+  créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).

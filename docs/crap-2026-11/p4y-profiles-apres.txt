@@ -1,0 +1,19 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                              CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------
+FormulaireCreation             components.settings.profiles-section    7   N/A       N/A
+ProfilesSection                components.settings.profiles-section    7   N/A       N/A
+ListeProfils                   components.settings.profiles-section    6   N/A       N/A
+creerProfil                    components.settings.profiles-section    5   N/A       N/A
+supprimerProfil                components.settings.profiles-section    5   N/A       N/A
+LigneProfil                    components.settings.profiles-section    4   N/A       N/A
+dupliquerProfil                components.settings.profiles-section    4   N/A       N/A
+persisterProfils               components.settings.profiles-section    3   N/A       N/A
+AlerteService                  components.settings.profiles-section    2   N/A       N/A
+BandeauFlash                   components.settings.profiles-section    2   N/A       N/A
+EnTeteListe                    components.settings.profiles-section    1   N/A       N/A
+appliquerProfil                components.settings.profiles-section    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

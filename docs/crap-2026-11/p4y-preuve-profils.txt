@@ -1,0 +1,15 @@
+P4-y — section « Profils » SERVIE, AVANT / APRES (capture_p4y_profils.py : 5 etats, gestes reels)
+
+Comparaison sur la forme CANONIQUE (attributs tries).
+
+  vide       :   1899 /   1899 caracteres — IDENTIQUE
+  formulaire :   4713 /   4713 caracteres — IDENTIQUE
+  creee      :   5674 /   5674 caracteres — IDENTIQUE
+  dialogue   :  22486 /  22486 caracteres — IDENTIQUE
+  apres      :   2418 /   2418 caracteres — IDENTIQUE
+
+Profil de sonde :
+  avant : 0 profil(s) avant la sonde, 0 apres suppression · erreurs console []
+  apres : 0 profil(s) avant la sonde, 0 apres suppression · erreurs console []
+
+VERDICT : 5 ETATS IDENTIQUES (FORME CANONIQUE), LISTE RENDUE A ZERO
