@@ -1,0 +1,158 @@
+== hausses-crap-interface.txt: 558 fonctions, moyenne 6.9, mediane 4
+   CC >= 30: 22
+   CC >= 20: 46
+   CC >= 15: 69
+     57  AgentMotorBlocs                    components.settings.agent-motor-card
+     55  SystemSection                      components.settings.system-section
+     54  ExtensionRow                       components.settings.extensions-section
+     54  StorageSection                     components.settings.storage-section
+     54  useChatStream                      hooks.use-chat-stream
+     52  AgentMotorCard                     components.settings.agent-motor-card
+     47  MessageList                        components.chat.message-list
+     45  Composer                           components.chat.composer
+     44  Sidebar                            components.chat.sidebar
+     43  VersionPopover                     components.chat.version-popover
+     43  AgentMotorEnTete                   components.settings.agent-motor-card
+     40  ModesSection                       components.settings.modes-section
+     40  SingleTabGuard                     components.single-tab-guard
+     39  useChatSettings                    hooks.use-chat-settings
+     38  ComposerSaisie                     components.chat.composer
+
+== hausses-crap-service.txt: 544 fonctions, moyenne 7.6, mediane 4
+   CC >= 30: 24
+   CC >= 20: 49
+   CC >= 15: 72
+     73  testProviderKey                    F:.hermes_web.mini-services.hermes-chat.providers
+     73  buildMessageVersionsMethods        F:.hermes_web.mini-services.hermes-chat.store-messages
+     69  createLlmPool                      F:.hermes_web.mini-services.hermes-chat.llm-pool
+     68  parseModelOptions                  F:.hermes_web.mini-services.hermes-chat.hermes-connector
+     57  registerProvidersMutationsHandlers F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions
+     57  streamAnthropicTurn                F:.hermes_web.mini-services.hermes-chat.llm-streams
+     56  startFakeGateway                   F:.hermes_web.mini-services.hermes-chat.scripts.fake-gateway-v2
+     50  registerPromptHandlers             F:.hermes_web.mini-services.hermes-chat.handlers.settings-system
+     49  buildArtifacts                     F:.hermes_web.mini-services.hermes-chat.store-artifacts
+     48  runAiStudio                        F:.hermes_web.mini-services.hermes-chat.webchat.flows
+     47  streamOpenAiTurn                   F:.hermes_web.mini-services.hermes-chat.llm-streams
+     45  registerExtensionsImportHandlers   F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions
+     41  buildMessagesCoreMethods           F:.hermes_web.mini-services.hermes-chat.store-messages
+     40  buildConversationMethods           F:.hermes_web.mini-services.hermes-chat.store-messages
+     38  registerProvidersKeysHandlers      F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions
+
+== hausses-crap-outillage.txt: 375 fonctions, moyenne 9.1, mediane 4
+   CC >= 30: 26
+   CC >= 20: 42
+   CC >= 15: 52
+    183  main                               F:.hermes_web.scripts.test-providers-wallets
+    128  main                               F:.hermes_web.scripts.test-source-guards
+    115  main                               F:.hermes_web.scripts.test-integration-fixes
+    109  main                               F:.hermes_web.scripts.test-reattach-stream
+     95  main                               F:.hermes_web.scripts.test-providers-opencode
+     84  main                               F:.hermes_web.scripts.test-providers-zai-coding
+     81  serviceTests                       F:.hermes_web.scripts.test-modes-flow
+     74  unitTests                          F:.hermes_web.scripts.test-modes-flow
+     74  main                               F:.hermes_web.scripts.test-version-flow
+     64  main                               F:.hermes_web.scripts.test-gateway-canonique
+     60  main                               F:.hermes_web.scripts.test-429-reasons
+     57  main                               F:.hermes_web.scripts.test-pool-flow
+     56  main                               F:.hermes_web.scripts.test-web-flow
+     55  main                               F:.hermes_web.scripts.qa-v24-dom
+     47  main                               F:.hermes_web.scripts.test-providers-flow
+
+
+== Delta contre le baseline : 40 stables, 22 hausses, 63 baisses
+
+HAUSSES (regressions a traiter en premier) :
+    36 -> 183  (+147)  main   [F:.hermes_web.scripts.test-providers-wallets]
+    36 -> 128  (+92)  main   [F:.hermes_web.scripts.test-source-guards]
+    36 -> 115  (+79)  main   [F:.hermes_web.scripts.test-integration-fixes]
+    36 -> 109  (+73)  main   [F:.hermes_web.scripts.test-reattach-stream]
+    36 ->  95  (+59)  main   [F:.hermes_web.scripts.test-providers-opencode]
+    36 ->  84  (+48)  main   [F:.hermes_web.scripts.test-providers-zai-coding]
+    36 ->  74  (+38)  main   [F:.hermes_web.scripts.test-version-flow]
+    36 ->  64  (+28)  main   [F:.hermes_web.scripts.test-gateway-canonique]
+    36 ->  60  (+24)  main   [F:.hermes_web.scripts.test-429-reasons]
+    36 ->  57  (+21)  main   [F:.hermes_web.scripts.test-pool-flow]
+    36 ->  56  (+20)  main   [F:.hermes_web.scripts.test-web-flow]
+    36 ->  55  (+19)  main   [F:.hermes_web.scripts.qa-v24-dom]
+    36 ->  49  (+13)  buildArtifacts   [F:.hermes_web.mini-services.hermes-chat.store-artifacts]
+    36 ->  47  (+11)  main   [F:.hermes_web.scripts.test-providers-flow]
+    36 ->  46  (+10)  main   [F:.hermes_web.scripts.test-share-flow]
+    36 ->  43  ( +7)  main   [F:.hermes_web.scripts.test-cost-flow]
+    36 ->  41  ( +5)  main   [F:.hermes_web.scripts.test-compare-flow]
+    66 ->  68  ( +2)  parseModelOptions   [F:.hermes_web.mini-services.hermes-chat.hermes-connector]
+    36 ->  38  ( +2)  main   [F:.hermes_web.scripts.test-stop-error-flow]
+    36 ->  38  ( +2)  main   [F:.hermes_web.scripts.test-gateway-reel]
+    36 ->  38  ( +2)  main   [F:.hermes_web.scripts.run-tests]
+    36 ->  37  ( +1)  main   [F:.hermes_web.scripts.test-gateway-flow]
+
+BAISSES :
+    77 ->   1  (-76)  registerTurnHandlers   [F:.hermes_web.mini-services.hermes-chat.handlers.conversations]
+    81 ->  10  (-71)  useChatSocketEvents   [hooks.use-chat-socket-events]
+    86 ->  16  (-70)  useHermesChat   [hooks.use-hermes-chat]
+    66 ->   1  (-65)  registerConversationLifecycleHandlers   [F:.hermes_web.mini-services.hermes-chat.handlers.conversations]
+    69 ->   4  (-65)  ProviderCard   [components.settings.providers-section]
+    70 ->   5  (-65)  useTurnActions   [hooks.use-turn-actions]
+    77 ->  12  (-65)  runGatewayTurn   [F:.hermes_web.mini-services.hermes-chat.hermes-connector.HermesConnector]
+    72 ->   8  (-64)  ArtifactBody   [components.chat.artifact-panel]
+    82 ->  26  (-56)  HermesWebPage   [app.page]
+    84 ->  28  (-56)  runAssistantTurn   [F:.hermes_web.mini-services.hermes-chat.turn-runner]
+    56 ->   1  (-55)  registerMessageAndStopHandlers   [F:.hermes_web.mini-services.hermes-chat.handlers.conversations]
+    75 ->  21  (-54)  WebchatSection   [components.settings.webchat-section]
+    53 ->   1  (-52)  registerProjectHandlers   [F:.hermes_web.mini-services.hermes-chat.handlers.conversations]
+    36 ->   1  (-35)  main   [F:.hermes_web.scripts.qa-v3-maj-scenario]
+    57 ->  22  (-35)  ModelPicker   [components.chat.model-picker]
+    36 ->   2  (-34)  main   [F:.hermes_web.scripts.mock-llm-provider]
+    36 ->   2  (-34)  main   [F:.hermes_web.scripts.test-agent-motor-flow]
+    36 ->   3  (-33)  main   [F:.hermes_web.scripts.qa-v23-visual]
+    36 ->   3  (-33)  main   [F:.hermes_web.scripts.test-modes-flow]
+    36 ->   3  (-33)  main   [F:.hermes_web.scripts.test-orchestrator-abort]
+    36 ->   4  (-32)  main   [F:.hermes_web.scripts.diag-single-tab]
+    36 ->   4  (-32)  main   [F:.hermes_web.scripts.test-profiles-flow]
+    36 ->   5  (-31)  main   [F:.hermes_web.scripts.analyze-screenshot]
+    36 ->   5  (-31)  main   [F:.hermes_web.scripts.qa-projects-visual]
+    36 ->   5  (-31)  main   [F:.hermes_web.scripts.test-agent-resolution]
+    36 ->   5  (-31)  main   [F:.hermes_web.scripts.test-autocompact]
+    36 ->   6  (-30)  main   [F:.hermes_web.scripts.diag-service]
+    36 ->   6  (-30)  main   [F:.hermes_web.scripts.test-service-token]
+    37 ->   7  (-30)  AddProviderPanel   [components.settings.providers-section]
+    48 ->  18  (-30)  ModePicker   [components.chat.mode-picker]
+    74 ->  44  (-30)  Sidebar   [components.chat.sidebar]
+    36 ->   7  (-29)  main   [F:.hermes_web.scripts.test-single-tab]
+    36 ->   9  (-27)  main   [F:.hermes_web.scripts.diag-versions2]
+    36 ->   9  (-27)  main   [F:.hermes_web.scripts.test-origin-guards]
+    36 ->   9  (-27)  main   [F:.hermes_web.scripts.test-pool-ghost-streams]
+    34 ->   8  (-26)  ChatHeader   [components.chat.chat-header]
+    36 ->  10  (-26)  main   [F:.hermes_web.scripts.test-fork-uploads]
+    42 ->  16  (-26)  useConversations   [hooks.use-conversations]
+    36 ->  11  (-25)  main   [F:.hermes_web.scripts.qa-layout]
+    36 ->  11  (-25)  main   [F:.hermes_web.scripts.qa-v23-dom]
+    36 ->  11  (-25)  main   [F:.hermes_web.scripts.seed-projects-demo]
+    36 ->  11  (-25)  main   [F:.hermes_web.scripts.test-expert-flow]
+    36 ->  11  (-25)  main   [F:.hermes_web.scripts.test-gateway-pinned-relay]
+    36 ->  14  (-22)  main   [F:.hermes_web.scripts.qa-versions-visual]
+    36 ->  14  (-22)  main   [F:.hermes_web.scripts.test-debate-parallel-failure]
+    36 ->  15  (-21)  main   [F:.hermes_web.scripts.debug-429-turn]
+    36 ->  16  (-20)  main   [F:.hermes_web.scripts.test-projects-archive-flow]
+    36 ->  17  (-19)  main   [F:.hermes_web.scripts.qa-compare-visual]
+    36 ->  18  (-18)  main   [F:.hermes_web.scripts.qa-projects-dom]
+    36 ->  18  (-18)  main   [F:.hermes_web.scripts.test-audit-passe3]
+    36 ->  20  (-16)  main   [F:.hermes_web.scripts.diag-versions]
+    36 ->  20  (-16)  main   [F:.hermes_web.scripts.test-projects-flow]
+    36 ->  21  (-15)  main   [F:.hermes_web.scripts.probe-artifact-view]
+    36 ->  21  (-15)  main   [F:.hermes_web.scripts.qa-corrections-v3]
+    36 ->  21  (-15)  main   [F:.hermes_web.scripts.test-hermes-chat-service]
+    36 ->  23  (-13)  main   [F:.hermes_web.scripts.test-lot2-store-integrity]
+    36 ->  23  (-13)  main   [F:.hermes_web.scripts.test-memory-flow]
+    36 ->  24  (-12)  main   [F:.hermes_web.mini-services.hermes-chat.scripts.preuve-pool-streams]
+    36 ->  28  ( -8)  main   [F:.hermes_web.scripts.test-motor-rest-flow]
+    36 ->  31  ( -5)  main   [F:.hermes_web.scripts.test-projects-nested-flow]
+    36 ->  34  ( -2)  main   [F:.hermes_web.scripts.test-system-prompt-flow]
+    32 ->  31  ( -1)  AttachDiskDialog   [components.chat.attach-disk-dialog]
+    36 ->  35  ( -1)  main   [F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele]
+
+NOUVEAUX au-dessus de CC 30 (absents du baseline) :
+    81  serviceTests   [F:.hermes_web.scripts.test-modes-flow]
+    74  unitTests   [F:.hermes_web.scripts.test-modes-flow]
+    56  startFakeGateway   [F:.hermes_web.mini-services.hermes-chat.scripts.fake-gateway-v2]
+    37  unitTests   [F:.hermes_web.scripts.test-webchat-flow]
+    33  partB   [F:.hermes_web.scripts.test-storage-flow]
