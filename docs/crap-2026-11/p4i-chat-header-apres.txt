@@ -1,0 +1,18 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+MenuPartage                    components.chat.chat-header           10   N/A       N/A
+ChatHeader                     components.chat.chat-header            8   N/A       N/A
+PastillePrompt                 components.chat.chat-header            5   N/A       N/A
+BoutonParametres               components.chat.chat-header            4   N/A       N/A
+BoutonSidebar                  components.chat.chat-header            4   N/A       N/A
+StatutConnexion                components.chat.chat-header            4   N/A       N/A
+TitreConversation              components.chat.chat-header            4   N/A       N/A
+MenuExport                     components.chat.chat-header            3   N/A       N/A
+useCopyShareLink               components.chat.chat-header            3   N/A       N/A
+DossierConversationIcon        components.chat.chat-header            2   N/A       N/A
+ThemeToggle                    components.chat.chat-header            2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

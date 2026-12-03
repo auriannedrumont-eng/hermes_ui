@@ -3,6 +3,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import {
   Check,
   Copy,
@@ -104,41 +105,15 @@ interface ChatHeaderProps {
   updateAvailable?: string | null;
 }
 
-export function ChatHeader({
-  activeConversation,
-  projects = [],
-  mode,
-  connected,
-  hasMessages,
-  hasPrompt = false,
-  onOpenPrompt,
-  share,
-  onShareCreate,
-  onShareRevoke,
-  onExport,
-  onOpenSidebar,
-  sidebarHidden = false,
-  onToggleSidebar,
-  onOpenSettings,
-  updateAvailable = null,
-}: ChatHeaderProps) {
-  // Copie du lien : feedback inline « Lien copié » (toast inutile ici)
-  const [copied, setCopied] = useState(false);
-  // Garde de destruction (C5.1) : la révocation du lien public se confirme.
-  const [revokeOpen, setRevokeOpen] = useState(false);
+// ── Feuilles de ChatHeader (audit CRAP 2026-11, P4-i) : corps VERBATIM découpés
+// du HEAD (aucun renommage) ; les commentaires qui PRÉCÈDENT un bloc restent au
+// site d'appel, ceux qui sont DANS un bloc partent avec leur corps. Props du
+// même nom que les variables de l'en-tête — le DOM rendu est identique.
 
-  // F-59 : fil d'Ariane — le dossier (et son parent, un seul niveau) de la
-  // conversation affichée ; null = « Sans dossier ».
-  const crumb = useMemo(() => {
-    const pid = activeConversation?.projectId ?? null;
-    if (!pid) return null;
-    const folder = projects.find((p) => p.id === pid);
-    if (!folder) return null;
-    const parent = folder.parentId
-      ? projects.find((p) => p.id === folder.parentId) ?? null
-      : null;
-    return { parent, folder };
-  }, [activeConversation?.projectId, projects]);
+/** Copie du lien public : feedback inline « Lien copié » (toast inutile ici). */
+function useCopyShareLink(share: ShareView | null) {
+  const [copied, setCopied] = useState(false);
+
   const copyLink = async () => {
     if (!share) return;
     try {
@@ -151,20 +126,14 @@ export function ChatHeader({
       /* clipboard indisponible (contexte non sécurisé) */
     }
   };
-  return (
-    <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border/60 px-3 sm:px-4">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-9 w-9 rounded-xl md:hidden"
-        onClick={onOpenSidebar}
-        aria-label="Ouvrir le menu"
-      >
-        <PanelLeft className="h-4.5 w-4.5" />
-      </Button>
+  return { copied, copyLink };
+}
 
-      {/* F-61 : masquage de la sidebar (bureau) — la même icône réaffiche ;
-          distinct du bouton mobile (Sheet) qui reste md:hidden. */}
+/** Bouton bureau de masquage / réaffichage de la sidebar (F-61). */
+function BoutonSidebar(props: { sidebarHidden: boolean; onToggleSidebar?: () => void }) {
+  const { sidebarHidden, onToggleSidebar } = props;
+  return (
+    <>
       {onToggleSidebar ? (
         <Button
           variant="ghost"
@@ -180,10 +149,19 @@ export function ChatHeader({
           )}
         </Button>
       ) : null}
+    </>
+  );
+}
 
-      {/* Titre de la conversation + fil d'Ariane (F-59) */}
-      <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
-        {activeConversation ? (
+/** Titre : « Sans dossier › nom » ou « parent › dossier › nom », sinon « Hermes ». */
+function TitreConversation(props: {
+  activeConversation: ConversationMeta | null;
+  crumb: { parent: Project | null; folder: Project } | null;
+}) {
+  const { activeConversation, crumb } = props;
+  return (
+    <>
+      {activeConversation ? (
           <p className="flex min-w-0 items-center gap-1 text-[14px]">
             {crumb ? (
               <>
@@ -221,10 +199,16 @@ export function ChatHeader({
         ) : (
           <p className="truncate text-[14px] font-medium">Hermes</p>
         )}
-        {/* Prompt système (F-11) : la pastille est l'entrée unique de
-            l'éditeur (C7 — le bouton d'en-tête jumeau est retiré). Tiera
-            quand un prompt est actif, invite en pointillés sinon. */}
-        {onOpenPrompt ? (
+    </>
+  );
+}
+
+/** Pastille du prompt système (F-11). */
+function PastillePrompt(props: { hasPrompt: boolean; onOpenPrompt?: () => void }) {
+  const { hasPrompt, onOpenPrompt } = props;
+  return (
+    <>
+      {onOpenPrompt ? (
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -254,9 +238,15 @@ export function ChatHeader({
             </Tooltip>
           </TooltipProvider>
         ) : null}
-      </div>
+    </>
+  );
+}
 
-
+/** Pastille « Hermes branché » et badge « Hors ligne ». */
+function StatutConnexion(props: { mode: GatewayMode | null; connected: boolean }) {
+  const { mode, connected } = props;
+  return (
+    <>
       {mode === "gateway" && connected ? (
         /* ((105)) pastille seule — plus le mot « Gateway » */
         <span
@@ -279,29 +269,31 @@ export function ChatHeader({
           </Tooltip>
         </TooltipProvider>
       ) : null}
+    </>
+  );
+}
 
-      {/* Dépannage (F-31) : ouvre le pont de diagnostic — visible en un clic,
-          plus besoin de toucher à l'adresse du navigateur. */}
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 rounded-xl text-muted-foreground hover:text-foreground"
-              aria-label="Dépannage — voir ce qui se passe"
-              onClick={() => window.dispatchEvent(new Event("hermes:debug-open"))}
-            >
-              <Wrench className="h-4.5 w-4.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            Dépannage — si ça bloque, cliquez puis « Copier le diagnostic »
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-
-      {/* Partage public lecture seule (F-13) */}
+/** Menu Partager : lien public, copie, vue publique, révocation. */
+function MenuPartage(props: {
+  activeConversation: ConversationMeta | null;
+  hasMessages: boolean;
+  share: ShareView | null;
+  onShareCreate: () => Promise<ShareView | null>;
+  setRevokeOpen: Dispatch<SetStateAction<boolean>>;
+  copied: boolean;
+  copyLink: () => Promise<void>;
+}) {
+  const {
+    activeConversation,
+    hasMessages,
+    share,
+    onShareCreate,
+    setRevokeOpen,
+    copied,
+    copyLink,
+  } = props;
+  return (
+    <>
       {activeConversation && hasMessages ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -371,8 +363,19 @@ export function ChatHeader({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
+    </>
+  );
+}
 
-      {/* Export de la conversation */}
+/** Menu Exporter : Markdown, JSON, PDF. */
+function MenuExport(props: {
+  activeConversation: ConversationMeta | null;
+  hasMessages: boolean;
+  onExport: (format: ExportFormat) => void;
+}) {
+  const { activeConversation, hasMessages, onExport } = props;
+  return (
+    <>
       {activeConversation && hasMessages ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -404,11 +407,14 @@ export function ChatHeader({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
+    </>
+  );
+}
 
-      <ThemeToggle />
-      {/* Paramètres ((105)) : déplacés du pied de la barre latérale — en
-          haut à droite. v0.3.3 : point orange tant qu'une mise à jour est
-          disponible — l'info arrive sans ouvrir la page Système. */}
+/** Bouton Paramètres ((105)) et son point de mise à jour (v0.3.3). */
+function BoutonParametres(props: { updateAvailable?: string | null; onOpenSettings: () => void }) {
+  const { updateAvailable, onOpenSettings } = props;
+  return (
       <Button
         variant="ghost"
         size="icon"
@@ -429,6 +435,129 @@ export function ChatHeader({
           />
         ) : null}
       </Button>
+  );
+}
+
+export function ChatHeader({
+  activeConversation,
+  projects = [],
+  mode,
+  connected,
+  hasMessages,
+  hasPrompt = false,
+  onOpenPrompt,
+  share,
+  onShareCreate,
+  onShareRevoke,
+  onExport,
+  onOpenSidebar,
+  sidebarHidden = false,
+  onToggleSidebar,
+  onOpenSettings,
+  updateAvailable = null,
+}: ChatHeaderProps) {
+  // Copie du lien : feedback inline « Lien copié » (toast inutile ici)
+  const { copied, copyLink } = useCopyShareLink(share);
+  // Garde de destruction (C5.1) : la révocation du lien public se confirme.
+  const [revokeOpen, setRevokeOpen] = useState(false);
+
+  // F-59 : fil d'Ariane — le dossier (et son parent, un seul niveau) de la
+  // conversation affichée ; null = « Sans dossier ».
+  const crumb = useMemo(() => {
+    const pid = activeConversation?.projectId ?? null;
+    if (!pid) return null;
+    const folder = projects.find((p) => p.id === pid);
+    if (!folder) return null;
+    const parent = folder.parentId
+      ? projects.find((p) => p.id === folder.parentId) ?? null
+      : null;
+    return { parent, folder };
+  }, [activeConversation?.projectId, projects]);
+
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border/60 px-3 sm:px-4">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-9 w-9 rounded-xl md:hidden"
+        onClick={onOpenSidebar}
+        aria-label="Ouvrir le menu"
+      >
+        <PanelLeft className="h-4.5 w-4.5" />
+      </Button>
+
+      {/* F-61 : masquage de la sidebar (bureau) — la même icône réaffiche ;
+          distinct du bouton mobile (Sheet) qui reste md:hidden. */}
+      <BoutonSidebar
+        sidebarHidden={sidebarHidden}
+        onToggleSidebar={onToggleSidebar}
+      />
+
+      {/* Titre de la conversation + fil d'Ariane (F-59) */}
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+        <TitreConversation
+          activeConversation={activeConversation}
+          crumb={crumb}
+        />
+        {/* Prompt système (F-11) : la pastille est l'entrée unique de
+            l'éditeur (C7 — le bouton d'en-tête jumeau est retiré). Tiera
+            quand un prompt est actif, invite en pointillés sinon. */}
+        <PastillePrompt
+          hasPrompt={hasPrompt}
+          onOpenPrompt={onOpenPrompt}
+        />
+      </div>
+
+
+      <StatutConnexion mode={mode} connected={connected} />
+
+      {/* Dépannage (F-31) : ouvre le pont de diagnostic — visible en un clic,
+          plus besoin de toucher à l'adresse du navigateur. */}
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 rounded-xl text-muted-foreground hover:text-foreground"
+              aria-label="Dépannage — voir ce qui se passe"
+              onClick={() => window.dispatchEvent(new Event("hermes:debug-open"))}
+            >
+              <Wrench className="h-4.5 w-4.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            Dépannage — si ça bloque, cliquez puis « Copier le diagnostic »
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+
+      {/* Partage public lecture seule (F-13) */}
+      <MenuPartage
+        activeConversation={activeConversation}
+        hasMessages={hasMessages}
+        share={share}
+        onShareCreate={onShareCreate}
+        setRevokeOpen={setRevokeOpen}
+        copied={copied}
+        copyLink={copyLink}
+      />
+
+      {/* Export de la conversation */}
+      <MenuExport
+        activeConversation={activeConversation}
+        hasMessages={hasMessages}
+        onExport={onExport}
+      />
+
+      <ThemeToggle />
+      {/* Paramètres ((105)) : déplacés du pied de la barre latérale — en
+          haut à droite. v0.3.3 : point orange tant qu'une mise à jour est
+          disponible — l'info arrive sans ouvrir la page Système. */}
+      <BoutonParametres
+        updateAvailable={updateAvailable}
+        onOpenSettings={onOpenSettings}
+      />
       <ConfirmDestructiveDialog
         open={revokeOpen}
         onOpenChange={setRevokeOpen}

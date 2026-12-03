@@ -1,0 +1,89 @@
+== P4-i 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Troisième et dernière des « hausses hors lot » : ChatHeader 37
+(src/components/chat/chat-header.tsx, 445 lignes CRLF) — l'en-tête du chat :
+fil d'Ariane, pastille du prompt système, statut de connexion, Dépannage,
+menus Partager et Exporter, thème, Paramètres. Grossi de 34 à 37 depuis
+l'audit ((105) : icône Paramètres déplacée ici ; v0.3.3 : point de mise à jour).
+
+Incident de séance (la faute de P4-f, reproduite) : la première écriture
+laissait quatre feuilles (BoutonSidebar, TitreConversation, PastillePrompt,
+StatutConnexion) sans leur `{cond ? (` ouvrant — corps terminé par un `) : null}`
+orphelin, tsc front l'a pris (TS1381 ×4). Fichier remis à HEAD, ouvrants réémis
+par les feuilles. Seconde passe : la prop onToggleSidebar de BoutonSidebar était
+typée obligatoire alors que l'en-tête la reçoit optionnelle (TS2322) — fichier
+remis à HEAD, prop rendue optionnelle comme l'originale. Troisième passe :
+tsc propre. Les corps déplacés, eux, sont découpés programmatiquement.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/components/chat/chat-header.tsx --
+AVANT (HEAD 4561adf, worktree détaché) : 0 erreur, 0 avertissement
+APRÈS (fichier livré)                  : 0 erreur, 0 avertissement
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence, worktree détaché HEAD 4561adf) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (arbre livré, pile vivante)              : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+13 noms d'échecs IDENTIQUES (429-reasons, agent-motor-flow, agent-starter-core,
+gateway-canonique, integration-fixes, origin-guards, providers-opencode,
+providers-wallets, providers-zai-coding, reattach-stream, render-pipeline,
+service-token, source-guards). 2 échecs NEUFS, environnement seulement :
+  scripts/test-agent-resolution.ts — EBUSY rename F:\hermes_web\hermes-agent
+  scripts/test-pool-ghost-streams.ts — EBUSY rename db\hermes-chat.sqlite
+  (fichiers tenus par la passerelle et le service de la pile vivante ; ces deux
+  tests PASSENT dans le worktree — piège connu).
+
+-- crapper (--no-coverage ; p4i-chat-header-{avant,apres}.txt) --
+   ChatHeader                37 → 8
+   MenuPartage               —   10 (feuille, la plus lourde)
+   PastillePrompt            —    5
+   BoutonParametres · BoutonSidebar · StatutConnexion · TitreConversation — 4
+   MenuExport 3 · useCopyShareLink 3
+   ThemeToggle 2 → 2 · DossierConversationIcon 2 → 2 (3 fonctions avant, 11 après)
+Aucune fonction existante n'a grossi (cliquet).
+
+-- Preuve --
+preuve_p4i_verbatim.py : rejeu de la transformation sur 4561adf (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (445 → 574 lignes, CRLF
+intact).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre 11:49:39, 5 ports fermés, pas de drapeau build-echoue.flag ;
+build-rev = e445f9f ≠ HEAD (4561adf) : reconstruction déjà due (marqueur
+falsifié quand même). Hermes-Web.exe 11:49:46 :
+  11:50:23   OK build production pret          (37 s)
+  11:50:24   « le marqueur des dépendances ment » → réinstallation (8 s)
+  11:50:32   dépendances installées et PROUVÉES par import — aucun incident
+  11:50:37   OK mini-service · 11:50:45 OK interface · 11:50:48 OK passerelle
+  11:50:50   « le port 9140 est occupé mais la sonde n'a pas prouvé que c'est
+             NOTRE passerelle » — la course documentée (la copie du mini-service
+             a gagné) ; 9140 tenu par le python-portable du dossier (PID
+             19320), mini-service « mode gateway ».
+.next/build-rev = 4561adf (= HEAD 143). Page http://127.0.0.1:81/ : HTTP 200,
+40 038 octets ; 14 chunks cités, 14/14 répondent 200 ; le chunk principal a
+changé (2xgzgo9m → 1lyx2qh), BUILD_ID 11:50:19 postérieur à la modification du
+source (11:48:04). À l'écran : aucun « éteint », pastille « Hermes branché ».
+
+-- Rendu servi (navigateur 1440x900, clics réels souris + survol réel) --
+Références capturées AVANT reconstruction sur le build 143 (ancien ChatHeader),
+même session, mêmes données. DOM du <header> comparé octet par octet :
+  accueil (aucune conversation active : « Hermes », 6 boutons)  :  7 364 — IDENTIQUE
+  conversation « cree un petit jeu » (fil d'Ariane « Sans dossier › », icône
+  du dossier du disque, 8 boutons dont Partager et Exporter)  :  9 810 — IDENTIQUE
+  sidebar masquée (bouton « Afficher la sidebar »)              :  9 809 — IDENTIQUE
+  sidebar réaffichée                                           :  9 810 — IDENTIQUE
+Menus ouverts par clic réel, lus, fermés par Échap (rien créé) :
+  Partager   « Partager en lecture seule | Créer un lien public | figé à la
+             création » — IDENTIQUE ;
+  Exporter   « Exporter la conversation | Markdown (.md) | JSON (.json) | PDF
+             (impression) » — IDENTIQUE.
+Pastille du prompt système : survol réel → infobulle « Aucun prompt système —
+cliquez pour le définir » (feuille PastillePrompt).
+Chemins NON exercés (corps verbatim + preuve par rejeu ; non joués pour ne pas
+créer un lien public ni modifier la configuration) : création d'un lien public,
+copie du lien, vue publique, révocation (dialogue), export Markdown/JSON/PDF,
+clic sur Paramètres et Dépannage, thème, fil d'Ariane à deux niveaux (dossier
+parent) et point de mise à jour.

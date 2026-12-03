@@ -1601,3 +1601,63 @@ Aucune fonction existante n'a grossi (cliquet).
 - Chemins NON exercés (corps verbatim + preuve par rejeu) : verrou « Première
   conversation bloquée » (base non vide), chien de garde de 10 s, ré-attache
   d'un tour en vol, fork, épingle, renommage, déplacement, recherche.
+
+## 26 — Séance du 2026-12-03 : P4-i — ChatHeader en feuilles (37 → 8)
+
+Demande (troisième et dernière des « hausses hors lot ») : ChatHeader 37
+(src/components/chat/chat-header.tsx, 445 lignes CRLF) — l'en-tête du chat :
+fil d'Ariane, pastille du prompt système, statut de connexion, Dépannage,
+menus Partager et Exporter, thème, Paramètres.
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4i_chat_header_feuilles.py` :
+- UN hook, useCopyShareLink(share) : la ligne useState de `copied` et la
+  fonction copyLink, verbatim ; rend { copied, copyLink } ;
+- SEPT composants feuille : BoutonSidebar · TitreConversation · PastillePrompt ·
+  StatutConnexion · MenuPartage · MenuExport · BoutonParametres — props du même
+  nom que les variables de l'en-tête ; les blocs `{cond ? ( … ) : null}` rendent
+  dans un fragment et RÉÉMETTENT leur ouvrant (avalé par l'ancre) ;
+  BoutonParametres réémet les quatre lignes d'ouverture du <Button>. Les
+  commentaires qui précèdent un bloc restent au site d'appel. Le useMemo `crumb`
+  et le bouton Dépannage (aucune branche) restent dans l'en-tête.
+
+Incident de séance : la faute de P4-f reproduite — quatre feuilles sans leur
+`{cond ? (` ouvrant (TS1381 ×4), fichier remis à HEAD ; puis la prop
+onToggleSidebar de BoutonSidebar typée obligatoire (TS2322), fichier remis à
+HEAD. La règle « l'ouvrant avalé est réémis par la feuille » est désormais
+écrite dans le gabarit de découpage (skill hermes-web).
+
+`scripts/preuve_p4i_verbatim.py` : rejeu de la transformation sur 4561adf
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (445 → 574 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 4561adf, arbre propre —
+### APRÈS = fichier réel — `p4i-chat-header-{avant,apres}.txt`)
+
+   ChatHeader                 37 → 8
+   MenuPartage                —   10 (feuille, la plus lourde)
+   PastillePrompt             —    5
+   BoutonParametres · BoutonSidebar · StatutConnexion · TitreConversation — 4
+   MenuExport 3 · useCopyShareLink 3 (3 fonctions avant, 11 après)
+Aucune fonction existante n'a grossi (cliquet).
+
+### C. Vérification (`p4i-verifs.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur, 0 avertissement avant comme après.
+- Vitest : 144/144. Suite autonome : référence worktree HEAD 24/38 (13
+  échecs) → livré 22/38 — 13 noms IDENTIQUES + 2 échecs neufs, environnement
+  seulement (EBUSY pile vivante).
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : build production 37 s,
+  build-rev 4561adf (= HEAD 143), 14/14 chunks 200, chunk principal changé,
+  BUILD_ID postérieur à la modification du source ; dépendances PROUVÉES (aucun
+  incident cette fois) ; 9140 = la course documentée, « mode gateway », aucun
+  bandeau.
+- Rendu servi (1440x900, clics réels + survol réel), références capturées sur
+  le build 143 avant reconstruction : DOM du <header> IDENTIQUE octet par octet
+  à l'accueil (7 364), en conversation (9 810), sidebar masquée (9 809) et
+  réaffichée ; menus Partager et Exporter ouverts puis fermés — textes
+  IDENTIQUES ; infobulle du prompt au survol réel.
+- Chemins NON exercés (corps verbatim + preuve par rejeu) : lien public (création,
+  copie, vue publique, révocation), export, clics Paramètres/Dépannage/thème,
+  fil d'Ariane à deux niveaux, point de mise à jour.

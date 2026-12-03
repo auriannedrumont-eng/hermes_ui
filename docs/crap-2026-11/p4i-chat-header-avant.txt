@@ -1,0 +1,10 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ChatHeader                     components.chat.chat-header           37   N/A       N/A
+DossierConversationIcon        components.chat.chat-header            2   N/A       N/A
+ThemeToggle                    components.chat.chat-header            2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
