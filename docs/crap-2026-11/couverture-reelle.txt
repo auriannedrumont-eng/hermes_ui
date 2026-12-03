@@ -1338,3 +1338,43 @@ Aucune fonction existante n'a grossi (cliquet).
 - Chemins NON exercés (corps verbatim + preuve par rejeu) : modes Conseil et
   Auto, choix effectif d'un modèle (voix ou mode : mute la config), clavier
   de la listbox.
+
+## 22 — Séance du 2026-12-03 : clôture du lot P4 — classement après lot
+
+Le lot « termine tous les chantiers » est fermé : P4-a (HermesWebPage 93 → 26),
+P4-b (WebchatSection 75 → 21), P4-c (ProviderCard 69 → 4), P4-d (ModelPicker
+57 → 22), P4-e (ModePicker 56 → 18) — commits 135 à 139, chaque étape avec
+sa preuve par rejeu (octet par octet), tsc ×3, eslint comparé sur worktree,
+Vitest 144/144, suite autonome comparée par noms, pile relevée par
+Hermes-Web.exe et rendu servi identique avant/après en clics réels.
+
+Classement crapper (--no-coverage) après lot, trois passes séparées, delta
+contre le snapshot d'audit hotspots.json du 25/11 — `lot-p4-classement.txt`,
+`lot-p4-crap-{interface,service,outillage}.txt`. La couverture n'est pas
+mesurée : CRAP = CC², c'est la colonne CC qui se lit.
+
+   Interface (src)  : 527 fonctions, moyenne 7,2, médiane 3 — 26 au-dessus de 30, max 78
+   Service          : 544 fonctions, moyenne 7,6, médiane 4 — 24 au-dessus de 30, max 73
+   Outillage        : 375 fonctions, moyenne 9,1, médiane 4 — tests et sondes, à part
+
+BAISSES depuis l'audit (le chantier) : registerTurnHandlers 77 → 1 ·
+useChatSocketEvents 81 → 10 · useHermesChat 86 → 16 · ProviderCard 69 → 4 ·
+useTurnActions 70 → 5 · HermesWebPage 82 → 26 · runAssistantTurn 84 → 28 ·
+WebchatSection 75 → 21 · ModelPicker 57 → 22 · ModePicker 48 → 18 ·
+Sidebar 74 → 44 — et les registres de conversations.ts à 1 depuis P1.
+HAUSSES depuis l'audit, HORS lot (autres chantiers de la semaine, à traiter
+en premier) : ArtifactBody 72 → 78 (+6) · useConversations 42 → 46 (+4) ·
+ChatHeader 34 → 37 (+3) · parseModelOptions 66 → 68 (+2) · buildArtifacts
+36 → 49. Les « 36 → » de l'outillage sont un artefact du snapshot (valeur
+plafonnée à l'audit), pas des régressions à lire.
+Prochain candidat côté interface : AddProviderPanel 37 (même fichier que
+ProviderCard, P4-c). Côté service, hors registres : testProviderKey 73,
+buildMessageVersionsMethods 73, createLlmPool 69, parseModelOptions 68.
+
+Build final : pile relevée par Hermes-Web.exe après le commit 139 — build
+production 26 s, .next/build-rev = 3053f7b (= HEAD), 14/14 chunks 200 sur
+:81, 9140 tenu par le python-portable du dossier, « mode gateway » ; rendu
+servi contrôlé sur les trois surfaces du lot (Fournisseurs 11 361 et
+sélecteur de mode 14 600 caractères : IDENTIQUES aux références d'avant ;
+sélecteur de modèle : identique hors identifiants auto-générés de Radix).
+Puis push.

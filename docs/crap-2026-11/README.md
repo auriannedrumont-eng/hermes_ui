@@ -35,6 +35,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4c-providers-section-avant.txt` / `-apres.txt` / `p4c-preuve-verbatim.txt` / `p4c-verifs.txt` | P4-c (03/12) — classement crapper du fichier AVANT (HEAD 304dcdc) et APRÈS (ProviderCard 69 → 4, ReglagesAvancesFournisseur 11 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0 erreur (1 avertissement antérieur), Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe, rendu servi (DOM identique avant/après, clics réels). |
 | `p4d-model-picker-avant.txt` / `-apres.txt` / `p4d-preuve-verbatim.txt` / `p4d-verifs.txt` | P4-d (03/12) — classement crapper du fichier AVANT (HEAD 346170f) et APRÈS (ModelPicker 57 → 22, LigneModele 16 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe (incident dotenv réparé), rendu servi (DOM du popover identique avant/après, clics réels). |
 | `p4e-mode-picker-avant.txt` / `-apres.txt` / `p4e-preuve-verbatim.txt` / `p4e-verifs.txt` | P4-e (03/12) — classement crapper du fichier AVANT (HEAD d0a6121) et APRÈS (ModePicker 56 → 18, ListeModes 12 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe, rendu servi (DOM du popover identique avant/après en modes Chat et Débat, clics réels). |
+| `lot-p4-classement.txt` / `lot-p4-crap-{interface,service,outillage}.txt` | Clôture du lot P4 (03/12) — classement crapper après lot, trois passes, delta contre hotspots.json (baisses du chantier, hausses hors lot, prochain candidat AddProviderPanel 37) ; build final build-rev = HEAD 139, rendu servi contrôlé sur les trois surfaces. |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -257,16 +258,20 @@ eslint 1 avertissement (déps partielles volontaires ; le HEAD en comptait
 2), Vitest 144/144, suite 23/38 avec les MÊMES 14 échecs avant/après le
 jour même, rendu servi vérifié au navigateur.
 
-Prochaines cibles (classement après la vague 7 complète, mis à jour P3-c) :
-plus aucune fonction de production au-dessus de CC 100 ; la file reste à
-la demande (HermesWebPage 82 · WebchatSection 75 côté UI ; côté service, les
-registres de conversations.ts sont à 1 depuis P1, useHermesChat 16 depuis
-P3-b, useChatSocketEvents 10 depuis P3-c, useTurnActions 9 depuis P3-d —
-les hooks du chat sont tous sous la barre des 30, la page d'accueil
-aussi (26) ; reste côté production : les grands écrans (WebchatSection 21
-depuis P4-b · ProviderCard 4 depuis P4-c · ModelPicker 22 depuis P4-d ·
-ModePicker 18 depuis P4-e), traités dans la même
-séance —
+Prochaines cibles (classement après le lot P4, mis à jour 03/12 —
+`lot-p4-classement.txt`, delta contre `hotspots.json` du 25/11) :
+plus aucune fonction de production au-dessus de CC 100 ; les hooks du chat
+sont tous sous la barre des 30 (useHermesChat 16 · useChatSocketEvents 10 ·
+useTurnActions 9), la page d'accueil aussi (26), et les quatre grands écrans
+du lot P4 sont traités (WebchatSection 75 → 21 · ProviderCard 69 → 4 ·
+ModelPicker 57 → 22 · ModePicker 56 → 18). Interface : 527 fonctions, 26
+au-dessus de 30, max 78 (ArtifactBody). Côté service, hors des registres à 1
+depuis P1, 24 fonctions dépassent 30 (testProviderKey 73 ·
+buildMessageVersionsMethods 73 · createLlmPool 69 · parseModelOptions 68).
+Grossies depuis l'audit, hors lot, à traiter en premier : ArtifactBody 72 → 78,
+useConversations 42 → 46, ChatHeader 34 → 37. Prochain candidat côté
+interface : AddProviderPanel 37 (même fichier que ProviderCard, P4-c). La
+couverture n'est pas mesurée (CRAP = CC²) —
 le chantier CRAP atteint son objectif posé à l'ouverture.
 
 ## Scripts de mesure et de chirurgie (`scripts/`)
