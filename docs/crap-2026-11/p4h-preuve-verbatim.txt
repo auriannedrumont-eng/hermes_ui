@@ -1,0 +1,4 @@
+transformation P4-h rejouée sur e445f9f (476 lignes) -> 606 lignes
+2 feuilles présentes dans le rejeu : nouvelleConversation, ouvrirConversation
+
+PREUVE OK — le fichier livré est EXACTEMENT l'état d'avant + la transformation P4-h (octet par octet)

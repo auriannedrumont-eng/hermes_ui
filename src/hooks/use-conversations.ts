@@ -85,7 +85,35 @@ export type ConversationsDeps = {
     | "fetchArtifacts"
   >;
 
-export function useConversations(deps: ConversationsDeps) {
+// ── Feuilles de useConversations (audit CRAP 2026-11, P4-h) : corps VERBATIM
+// découpés du HEAD (aucun renommage) ; les commentaires internes partent avec
+// leurs corps. Les valeurs du hook principal passent en deps explicites sous
+// le MÊME NOM (déstructurées en tête de feuille : le corps reste verbatim).
+
+type DepsNouvelleConversation = Pick<
+  ConversationsDeps,
+  | "toast"
+  | "creatingRef"
+  | "pendingModeRef"
+  | "activeIdRef"
+  | "loadingForRef"
+  | "conversations"
+  | "setConversations"
+  | "setActiveId"
+  | "setMessages"
+  | "setTurnError"
+  | "setCompactInfo"
+  | "setModeFlowLive"
+  | "setLoadingHistory"
+  | "setPendingMode"
+>;
+
+/** Crée une conversation (verrou « première conversation » compris) et l'ouvre. */
+async function nouvelleConversation(
+  projectId: string | null | undefined,
+  diskPath: string | null | undefined,
+  deps: DepsNouvelleConversation
+): Promise<string | null> {
   const {
     toast,
     creatingRef,
@@ -96,25 +124,12 @@ export function useConversations(deps: ConversationsDeps) {
     setConversations,
     setActiveId,
     setMessages,
-    setLoadingHistory,
     setTurnError,
     setCompactInfo,
-    setCompacting,
-    setPendingMode,
-    resetStreams,
-    setStreamsRecord,
     setModeFlowLive,
-    bumpActivity,
-    setPanelOpen,
-    setPanelArtifactId,
-    panelKeyRef,
-    setArtifacts,
-    setStreamingArtifacts,
-    fetchArtifacts,
+    setLoadingHistory,
+    setPendingMode,
   } = deps;
-
-  const newConversation = useCallback(
-    async (projectId?: string | null, diskPath?: string | null): Promise<string | null> => {
       const socket = getSocket();
       // Lot 3 (audit L3-5) : garde anti double-émission — un double-clic sur
       // « Nouvelle conversation » avant l'ack créait DEUX conversations.
@@ -199,33 +214,54 @@ export function useConversations(deps: ConversationsDeps) {
           }
         );
       });
-    },
-    // Vague 3 : la liste couvre TOUTES les valeurs réactives du corps (le
-    // compilateur React l'exige quand les deps traversent la frontière du
-    // hook) — ce sont des setters useState et des refs : identités stables,
-    // le callback garde la même fréquence de re-création qu'avant.
-    // 2026-11-25 : `conversations` rejoint la liste — le verrou « première
-    // conversation » lit sa LONGUEUR (base vide ou non) dans le corps.
-    [
-      toast,
-      creatingRef,
-      pendingModeRef,
-      activeIdRef,
-      loadingForRef,
-      conversations,
-      setConversations,
-      setActiveId,
-      setMessages,
-      setTurnError,
-      setCompactInfo,
-      setModeFlowLive,
-      setLoadingHistory,
-      setPendingMode,
-    ]
-  );
+}
 
-  const openConversation = useCallback(
-    (id: string) => {
+type DepsOuverture = Pick<
+  ConversationsDeps,
+  | "setLoadingHistory"
+  | "loadingForRef"
+  | "activeIdRef"
+  | "setActiveId"
+  | "resetStreams"
+  | "setTurnError"
+  | "setCompactInfo"
+  | "setCompacting"
+  | "setModeFlowLive"
+  | "setPendingMode"
+  | "setPanelOpen"
+  | "setPanelArtifactId"
+  | "panelKeyRef"
+  | "setArtifacts"
+  | "setStreamingArtifacts"
+  | "setMessages"
+  | "setStreamsRecord"
+  | "bumpActivity"
+  | "fetchArtifacts"
+>;
+
+/** Ouvre une conversation : fil vidé, historique chargé, tours en vol ré-attachés. */
+function ouvrirConversation(id: string, deps: DepsOuverture): void {
+  const {
+    setLoadingHistory,
+    loadingForRef,
+    activeIdRef,
+    setActiveId,
+    resetStreams,
+    setTurnError,
+    setCompactInfo,
+    setCompacting,
+    setModeFlowLive,
+    setPendingMode,
+    setPanelOpen,
+    setPanelArtifactId,
+    panelKeyRef,
+    setArtifacts,
+    setStreamingArtifacts,
+    setMessages,
+    setStreamsRecord,
+    bumpActivity,
+    fetchArtifacts,
+  } = deps;
       const socket = getSocket();
       setLoadingHistory(true);
       loadingForRef.current = id;
@@ -334,7 +370,101 @@ export function useConversations(deps: ConversationsDeps) {
         }
       );
       fetchArtifacts(id);
-    },
+}
+
+export function useConversations(deps: ConversationsDeps) {
+  const {
+    toast,
+    creatingRef,
+    pendingModeRef,
+    activeIdRef,
+    loadingForRef,
+    conversations,
+    setConversations,
+    setActiveId,
+    setMessages,
+    setLoadingHistory,
+    setTurnError,
+    setCompactInfo,
+    setCompacting,
+    setPendingMode,
+    resetStreams,
+    setStreamsRecord,
+    setModeFlowLive,
+    bumpActivity,
+    setPanelOpen,
+    setPanelArtifactId,
+    panelKeyRef,
+    setArtifacts,
+    setStreamingArtifacts,
+    fetchArtifacts,
+  } = deps;
+
+  const newConversation = useCallback(
+    async (projectId?: string | null, diskPath?: string | null): Promise<string | null> =>
+      nouvelleConversation(projectId, diskPath, {
+        toast,
+        creatingRef,
+        pendingModeRef,
+        activeIdRef,
+        loadingForRef,
+        conversations,
+        setConversations,
+        setActiveId,
+        setMessages,
+        setTurnError,
+        setCompactInfo,
+        setModeFlowLive,
+        setLoadingHistory,
+        setPendingMode,
+      }),
+    // Vague 3 : la liste couvre TOUTES les valeurs réactives du corps (le
+    // compilateur React l'exige quand les deps traversent la frontière du
+    // hook) — ce sont des setters useState et des refs : identités stables,
+    // le callback garde la même fréquence de re-création qu'avant.
+    // 2026-11-25 : `conversations` rejoint la liste — le verrou « première
+    // conversation » lit sa LONGUEUR (base vide ou non) dans le corps.
+    [
+      toast,
+      creatingRef,
+      pendingModeRef,
+      activeIdRef,
+      loadingForRef,
+      conversations,
+      setConversations,
+      setActiveId,
+      setMessages,
+      setTurnError,
+      setCompactInfo,
+      setModeFlowLive,
+      setLoadingHistory,
+      setPendingMode,
+    ]
+  );
+
+  const openConversation = useCallback(
+    (id: string) =>
+      ouvrirConversation(id, {
+        setLoadingHistory,
+        loadingForRef,
+        activeIdRef,
+        setActiveId,
+        resetStreams,
+        setTurnError,
+        setCompactInfo,
+        setCompacting,
+        setModeFlowLive,
+        setPendingMode,
+        setPanelOpen,
+        setPanelArtifactId,
+        panelKeyRef,
+        setArtifacts,
+        setStreamingArtifacts,
+        setMessages,
+        setStreamsRecord,
+        bumpActivity,
+        fetchArtifacts,
+      }),
     // (même règle : deps complètes — setters/refs à identité stable)
     [
       setLoadingHistory,

@@ -38,6 +38,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `lot-p4-classement.txt` / `lot-p4-crap-{interface,service,outillage}.txt` | Clôture du lot P4 (03/12) — classement crapper après lot, trois passes, delta contre hotspots.json (baisses du chantier, hausses hors lot, prochain candidat AddProviderPanel 37) ; build final build-rev = HEAD 139, rendu servi contrôlé sur les trois surfaces. |
 | `p4f-providers-section-avant.txt` / `-apres.txt` / `p4f-preuve-verbatim.txt` / `p4f-verifs.txt` | P4-f (03/12) — classement crapper du fichier AVANT (HEAD 2cf2365) et APRÈS (AddProviderPanel 37 → 7, ajouterFournisseur 14 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0 erreur (1 avertissement antérieur), Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe (python portable réparé après l'étape dépendances), rendu servi (DOM identique avant/après, clics et clavier réels, garde « Adresse requise » exercée). |
 | `p4g-artifact-panel-avant.txt` / `-apres.txt` / `p4g-preuve-verbatim.txt` / `p4g-verifs.txt` / `p4g-crap-interface.txt` | P4-g (03/12) — classement crapper du fichier AVANT (HEAD 8d2b70c) et APRÈS (ArtifactBody 78 → 8, BarreOutils 13 max), et passe interface après P4-f + P4-g (548 fonctions, 24 au-dessus de 30, max 57 — ArtifactBody sort des hausses) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0 erreur (5 avertissements antérieurs), Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe, rendu servi du panneau d'artefact IDENTIQUE avant/après en 4 états (Interactif, Miniature, Code, Code + wrap). |
+| `p4h-use-conversations-avant.txt` / `-apres.txt` / `p4h-preuve-verbatim.txt` / `p4h-verifs.txt` | P4-h (03/12) — classement crapper du hook AVANT (HEAD e445f9f) et APRÈS (useConversations 46 → 16, ouvrirConversation 19 max) ; preuve par rejeu sur git show (octet par octet) ; tsc ×3, eslint 0/0, Vitest 144/144, suite (13 noms identiques + 2 EBUSY pile vivante), pile relevée par Hermes-Web.exe (python portable réparé une 2e fois), rendu servi : 2 ouvertures IDENTIQUES (DOM de <main>), création + suppression d'une conversation aux mêmes observables. |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -64,6 +65,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | useHermesChat (use-hermes-chat.ts) | 88 | 16 | 10 feuilles de module VERBATIM (projectionServeur 22 · baseContexteDe 14 · promptInfoDe · etatTourDe · modeEffectifDe · chargerPromptActif · suivreChangementPrompt · appliquerChangementMode · appliquerListeModeles · brancherGateway), corps découpés programmatiquement, preuve par rejeu — P3-b, 02/12 |
 | useChatSocketEvents (use-chat-socket-events.ts) | 81 | 10 | 24 feuilles de module VERBATIM (max surHello 11), payload + deps déstructuré sous son nom, corps découpés programmatiquement, preuve par rejeu — P3-c, 02/12 |
 | useTurnActions (use-turn-actions.ts) | 70 | 9 | 8 feuilles de module VERBATIM (regenererTour 19 · envoyerMessage 17 · modifierMessage 10), wrappers en deps explicites (tableaux inchangés), corps découpés programmatiquement, preuve par rejeu — P3-d, 02/12 |
+| useConversations (use-conversations.ts) | 46 | 16 | 2 feuilles de module VERBATIM (ouvrirConversation 19 · nouvelleConversation 13 — deps en `Pick<ConversationsDeps, …>` sous le même nom, useCallback d'origine en wrappers, tableaux de deps inchangés), les 6 petits callbacks restent dans le hook, preuve par rejeu sur git show — P4-h, 03/12 |
 | HermesWebPage (app/page.tsx) | 93 | 26 | partage → hook useShareConversation (nouveau fichier), 9 feuilles de module + BandeauEcranPerime (JSX verbatim), wrappers en deps explicites, renommages énumérés, preuve par rejeu page+hook — P4-a, 02/12 |
 | WebchatSection (settings/webchat-section.tsx) | 75 | 21 | 6 feuilles de module VERBATIM (valeursFormulaires 20 · enregistrerTout 8 · ouvrirNavigateur 7) + composant ReglagesAvances (JSX verbatim, 16), setters en deps explicites, dérive calculée avant les callbacks, preuve par rejeu sur git show — P4-b, 03/12 |
 | ProviderCard (settings/providers-section.tsx) | 69 | 4 | 7 feuilles de module VERBATIM (ajouterCle 11 · testerCle 8 · enregistrerAdresseAvancee 8 · reinitialiserAdresse 4 · retirerCle · retirerFournisseur · appliquerStrategie 3) + 5 composants feuille (ReglagesAvancesFournisseur 11 · ListeCles 8 · EnTeteCarte 7 · FormulaireAjoutCle 6 · GardesDestructives 5 — JSX verbatim, fragments), api/toast/setters en deps explicites sous le même nom, handlers d'origine en wrappers, preuve par rejeu sur git show — P4-c, 03/12 |
@@ -292,6 +294,22 @@ objet de corpsImage/corpsPdf (tsc TS2345 ×2, fichier remis à HEAD) ; trois
 débuts d'ancre avalés repérés au dry-run avant écriture.
 
 
+P4-h (2026-12-03, §25 de couverture-reelle.txt) : **useConversations
+46 → 16** (hooks/use-conversations.ts) — le CRUD conversations du hook
+principal ; deuxième des hausses hors lot. Deux feuilles de module
+(nouvelleConversation 13 — double-clic, verrou « première conversation », chien
+de garde ; ouvrirConversation 19 — fil vidé, garde de course, ré-attache des
+tours en vol), deps en `Pick<ConversationsDeps, …>` sous le même nom, les
+useCallback d'origine réduits à des wrappers (signatures et tableaux de deps
+inchangés) ; corps CALCULÉS (HEAD découpé), preuve par REJEU sur git show,
+octet par octet (`preuve_p4h_verbatim.py`) ; tsc ×3, eslint 0/0, Vitest
+144/144, suite 22/38 (13 noms identiques + 2 EBUSY pile vivante), pile relevée
+par Hermes-Web.exe (python portable cassé une 2e fois par l'étape dépendances
+du lanceur — réparé, relance « agent branché »), rendu servi : deux ouvertures
+IDENTIQUES (DOM de <main> octet pour octet), création puis suppression d'une
+conversation aux mêmes observables (clics réels). Aucun incident de séance.
+
+
 P3-c (2026-12-02, §15 de couverture-reelle.txt) : **useChatSocketEvents
 81 → 10** (use-chat-socket-events.ts) — 24 feuilles de module pures, corps
 VERBATIM découpés programmatiquement (max surHello 11), deps déstructuré
@@ -303,19 +321,18 @@ eslint 1 avertissement (déps partielles volontaires ; le HEAD en comptait
 jour même, rendu servi vérifié au navigateur.
 
 Prochaines cibles (classement après le lot P4, mis à jour 03/12 après
-P4-f et P4-g — `lot-p4-classement.txt`, delta contre `hotspots.json` du
+P4-f, P4-g et P4-h — `lot-p4-classement.txt`, delta contre `hotspots.json` du
 25/11) : plus aucune fonction de production au-dessus de CC 100 ; les hooks
 du chat sont tous sous la barre des 30 (useHermesChat 16 · useChatSocketEvents
-10 · useTurnActions 9), la page d'accueil aussi (26), les cinq écrans du lot
-P4 (WebchatSection 75 → 21 · ProviderCard 69 → 4 · ModelPicker 57 → 22 ·
-ModePicker 56 → 18 · AddProviderPanel 37 → 7) et le corps du panneau
-d'artefact (ArtifactBody 78 → 8). Interface (mesure P4-g, 03/12) : 548
-fonctions, 24 au-dessus de 30 (26 après le lot P4), max 57 (AgentMotorBlocs).
-Côté service, hors des registres
-à 1 depuis P1, 24 fonctions dépassent 30 (testProviderKey 73 ·
-buildMessageVersionsMethods 73 · createLlmPool 69 · parseModelOptions 68).
-Grossies depuis l'audit, hors lot, restant à traiter : useConversations 42 → 46,
-ChatHeader 34 → 37 (P4-h/i). La couverture n'est pas mesurée (CRAP = CC²) —
+10 · useTurnActions 9 · useConversations 16), la page d'accueil aussi (26),
+les cinq écrans du lot P4 (WebchatSection 75 → 21 · ProviderCard 69 → 4 ·
+ModelPicker 57 → 22 · ModePicker 56 → 18 · AddProviderPanel 37 → 7) et le corps
+du panneau d'artefact (ArtifactBody 78 → 8). Interface (mesure P4-g, 03/12) :
+548 fonctions, 24 au-dessus de 30 (26 après le lot P4), max 57 (AgentMotorBlocs).
+Côté service, hors des registres à 1 depuis P1, 24 fonctions dépassent 30
+(testProviderKey 73 · buildMessageVersionsMethods 73 · createLlmPool 69 ·
+parseModelOptions 68). Grossies depuis l'audit, hors lot, restant à traiter :
+ChatHeader 34 → 37 (P4-i). La couverture n'est pas mesurée (CRAP = CC²) —
 le chantier CRAP atteint son objectif posé à l'ouverture.
 
 ## Scripts de mesure et de chirurgie (`scripts/`)
@@ -382,6 +399,9 @@ le chantier CRAP atteint son objectif posé à l'ouverture.
   ArtifactBody : 1 hook + 5 composants feuille + 9 feuilles de fonction,
   corps verbatim découpés du HEAD, chaîne if/else if gardée telle et chaque
   expression en feuille, preuve par rejeu sur git show, octet par octet).
+  `p4h_conversations_feuilles.py` + `preuve_p4h_verbatim.py` (P4-h 03/12 —
+  useConversations : 2 feuilles de module verbatim, useCallback en
+  wrappers avec deps inchangés, preuve par rejeu sur git show).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine
   du repo, harnais auto-porté : Caddy :81 + front dev + service stubbé —
   scénario complet de la carte v3, 41 vérifications).

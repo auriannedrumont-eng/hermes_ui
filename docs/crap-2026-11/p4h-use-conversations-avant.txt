@@ -1,0 +1,9 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+useConversations               hooks.use-conversations               46   N/A       N/A
+verrouPremiereConversation     hooks.use-conversations                7   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

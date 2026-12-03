@@ -1,0 +1,102 @@
+== P4-h 2026-12-03 — vérifications (tsc, eslint, Vitest, suite, pile, rendu) ==
+
+Deuxième des « hausses hors lot » : useConversations 46
+(src/hooks/use-conversations.ts, 476 lignes CRLF) — le CRUD conversations du
+hook principal (création avec verrou « première conversation », ouverture avec
+ré-attache des tours en vol, suppression, renommage, épingle, fork, recherche,
+déplacement). Grossi de 42 à 46 depuis l'audit.
+
+Aucun incident de séance sur ce chantier : une ancre non unique (`(id: string)
+=> {` sert aussi togglePin) a été repérée au dry-run (compte 2) et l'ancre a
+été étendue à la ligne `const openConversation = useCallback(` — rien n'avait
+été écrit.
+
+tsc ×3 (front, mini-service, scripts) : 0 erreur (exit 0 ×3)
+
+-- eslint src/hooks/use-conversations.ts --
+AVANT (HEAD e445f9f, worktree détaché) : 0 erreur, 0 avertissement
+APRÈS (fichier livré)                  : 0 erreur, 0 avertissement
+Les tableaux de deps des deux useCallback sont inchangés : aucune trouvaille
+react-hooks/exhaustive-deps.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (référence, worktree détaché HEAD e445f9f) : 24/38 passé(s), 1 ignoré(s), 13 échec(s)
+APRÈS (arbre livré, pile vivante)             : 22/38 passé(s), 1 ignoré(s), 15 échec(s)
+13 noms d'échecs IDENTIQUES (429-reasons, agent-motor-flow, agent-starter-core,
+gateway-canonique, integration-fixes, origin-guards, providers-opencode,
+providers-wallets, providers-zai-coding, reattach-stream, render-pipeline,
+service-token, source-guards). 2 échecs NEUFS, environnement seulement :
+  scripts/test-agent-resolution.ts — EBUSY rename F:\hermes_web\hermes-agent
+  scripts/test-pool-ghost-streams.ts — EBUSY rename db\hermes-chat.sqlite
+  (fichiers tenus par la passerelle et le service de la pile vivante ; ces deux
+  tests PASSENT dans le worktree — piège connu).
+
+-- crapper (--no-coverage ; p4h-use-conversations-{avant,apres}.txt) --
+   useConversations           46 → 16
+   ouvrirConversation         —   19 (feuille : garde de course, ré-attache des tours)
+   nouvelleConversation       —   13 (feuille : double-clic, verrou, chien de garde)
+   verrouPremiereConversation 7 → 7 (inchangée, déjà feuille)
+Aucune fonction existante n'a grossi (cliquet). Les six petits callbacks
+(suppression, renommage, épingle, fork, recherche, déplacement) restent dans le
+hook : 16, le niveau de useHermesChat après P3-b.
+
+-- Preuve --
+preuve_p4h_verbatim.py : rejeu de la transformation sur e445f9f (git show),
+fichier livré comparé OCTET PAR OCTET — PREUVE OK (476 → 606 lignes, CRLF
+intact).
+
+-- Pile (entrée réelle : Hermes-Web.exe) --
+Arrêt propre 11:37:26 + superviseurs tués (diag-lanceur 13880, splash-tray
+5880, hermes-ui 17588), 5 ports fermés ; pas de drapeau build-echoue.flag.
+Hermes-Web.exe 11:37:33 :
+  11:37:59   OK build production pret          (26 s) — build-rev = e445f9f (= HEAD 142)
+  11:38:00   « le marqueur des dépendances ment » → réinstallation (15 s)
+  11:38:15   ATTENTION : l'installation dit ok mais l'import de ruamel.yaml échoue
+  11:38:27   OK interface · 11:38:30 OK passerelle
+  11:39:00   « l'agent n'a pas répondu en 45 s — ModuleNotFoundError: No module
+             named 'dotenv' »
+Incident d'ENVIRONNEMENT, hors code, 2e fois en 4 démarrages de la séance (le
+piège documenté : l'étape dépendances du lanceur laisse des paquets sans leurs
+dossiers). Réparé par force-reinstall ciblé (python-dotenv==1.2.4,
+ruamel.yaml==0.18.16, ruamel.yaml.clib==0.2.15 ; preuve d'import du lanceur
+OK), puis relance 11:40:18 :
+  11:40:24   dépendances installées et PROUVÉES par import
+  11:40:28   OK mini-service · 11:40:31 OK interface · 11:40:35 OK passerelle
+  11:40:46   OK agent branché (9140) — c'est la copie du mini-service, le chat
+             est vivant.
+5 ports ouverts, 9140 tenu par le python-portable du dossier, mini-service
+« mode gateway » ; accueil sans bandeau, pastille « Hermes branché ».
+Page http://127.0.0.1:81/ : HTTP 200, 40 038 octets ; 14 chunks cités, 14/14
+répondent 200. Le chunk principal a changé entre le build P4-g (0m6l4kkj0nl26)
+et celui-ci (2xgzgo9m387pq) ; BUILD_ID 11:37:55 et build-rev 11:37:59
+postérieurs à la modification du source (11:34:47) — le bundle servi est le
+nouveau. NB : les clés de props des feuilles ne sont pas comparables ici (deps
+en objets littéraux, noms manglés dans le bundle de production) ; la preuve
+porte sur l'horodatage et le hash du chunk.
+
+-- Rendu servi (navigateur 1440x900, clics réels souris) --
+Références capturées AVANT reconstruction sur le build 142 (ancien
+useConversations), même session, mêmes données.
+Ouverture (chemin ouvrirConversation : fil vidé, historique, artefacts) :
+  « crée-moi un petit jeu en html » → DOM de <main> 41 651 — IDENTIQUE
+  « cree un petit jeu »            → DOM de <main> 42 334 — IDENTIQUE
+  (titres d'en-tête « Sans dossier › … » identiques)
+Création puis suppression (chemin nouvelleConversation puis deleteConversation),
+clics réels : « + » (Nouvelle conversation) → modale « Dossier de la
+conversation » → « Créer la conversation » :
+  10 → 11 lignes dans la sidebar, titre « Sans dossier › Nouvelle
+  conversation », fil d'accueil « Bonjour. Comment puis-je vous aider
+  aujourd'hui ? … » — mêmes observables avant/après ;
+  menu ⋯ de la nouvelle ligne : Épingler · Renommer · Déplacer vers… · Exporter
+  en Markdown · Copier l'identifiant… · Supprimer — identique ;
+  « Supprimer » → dialogue « Supprimer « Nouvelle conversation » ? » →
+  « Supprimer la conversation » → 10 lignes, titre « Hermes », dialogue fermé —
+  identique. La conversation d'essai est supprimée sur les deux builds (la base
+  est rendue à son état : 10 lignes).
+Chemins NON exercés (corps verbatim + preuve par rejeu) : verrou « Première
+conversation bloquée » (base non vide), chien de garde de 10 s, ré-attache
+d'un tour EN VOL (aucun tour en cours), fork, épingle, renommage, déplacement,
+recherche (callbacks inchangés).

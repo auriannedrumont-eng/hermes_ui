@@ -1537,3 +1537,67 @@ Aucune fonction existante n'a grossi (cliquet, fonction par fonction).
 - Chemins NON exercés (corps verbatim + preuve par rejeu ; aucun artefact de la
   base ne les réunit) : génération en cours, rendu échoué, bandeau de source,
   diff (aucune version > 1), types svg / image / pdf / markdown / csv / json.
+
+## 25 — Séance du 2026-12-03 : P4-h — useConversations en feuilles (46 → 16)
+
+Demande (deuxième des « hausses hors lot ») : useConversations 46
+(src/hooks/use-conversations.ts, 476 lignes CRLF) — le CRUD conversations du
+hook principal, extrait de useHermesChat à la vague 3. Grossi de 42 à 46 depuis
+l'audit (verrou « première conversation », ré-attache des tours en vol).
+
+### A. Chirurgie (une passe scriptée, corps CALCULÉS — HEAD découpé, aucun
+### renommage, zéro transcription)
+
+`scripts/p4h_conversations_feuilles.py` : deux feuilles de module —
+nouvelleConversation (ex-corps de newConversation, async : garde anti
+double-clic, verrou « première conversation », émission + chien de garde de
+10 s) et ouvrirConversation (ex-corps d'openConversation : fil vidé,
+« conversations:open », garde de course, ré-attache des tours en vol,
+artefacts). Les valeurs du hook principal passent en deps explicites sous le
+MÊME NOM (déstructurées en tête de feuille : le corps reste verbatim), typées
+par `Pick<ConversationsDeps, …>` ; les useCallback d'origine deviennent des
+wrappers — signatures, tableaux de deps et commentaires inchangés. Les six
+petits callbacks restent dans le hook.
+
+Aucun incident : une ancre non unique (`(id: string) => {` sert aussi
+togglePin) a été repérée au dry-run (compte 2) et étendue à la ligne
+`const openConversation = useCallback(` avant toute écriture.
+
+`scripts/preuve_p4h_verbatim.py` : rejeu de la transformation sur e445f9f
+(git show) — fichier livré comparé OCTET PAR OCTET, OK (476 → 606 lignes).
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD e445f9f, arbre propre —
+### APRÈS = fichier réel — `p4h-use-conversations-{avant,apres}.txt`)
+
+   useConversations            46 → 16
+   ouvrirConversation          —   19 (feuille, la plus lourde)
+   nouvelleConversation        —   13
+   verrouPremiereConversation  7 → 7 (inchangée, déjà feuille)
+Aucune fonction existante n'a grossi (cliquet).
+
+### C. Vérification (`p4h-verifs.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0 erreur, 0 avertissement avant comme après
+  (worktree détaché) — deps des useCallback inchangés, aucune trouvaille
+  react-hooks.
+- Vitest : 144/144. Suite autonome : référence worktree HEAD 24/38 (13
+  échecs) → livré 22/38 — 13 noms IDENTIQUES + 2 échecs neufs, environnement
+  seulement (EBUSY pile vivante).
+- Pile relevée par l'entrée réelle (Hermes-Web.exe) : build production 26 s,
+  build-rev e445f9f (= HEAD 142), 14/14 chunks 200 ; le chunk principal a
+  changé (0m6l4kkj → 2xgzgo9m), BUILD_ID postérieur à la modification du
+  source. Incident d'ENVIRONNEMENT, hors code, 2e fois en 4 démarrages de la
+  séance : l'étape dépendances du lanceur laisse python-dotenv et ruamel.yaml
+  sans dossiers (No module named 'dotenv', agent à terre) — réparé par
+  force-reinstall ciblé, relance : « agent branché (9140) », « mode gateway »,
+  aucun bandeau.
+- Rendu servi (1440x900, clics réels), références capturées sur le build 142
+  avant reconstruction : ouverture de deux conversations — DOM de <main>
+  IDENTIQUE octet par octet (41 651 et 42 334) ; création (« + » → modale
+  « Dossier de la conversation » → « Créer la conversation ») : 10 → 11 lignes,
+  accueil « Bonjour… » ; menu ⋯ (6 items), dialogue de suppression, retour à
+  10 lignes — mêmes observables avant/après, la conversation d'essai est
+  supprimée sur les deux builds.
+- Chemins NON exercés (corps verbatim + preuve par rejeu) : verrou « Première
+  conversation bloquée » (base non vide), chien de garde de 10 s, ré-attache
+  d'un tour en vol, fork, épingle, renommage, déplacement, recherche.
