@@ -6,7 +6,7 @@
 // persistées et renvoyées, le repli sans clé (erreur honnête, tour sauf),
 // et l'absence de recherche quand le toggle est éteint.
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
 
 const MOCK_PORT = 4602;
 const MOCK_SECRET = "web-secret-123";
@@ -27,14 +27,14 @@ function check(label: string, ok: boolean, extra = "") {
   }
 }
 
-function emit(event: string, payload?: unknown): Promise<any> {
+function emit(socket: Socket, event: string, payload?: unknown): Promise<any> {
   return new Promise((resolve) => {
     if (payload === undefined) socket.emit(event, (res: any) => resolve(res ?? {}));
     else socket.emit(event, payload, (res: any) => resolve(res ?? {}));
   });
 }
 
-function waitEvent(name: string, timeoutMs = 20000): Promise<any> {
+function waitEvent(socket: Socket, name: string, timeoutMs = 20000): Promise<any> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       socket.off(name, handler);
@@ -121,23 +121,58 @@ const server = createServer((req, res) => {
 server.listen(MOCK_PORT, "127.0.0.1");
 
 async function main() {
+  const ctx: Contexte = {
+    socket,
+    createdConversationIds,
+    createdProviderIds,
+    convId: undefined,
+  };
   log("— F-09/F-12 : recherche web + citations —");
 
   // Nettoyage préalable
-  const list0 = await emit("providers:list");
-  for (const p of list0.providers ?? []) {
-    if (p.baseUrl === `http://127.0.0.1:${MOCK_PORT}` || p.name === "Tavily") {
-      await emit("providers:remove", { id: p.id });
-    }
-  }
+  await nettoyerFournisseursExistants(ctx);
 
   // 1. Fournisseur LLM (pool) + fournisseur Tavily (surcharge d'adresse locale)
-  const llm = await emit("providers:add", { name: `http://127.0.0.1:${MOCK_PORT}`, kind: "llm" });
-  check("providers:add LLM mock", !!llm.provider, llm.error);
-  if (llm.provider) createdProviderIds.push(llm.provider.id);
-  await emit("providers:add-key", { providerId: llm.provider?.id, label: "QA web LLM", secret: MOCK_SECRET });
+  await installerFournisseurs(ctx);
 
-  const tavily = await emit("providers:add", {
+  // 2. Tour AVEC recherche web
+  await scenarioTourAvecRecherche(ctx);
+
+  // 3. Persistance à la réouverture
+  await verifierSourcesReouverture(ctx);
+
+  // 4. Toggle éteint : aucune recherche, aucune source
+  await scenarioToggleEteint(ctx);
+
+  // 5. Sans clé Tavily : erreur honnête, tour quand même
+  await scenarioSansCleTavily(ctx);
+
+  await finish();
+}
+
+type Contexte = {
+  socket: Socket;
+  createdConversationIds: string[];
+  createdProviderIds: string[];
+  convId: string | undefined;
+};
+
+async function nettoyerFournisseursExistants(ctx: Contexte): Promise<void> {
+  const list0 = await emit(ctx.socket, "providers:list");
+  for (const p of list0.providers ?? []) {
+    if (p.baseUrl === `http://127.0.0.1:${MOCK_PORT}` || p.name === "Tavily") {
+      await emit(ctx.socket, "providers:remove", { id: p.id });
+    }
+  }
+}
+
+async function installerFournisseurs(ctx: Contexte): Promise<void> {
+  const llm = await emit(ctx.socket, "providers:add", { name: `http://127.0.0.1:${MOCK_PORT}`, kind: "llm" });
+  check("providers:add LLM mock", !!llm.provider, llm.error);
+  if (llm.provider) ctx.createdProviderIds.push(llm.provider.id);
+  await emit(ctx.socket, "providers:add-key", { providerId: llm.provider?.id, label: "QA web LLM", secret: MOCK_SECRET });
+
+  const tavily = await emit(ctx.socket, "providers:add", {
     name: "Tavily",
     kind: "service",
     baseUrl: `http://127.0.0.1:${MOCK_PORT}`,
@@ -147,27 +182,28 @@ async function main() {
     tavily.provider?.baseUrl === `http://127.0.0.1:${MOCK_PORT}`,
     `${tavily.provider?.name} · ${tavily.provider?.baseUrl} (${tavily.error ?? ""})`,
   );
-  if (tavily.provider) createdProviderIds.push(tavily.provider.id);
-  const tkey = await emit("providers:add-key", {
+  if (tavily.provider) ctx.createdProviderIds.push(tavily.provider.id);
+  const tkey = await emit(ctx.socket, "providers:add-key", {
     providerId: tavily.provider?.id,
     label: "QA web",
     secret: MOCK_SECRET,
   });
   check("add-key Tavily", !!tkey.key?.id);
+}
 
-  // 2. Tour AVEC recherche web
-  const conv = await emit("conversations:create", {});
-  const convId = conv.conversation?.id;
-  if (convId) createdConversationIds.push(convId);
+async function scenarioTourAvecRecherche(ctx: Contexte): Promise<void> {
+  const conv = await emit(ctx.socket, "conversations:create", {});
+  ctx.convId = conv.conversation?.id;
+  if (ctx.convId) ctx.createdConversationIds.push(ctx.convId);
 
   const toolEvents: any[] = [];
   const onTool = (p: any) => {
-    if (p.conversationId === convId) toolEvents.push(p.event);
+    if (p.conversationId === ctx.convId) toolEvents.push(p.event);
   };
-  socket.on("stream:tool", onTool);
-  const doneP = waitEvent("stream:done", 20000);
-  await emit("chat:send", {
-    conversationId: convId,
+  ctx.socket.on("stream:tool", onTool);
+  const doneP = waitEvent(ctx.socket, "stream:done", 20000);
+  await emit(ctx.socket, "chat:send", {
+    conversationId: ctx.convId,
     content: "Que disent les sources sur Hermes Web ?",
     modelId: "web-mini",
     webSearch: true,
@@ -196,19 +232,21 @@ async function main() {
   } catch (e) {
     check("tour avec recherche web", false, String(e));
   }
-  socket.off("stream:tool", onTool);
+  ctx.socket.off("stream:tool", onTool);
+}
 
-  // 3. Persistance à la réouverture
-  const opened = await emit("conversations:open", { id: convId });
+async function verifierSourcesReouverture(ctx: Contexte): Promise<void> {
+  const opened = await emit(ctx.socket, "conversations:open", { id: ctx.convId });
   const persisted = (opened.conversation?.messages ?? opened.messages ?? []).find(
     (m: any) => m.role === "assistant" && m.sources?.length,
   );
   check("sources persistées (réouverture du fil)", !!persisted, JSON.stringify(persisted?.sources?.map((s: any) => s.n)));
+}
 
-  // 4. Toggle éteint : aucune recherche, aucune source
-  const done2P = waitEvent("stream:done", 20000);
-  await emit("chat:send", {
-    conversationId: convId,
+async function scenarioToggleEteint(ctx: Contexte): Promise<void> {
+  const done2P = waitEvent(ctx.socket, "stream:done", 20000);
+  await emit(ctx.socket, "chat:send", {
+    conversationId: ctx.convId,
     content: "Autre question sans le web",
     modelId: "web-mini",
     webSearch: false,
@@ -226,16 +264,17 @@ async function main() {
   } catch (e) {
     check("toggle éteint", false, String(e));
   }
+}
 
-  // 5. Sans clé Tavily : erreur honnête, tour quand même
-  const keys = await emit("providers:list");
+async function scenarioSansCleTavily(ctx: Contexte): Promise<void> {
+  const keys = await emit(ctx.socket, "providers:list");
   const tavilyView = (keys.providers ?? []).find((p: any) => p.name === "Tavily");
   for (const k of tavilyView?.keys ?? []) {
-    await emit("providers:remove-key", { keyId: k.id });
+    await emit(ctx.socket, "providers:remove-key", { keyId: k.id });
   }
-  const done3P = waitEvent("stream:done", 20000);
-  await emit("chat:send", {
-    conversationId: convId,
+  const done3P = waitEvent(ctx.socket, "stream:done", 20000);
+  await emit(ctx.socket, "chat:send", {
+    conversationId: ctx.convId,
     content: "Encore une question, le web est allumé mais la clé est partie",
     modelId: "web-mini",
     webSearch: true,
@@ -253,15 +292,13 @@ async function main() {
   } catch (e) {
     check("sans clé Tavily", false, String(e));
   }
-
-  await finish();
 }
 
 async function finish() {
   if (finish.called) return;
   finish.called = true;
-  for (const id of createdConversationIds) await emit("conversations:delete", { id });
-  for (const id of createdProviderIds) await emit("providers:remove", { id });
+  for (const id of createdConversationIds) await emit(socket, "conversations:delete", { id });
+  for (const id of createdProviderIds) await emit(socket, "providers:remove", { id });
   log(`— ${failures === 0 ? "TOUS OK" : `${failures} ÉCHEC(S)`} —`);
   server.close();
   socket.close();
