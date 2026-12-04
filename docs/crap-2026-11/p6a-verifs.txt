@@ -1,0 +1,84 @@
+P6-a — zone OUTILLAGE (scripts/) : mesure, cliquet, gardes de source
+Date : 2026-12-04 · HEAD de départ : 33587fe (arbre propre, + AGENTS.md
+modifié par `next dev`, bloc nextjs-agent-rules)
+
+1. MESURE (crapper --no-coverage F:/hermes_web/scripts)
+
+   avant (P4, docs/crap-2026-11/hausses-p4-crap-outillage.txt) :
+     375 fonctions, max 183
+   après P5 (p5n-crap-outillage.txt, mesure du 04/12 au HEAD 33587fe) :
+     376 fonctions, max 183
+   après P6-a (p6a-crap-outillage.txt) :
+     403 fonctions, médiane 4, max 183, 25 fonctions ≥ 30
+
+   Delta P4 → P5 (crap-delta.py) :
+     GROSSIES 1 : main [scripts.test-source-guards] 128 → 138 (+10)
+     NOUVELLES 1 : empreintePortable (4)
+     CLIQUET : REFUS
+
+   Le +10 vient de la section [151] (correctif lanceur/tests du 03/12) ajoutée
+   à la fin de main, qui comptait déjà 645 lignes / CC 138.
+
+2. GARDES DE SOURCE : ELLES ÉTAIENT ROUGES AVANT TOUTE RETOUCHE
+
+   `bun scripts/test-source-guards.ts` au HEAD 33587fe : 20 échecs sur 144
+   assertions (p6a-garde-avant.txt). Trois causes, toutes vérifiées :
+
+   a) [3] et [4] — le découpage P4-n a sorti chaque corps de handler en
+      fonction nommée (ouvrirStream, accumulerDelta, surArtefactDelta,
+      surHello…) et la flèche ne fait plus que déléguer. La garde cherchait
+      `const onX = (…) => {` : signature introuvable, 15 échecs. Les
+      invariants, eux, sont INTACTS dans le code (activeIdRef.current présent
+      dans les 15 corps, surHello compare bien appRevision à BUILD_REVISION).
+   b) [12] — hermes-ui.sh est versionné en CRLF : l'assertion multi-ligne
+      « le lanceur\n  # possède le sien » ne pouvait pas correspondre.
+   c) [83] — l'assertion exigeait littéralement `-c "import ruamel.yaml"`,
+      alors que le ps1 prouve l'import sur cinq modules
+      (`-c "import ruamel.yaml, dotenv, anyio, starlette, uvicorn"`).
+
+3. CORRECTIF
+
+   - Garde ré-aimée sur le corps : table handler → corps, deux maillons
+     vérifiés (le handler délègue bien au corps, le corps porte la garde).
+     Nouvelle feuille de module `corpsDe(source, nom)`.
+   - Garde hello ré-aimée sur `surHello` (délégation + comparaison).
+   - Assertion .sh lue sur le texte normalisé CRLF → LF (même précaution
+     que psN au (79)).
+   - Assertion ps1 sur expression régulière `/ -c "import ruamel\.yaml/`.
+
+   Preuve que la garde n'est pas vide (cassée volontairement, puis restaurée) :
+     - `if (p.conversationId !== activeIdRef.current)` → `!== ""` dans
+       ouvrirStream : 1 échec « corps ouvrirStream filtre par activeIdRef ».
+     - `if (BUILD_REVISION && theirs)` → `if (theirs)` dans surHello :
+       1 échec « la comparaison exige les deux révisions présentes ».
+
+4. DÉCOUPAGE DE main (688 → 850 lignes)
+
+   26 feuilles nommées, une par section numérotée, appelées dans l'ordre
+   d'origine depuis main (CC 138 → 3). Chaque feuille relit les fichiers
+   qu'elle vérifie (les lectures sont pures) ; aucune section réordonnée.
+
+   Preuve VERBATIM : la sortie du script sur l'arbre découpé est IDENTIQUE
+   AU CARACTÈRE PRÈS à celle du HEAD (144 assertions, mêmes 20 échecs) —
+   comparaison `diff` des deux sorties, 0 écart, avant le correctif des
+   gardes.
+
+5. VÉRIFICATIONS DU JOUR
+
+   bun scripts/test-source-guards.ts ......... 0 échec, 160 assertions OK
+   tsc --noEmit -p scripts ................... 0
+   eslint scripts/test-source-guards.ts ...... 0 erreur, 0 avertissement
+   bun scripts/run-tests.ts .................. 25/38 (12 échecs ANTÉRIEURS,
+       environnementaux : EPERM mkdir 'F:' sur test-providers-wallets,
+       ECONNREFUSED sur test-service-token, pile non lancée)
+   crap-delta P5 → P6-a ...................... 0 grossie, main 138 → 3,
+       27 nouvelles feuilles ≤ 15
+
+6. RESTE EN OUTILLAGE (non traité, dit)
+
+   25 fonctions ≥ 30, toutes dans des scripts de test / sondes, une seule
+   hors de ces familles : main de scripts/run-tests.ts (38). Chaque « main »
+   est une suite LINÉAIRE de scénarios (une assertion par branche) : le
+   découpage n'y réduirait aucun risque applicatif et casserait des sondes
+   dépendantes d'un ordre d'exécution. Décision : la zone outillage se juge
+   à part, aucun découpage en masse.

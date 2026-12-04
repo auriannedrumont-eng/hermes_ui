@@ -1,0 +1,34 @@
+avant : 376 fonctions, max 183 ; après : 403 fonctions, max 183
+GROSSIES (0) :
+BAISSES (1) :
+   138 ->    3  (-135)  main
+NOUVELLES (27) :
+    15              gardeAllumageAgent
+    12              gardeBasculeRest
+    12              gardeGitEtNode
+    11              gardeDepsDepot
+    11              gardeVerrouPythonPortable
+    10              gardePortabilitePython
+     9              gardeCoeurVenv
+     7              gardeDepsVerrou
+     7              gardePreuveDansDejaFait
+     6              gardeManifesteSante
+     6              gardePthPortable
+     6              gardeRegardGit
+     6              gardeRelanceLanceur
+     6              gardeSessionsLecture
+     5              gardeFauxPython
+     5              gardeHandlersActifs
+     4              gardeStarterOfficiel
+     4              gardeUnSeulPython
+     3              corpsDe
+     3              gardeAckOuverture
+     3              gardeCarteCause
+     3              gardeCopieFraicheAgent
+     3              gardeEcranVieux
+     3              gardeResolutionUnique
+     1              gardeAgentHorsBuild
+     1              gardeMoteurRefus
+     1              gardeResolveEngine
+
+CLIQUET : aucune fonction existante n'a grossi — OK

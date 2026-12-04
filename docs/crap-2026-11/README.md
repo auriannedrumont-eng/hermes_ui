@@ -59,6 +59,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4x-composer-avant.txt` / `p4x-composer-apres.txt` / `p4x-crap-interface.txt` / `p4x-cliquet.txt` / `p4x-preuve-verbatim.txt` / `p4x-preuve-saisie.txt` / `p4x-saisie-{avant,apres}.json` / `p4x-suite-{avant,apres}.txt` / `p4x-suite-compare.txt` / `p4x-verifs.txt` | P4-x (03/12) — classement crapper du fichier AVANT (HEAD 62335e3) et APRÈS (ComposerSaisie 38 → 1, feuille max 15 : toucheSaisie) et de l'interface entière (689 fonctions, 7 au-dessus de 30, max 36) ; preuve par rejeu sur git show (octet par octet) ; preuve DOM de la rangée de saisie SERVIE par gestes réels (frappe « / », Flèche bas, Échap, effacement) : 4 états identiques, comportement identique, 0 erreur console (ordre d'attributs du bouton d'envoi neutralisé, dit) ; build servi prouvé par le chunk de la rangée (même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint 1 avertissement antérieur avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4y-profiles-avant.txt` / `p4y-profiles-apres.txt` / `p4y-crap-interface.txt` / `p4y-cliquet.txt` / `p4y-preuve-verbatim.txt` / `p4y-preuve-profils.txt` / `p4y-profils-{avant,apres}.json` / `p4y-suite-{avant,apres}.txt` / `p4y-suite-compare.txt` / `p4y-verifs.txt` | P4-y (03-04/12) — classement crapper du fichier AVANT (HEAD f8c0b6a) et APRÈS (ProfilesSection 36 → 7, feuille max 7) et de l'interface entière (700 fonctions, 6 au-dessus de 30, max 36) ; preuve par rejeu sur git show (octet par octet, 7 reprises dont la boucle réécrite) ; preuve DOM de la section « Profils » SERVIE par 5 états à gestes réels (liste vide, formulaire, profil de sonde créé, dialogue, après suppression) identiques, liste rendue à zéro vérifiée ; build servi prouvé par le chunk de la section (même sha256 sur :81) ; tsc ×3, eslint 0/0 avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4z-avant.txt` / `p4z-apres.txt` / `p4z-crap-interface.txt` / `p4z-cliquet.txt` / `p4z-preuve-verbatim.txt` / `p4z-panneau-preuve-verbatim.txt` / `p4z-attach-preuve-verbatim.txt` / `p4z-ecrans-{avant,apres}.json` / `p4z-ecrans-compare.txt` / `p4z-suite-{avant,apres}.txt` / `p4z-suite-compare.txt` / `p4z-verifs.txt` | P4-z (04/12) — classement crapper des trois fichiers AVANT (HEAD decfbe4) et APRÈS (useSystemPrompts 36 → 15, PromptPanelBody 36 → 1, AttachDiskDialog 31 → 9 ; feuille max 11) et de l'interface entière (725 fonctions, 3 au-dessus de 30, max 30) ; preuve par rejeu sur git show octet par octet sur les trois fichiers (7 corps, 10 blocs dont 8 reprises, 11 tranches) ; preuve DOM SERVIE du panneau « Prompt de la conversation » et de la modale « Ajouter un dossier » par sept états à gestes réels, identiques en brut ET en forme canonique, sans aucune écriture (prompt jamais enregistré, preset jamais créé, aucun dossier coché, champ « Nouveau dossier » jamais validé) ; sélecteur natif neutralisé (c'est le repli maison qui est testé, dit) ; build servi prouvé par le chunk du panneau (chaîne du panneau + clé `onAppliquer` NOUVELLE, même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint identique au HEAD sur les trois fichiers, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
+| `p5n-crap-outillage.txt` / `p6a-crap-outillage.txt` / `p6a-cliquet.txt` / `p6a-garde-{avant,apres}.txt` / `p6a-suite.txt` / `p6a-verifs.txt` | P6-a (04/12) — zone OUTILLAGE (`scripts/`, jamais auditée en P5) : mesure (376 puis 403 fonctions, médiane 4, max 183), cliquet P4 → P5 (une seule fonction grossie : main de `test-source-guards` 128 → 138), découverte que les gardes de source étaient ROUGES depuis P4-n (20 échecs, corps de handlers déplacés en fonctions nommées), gardes ré-aimées sur les corps + preuve par casse volontaire, découpage de `main` en 26 feuilles (138 → 3, sortie du script identique au caractère près) ; tsc -p scripts 0, eslint 0/0, suite 25/38 (12 échecs antérieurs et environnementaux, dits). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -812,6 +813,49 @@ antérieurs sur le panneau, 0/0 sur les deux autres fichiers). Interface : 725
 fonctions, 3 au-dessus de 30, max 30. SANS OBJET (dit) : sauvegarde du prompt,
 création de preset, coche / décolle d'un dossier, navigation profonde.
 
+
+P6-a (2026-12-04, §45) : **zone OUTILLAGE — mesure, cliquet et gardes de
+source réparées** (`scripts/`, 403 fonctions, médiane 4, max 183). La zone
+n'avait jamais été auditée pendant P5 ; mesurée au HEAD 33587fe, elle rend
+**une seule fonction grossie depuis P4** : `main` de `test-source-guards.ts`
+(128 → 138, +10, la section [151] du correctif lanceur/tests) — le cliquet
+REFUSE. En ouvrant le fichier, le vrai défaut apparaît : **les gardes de
+source étaient rouges depuis P4-n**, 20 échecs sur 144 assertions, sans que
+personne le voie. Trois causes : (a) le découpage P4-n a sorti chaque corps
+de handler en fonction nommée (`ouvrirStream`, `accumulerDelta`,
+`surArtefactDelta`, `surHello`…) et la garde cherchait encore
+`const onX = (…) => {` — les invariants, eux, sont intacts ; (b) le `.sh`
+est versionné en CRLF et l'assertion multi-ligne ne pouvait pas
+correspondre ; (c) l'assertion ps1 exigeait `-c "import ruamel.yaml"` quand
+le lanceur prouve cinq modules d'un coup. Correctif : la garde vise
+désormais le CORPS (`corpsDe(source, nom)`, deux maillons vérifiés —
+délégation puis garde), le hello est vérifié dans `surHello`, le `.sh` est lu
+normalisé, le ps1 par expression régulière. **Preuve que la garde n'est pas
+vide** : deux casses volontaires (garde `activeIdRef` retirée d'`ouvrirStream`
+→ « corps ouvrirStream filtre par activeIdRef » ; `BUILD_REVISION && theirs`
+remplacé par `theirs` → « la comparaison exige les deux révisions
+présentes »), restaurées ensuite, 0 échec. Puis `main` (645 lignes, CC 138)
+est découpé en **26 feuilles nommées**, une par section numérotée, appelées
+dans l'ordre d'origine : CC 138 → 3, feuille max 15, 688 → 850 lignes. La
+sortie du script sur l'arbre découpé est **identique au caractère près** à
+celle du HEAD (même 144 assertions, mêmes 20 échecs), comparée par `diff`
+avant le correctif des gardes. Vérifications : `bun scripts/test-source-guards.ts`
+0 échec / 160 assertions, `tsc --noEmit -p scripts` 0, eslint 0/0,
+`crap-delta` P5 → P6-a 0 grossie (27 nouvelles feuilles ≤ 15). Suite
+autonome 25/38 : les 12 échecs sont **antérieurs et environnementaux**
+(`EPERM mkdir 'F:'` sur test-providers-wallets, `ECONNREFUSED` sur
+test-service-token, pile non lancée) — dits, non maquillés. 25 fonctions
+restent ≥ 30 en outillage, toutes dans des scripts de test ou des sondes
+(sauf `main` de `run-tests.ts`, 38) : suites LINÉAIRES d'assertions, un
+découpage n'y réduirait aucun risque applicatif — la zone se juge à part,
+décision de clôture.
+
+**État consolidé au 04/12** (`p6a-crap-{interface,service,outillage}.txt`) :
+interface **739 fonctions, ZÉRO au-dessus de 30** (max 29 ; cliquet 0
+grossie) ; service **695 fonctions, une seule au-dessus de 30** —
+`startFakeGateway` 56, hors périmètre, et `testZaiSurface` 30 au seuil ;
+outillage 403 fonctions, médiane 4, le reste jugé à part. Le chantier CRAP
+n'a plus de cible de production.
 
 Prochaines cibles (classement final du 03/12, après le lot P4 et ses douze
 chantiers de séance — `hausses-p4-classement.txt`, delta contre

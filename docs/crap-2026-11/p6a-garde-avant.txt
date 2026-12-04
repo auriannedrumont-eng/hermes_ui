@@ -1,0 +1,172 @@
+[1] webchat/engine.ts : import resolve (L1-2)
+  OK  resolve est importé depuis node:path
+  OK  le bornage du chemin utilise resolve(safe)/resolve(path)
+[2] use-hermes-chat.ts : ack conversations:open (L1-5)
+  OK  l'ouverture de conversation émet conversations:open
+  OK  l'ack porte la garde activeIdRef
+  OK  la coupure du spinner est gated par loadingForRef (l'ack tardif ne coupe pas le chargement de C)
+  OK  le re-semis des tours en vol est dans l'ack, derrière la garde (l'ack tardif d'une autre conversation ne sème rien)
+  OK  le déroulé multi-voix (modeFlow) est ré-attaché dans l'ack, derrière la garde (le bloc des voix survit à quitter/ revenir)
+[3] handlers stream:*/mode:flow/artifact:* : garde activeIdRef
+  ÉCHEC  handler onStreamStart présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamDelta présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamReasoning présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamStatus présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamTool présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamDone présent — introuvable — signature changée ?
+  ÉCHEC  handler onStreamError présent — introuvable — signature changée ?
+  ÉCHEC  handler onModeFlow présent — introuvable — signature changée ?
+  ÉCHEC  handler onArtifactDelta filtre par activeIdRef
+  ÉCHEC  handler onArtifactCreated filtre par activeIdRef
+  ÉCHEC  handler onArtifactUpdated filtre par activeIdRef
+  ÉCHEC  handler onMessageAppended filtre par activeIdRef
+  ÉCHEC  handler onMessagesRemoved filtre par activeIdRef
+  ÉCHEC  handler onMessagesSuperseded filtre par activeIdRef
+  ÉCHEC  handler onMessagesRefreshed filtre par activeIdRef
+[4] use-chat-socket-events.ts : écran vieux — comparaison révision bundle ↔ service (§9 (61))
+  OK  BUILD_REVISION est lu depuis NEXT_PUBLIC_BUILD_REVISION
+  OK  le câblage socket traite le hello
+  ÉCHEC  onHello compare appRevision à BUILD_REVISION
+  ÉCHEC  la comparaison exige les deux révisions présentes (jamais de bandeau sur supposition)
+  ÉCHEC  une révision fermée ne ressuscite pas le bandeau (rediffusion hello)
+  OK  page.tsx rend le bandeau quand screenOutdated est posé
+[5] lanceurs : copie fraîche de l'agent, jamais de déplacement de l'existant (§9 (63))
+  OK  ps1 : l'installeur officiel est défini ET appelé au démarrage
+  OK  ps1 : source officielle NousResearch/hermes-agent
+  OK  ps1 : aucun déplacement de l'hermes existant (robocopy banni)
+  OK  ps1 : le déplacement (62) est bien retiré
+  OK  sh : l'installeur officiel est défini ET appelé au démarrage
+  OK  sh : source officielle NousResearch/hermes-agent
+  OK  sh : aucun déplacement de l'agent existant (bloc agent_src supprimé)
+[6] moteur : refus AVANT lancement + sondes silencieuses sans fuite (§9 (64))
+  OK  startAgentUpdate : pré-sonde de la passerelle avant tout lancement
+  OK  runLogged : la ligne d'arrêt est gated par quiet (plus de fuite « plus de 4 s »)
+  OK  runLogged : « commande introuvable » est gated par quiet
+  OK  verdict/traduction : le refus officiel est reconnu (MOTEUR MAJ REFUSÉ)
+[7] résolution : UNE SEULE source — la maison, aucun filet (§9 (65))
+  OK  resolveAgentDir ne connaît que hermes-agent dans l'interface
+  OK  exactement deux candidats : surcharge explicite + maison
+  OK  plus de %LOCALAPPDATA%\hermes
+  OK  plus de ~/.hermes
+  OK  la surcharge explicite HERMES_AGENT_DIR reste (tests/bac à sable)
+  OK  les lanceurs ne promettent plus de « secours » pour l'agent
+[8] build : hermes-agent vit dans le dossier, jamais dans le build (§9 (66))
+  OK  tsconfig : hermes-agent exclu du type-check
+  OK  eslint : hermes-agent ignoré
+  OK  gitignore : la copie fraîche reste hors versionnage
+[9] manifeste de santé : une seule vérité, écrite et lue partout (§10 (68))
+  OK  ps1 : écrit sante.json + Die consigne l'échec
+  OK  sh : écrit sante.json + die consigne l'échec
+  OK  phase 0 : appelée avant tout démarrage de composant (ps1 + sh)
+  OK  service : lecteur honnête (null si absent), diffusé aux deux routes
+  OK  écran Système : la carte du manifeste est montée
+[10] cœur (69) : venv dédié d'abord, certification réelle, cause affichée
+  OK  ps1 : venv dédié + allumage d'essai + marqueur agent-certifie.ok
+  OK  sh : venv dédié + allumage d'essai + marqueur agent-certifie.ok
+  OK  starter : le portable du dossier est le PREMIER candidat python (loi 8), venv ensuite
+  OK  motor : la cause lue dans le journal est exposée (gatewayCause)
+  OK  écran Système : la cause est affichée à la carte Hermes
+[11] faux python du store + re-certification après mise à jour ((70))
+  OK  ps1 : le faux python est démasqué + remède exact (alias du store)
+  OK  sh : même détection du faux python + remède
+  OK  ps1 : la re-certification est vérifiée AVANT la sortie anticipée
+  OK  sh : la re-certification est vérifiée AVANT la sortie anticipée
+[12] la portabilité totale : le lanceur possède son Python ((71), loi 8)
+  OK  ps1 : Ensure-PortablePython pose le python dans le dossier (python.org, zip autonome)
+  OK  ps1 : phase 0 = portable d'abord, système démasqué en repli
+  OK  ps1 : provisionnement et certification sur le portable
+  OK  sh : ensure_portable_python télécharge dans le dossier (surchargeable pour les épreuves)
+  ÉCHEC  sh : phase 0 et provisionnement passent par le portable en cas de besoin
+  OK  starter : le python du dossier est résolu du vrai chemin, jamais deviné
+[13] le lanceur possède aussi Git — et Node sous Unix ((72), loi 8)
+  OK  ps1 : MinGit posé dans tools\git (zip sans installeur de git-for-windows)
+  OK  ps1 : le git posé du dossier est résolu AVANT la mise à jour GitHub et le clonage
+  OK  ps1 : plus AUCUN appel git direct au PATH (le PATH n'est pas une source de vérité)
+  OK  ps1 : phase 0 = « Git (dans le dossier) », système en repli
+  OK  ps1 : le Python portable suit la version exigée par l'agent (3.14)
+  OK  sh : node du dossier d'abord (nodejs.org officiel, dans le dossier, surchargeable)
+  OK  sh : le python portable suit la version exigée par l'agent (3.14, install_only)
+[14] sessions natives : fondation en lecture seule ((74))
+  OK  sonde : GET /api/sessions seulement — aucune méthode d'écriture côté moteur
+  OK  sonde : non bloquante (aucun appelant n'attend son résultat)
+  OK  schéma : la colonne de correspondance est une migration douce (base locale intacte)
+[15] sessions natives : la bascule REST avec filet WS ((75))
+  OK  connector : REST tenté puis WS en repli, dans cet ordre, même moteur
+  OK  connector : REST refusé pour les tours avec pièces jointes
+  OK  liaison : idempotente (201 OU 409) et non bloquante (échec → null)
+  OK  liaison : écrit la base LOCALE, jamais la base du moteur
+  OK  moteur : seuls POST /api/sessions et /chat/stream sont appelés
+  OK  stop utilisateur : partiel rendu sans repli (pas de travail relancé)
+[16] mise à jour du lanceur : relance automatique, jamais de boucle ((76))
+  OK  sh : relance par exec du lanceur mis à jour, garde anti-boucle
+  OK  ps1 : relance Start-Process du lanceur mis à jour, marqueur 5 min
+  OK  relance seulement pour start/restart (status/stop : pas de fenêtre surprise)
+  OK  relance APRÈS l'invalidation du build (le nouveau passage reconstruira)
+[17] le lanceur ALLUME l'agent — jamais seulement sondé ((77))
+  OK  ps1 : Start-AgentRuntime existe, PID en état
+  OK  [78] LA COMMANDE OFFICIELLE amont, des deux lanceurs : python -m hermes_cli.main --profile default gateway run --quiet (cwd racine)
+  OK  ps1 : allumé dans le flux de boot avant le verdict, sonde du port de l'agent portée par Start-AgentRuntime ((100)/(B21))
+  OK  arrêt propre : marque = le runtime supervise (plus run_api.py), les deux lanceurs
+  OK  ps1 : Install-AgentIntoHome déplacé APRÈS Phase-Prerequis (Python portable prêt)
+  OK  sh : start_agent_runtime existe, PID dans l'état, appelé avant la sonde
+  OK  sh : status connaît l'agent (la marque d'arrêt est vérifiée plus haut, [78])
+  OK  allumage honnête : cause écrite si l'agent ne répond pas (db/agent.log), jamais de Die
+[79] le portable EMBEDDABLE voit le code de l'agent — le ._pth doit contenir sa racine
+  OK  ps1 : Add-AgentToPth existe, écrit dans python*._pth, idempotent
+  OK  ps1 : appelé AVANT l'essai de certification ET avant l'allumage
+  OK  sh : PYTHONPATH explicite dans les deux lancements (certification + allumage)
+[80] les dépendances viennent du DÉPÔT (pyproject.toml) — jamais d'une liste en dur
+  OK  ps1 : extraction tomllib de pyproject.toml vers agent-requirements.txt, régénérée si plus récent
+  OK  ps1 : le marqueur « sans-requirements » périmé est purgé (retente l'install)
+  OK  ps1 + sh : timeout pip 600 s (45 paquets)
+  OK  sh : extraction tomllib + repli requirements.txt du dépôt + purge marqueur vide
+  OK  sh : l'ancien early-return « requirements absent → rien installer » est parti
+[81] le starter de l'INTERFACE lance la COMMANDE OFFICIELLE (plus de run_api.py)
+  OK  starter : plus AUCUN lancement de gateway/run_api.py
+  OK  starter : la commande officielle amont littérale (comme le (78))
+  OK  starter : garde hermes_cli/main.py + env PYTHONIOENCODING/PYTHONPATH
+  OK  starter : marqueur « lancement automatique » écrit AVANT le spawn
+  OK  motor : la cause ne lit que depuis le dernier lancement
+[82] la carte distingue cause-dépendances (remède : relance) et maj CLI
+  OK  carte : le défaut de dépendances renvoie à la RELANCE de l'application
+  OK  carte : le bouton CLI est explicitement dit non pertinent pour cette cause
+[83] deps : plus de verrou horaire, échec détaillé, preuve par import
+  OK  ps1 : plus AUCUN verrou horaire sur les dépendances
+  OK  ps1 : l'échec pip montre ses dernières lignes
+  ÉCHEC  ps1 : dépendances PROUVÉES par import de ruamel.yaml
+  OK  ps1 : filet pip absent (testé avant l'installation)
+  OK  sh : plus AUCUN verrou horaire sur les dépendances
+  OK  sh : l'échec pip montre la fin du journal
+  OK  sh : dépendances PROUVÉES par import de ruamel.yaml
+[84] un seul python de l'agent : portable d'abord, marqueur prouvé à chaque boot
+  OK  ps1 : le lancement de l'agent choisit le portable AVANT le venv
+  OK  ps1 : plus aucun lancement « venv d'abord » dans Start-AgentRuntime
+  OK  ps1 : la preuve permanente dit le mensonge à voix haute
+  OK  sh : la preuve permanente dit le mensonge à voix haute
+  OK  harnais : le CAS K couvre le marqueur mensonger
+[85] le regard git : référence en dur, origin/main explicite, jamais @{u}
+  OK  ps1 : la référence du dépôt du projet est en dur (surchargeable)
+  OK  ps1 : l'adresse du dépôt ne porte pas la faute historique (double m)
+  OK  ps1 : plus AUCUNE comparaison sur la branche suivie @{u} (hors commentaires)
+  OK  ps1 : comparaison sur origin/main explicite + réalignement d'origin
+  OK  ps1 : ligne de transparence branche · dossier · dépôt
+  OK  sh : la référence du dépôt du projet est en dur (surchargeable)
+  OK  sh : l'adresse du dépôt ne porte pas la faute historique (double m)
+  OK  sh : plus AUCUNE comparaison sur la branche suivie @{u} (hors commentaires)
+  OK  sh : comparaison sur origin/main explicite + réalignement d'origin
+  OK  sh : bornes d'épreuve du bloc maj (CAS L)
+  OK  harnais : le CAS L couvre origin faussé + branche dérivée
+[86] la preuve dans le « déjà fait », un fetch qui dit sa cause
+  OK  ps1 : la preuve permanente vit DANS la sortie idempotente (bien plus haut que l'installation)
+  OK  ps1 : le fetch raté est retenté SANS identifiants et affiche son détail
+  OK  ps1 : comparaison origin NORMALISÉE (un même dépôt n'est pas « ailleurs »)
+  OK  sh : la preuve permanente vit DANS la sortie idempotente
+  OK  sh : le fetch raté est retenté SANS identifiants et affiche son détail
+  OK  sh : comparaison origin NORMALISÉE
+  OK  harnais : le CAS M couvre le fetch muet
+[151] Python portable : plus de verrou horaire, l'épreuve ne l'efface plus
+  OK  ps1 : plus AUCUN verrou horaire sur le Python portable, le drapeau reste écrit
+  OK  sh : plus AUCUN verrou horaire sur le Python portable, le drapeau reste écrit
+  OK  épreuve : le faux portable vit dans un dossier temporaire passé à pythonCandidates
+
+Gardes de source : 20 échec(s)

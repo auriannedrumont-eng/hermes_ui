@@ -34,7 +34,51 @@ function read(rel: string): string {
   return readFileSync(join(ROOT, rel), "utf8");
 }
 
+/** Corps d'une fonction NOMMÉE d'un fichier source : de sa ligne
+ *  `function nom(` jusqu'au prochain `function` de premier niveau. Depuis
+ *  P4-n les corps de handlers vivent dans des fonctions nommées — une garde
+ *  de source doit viser le corps, pas la flèche qui l'appelle. */
+function corpsDe(source: string, nom: string): string {
+  const debut = source.indexOf(`\nfunction ${nom}(`);
+  if (debut < 0) return "";
+  const fin = source.indexOf("\nfunction ", debut + 1);
+  return source.slice(debut, fin > 0 ? fin : source.length);
+}
+
 async function main() {
+  gardeResolveEngine();
+  gardeAckOuverture();
+  gardeHandlersActifs();
+  gardeEcranVieux();
+  gardeCopieFraicheAgent();
+  gardeMoteurRefus();
+  gardeResolutionUnique();
+  gardeAgentHorsBuild();
+  gardeManifesteSante();
+  gardeCoeurVenv();
+  gardeFauxPython();
+  gardePortabilitePython();
+  gardeGitEtNode();
+  gardeSessionsLecture();
+  gardeBasculeRest();
+  gardeRelanceLanceur();
+  gardeAllumageAgent();
+  gardePthPortable();
+  gardeDepsDepot();
+  gardeStarterOfficiel();
+  gardeCarteCause();
+  gardeDepsVerrou();
+  gardeUnSeulPython();
+  gardeRegardGit();
+  gardePreuveDansDejaFait();
+  gardeVerrouPythonPortable();
+
+  console.log(failures === 0 ? "\nGardes de source : 0 échec" : `\nGardes de source : ${failures} échec(s)`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+/** [1] webchat/engine.ts : import resolve (L1-2) */
+function gardeResolveEngine() {
   console.log("[1] webchat/engine.ts : import resolve (L1-2)");
   const engine = read("mini-services/hermes-chat/webchat/engine.ts");
   check("resolve est importé depuis node:path",
@@ -42,11 +86,13 @@ async function main() {
   check("le bornage du chemin utilise resolve(safe)/resolve(path)",
     /resolve\(safe\)\s*!==\s*resolve\(path\)/.test(engine));
 
+}
+
+/** [2] use-hermes-chat.ts : ack conversations:open (L1-5) */
+function gardeAckOuverture() {
   console.log("[2] use-hermes-chat.ts : ack conversations:open (L1-5)");
-  const hook = read("src/hooks/use-hermes-chat.ts");
   // Audit CRAP 2026-11 : le câblage socket (onConnect/onHello/onArtifact*/
   // onMessage*…) vit désormais dans use-chat-socket-events.ts, corps verbatim.
-  const socketEvents = read("src/hooks/use-chat-socket-events.ts");
   // Vague 3 : le CRUD conversations (create/open/delete/rename/pin/fork/
   // search/move) vit dans use-conversations.ts, corps verbatim — l'ack de
   // conversations:open et ses gardes sont vérifiés LÀ où le handler EST.
@@ -77,50 +123,64 @@ async function main() {
   check("le déroulé multi-voix (modeFlow) est ré-attaché dans l'ack, derrière la garde (le bloc des voix survit à quitter/ revenir)",
     flowIdx > guardIdx);
 
+}
+
+/** [3] handlers stream:* /mode:flow/artifact:* : garde activeIdRef */
+function gardeHandlersActifs() {
+  const socketEvents = read("src/hooks/use-chat-socket-events.ts");
   console.log("[3] handlers stream:*/mode:flow/artifact:* : garde activeIdRef");
   // Découpage 2026-11 (FORK.md §10) : les handlers stream:*/mode:flow vivent
-  // dans use-chat-stream.ts. Audit CRAP 2026-11 : les handlers conversationnels
-  // (artefacts, messages) suivent le câblage socket dans
-  // use-chat-socket-events.ts — la garde activeIdRef est vérifiée là où le
-  // handler EST.
+  // dans use-chat-stream.ts ; les handlers conversationnels (artefacts,
+  // messages) suivent le câblage socket dans use-chat-socket-events.ts.
+  // P4-n a sorti chaque corps en fonction nommée (ouvrirStream,
+  // accumulerDelta, surArtefactDelta…) et la flèche ne fait plus que
+  // déléguer : la garde activeIdRef vit dans le CORPS. Les deux maillons
+  // sont vérifiés — délégation, puis garde — sinon une flèche vidée
+  // passerait pour une garde intacte.
   const streamHook = read("src/hooks/use-chat-stream.ts");
-  const guarded: { name: string; file: string }[] = [
-    { name: "onStreamStart", file: "stream" },
-    { name: "onStreamDelta", file: "stream" },
-    { name: "onStreamReasoning", file: "stream" },
-    { name: "onStreamStatus", file: "stream" },
-    { name: "onStreamTool", file: "stream" },
-    { name: "onStreamDone", file: "stream" },
-    { name: "onStreamError", file: "stream" },
-    { name: "onModeFlow", file: "stream" },
-    { name: "onArtifactDelta", file: "events" },
-    { name: "onArtifactCreated", file: "events" },
-    { name: "onArtifactUpdated", file: "events" },
-    { name: "onMessageAppended", file: "events" },
-    { name: "onMessagesRemoved", file: "events" },
-    { name: "onMessagesSuperseded", file: "events" },
-    { name: "onMessagesRefreshed", file: "events" },
+  const gardes: { handler: string; corps: string; fichier: "stream" | "events" }[] = [
+    { handler: "onStreamStart", corps: "ouvrirStream", fichier: "stream" },
+    { handler: "onStreamDelta", corps: "accumulerDelta", fichier: "stream" },
+    { handler: "onStreamReasoning", corps: "accumulerRaisonnement", fichier: "stream" },
+    { handler: "onStreamStatus", corps: "poserStatutStream", fichier: "stream" },
+    { handler: "onStreamTool", corps: "ajouterEvenementOutil", fichier: "stream" },
+    { handler: "onStreamDone", corps: "cloreStream", fichier: "stream" },
+    { handler: "onStreamError", corps: "echouerStream", fichier: "stream" },
+    { handler: "onModeFlow", corps: "pousserDeroule", fichier: "stream" },
+    { handler: "onArtifactDelta", corps: "surArtefactDelta", fichier: "events" },
+    { handler: "onArtifactCreated", corps: "surArtefactCree", fichier: "events" },
+    { handler: "onArtifactUpdated", corps: "surArtefactMisAJour", fichier: "events" },
+    { handler: "onMessageAppended", corps: "surMessageAjoute", fichier: "events" },
+    { handler: "onMessagesRemoved", corps: "surMessagesRetires", fichier: "events" },
+    { handler: "onMessagesSuperseded", corps: "surMessagesRemplaces", fichier: "events" },
+    { handler: "onMessagesRefreshed", corps: "surMessagesRafraichis", fichier: "events" },
   ];
-  for (const { name: h, file } of guarded) {
-    const target = file === "stream" ? streamHook : file === "events" ? socketEvents : hook;
-    const m = new RegExp(`const ${h} = \\((?:[^{]|\\{[^}]*\\})*\\)\\s*=>\\s*\\{`).exec(target);
-    if (!m) {
-      check(`handler ${h} présent`, false, "introuvable — signature changée ?");
-      continue;
-    }
-    const end = target.indexOf("\n    };", m.index);
-    const body = target.slice(m.index, end > 0 ? end : m.index + 2000);
-    check(`handler ${h} filtre par activeIdRef`, body.includes("activeIdRef.current"));
+  for (const { handler, corps, fichier } of gardes) {
+    const source = fichier === "stream" ? streamHook : socketEvents;
+    const i = source.indexOf(`const ${handler} = `);
+    const delegue = i >= 0 && source.slice(i, i + 600).includes(`${corps}(`);
+    check(`handler ${handler} délègue à ${corps}`, delegue);
+    const corpsSrc = corpsDe(source, corps);
+    check(`corps ${corps} filtre par activeIdRef`,
+      corpsSrc !== "" && corpsSrc.includes("activeIdRef.current"));
   }
+}
 
+/** [4] use-chat-socket-events.ts : écran vieux — comparaison révision bundle ↔ service (§9 (61)) */
+function gardeEcranVieux() {
+  const socketEvents = read("src/hooks/use-chat-socket-events.ts");
   console.log("[4] use-chat-socket-events.ts : écran vieux — comparaison révision bundle ↔ service (§9 (61))");
   const revLib = read("src/lib/build-revision.ts");
   check("BUILD_REVISION est lu depuis NEXT_PUBLIC_BUILD_REVISION",
     revLib.includes("NEXT_PUBLIC_BUILD_REVISION"));
-  const helloIdx = socketEvents.indexOf("const onHello");
+  const helloIdx = socketEvents.indexOf("const onHello = ");
   check("le câblage socket traite le hello", helloIdx >= 0);
-  const helloWindow = socketEvents.slice(helloIdx, helloIdx + 1800);
-  check("onHello compare appRevision à BUILD_REVISION",
+  // P4-n : le corps du hello vit dans surHello — la comparaison de révision
+  // se vérifie LÀ, plus dans la flèche qui ne fait que déléguer.
+  check("onHello délègue à surHello",
+    socketEvents.slice(helloIdx, helloIdx + 200).includes("surHello("));
+  const helloWindow = corpsDe(socketEvents, "surHello");
+  check("surHello compare appRevision à BUILD_REVISION",
     helloWindow.includes("BUILD_REVISION") && helloWindow.includes("appRevision"));
   check("la comparaison exige les deux révisions présentes (jamais de bandeau sur supposition)",
     /if \(BUILD_REVISION && theirs\)/.test(helloWindow));
@@ -130,6 +190,10 @@ async function main() {
   check("page.tsx rend le bandeau quand screenOutdated est posé",
     page.includes("chat.screenOutdated") && page.includes("window.location.reload()"));
 
+}
+
+/** [5] lanceurs : copie fraîche de l'agent, jamais de déplacement de l'existant (§9 (63)) */
+function gardeCopieFraicheAgent() {
   console.log("[5] lanceurs : copie fraîche de l'agent, jamais de déplacement de l'existant (§9 (63))");
   const ps1 = read("desktop/hermes-ui.ps1");
   const sh = read("desktop/hermes-ui.sh");
@@ -145,6 +209,10 @@ async function main() {
     sh.includes("https://github.com/NousResearch/hermes-agent"));
   check("sh : aucun déplacement de l'agent existant (bloc agent_src supprimé)", !sh.includes("agent_src"));
 
+}
+
+/** [6] moteur : refus AVANT lancement + sondes silencieuses sans fuite (§9 (64)) */
+function gardeMoteurRefus() {
   console.log("[6] moteur : refus AVANT lancement + sondes silencieuses sans fuite (§9 (64))");
   const motor = read("mini-services/hermes-chat/agent-motor.ts");
   check("startAgentUpdate : pré-sonde de la passerelle avant tout lancement",
@@ -156,6 +224,11 @@ async function main() {
   check("verdict/traduction : le refus officiel est reconnu (MOTEUR MAJ REFUSÉ)",
     read("src/components/settings/fil-live.tsx").includes("MOTEUR MAJ REFUSÉ"));
 
+}
+
+/** [7] résolution : UNE SEULE source — la maison, aucun filet (§9 (65)) */
+function gardeResolutionUnique() {
+  const motor = read("mini-services/hermes-chat/agent-motor.ts");
   console.log("[7] résolution : UNE SEULE source — la maison, aucun filet (§9 (65))");
   // Décision verrouillée : resolveAgentDir ne connaît que
   // <racine interface>/hermes-agent (+ surcharge explicite pour les tests).
@@ -181,6 +254,10 @@ async function main() {
   check("les lanceurs ne promettent plus de « secours » pour l'agent",
     !ps1Install.includes("secours") && !shInstall.includes("secours"));
 
+}
+
+/** [8] build : hermes-agent vit dans le dossier, jamais dans le build (§9 (66)) */
+function gardeAgentHorsBuild() {
   console.log("[8] build : hermes-agent vit dans le dossier, jamais dans le build (§9 (66))");
   // Capture réelle : next build avalait le dépôt cloné (507 Ko d'erreurs
   // TS2307 des sources web/ evals/ website/ de l'agent) et l'interface
@@ -198,6 +275,10 @@ async function main() {
     // c'est l'ABSENCE de l'entrée que la garde condamne.
     read(".gitignore").includes("/hermes-agent"));
 
+}
+
+/** [9] manifeste de santé : une seule vérité, écrite et lue partout (§10 (68)) */
+function gardeManifesteSante() {
   console.log("[9] manifeste de santé : une seule vérité, écrite et lue partout (§10 (68))");
   // La chaîne complète : ps1 + sh écrivent sante.json (et Die y consigne
   // l'échec), le service le lit et le diffuse, l'écran Système l'affiche —
@@ -218,6 +299,10 @@ async function main() {
   check("écran Système : la carte du manifeste est montée",
     read("src/components/settings/system-section.tsx").includes("<SanteCard />"));
 
+}
+
+/** [10] cœur (69) : venv dédié d'abord, certification réelle, cause affichée */
+function gardeCoeurVenv() {
   console.log("[10] cœur (69) : venv dédié d'abord, certification réelle, cause affichée");
   // La panne du 23/11 (agent lancé, gateway muette) meurt ici : le python
   // dédié de la maison évite les conflits avec le python système, la
@@ -244,6 +329,10 @@ async function main() {
   check("écran Système : la cause est affichée à la carte Hermes",
     read("src/components/settings/agent-motor-card.tsx").includes("Cause connue"));
 
+}
+
+/** [11] faux python du store + re-certification après mise à jour ((70)) */
+function gardeFauxPython() {
   console.log("[11] faux python du store + re-certification après mise à jour ((70))");
   // Cas réel du 23/11 : le raccourci « python » du Microsoft Store répondait
   // AUSSI à la commande — un faux python disqualifié partout, et un changement
@@ -260,6 +349,13 @@ async function main() {
   check("sh : la re-certification est vérifiée AVANT la sortie anticipée",
     shF.includes('[ "$agentchange" = "0" ]') && shF.includes("agent-deps-head.txt"));
 
+}
+
+/** [12] la portabilité totale : le lanceur possède son Python ((71), loi 8) */
+function gardePortabilitePython() {
+  const starterC = read("mini-services/hermes-chat/agent-starter.ts");
+  const ps1F = read("desktop/hermes-ui.ps1");
+  const shF = read("desktop/hermes-ui.sh");
   console.log("[12] la portabilité totale : le lanceur possède son Python ((71), loi 8)");
   // Rappel fondateur de l'utilisatrice : « tout doit fonctionner
   // indépendamment de ce qui est installé sur Windows, tout doit être
@@ -282,11 +378,19 @@ async function main() {
       shF.includes("python-portable"));
   check("sh : phase 0 et provisionnement passent par le portable en cas de besoin",
     shF.includes("Python (portable, dans le dossier)") &&
-      shF.includes("le lanceur\n  # possède le sien") &&
+      // le .sh est versionné en CRLF : une assertion multi-ligne se lit sur
+      // le texte normalisé (même précaution que psN au (79)).
+      shF.replace(/\r\n/g, "\n").includes("le lanceur\n  # possède le sien") &&
       shF.includes("ensure_portable_python 2>/dev/null || echo ''"));
   check("starter : le python du dossier est résolu du vrai chemin, jamais deviné",
     starterC.includes('"desktop", "runtime", "python-portable"'));
 
+}
+
+/** [13] le lanceur possède aussi Git — et Node sous Unix ((72), loi 8) */
+function gardeGitEtNode() {
+  const ps1F = read("desktop/hermes-ui.ps1");
+  const shF = read("desktop/hermes-ui.sh");
   console.log("[13] le lanceur possède aussi Git — et Node sous Unix ((72), loi 8)");
   // L'audit demandé par l'utilisatrice (« je suis sûre que tu as oublié des
   // choses ») a révélé deux trous : Git n'était que DÉTECTÉ sur Windows (ni
@@ -320,6 +424,10 @@ async function main() {
   check("sh : le python portable suit la version exigée par l'agent (3.14, install_only)",
     shF.includes("cpython-3.14.10") && shF.includes("install_only"));
 
+}
+
+/** [14] sessions natives : fondation en lecture seule ((74)) */
+function gardeSessionsLecture() {
   console.log("[14] sessions natives : fondation en lecture seule ((74))");
   // Le WS natif du moteur est un protocole fermé (JSON-RPC + tickets,
   // tui_gateway/ws.py) et `api_turn_v1` refuse toute clé inconnue
@@ -341,6 +449,10 @@ async function main() {
   check("schéma : la colonne de correspondance est une migration douce (base locale intacte)",
     schemaF.includes('softAlter(db, "conversations", "motor_session_id TEXT")'));
 
+}
+
+/** [15] sessions natives : la bascule REST avec filet WS ((75)) */
+function gardeBasculeRest() {
   console.log("[15] sessions natives : la bascule REST avec filet WS ((75))");
   // La bascule est sûre par construction : REST d'abord, WebSocket du MÊME
   // moteur en repli à toute erreur avant premier delta ; la liaison est
@@ -369,6 +481,10 @@ async function main() {
   check("stop utilisateur : partiel rendu sans repli (pas de travail relancé)",
     mrF.includes("signal.aborted") && runTurn.includes("cb.signal.aborted"));
 
+}
+
+/** [16] mise à jour du lanceur : relance automatique, jamais de boucle ((76)) */
+function gardeRelanceLanceur() {
   console.log("[16] mise à jour du lanceur : relance automatique, jamais de boucle ((76))");
   // Cas réel du 23/11 : la fenêtre tournait avec le lanceur d'AVANT la mise
   // à jour (PowerShell/bash ne relisent jamais leur propre fichier) — les
@@ -393,6 +509,12 @@ async function main() {
     psU.indexOf("Remove-Item -Recurse -Force (Join-Path $Root '.next')") < psU.indexOf("lanceur-relance.flag") &&
       shU.indexOf("rm -rf \"$ROOT/.next\"") < shU.indexOf("HERMES_RELANCE"));
 
+}
+
+/** [17] le lanceur ALLUME l'agent — jamais seulement sondé ((77)) */
+function gardeAllumageAgent() {
+  const shU = read("desktop/hermes-ui.sh");
+  const psU = read("desktop/hermes-ui.ps1");
   console.log("[17] le lanceur ALLUME l'agent — jamais seulement sondé ((77))");
   // Cas réel du 23/11 matin : Phase 0 toute verte (Git, Python portable
   // 3.14.3, pip, bun, caddy ✓), interface et passerelle répondaient — et
@@ -455,6 +577,13 @@ async function main() {
   check("allumage honnête : cause écrite si l'agent ne répond pas (db/agent.log), jamais de Die",
     psN.includes("db\\agent.log") && shU.includes("db/agent.log"));
 
+}
+
+/** [79] le portable EMBEDDABLE voit le code de l'agent — le ._pth doit contenir sa racine */
+function gardePthPortable() {
+  const shU = read("desktop/hermes-ui.sh");
+  const psU = read("desktop/hermes-ui.ps1");
+  const psN = psU.replace(/\r\n/g, "\n");
   console.log("[79] le portable EMBEDDABLE voit le code de l'agent — le ._pth doit contenir sa racine");
   // Cas réel du 23/11 12:03 : `ModuleNotFoundError: No module named
   // 'hermes_cli'` avec LE PORTABLE (F:\...\python-portable\python.exe). Le
@@ -478,6 +607,13 @@ async function main() {
   check("sh : PYTHONPATH explicite dans les deux lancements (certification + allumage)",
     (shU.match(/PYTHONPATH="\$maison\$\{PYTHONPATH:\+:\$PYTHONPATH\}"/g) || []).length >= 2);
 
+}
+
+/** [80] les dépendances viennent du DÉPÔT (pyproject.toml) — jamais d'une liste en dur */
+function gardeDepsDepot() {
+  const shU = read("desktop/hermes-ui.sh");
+  const psU = read("desktop/hermes-ui.ps1");
+  const psN = psU.replace(/\r\n/g, "\n");
   console.log("[80] les dépendances viennent du DÉPÔT (pyproject.toml) — jamais d'une liste en dur");
   // Cas réel du 23/11 13:44 : `ModuleNotFoundError: No module named
   // 'ruamel'`. Le dépôt amont n'a PAS de requirements.txt : ses 45
@@ -507,6 +643,10 @@ async function main() {
   check("sh : l'ancien early-return « requirements absent → rien installer » est parti",
     !/if \[ ! -f "\$maison\/requirements\.txt" \]; then\n\s*\[ -f "\$depsok" \] \|\| touch/.test(shU));
 
+}
+
+/** [81] le starter de l'INTERFACE lance la COMMANDE OFFICIELLE (plus de run_api.py) */
+function gardeStarterOfficiel() {
   console.log("[81] le starter de l'INTERFACE lance la COMMANDE OFFICIELLE (plus de run_api.py)");
   // Cas réel du 23/11 après-midi : la carte « Moteur Hermes » affichait
   // « Cause connue, lue dans le journal : ModuleNotFoundError 'gateway' » —
@@ -533,6 +673,10 @@ async function main() {
   check("motor : la cause ne lit que depuis le dernier lancement",
     motorUi.includes('lastIndexOf("lancement automatique")'));
 
+}
+
+/** [82] la carte distingue cause-dépendances (remède : relance) et maj CLI */
+function gardeCarteCause() {
   console.log("[82] la carte distingue cause-dépendances (remède : relance) et maj CLI");
   // Cas réel du 23/11 : cause « ModuleNotFoundError 'ruamel' » affichée à
   // côté du bouton « Mettre à jour » — la juxtaposition laissait croire que
@@ -547,6 +691,10 @@ async function main() {
   check("carte : le bouton CLI est explicitement dit non pertinent pour cette cause",
     motorCardUi.includes("n&apos;y répond pas"));
 
+}
+
+/** [83] deps : plus de verrou horaire, échec détaillé, preuve par import */
+function gardeDepsVerrou() {
   console.log("[83] deps : plus de verrou horaire, échec détaillé, preuve par import");
   // Cas réel du 23/11 : deux relances rapprochées, toujours « ruamel » —
   // l'ancien verrou « au plus tôt dans 1 h » sautait chaque nouvelle
@@ -561,7 +709,7 @@ async function main() {
   check("ps1 : l'échec pip montre ses dernières lignes",
     ps183.includes("détail de l'échec pip") && ps183.includes("Select-Object -Last 6"));
   check("ps1 : dépendances PROUVÉES par import de ruamel.yaml",
-    ps183.includes('-c "import ruamel.yaml"') && ps183.includes("PROUVÉES par import"));
+    /-c "import ruamel\.yaml/.test(ps183) && ps183.includes("PROUVÉES par import"));
   check("ps1 : filet pip absent (testé avant l'installation)",
     ps183.includes("-m pip --version"));
   check("sh : plus AUCUN verrou horaire sur les dépendances",
@@ -571,6 +719,10 @@ async function main() {
   check("sh : dépendances PROUVÉES par import de ruamel.yaml",
     sh83.includes('import ruamel.yaml" >/dev/null') && sh83.includes("PROUVÉES par import"));
 
+}
+
+/** [84] un seul python de l'agent : portable d'abord, marqueur prouvé à chaque boot */
+function gardeUnSeulPython() {
   console.log("[84] un seul python de l'agent : portable d'abord, marqueur prouvé à chaque boot");
   // Cas réel du 23/11 15:18 : les 45 dépendances installées dans le
   // portable, l'agent lancé dans le .venv hérité du python système →
@@ -593,6 +745,10 @@ async function main() {
   check("harnais : le CAS K couvre le marqueur mensonger",
     read("scripts/test-lanceur-certification.sh").includes("CAS K : marqueur mensonger"));
 
+}
+
+/** [85] le regard git : référence en dur, origin/main explicite, jamais @{u} */
+function gardeRegardGit() {
   console.log("[85] le regard git : référence en dur, origin/main explicite, jamais @{u}");
   // Cas réel du 23/11 15:32 : « a jour : aucune nouvelle version » éternel
   // pendant que GitHub avançait (remote faussé ou branche suivie morte) —
@@ -626,6 +782,10 @@ async function main() {
   check("harnais : le CAS L couvre origin faussé + branche dérivée",
     harn85.includes("CAS L : origin faussé + branche dérivée"));
 
+}
+
+/** [86] la preuve dans le « déjà fait », un fetch qui dit sa cause */
+function gardePreuveDansDejaFait() {
   console.log("[86] la preuve dans le « déjà fait », un fetch qui dit sa cause");
   // Cas réel du 23/11 15:55 : le ps1 (85) tournait enfin (origin
   // autoréparé) MAIS toujours aucune ligne de la preuve permanente (84) :
@@ -652,6 +812,10 @@ async function main() {
   check("harnais : le CAS M couvre le fetch muet",
     harn86.includes("CAS M : GitHub injoignable"));
 
+}
+
+/** [151] Python portable : plus de verrou horaire, l'épreuve ne l'efface plus */
+function gardeVerrouPythonPortable() {
   console.log("[151] Python portable : plus de verrou horaire, l'épreuve ne l'efface plus");
   // Cas réel du 03/12 (P4-n) : scripts/test-agent-starter-core.ts posait son
   // faux portable DANS desktop/runtime/python-portable puis l'effaçait d'un
@@ -678,8 +842,6 @@ async function main() {
     epreuve151.includes('join(tmp, "runtime", "python-portable")')
       && epreuve151.includes("pythonCandidates(maison, portDir)"));
 
-  console.log(failures === 0 ? "\nGardes de source : 0 échec" : `\nGardes de source : ${failures} échec(s)`);
-  process.exit(failures === 0 ? 0 : 1);
 }
 
 main().catch((e) => {
