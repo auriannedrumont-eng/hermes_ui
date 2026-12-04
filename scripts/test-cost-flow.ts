@@ -104,16 +104,26 @@ const server = createServer((req, res) => {
 });
 server.listen(MOCK_PORT, "127.0.0.1");
 
-async function main() {
-  log("— F-21 : jetons & coût par message —");
+// ── Scénarios F-21 (corps de l'ancien `main`, coupés-collés) ─────────────
+// État partagé du banc : la liste des conversations créées est posée UNE fois
+// dans `main` et passée par RÉFÉRENCE aux scénarios — c'est le MÊME tableau,
+// donc `finish` supprime exactement les fils ouverts ici. `providerId` reste
+// au module : `finish` le lit hors de `main`.
+type BancCout = {
+  conversationIds: string[];
+};
 
-  // Nettoyage préalable (si un run précédent a échoué avant son cleanup)
+// Nettoyage préalable (si un run précédent a échoué avant son cleanup)
+async function nettoyerRunPrecedent(): Promise<void> {
   const list0 = await emit("providers:list");
   for (const p of list0.providers ?? []) {
     if (p.baseUrl === `http://127.0.0.1:${MOCK_PORT}`) await emit("providers:remove", { id: p.id });
   }
+}
 
-  // 1. Tour via le pool : usage renvoyé par le faux fournisseur
+// 1. Tour via le pool : usage renvoyé par le faux fournisseur
+// Rend l'identifiant du fil créé (le scénario 2 le rouvre).
+async function tournerViaPool(ctx: BancCout): Promise<string | undefined> {
   const add = await emit("providers:add", { name: `http://127.0.0.1:${MOCK_PORT}`, kind: "llm" });
   check("providers:add mock coût", !!add.provider, add.error);
   providerId = add.provider?.id ?? null;
@@ -125,7 +135,7 @@ async function main() {
 
   const conv = await emit("conversations:create", {});
   const convId = conv.conversation?.id;
-  if (convId) createdConversationIds.push(convId);
+  if (convId) ctx.conversationIds.push(convId);
   const doneP = waitEvent("stream:done", 20000);
   await emit("chat:send", {
     conversationId: convId,
@@ -141,8 +151,11 @@ async function main() {
       done.message?.usage?.cost === 0.0021,
     JSON.stringify(done.message?.usage),
   );
+  return convId;
+}
 
-  // 2. Persistance : réouverture du fil
+// 2. Persistance : réouverture du fil
+async function verifierPersistanceFil(convId: string | undefined): Promise<void> {
   const opened = await emit("conversations:open", { id: convId });
   const persisted = (opened.conversation?.messages ?? opened.messages ?? []).find(
     (m: any) => m.role === "assistant",
@@ -152,8 +165,10 @@ async function main() {
     persisted?.usage?.input === 21 && persisted?.usage?.output === 9 && persisted?.usage?.cost === 0.0021,
     JSON.stringify(persisted?.usage),
   );
+}
 
-  // 3. Tarifs : aller-retour settings + broadcast
+// 3. Tarifs : aller-retour settings + broadcast
+async function verifierTarifsSettings(): Promise<void> {
   const changedP = waitEvent("settings:changed", 8000);
   const setRes = await emit("settings:set", {
     key: "hermes.pricing",
@@ -168,8 +183,10 @@ async function main() {
   }
   const got = await emit("settings:get", { key: "hermes.pricing" });
   check("settings:get round-trip", got.value?.includes('"cost-mini"') === true, String(got.value).slice(0, 80));
+}
 
-  // 4. Fonctions pures (src/lib/pricing)
+// 4. Fonctions pures (src/lib/pricing)
+async function verifierParsingLibelles(): Promise<void> {
   const p1 = parseModelLabel("glm-4.6 · z.ai");
   check("parseModelLabel « id · fournisseur »", p1?.id === "glm-4.6" && p1?.provider === "z.ai", JSON.stringify(p1));
   const p2 = parseModelLabel("Hermes 4 70B (démo)");
@@ -177,7 +194,9 @@ async function main() {
   const p3 = parseModelLabel("Cost Mini");
   check("parseModelLabel libellé seul", p3?.id === "Cost Mini", JSON.stringify(p3));
   check("parseModelLabel vide", parseModelLabel("") === null && parseModelLabel(null) === null);
+}
 
+async function verifierEstimationCout(): Promise<void> {
   check(
     "estimateCost avec tarifs (21×10 + 9×20 par M)",
     estimateCost({ input: 21, output: 9 }, { input: 10, output: 20 }) === 0.00039,
@@ -185,17 +204,45 @@ async function main() {
   );
   check("estimateCost sans tarifs → null", estimateCost({ input: 21, output: 9 }, undefined) === null);
   check("estimateCost tarifs nuls → null", estimateCost({ input: 21, output: 9 }, { input: 0, output: 0 }) === null);
+}
 
+async function verifierFormatUsd(): Promise<void> {
   check("formatUsd petit montant", formatUsd(0.0021) === "0,0021 $", formatUsd(0.0021));
   check("formatUsd grand montant", formatUsd(12.4) === "12,40 $", formatUsd(12.4));
   check("formatUsd infinitésimal", formatUsd(0.000004) === "< 0,0001 $", formatUsd(0.000004));
+}
 
+async function verifierParsePricing(): Promise<void> {
   check(
     "parsePricing JSON valide",
     parsePricing('{"a":{"input":1,"output":2}}')?.a?.input === 1,
   );
   check("parsePricing JSON invalide → vide", Object.keys(parsePricing("{oops")).length === 0);
   check("parsePricing valeurs négatives ignorées", parsePricing('{"a":{"input":-1,"output":2}}').a === undefined);
+}
+
+async function main() {
+  log("— F-21 : jetons & coût par message —");
+
+  const ctx: BancCout = { conversationIds: createdConversationIds };
+
+  // Nettoyage préalable (si un run précédent a échoué avant son cleanup)
+  await nettoyerRunPrecedent();
+
+  // 1. Tour via le pool : usage renvoyé par le faux fournisseur
+  const convId = await tournerViaPool(ctx);
+
+  // 2. Persistance : réouverture du fil
+  await verifierPersistanceFil(convId);
+
+  // 3. Tarifs : aller-retour settings + broadcast
+  await verifierTarifsSettings();
+
+  // 4. Fonctions pures (src/lib/pricing)
+  await verifierParsingLibelles();
+  await verifierEstimationCout();
+  await verifierFormatUsd();
+  await verifierParsePricing();
 
   await finish();
 }
