@@ -578,26 +578,44 @@ function registerPromptHandlers(socket: Socket) {
 // ── Prompt système & instructions personnalisées (F-11 / F-19) ──────
 
 // Prompt actif d'une conversation (null si aucun)
-socket.on(
-  "system-prompt:get",
-  (payload: { conversationId?: string }, cb?: (data: unknown) => void) => {
+socket.on("system-prompt:get", (payload, cb) => lirePromptConversation(payload, cb));
+
+
+// Définit / remplace le prompt d'une conversation — effet au prochain tour
+socket.on("system-prompt:set", (payload, cb) => definirPromptConversation(payload, cb));
+
+
+// Retire le prompt d'une conversation
+socket.on("system-prompt:clear", (payload, cb) => retirerPromptConversation(payload, cb));
+
+
+// Bibliothèque de presets réutilisables (section Hermes du volet)
+socket.on("system-prompts:list", (cb) => listerPresetsPrompt(cb));
+
+socket.on("system-prompts:create", (payload, cb) => creerPresetPrompt(payload, cb));
+
+
+socket.on("system-prompts:update", (payload, cb) => modifierPresetPrompt(payload, cb));
+
+
+socket.on("system-prompts:delete", (payload, cb) => supprimerPresetPrompt(payload, cb));
+
+
+}
+
+/** Prompt actif d'une conversation (null si aucun). */
+function lirePromptConversation(payload: { conversationId?: string }, cb?: (data: unknown) => void) {
     const id = payload?.conversationId;
     if (!id) {
       repondre(cb, { error: "conversationId requis" });
       return;
     }
     repondre(cb, { prompt: ctx.conversationPromptWire(id) });
-  }
-);
+}
 
-
-// Définit / remplace le prompt d'une conversation — effet au prochain tour
-socket.on(
-  "system-prompt:set",
-  (
-    payload: { conversationId?: string; content?: string; presetTitle?: string },
-    cb?: (data: unknown) => void
-  ) => {
+/** Definit le prompt d'une conversation — effet au prochain tour. */
+function definirPromptConversation(payload: { conversationId?: string; content?: string; presetTitle?: string },
+    cb?: (data: unknown) => void) {
     const id = payload?.conversationId;
     const content = (payload?.content ?? "").trim();
     if (!id) {
@@ -622,14 +640,10 @@ socket.on(
     );
     repondre(cb, { prompt: ctx.conversationPromptWire(id) });
     ctx.broadcastSystemPrompt(id);
-  }
-);
+}
 
-
-// Retire le prompt d'une conversation
-socket.on(
-  "system-prompt:clear",
-  (payload: { conversationId?: string }, cb?: (data: unknown) => void) => {
+/** Retire le prompt d'une conversation. */
+function retirerPromptConversation(payload: { conversationId?: string }, cb?: (data: unknown) => void) {
     const id = payload?.conversationId;
     if (!id) {
       repondre(cb, { error: "conversationId requis" });
@@ -638,18 +652,15 @@ socket.on(
     ctx.store.clearConversationPrompt(id);
     repondre(cb, { ok: true, prompt: null });
     ctx.broadcastSystemPrompt(id);
-  }
-);
+}
 
-
-// Bibliothèque de presets réutilisables (section Hermes du volet)
-socket.on("system-prompts:list", (cb?: (data: unknown) => void) => {
+/** Bibliotheque de presets de prompt (section Hermes du volet). */
+function listerPresetsPrompt(cb?: (data: unknown) => void) {
     repondre(cb, { presets: ctx.store.listPromptPresets().map(ctx.rowToPreset) });
-});
+}
 
-socket.on(
-  "system-prompts:create",
-  (payload: { title?: string; content?: string }, cb?: (data: unknown) => void) => {
+/** Cree un preset de prompt (titre requis, texte valide). */
+function creerPresetPrompt(payload: { title?: string; content?: string }, cb?: (data: unknown) => void) {
     const title = (payload?.title ?? "").trim();
     const content = (payload?.content ?? "").trim();
     if (!title) {
@@ -664,16 +675,11 @@ socket.on(
     const row = ctx.store.createPromptPreset(title.slice(0, 80), content);
     repondre(cb, { preset: ctx.rowToPreset(row) });
     ctx.broadcastSystemPrompts();
-  }
-);
+}
 
-
-socket.on(
-  "system-prompts:update",
-  (
-    payload: { id?: string; title?: string; content?: string },
-    cb?: (data: unknown) => void
-  ) => {
+/** Modifie un preset existant (id et titre requis). */
+function modifierPresetPrompt(payload: { id?: string; title?: string; content?: string },
+    cb?: (data: unknown) => void) {
     const id = payload?.id;
     const title = (payload?.title ?? "").trim();
     const content = (payload?.content ?? "").trim();
@@ -693,13 +699,10 @@ socket.on(
     }
     repondre(cb, { preset: ctx.rowToPreset(row) });
     ctx.broadcastSystemPrompts();
-  }
-);
+}
 
-
-socket.on(
-  "system-prompts:delete",
-  (payload: { id?: string }, cb?: (data: unknown) => void) => {
+/** Supprime un preset (introuvable = refus explicite). */
+function supprimerPresetPrompt(payload: { id?: string }, cb?: (data: unknown) => void) {
     const id = payload?.id;
     if (!id) {
       repondre(cb, { error: "id requis" });
@@ -712,11 +715,8 @@ socket.on(
     }
     repondre(cb, { ok: true });
     ctx.broadcastSystemPrompts();
-  }
-);
-
-
 }
+
 
 function registerCustomInstructionsHandlers(socket: Socket) {
 

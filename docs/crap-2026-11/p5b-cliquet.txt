@@ -1,0 +1,19 @@
+avant : 69 fonctions, max 43 ; après : 80 fonctions, max 29
+GROSSIES (0) :
+BAISSES (2) :
+    43 ->    1  (-42)  registerProvidersMutationsHandlers
+    31 ->    1  (-30)  registerPromptHandlers
+NOUVELLES (11) :
+    24              ajouterFournisseur
+    11              definirAdresseFournisseur
+    10              modifierPresetPrompt
+     9              definirPromptConversation
+     7              definirStrategieFournisseur
+     7              creerPresetPrompt
+     4              retirerFournisseur
+     4              supprimerPresetPrompt
+     3              lirePromptConversation
+     3              retirerPromptConversation
+     1              listerPresetsPrompt
+
+CLIQUET : aucune fonction existante n'a grossi — OK

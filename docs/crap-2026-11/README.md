@@ -1016,6 +1016,9 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   (P5-a 04/12 — ouverture du chantier SERVICE : `handlers/reponse.ts` porte la definition
   unique de `repondre`, 120 gardes converties dans les deux registres, 16 fonctions en
   baisse ; sonde socket reelle en succes ET en refus).
+  `p5b_sortir_handlers.py` (P5-b 04/12 — les corps de handlers sortent des registres :
+  decoupage calcule par equilibre de parentheses/accolades, 4 handlers de mutations et
+  7 de prompt en feuilles verbatim, registres a 1 ; sonde socket reelle, 9 verifications).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

@@ -2981,3 +2981,44 @@ d'appels `repondre(cb,` écrit doit égaler le nombre de gardes converties : 120
 Les deux cibles désignées restent au-dessus de 30 (mutations 43, prompt 31) : la
 conversion des gardes ne suffit pas, il faut sortir les corps de handlers du
 registre, patron déjà éprouvé dans `conversations.ts`.
+## 49 — Séance du 2026-12-04 : P5-b — les corps de handlers sortent des registres (43 → 1, 31 → 1)
+
+Suite de P5-a. Les deux cibles encore au-dessus de 30 demandaient la sortie des
+corps, pas la conversion des gardes.
+
+### A. Chirurgie (une passe scriptée, découpage CALCULÉ)
+
+`p5b_sortir_handlers.py` : le script identifie structurellement l'ouverture
+`socket.on(`, la liste de paramètres typée et la flèche `=> {` (équilibre des
+parenthèses et des accolades), puis sort le corps tel quel — aucune ligne
+retapée. Les deux formes d'ouverture du dépôt sont couvertes (multiligne et une
+seule ligne). Les commentaires qui précèdent un bloc restent au site d'appel.
+
+1. `providers-extensions.ts` : 4 handlers de mutations sortis — `ajouterFournisseur`
+   24, `definirAdresseFournisseur` 11, `definirStrategieFournisseur` 7,
+   `retirerFournisseur` 4. Registre : 43 → 1.
+2. `settings-system.ts` : 7 handlers de prompt sortis — `modifierPresetPrompt` 10,
+   `definirPromptConversation` 9, `creerPresetPrompt` 7, `supprimerPresetPrompt` 4,
+   `lirePromptConversation` 3, `retirerPromptConversation` 3, `listerPresetsPrompt` 1.
+   Registre : 31 → 1.
+
+### B. Résultat crapper (--no-coverage ; `p5b-apres.txt`, `p5b-cliquet.txt`)
+
+   registerProvidersMutationsHandlers  43 → 1
+   registerPromptHandlers              31 → 1
+   GROSSIES 0, BAISSES 2, NOUVELLES 11 (feuilles de 1 à 24). Plafond des trois
+   fichiers : 43 → 29 (chatSend, inchangé).
+
+### C. Vérification (`p5b-verifs.txt`, `p5b-sonde.txt`, `p5b-suite.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0/0 sur les deux fichiers. Vitest : 144/144. Suite
+  autonome : 24/38, 20 noms d'échec identiques à la référence.
+- Sonde socket RÉELLE après redémarrage (9 vérifications, aucune écriture) : 9/9 —
+  dont DEUX refus traités par la feuille `ajouterFournisseur` (kind hors liste,
+  nom vide), qui prouvent que le corps déplacé tourne dans le service.
+
+### D. Suite
+
+Cibles suivantes du service, par taille : `buildMessageVersionsMethods` 73 et
+`testProviderKey` 73 (ce dernier est un outil de sonde, à traiter à part),
+`createLlmPool` 69, `parseModelOptions` 68.

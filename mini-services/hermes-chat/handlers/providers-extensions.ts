@@ -143,12 +143,25 @@ socket.on("providers:catalog", (cb?: (data: unknown) => void) => {
  *  déplacés VERBATIM (vague 7, 2026-11-25). */
 function registerProvidersMutationsHandlers(socket: Socket) {
 
-socket.on(
-  "providers:add",
-  (
-    payload: { name?: string; kind?: string; baseUrl?: string },
-    cb?: (data: unknown) => void
-  ) => {
+socket.on("providers:add", (payload, cb) => ajouterFournisseur(payload, cb));
+
+
+socket.on("providers:remove", (payload, cb) => retirerFournisseur(payload, cb));
+
+socket.on("providers:set-strategy", (payload, cb) => definirStrategieFournisseur(payload, cb));
+
+
+// Adresse (endpoint) éditable, v2.5 — champ visible à l'ajout d'une clé
+// et dans les réglages avancés de la carte. Chaîne vide = retour à
+// l'adresse canonique du fournisseur. Mêmes règles de sécurité que le
+// test de clé : https requis, http strictement local admis.
+socket.on("providers:set-base", (payload, cb) => definirAdresseFournisseur(payload, cb));
+
+}
+
+/** Ajoute un fournisseur (catalogue connu ou adresse) — kind controle, pas de doublon. */
+function ajouterFournisseur(payload: { name?: string; kind?: string; baseUrl?: string },
+    cb?: (data: unknown) => void) {
     const raw = (payload?.name ?? "").trim();
     // Revue P1-P7 : le kind demandé est contrôlé — une valeur inconnue est
     // REFUSÉE au lieu d'être silencieusement convertie en "llm".
@@ -213,11 +226,10 @@ socket.on(
     const row = ctx.store.createProvider({ name: canonicalName, kind, baseUrl });
     repondre(cb, { provider: ctx.providerWire(row, []) });
     ctx.broadcastProviders();
-  }
-);
+}
 
-
-socket.on("providers:remove", (payload: { id?: string }, cb?: (data: unknown) => void) => {
+/** Retire un fournisseur de la liste (introuvable = refus). */
+function retirerFournisseur(payload: { id?: string }, cb?: (data: unknown) => void) {
   const id = payload?.id;
   if (!id || !ctx.store.getProviderRow(id)) {
     repondre(cb, { error: "Fournisseur introuvable" });
@@ -226,14 +238,11 @@ socket.on("providers:remove", (payload: { id?: string }, cb?: (data: unknown) =>
   ctx.store.deleteProvider(id);
   repondre(cb, { ok: true });
   ctx.broadcastProviders();
-});
+}
 
-socket.on(
-  "providers:set-strategy",
-  (
-    payload: { id?: string; strategy?: string },
-    cb?: (data: unknown) => void
-  ) => {
+/** Change la strategie de cle d'un fournisseur (liste validee ailleurs). */
+function definirStrategieFournisseur(payload: { id?: string; strategy?: string },
+    cb?: (data: unknown) => void) {
     const id = payload?.id;
     const strategy = payload?.strategy;
     // Vague 4 : la liste des stratégies vit dans providers-validate.ts (testée).
@@ -248,20 +257,11 @@ socket.on(
     }
     repondre(cb, { provider: ctx.providerWire(row, ctx.store.listKeyRows(id)) });
     ctx.broadcastProviders();
-  }
-);
+}
 
-
-// Adresse (endpoint) éditable, v2.5 — champ visible à l'ajout d'une clé
-// et dans les réglages avancés de la carte. Chaîne vide = retour à
-// l'adresse canonique du fournisseur. Mêmes règles de sécurité que le
-// test de clé : https requis, http strictement local admis.
-socket.on(
-  "providers:set-base",
-  (
-    payload: { id?: string; baseUrl?: string },
-    cb?: (data: unknown) => void
-  ) => {
+/** Change l'adresse (endpoint) d'un fournisseur ; vide = retour au canonique. */
+function definirAdresseFournisseur(payload: { id?: string; baseUrl?: string },
+    cb?: (data: unknown) => void) {
     const id = payload?.id;
     const row = id ? ctx.store.getProviderRow(id) : null;
     if (!id || !row) {
@@ -287,10 +287,8 @@ socket.on(
     const updated = ctx.store.setProviderBaseUrl(id, check.url);
       repondre(cb, { provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
     ctx.broadcastProviders();
-  }
-);
-
 }
+
 
 /** Sous-registre — clés : ajout (déduplication lot audit), retrait,
  *  test réel réseau avec migration d'endpoint v2.5. Corps déplacés

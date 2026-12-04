@@ -1,0 +1,11 @@
+OK    hello renvoie un payload — app,version,mode,model,gatewayUrl,gatewayConfigured
+OK    providers:list renvoie providers[] — 1 fournisseur(s)
+OK    system-prompts:list renvoie presets[] — 5 preset(s)
+OK    system-prompt:get sans id -> refus — conversationId requis
+OK    system-prompt:get inconnue -> prompt null — {"prompt":null}
+OK    providers:remove inconnu -> refus — Fournisseur introuvable
+OK    providers:set-strategy sans strategie -> refus — Paramètres invalides
+OK    providers:add kind invalide -> refus — kind invalide — « llm » ou « service » attendu
+OK    providers:add sans nom -> refus — Nom ou adresse requis
+
+9/9 verifications OK

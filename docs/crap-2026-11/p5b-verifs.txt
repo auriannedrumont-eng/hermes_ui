@@ -1,0 +1,54 @@
+== P5-b 2026-12-04 — chantier SERVICE, lot 2 : les corps de handlers sortent des registres ==
+
+Suite de P5-a. Les deux cibles encore au-dessus de 30 : registerProvidersMutationsHandlers
+43 et registerPromptHandlers 31. Le remede n'est pas la garde (deja convertie) mais la
+SORTIE DES CORPS, patron deja eprouve dans conversations.ts :
+`socket.on("x", (p, cb) => feuille(p, cb));`.
+
+1) providers-extensions.ts : 4 handlers de mutations sortis, corps VERBATIM —
+   ajouterFournisseur 24 (catalogue connu ou adresse, kind controle, pas de doublon),
+   definirAdresseFournisseur 11, definirStrategieFournisseur 7, retirerFournisseur 4.
+   registerProvidersMutationsHandlers : 43 -> 1.
+
+2) settings-system.ts : 7 handlers de prompt sortis, corps VERBATIM —
+   modifierPresetPrompt 10, definirPromptConversation 9, creerPresetPrompt 7,
+   supprimerPresetPrompt 4, lirePromptConversation 3, retirerPromptConversation 3,
+   listerPresetsPrompt 1. registerPromptHandlers : 31 -> 1.
+
+   Le decoupage est CALCULE (docs/crap-2026-11/scripts/p5b_sortir_handlers.py) : le
+   script identifie structurellement l'ouverture `socket.on(`, la liste de parametres
+   typee, la fleche `=> {` (equilibre de parentheses et d'accolades), puis sort le corps
+   tel quel — aucune ligne retapee. Les deux formes d'ouverture du depot sont couvertes
+   (`socket.on(` multiligne et `socket.on("x", … => {` sur une ligne). Les commentaires
+   qui precedent un bloc restent au site d'appel (cas du bloc « Adresse (endpoint)
+   editable, v2.5 »).
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint (les deux fichiers) --
+providers-extensions.ts, settings-system.ts : 0 erreur / 0 avertissement.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, APRES seulement) --
+24/38, 1 ignore, 13 echecs — 20 NOMS d'echec IDENTIQUES a la reference de l'arbre
+(p5a-suite.txt, meme environnement, pile vivante) : aucun echec nouveau.
+(p5b-suite.txt)
+
+-- Sonde socket REELLE (db/sonde-p5a-repondre.mjs, 9 verifications, AUCUNE ecriture) --
+   hello, providers:list, system-prompts:list                    -> succes
+   system-prompt:get sans id, inconnue                           -> refus / prompt null
+   providers:remove inconnu, set-strategy vide                   -> refus
+   providers:add kind "invalide"                                 -> refus (FEUILLE ajouterFournisseur)
+   providers:add sans nom                                        -> refus (meme feuille)
+   9/9 OK. Les deux refus de feuille prouvent que le corps DEPLACE tourne bien dans le
+   service : ils sont traites avant toute ecriture. Service redemarre avant la sonde
+   (bun sert son TypeScript directement) : superviseur 9972 tue, 5 ports fermes, relance
+   par Hermes-Web.exe, 5 ports ouverts.
+
+-- crapper (--no-coverage ; p5b-apres.txt ; p5b-cliquet.txt) --
+   registerProvidersMutationsHandlers  43 -> 1
+   registerPromptHandlers              31 -> 1
+   GROSSIES 0, BAISSES 2, NOUVELLES 11 (11 feuilles de 1 a 24).
+   Plafond des trois fichiers : 43 -> 29 (chatSend, inchange).
