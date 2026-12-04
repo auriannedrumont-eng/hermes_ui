@@ -83,22 +83,18 @@ export interface StoreSettingsMethods {
   ): ExtensionRow | null;
 }
 
-export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
-  return {
-    // ── Prompt système & presets (F-11 / F-19) ──────────────────────────────
-
-    /** Prompt actif d'une conversation (null si aucun). */
-    getConversationPrompt(conversationId: string): SystemPromptRow | null {
+// ── Prompt système & presets (F-11 / F-19) ──────────────────────────────
+/** Prompt actif d'une conversation (null si aucun). */
+function lirePromptConversation(this: Store, conversationId: string): SystemPromptRow | null {
       const r = this.db
         .query(
           "SELECT id, scope, conversation_id, title, content, created_at, updated_at FROM system_prompts WHERE scope = 'conversation' AND conversation_id = ?"
         )
         .get(conversationId) as any;
       return r ? (r as SystemPromptRow) : null;
-    },
-
-    /** Définit le prompt d'une conversation (crée ou remplace). */
-    setConversationPrompt(
+}
+/** Définit le prompt d'une conversation (crée ou remplace). */
+function definirPromptConversation(this: Store,
       conversationId: string,
       content: string,
       presetTitle?: string | null
@@ -118,27 +114,24 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
           .run(crypto.randomUUID(), conversationId, presetTitle ?? "", content, now, now);
       }
       return this.getConversationPrompt(conversationId)!;
-    },
-
-    /** Retire le prompt d'une conversation (les presets restent). */
-    clearConversationPrompt(conversationId: string): boolean {
+}
+/** Retire le prompt d'une conversation (les presets restent). */
+function retirerPromptConversation(this: Store, conversationId: string): boolean {
       const r = this.db
         .query("DELETE FROM system_prompts WHERE scope = 'conversation' AND conversation_id = ?")
         .run(conversationId);
       return r.changes > 0;
-    },
-
-    /** Liste des presets réutilisables (plus récents d'abord). */
-    listPromptPresets(): SystemPromptRow[] {
+}
+/** Liste des presets réutilisables (plus récents d'abord). */
+function listerPresetsPrompt(this: Store, ): SystemPromptRow[] {
       return (this.db
         .query(
           "SELECT id, scope, conversation_id, title, content, created_at, updated_at FROM system_prompts WHERE scope = 'preset' ORDER BY updated_at DESC"
         )
         .all() as any[]) as SystemPromptRow[];
-    },
-
-    /** Crée un preset. */
-    createPromptPreset(title: string, content: string): SystemPromptRow {
+}
+/** Crée un preset. */
+function creerPresetPrompt(this: Store, title: string, content: string): SystemPromptRow {
       const now = new Date().toISOString();
       const id = crypto.randomUUID();
       this.db
@@ -152,10 +145,9 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
           "SELECT id, scope, conversation_id, title, content, created_at, updated_at FROM system_prompts WHERE id = ?"
         )
         .get(id) as SystemPromptRow;
-    },
-
-    /** Met à jour un preset (renvoie null s'il n'existe pas). */
-    updatePromptPreset(id: string, title: string, content: string): SystemPromptRow | null {
+}
+/** Met à jour un preset (renvoie null s'il n'existe pas). */
+function modifierPresetPrompt(this: Store, id: string, title: string, content: string): SystemPromptRow | null {
       const now = new Date().toISOString();
       const r = this.db
         .query("UPDATE system_prompts SET title = ?, content = ?, updated_at = ? WHERE id = ? AND scope = 'preset'")
@@ -166,52 +158,47 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
           "SELECT id, scope, conversation_id, title, content, created_at, updated_at FROM system_prompts WHERE id = ?"
         )
         .get(id) as SystemPromptRow;
-    },
-
-    /** Supprime un preset (sans toucher aux prompts actifs des conversations). */
-    deletePromptPreset(id: string): boolean {
+}
+/** Supprime un preset (sans toucher aux prompts actifs des conversations). */
+function supprimerPresetPrompt(this: Store, id: string): boolean {
       const r = this.db
         .query("DELETE FROM system_prompts WHERE id = ? AND scope = 'preset'")
         .run(id);
       return r.changes > 0;
-    },
-
-    /** Seeds idempotents : crée les presets de départ si la table est vide. */
-    seedPromptPresetsIfNeeded(seeds: { title: string; content: string }[]): void {
+}
+/** Seeds idempotents : crée les presets de départ si la table est vide. */
+function semerPresetsPromptSiVide(this: Store, seeds: { title: string; content: string }[]): void {
       const n = (
         this.db.query("SELECT COUNT(*) AS n FROM system_prompts WHERE scope = 'preset'").get() as any
       ).n;
       if (n > 0) return;
       for (const s of seeds) this.createPromptPreset(s.title, s.content);
-    },
-    // ── Partage public lecture seule (F-13, FORK.md §7.8) ────────────────
-    // Snapshot figé : le lien reste stable même si la conversation continue ;
-    // la révocation marque la ligne (revoked_at) sans toucher la source.
-
-    /** Partage actif d'une conversation (null si aucun ou révoqué). */
-    getActiveShareByConversation(conversationId: string): ShareRow | null {
+}
+// ── Partage public lecture seule (F-13, FORK.md §7.8) ────────────────
+// Snapshot figé : le lien reste stable même si la conversation continue ;
+// la révocation marque la ligne (revoked_at) sans toucher la source.
+/** Partage actif d'une conversation (null si aucun ou révoqué). */
+function lirePartageActifConversation(this: Store, conversationId: string): ShareRow | null {
       const r = this.db
         .query(
           "SELECT id, token, conversation_id, title, snapshot, message_count, created_at, revoked_at FROM shares WHERE conversation_id = ? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1"
         )
         .get(conversationId) as any;
       return r ? (r as ShareRow) : null;
-    },
-
-    /** Ligne d'un partage par token (révoqué compris — l'HTTP décide du statut). */
-    getShareByToken(token: string): ShareRow | null {
+}
+/** Ligne d'un partage par token (révoqué compris — l'HTTP décide du statut). */
+function lirePartageParJeton(this: Store, token: string): ShareRow | null {
       const r = this.db
         .query(
           "SELECT id, token, conversation_id, title, snapshot, message_count, created_at, revoked_at FROM shares WHERE token = ?"
         )
         .get(token) as any;
       return r ? (r as ShareRow) : null;
-    },
-
-    /** Crée (ou recrée) le partage d'une conversation : un seul lien actif,
-     *  l'ancien est révoqué silencieusement (snapshot purgé — même dette
-     *  revue 2026-11-13 que revokeShareByConversation). */
-    createShare(
+}
+/** Crée (ou recrée) le partage d'une conversation : un seul lien actif,
+ *  l'ancien est révoqué silencieusement (snapshot purgé — même dette
+ *  revue 2026-11-13 que revokeShareByConversation). */
+function creerPartage(this: Store,
       conversationId: string,
       title: string,
       snapshot: string,
@@ -237,10 +224,9 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
           .run(id, token, conversationId, title.slice(0, 300), snapshot, messageCount, now);
       })();
       return this.getShareByToken(token)!;
-    },
-
-    /** Révoque le partage actif d'une conversation (le lien devient 410). */
-    revokeShareByConversation(conversationId: string): boolean {
+}
+/** Révoque le partage actif d'une conversation (le lien devient 410). */
+function revoquerPartageConversation(this: Store, conversationId: string): boolean {
       const now = new Date().toISOString();
       // Dette revue 2026-11-13 : la révocation PURGE le snapshot — marquer
       // revoked_at laissait le JSON complet (messages, donc données
@@ -253,11 +239,10 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
         )
         .run(now, conversationId);
       return r.changes > 0;
-    },
-
-    /** Supprime les partages d'une conversation supprimée ( liens 410 ).
-     *  Même purge du snapshot que revokeShareByConversation. */
-    revokeSharesOfConversation(conversationId: string): void {
+}
+/** Supprime les partages d'une conversation supprimée ( liens 410 ).
+ *  Même purge du snapshot que revokeShareByConversation. */
+function revoquerPartagesConversation(this: Store, conversationId: string): void {
       const now = new Date().toISOString();
       this.db
         .query(
@@ -265,40 +250,35 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
            WHERE conversation_id = ? AND revoked_at IS NULL`
         )
         .run(now, conversationId);
-    },
-
-    /** Audit passe 3, F-10 : supprime les lignes révoquées de plus de
-     *  `olderThanDays` jours — les métadonnées ne s'accumulent pas éternellement ;
-     *  les révocations récentes restent pour la sémantique 410 vs 404. */
-    purgeAgedRevokedShares(olderThanDays = 90): number {
+}
+/** Audit passe 3, F-10 : supprime les lignes révoquées de plus de
+ *  `olderThanDays` jours — les métadonnées ne s'accumulent pas éternellement ;
+ *  les révocations récentes restent pour la sémantique 410 vs 404. */
+function purgerPartagesRevoquesAnciens(this: Store, olderThanDays = 90): number {
       const cutoff = new Date(Date.now() - olderThanDays * 24 * 3600 * 1000).toISOString();
       const r = this.db
         .query("DELETE FROM shares WHERE revoked_at IS NOT NULL AND revoked_at < ?")
         .run(cutoff);
       return r.changes;
-    },
-    // ── Réglages serveur (cf. FORK.md §6) ──────────────────────────
-
-    getSetting(key: string): string | null {
+}
+// ── Réglages serveur (cf. FORK.md §6) ──────────────────────────
+function lireReglage(this: Store, key: string): string | null {
       const r = this.db
         .query("SELECT value FROM settings WHERE key = ?")
         .get(key) as { value: string } | null;
       return r?.value ?? null;
-    },
-
-    /** Réglage booléen : stocké "1"/"0" (lisible en base), absent = fallback. */
-    getSettingBool(key: string, fallback: boolean): boolean {
+}
+/** Réglage booléen : stocké "1"/"0" (lisible en base), absent = fallback. */
+function lireReglageBooleen(this: Store, key: string, fallback: boolean): boolean {
       const raw = this.getSetting(key);
       if (raw === "1") return true;
       if (raw === "0") return false;
       return fallback;
-    },
-
-    setSettingBool(key: string, value: boolean): void {
+}
+function definirReglageBooleen(this: Store, key: string, value: boolean): void {
       this.setSetting(key, value ? "1" : "0");
-    },
-
-    setSetting(key: string, value: string): void {
+}
+function definirReglage(this: Store, key: string, value: string): void {
       const now = new Date().toISOString();
       this.db
         .query(
@@ -306,27 +286,23 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
         )
         .run(key, value, now);
-    },
-
-    listSettings(): { key: string; value: string; updatedAt: string }[] {
+}
+function listerReglages(this: Store, ): { key: string; value: string; updatedAt: string }[] {
       const rows = this.db
         .query("SELECT key, value, updated_at FROM settings ORDER BY key ASC")
         .all() as any[];
       return rows.map((r) => ({ key: r.key, value: r.value, updatedAt: r.updated_at }));
-    },
-    // ── Fournisseurs & clés (Paramètres v2.2) ────────────────────────
-
-    listProviderRows(): ProviderRow[] {
+}
+// ── Fournisseurs & clés (Paramètres v2.2) ────────────────────────
+function listerFournisseurs(this: Store, ): ProviderRow[] {
       return this.db
         .query("SELECT * FROM providers ORDER BY position ASC, created_at ASC")
         .all() as ProviderRow[];
-    },
-
-    getProviderRow(id: string): ProviderRow | null {
+}
+function lireFournisseur(this: Store, id: string): ProviderRow | null {
       return (this.db.query("SELECT * FROM providers WHERE id = ?").get(id) as ProviderRow) ?? null;
-    },
-
-    createProvider(p: {
+}
+function creerFournisseur(this: Store, p: {
       name: string;
       kind: string;
       baseUrl?: string | null;
@@ -341,43 +317,37 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
         )
         .run(id, p.name.slice(0, 60), p.kind, p.baseUrl ?? null, position, now, now);
       return this.getProviderRow(id)!;
-    },
-
-    deleteProvider(id: string): void {
+}
+function supprimerFournisseur(this: Store, id: string): void {
       this.db.query("DELETE FROM provider_keys WHERE provider_id = ?").run(id);
       this.db.query("DELETE FROM providers WHERE id = ?").run(id);
-    },
-
-    setProviderStrategy(id: string, strategy: string): ProviderRow | null {
+}
+function poserStrategieFournisseur(this: Store, id: string, strategy: string): ProviderRow | null {
       if (!this.getProviderRow(id)) return null;
       this.db
         .query("UPDATE providers SET strategy = ?, updated_at = ? WHERE id = ?")
         .run(strategy, new Date().toISOString(), id);
       return this.getProviderRow(id);
-    },
-
-    /** Adresse (endpoint) explicite du fournisseur, v2.5 — null = adresse
-     *  canonique du catalogue. Utilisée par le champ éditable et par la
-     *  bascule automatique de surface z.ai (providers:test-key). */
-    setProviderBaseUrl(id: string, baseUrl: string | null): ProviderRow | null {
+}
+/** Adresse (endpoint) explicite du fournisseur, v2.5 — null = adresse
+ *  canonique du catalogue. Utilisée par le champ éditable et par la
+ *  bascule automatique de surface z.ai (providers:test-key). */
+function poserAdresseFournisseur(this: Store, id: string, baseUrl: string | null): ProviderRow | null {
       if (!this.getProviderRow(id)) return null;
       this.db
         .query("UPDATE providers SET base_url = ?, updated_at = ? WHERE id = ?")
         .run(baseUrl, new Date().toISOString(), id);
       return this.getProviderRow(id);
-    },
-
-    listKeyRows(providerId: string): KeyRow[] {
+}
+function listerClesFournisseur(this: Store, providerId: string): KeyRow[] {
       return this.db
         .query("SELECT * FROM provider_keys WHERE provider_id = ? ORDER BY position ASC, created_at ASC")
         .all(providerId) as KeyRow[];
-    },
-
-    getKeyRow(id: string): KeyRow | null {
+}
+function lireCle(this: Store, id: string): KeyRow | null {
       return (this.db.query("SELECT * FROM provider_keys WHERE id = ?").get(id) as KeyRow) ?? null;
-    },
-
-    createProviderKey(providerId: string, label: string, secret: string, masked: string): KeyRow {
+}
+function creerCleFournisseur(this: Store, providerId: string, label: string, secret: string, masked: string): KeyRow {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
       const r = this.db
@@ -391,13 +361,11 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
         )
         .run(id, providerId, label.slice(0, 40), secret, masked, position, now);
       return this.getKeyRow(id)!;
-    },
-
-    deleteProviderKey(id: string): void {
+}
+function supprimerCle(this: Store, id: string): void {
       this.db.query("DELETE FROM provider_keys WHERE id = ?").run(id);
-    },
-
-    setKeyStatus(
+}
+function definirStatutCle(this: Store,
       id: string,
       status: string,
       statusLabel: string | null
@@ -406,27 +374,23 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
         .query("UPDATE provider_keys SET status = ?, status_label = ?, last_tested_at = ? WHERE id = ?")
         .run(status, statusLabel, new Date().toISOString(), id);
       return this.getKeyRow(id);
-    },
-
-    /** Incrémente le compteur d'usage (stratégie « la moins utilisée »). */
-    markKeyUsed(id: string): void {
+}
+/** Incrémente le compteur d'usage (stratégie « la moins utilisée »). */
+function marquerCleUtilisee(this: Store, id: string): void {
       this.db
         .query("UPDATE provider_keys SET used_count = used_count + 1 WHERE id = ?")
         .run(id);
-    },
-    // ── Extensions : dépôts importés + serveurs MCP ──────────────────
-
-    listExtensionRows(): ExtensionRow[] {
+}
+// ── Extensions : dépôts importés + serveurs MCP ──────────────────
+function listerExtensions(this: Store, ): ExtensionRow[] {
       return this.db
         .query("SELECT * FROM extensions ORDER BY created_at ASC")
         .all() as ExtensionRow[];
-    },
-
-    getExtensionRow(id: string): ExtensionRow | null {
+}
+function lireExtension(this: Store, id: string): ExtensionRow | null {
       return (this.db.query("SELECT * FROM extensions WHERE id = ?").get(id) as ExtensionRow) ?? null;
-    },
-
-    createExtension(e: {
+}
+function creerExtension(this: Store, e: {
       name: string;
       kind: string;
       description?: string | null;
@@ -455,9 +419,8 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
           now
         );
       return this.getExtensionRow(id)!;
-    },
-
-    updateExtensionRow(
+}
+function modifierExtension(this: Store,
       id: string,
       patch: Partial<{
         name: string;
@@ -492,20 +455,57 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
         .query(`UPDATE extensions SET ${sets} WHERE id = ?`)
         .run(...(Object.values(cols) as (string | number | bigint | boolean | null)[]), id);
       return this.getExtensionRow(id);
-    },
-
-    deleteExtension(id: string): void {
+}
+function supprimerExtension(this: Store, id: string): void {
       this.db.query("DELETE FROM extensions WHERE id = ?").run(id);
-    },
-
-    /** Extensions dont l'état diffère de celui chargé (footer « N en attente »). */
-    countPendingExtensions(): number {
+}
+/** Extensions dont l'état diffère de celui chargé (footer « N en attente »). */
+function compterExtensionsEnAttente(this: Store, ): number {
       const r = this.db
         .query("SELECT COUNT(*) AS n FROM extensions WHERE enabled <> applied")
         .get() as any;
       return r?.n ?? 0;
-    },
+}
 
+export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
+  return {
+    getConversationPrompt: lirePromptConversation,
+    setConversationPrompt: definirPromptConversation,
+    clearConversationPrompt: retirerPromptConversation,
+    listPromptPresets: listerPresetsPrompt,
+    createPromptPreset: creerPresetPrompt,
+    updatePromptPreset: modifierPresetPrompt,
+    deletePromptPreset: supprimerPresetPrompt,
+    seedPromptPresetsIfNeeded: semerPresetsPromptSiVide,
+    getActiveShareByConversation: lirePartageActifConversation,
+    getShareByToken: lirePartageParJeton,
+    createShare: creerPartage,
+    revokeShareByConversation: revoquerPartageConversation,
+    revokeSharesOfConversation: revoquerPartagesConversation,
+    purgeAgedRevokedShares: purgerPartagesRevoquesAnciens,
+    getSetting: lireReglage,
+    getSettingBool: lireReglageBooleen,
+    setSettingBool: definirReglageBooleen,
+    setSetting: definirReglage,
+    listSettings: listerReglages,
+    listProviderRows: listerFournisseurs,
+    getProviderRow: lireFournisseur,
+    createProvider: creerFournisseur,
+    deleteProvider: supprimerFournisseur,
+    setProviderStrategy: poserStrategieFournisseur,
+    setProviderBaseUrl: poserAdresseFournisseur,
+    listKeyRows: listerClesFournisseur,
+    getKeyRow: lireCle,
+    createProviderKey: creerCleFournisseur,
+    deleteProviderKey: supprimerCle,
+    setKeyStatus: definirStatutCle,
+    markKeyUsed: marquerCleUtilisee,
+    listExtensionRows: listerExtensions,
+    getExtensionRow: lireExtension,
+    createExtension: creerExtension,
+    updateExtensionRow: modifierExtension,
+    deleteExtension: supprimerExtension,
+    countPendingExtensions: compterExtensionsEnAttente,
     /** Pièces jointes d'une conversation (pour le nettoyage disque). */
   };
 }

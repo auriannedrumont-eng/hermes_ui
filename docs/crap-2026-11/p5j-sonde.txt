@@ -1,0 +1,21 @@
+=== SONDE P5-j — 2026-12-04 04:28:11 — pile relancee 04:27 (bun 3003 PID 17576 ne a 04:27:47, apres store-settings.ts 04:25:36) ===
+lignes AVANT : {'settings': 6, 'system_prompts': 5, 'providers': 1, 'provider_keys': 2, 'extensions': 0, 'shares': 0}
+OK    hello repond — hermes-web 1.3.0
+OK    settings:get (liste) -> listerReglages — 5 reglage(s), cles : fork.agent.installedVersion, fork.agent.journal, hermes.conversations.defaultProject, hermes.gateway.url, hermes.profiles
+OK    la cle du jeton gateway est filtree de la liste — absente
+OK    settings:get (cle inconnue) -> lireReglage : value null — {"key":"sonde-p5j.inexistante","value":null}
+OK    settings:get (cle reelle) -> lireReglage : valeur identique a la liste — cle fork.agent.installedVersion (string, 6 caractere(s))
+OK    memory:get -> lireReglageBooleen + lireReglage — enabled=true autoLearn=false notes 0 caractere(s)
+OK    system-prompts:list -> listerPresetsPrompt — 5 preset(s) : Vitrine d'artefacts | Développeur senior | Relecteur exigeant | Professeur patient | Assistant sobre
+OK    system-prompt:get (id reelle) -> lirePromptConversation : prompt null ou forme complete — null (aucun prompt actif)
+OK    system-prompt:get sans id -> garde « conversationId requis » — {"error":"conversationId requis"}
+OK    providers:list -> listerFournisseurs + listerClesFournisseur — 1 fournisseur(s), 2 cle(s) ; champs d'une cle : id,label,lastTestedAt,masked,status,statusLabel
+OK    aucune cle n'expose son secret (vue masquee) — secret absent, masked present
+OK    extensions:list -> listerExtensions — 0 extension(s) : 
+OK    share:get (id reelle) -> lirePartageActifConversation : share null ou forme complete — null (aucun partage actif)
+OK    share:get sans id -> garde « conversationId requis » — {"error":"conversationId requis"}
+OK    settings:get (liste) identique avant/apres la sonde — 5 puis 5
+
+15/15 verifications OK
+sonde exit=0
+lignes APRES : {'settings': 6, 'system_prompts': 5, 'providers': 1, 'provider_keys': 2, 'extensions': 0, 'shares': 0}

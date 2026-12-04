@@ -3360,3 +3360,52 @@ aucun nom de feuille ne doit déjà exister dans HEAD.
 Reste, par taille : `runAiStudio` 48, `buildSettings` 36, `main` (webchat/driver)
 36, `main` (preuve-debat-parallele) 35, `runWebchatTurn` 34, `runZai` 34,
 `testZaiSurface` 30 (au seuil). Hors périmètre : `startFakeGateway` 56.
+## 57 — Séance du 2026-12-04 : P5-j — la fabrique des réglages du store (36 → 1)
+
+Dixième lot du chantier SERVICE. `store-settings.ts` gardait une fabrique
+au-dessus de 30 : `buildSettings` 36 (trente-sept méthodes d'objet littéral,
+quatre commentaires de section, et un docblock orphelin en fin d'objet).
+
+### A. Chirurgie (même patron que P5-d / P5-h / P5-i, une passe calculée)
+
+`p5j_store_settings_feuilles.py` : membres isolés par équilibre d'accolades
+(commentaires neutralisés), docblocks ET commentaires de section emportés avec
+leur méthode, accolade du CORPS trouvée en ignorant les types de retour, corps
+copié tel quel. Chaque méthode devient une feuille `this: Store` en premier
+paramètre ; la fabrique rend une table `nom: feuille`. Écarts avec le gabarit
+P5-h, dits : le dernier membre se termine par `}` sans virgule (comme P5-i) ;
+le bloc final de commentaires seuls (docblock orphelin « Pièces jointes d'une
+conversation ») est gardé tel quel à la fin de la table, jamais perdu.
+
+37 feuilles : `creerExtension` 6, `modifierExtension` 5, `creerFournisseur` 4,
+`definirPromptConversation` 4, six à 3, quatorze à 2, treize à 1.
+
+### B. Résultat crapper (--no-coverage ; `p5j-avant.txt`, `p5j-apres.txt`, `p5j-cliquet.txt`)
+
+   buildSettings   36 → 1
+   GROSSIES 0, BAISSES 1, NOUVELLES 37 (feuilles de 1 à 6). Plafond du fichier
+   36 → 6. Zone SERVICE : 672 fonctions, 6 au-dessus de 30 (dont
+   `startFakeGateway` 56, outil de test hors périmètre) — contre 24 au début
+   du chantier P5.
+
+### C. Vérification (`p5j-verifs.txt`, `p5j-sonde.txt`, `p5j-suite.txt`,
+`p5j-preuve-verbatim.txt`)
+
+- Rejeu sur `git show HEAD:…store-settings.ts` : 511 lignes identiques,
+  fichier 100 % CRLF.
+- tsc ×3 : 0 erreur. eslint : 0 erreur, 1 avertissement préexistant
+  (`WebSource` importé non utilisé), identique au HEAD. Vitest : 144/144.
+  Suite autonome : 24/38, les 13 mêmes noms d'échec.
+- Pile relancée (5 ports rouverts à +16 s, bun 3003 né après la modification).
+  Sonde socket RÉELLE, 15/15, aucune écriture : `settings:get` en liste, sur
+  une clé inconnue et une clé réelle, `memory:get`, `system-prompts:list`,
+  `system-prompt:get`, `providers:list` (vue masquée), `extensions:list`,
+  `share:get`, gardes sans id, liste identique avant/apres. Les chemins
+  d'écriture ne sont pas exercés par la sonde : corps verbatim, dits dans
+  `p5j-verifs.txt`.
+
+### D. Suite
+
+Reste, par taille : `runAiStudio` 48, `main` (webchat/driver) 36, `main`
+(preuve-debat-parallele) 35, `runWebchatTurn` 34, `runZai` 34, `testZaiSurface`
+30 (au seuil). Hors périmètre : `startFakeGateway` 56.

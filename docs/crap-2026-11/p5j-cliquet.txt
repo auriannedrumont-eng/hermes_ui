@@ -1,0 +1,27 @@
+avant : 1 fonctions, max 36 ; après : 38 fonctions, max 6
+GROSSIES (0) :
+BAISSES (1) :
+    36 ->    1  (-35)  buildSettings
+NOUVELLES (37) :
+     6              creerExtension
+     5              modifierExtension
+     4              creerFournisseur
+     4              definirPromptConversation
+     3              compterExtensionsEnAttente
+     3              creerCleFournisseur
+     3              lireReglage
+     3              lireReglageBooleen
+     3              semerPresetsPromptSiVide
+     2              definirReglageBooleen
+     2              lireCle
+     2              lireExtension
+     2              lireFournisseur
+     2              lirePartageActifConversation
+     2              lirePartageParJeton
+     2              lirePromptConversation
+     2              modifierPresetPrompt
+     2              poserAdresseFournisseur
+     2              poserStrategieFournisseur
+     1              creerPartage
+     1              creerPresetPrompt
+     1              def

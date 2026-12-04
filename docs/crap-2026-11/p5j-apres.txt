@@ -1,0 +1,45 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                                                CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------------------------
+creerExtension                 F:.hermes_web.mini-services.hermes-chat.store-settings    6   N/A       N/A
+modifierExtension              F:.hermes_web.mini-services.hermes-chat.store-settings    5   N/A       N/A
+creerFournisseur               F:.hermes_web.mini-services.hermes-chat.store-settings    4   N/A       N/A
+definirPromptConversation      F:.hermes_web.mini-services.hermes-chat.store-settings    4   N/A       N/A
+compterExtensionsEnAttente     F:.hermes_web.mini-services.hermes-chat.store-settings    3   N/A       N/A
+creerCleFournisseur            F:.hermes_web.mini-services.hermes-chat.store-settings    3   N/A       N/A
+lireReglage                    F:.hermes_web.mini-services.hermes-chat.store-settings    3   N/A       N/A
+lireReglageBooleen             F:.hermes_web.mini-services.hermes-chat.store-settings    3   N/A       N/A
+semerPresetsPromptSiVide       F:.hermes_web.mini-services.hermes-chat.store-settings    3   N/A       N/A
+definirReglageBooleen          F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+lireCle                        F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+lireExtension                  F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+lireFournisseur                F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+lirePartageActifConversation   F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+lirePartageParJeton            F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+lirePromptConversation         F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+modifierPresetPrompt           F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+poserAdresseFournisseur        F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+poserStrategieFournisseur      F:.hermes_web.mini-services.hermes-chat.store-settings    2   N/A       N/A
+buildSettings                  F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+creerPartage                   F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+creerPresetPrompt              F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+definirReglage                 F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+definirStatutCle               F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+listerClesFournisseur          F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+listerExtensions               F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+listerFournisseurs             F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+listerPresetsPrompt            F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+listerReglages                 F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+marquerCleUtilisee             F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+purgerPartagesRevoquesAnciens  F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+retirerPromptConversation      F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+revoquerPartageConversation    F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+revoquerPartagesConversation   F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+supprimerCle                   F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+supprimerExtension             F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+supprimerFournisseur           F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+supprimerPresetPrompt          F:.hermes_web.mini-services.hermes-chat.store-settings    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
