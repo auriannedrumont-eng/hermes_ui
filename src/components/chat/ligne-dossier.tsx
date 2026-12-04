@@ -27,6 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useFermetureSansVolDeChamp, useFocusApresFermeture } from "@/lib/menu-focus";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -62,6 +63,7 @@ const pad = (niveau: 0 | 1): string => (niveau === 1 ? "pl-6" : "px-1");
 
 /** Champ d'une seule ligne (rename, nouveau sous-dossier). */
 function ChampNom({
+  champRef,
   valeur,
   onChange,
   onValider,
@@ -69,6 +71,7 @@ function ChampNom({
   placeholder,
   etiquette,
 }: {
+  champRef: React.RefObject<HTMLInputElement | null>;
   valeur: string;
   onChange: (v: string) => void;
   onValider: () => void;
@@ -79,6 +82,7 @@ function ChampNom({
   return (
     <div className="flex items-center gap-1 rounded-md bg-sidebar-accent px-1.5 py-1">
       <Input
+        ref={champRef}
         autoFocus
         value={valeur}
         onChange={(e) => onChange(e.target.value)}
@@ -122,6 +126,10 @@ export function MenuDossier({
   /** F-59 : un seul niveau — inutile de proposer un sous-dossier à un sous-dossier. */
   sousDossierPossible?: boolean;
 }) {
+  // Radix rend le focus à son déclencheur à la fermeture du menu : il écrasait
+  // l'autofocus du champ ouvert par « Renommer » / « Nouveau sous-dossier »
+  // (champ affiché sans focus, Échap sans effet) — garde partagé, src/lib/menu-focus.ts.
+  const { demander, fermer } = useFermetureSansVolDeChamp();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -138,14 +146,18 @@ export function MenuDossier({
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent
+        align="end"
+        className="w-48"
+        onCloseAutoFocus={fermer}
+      >
         {sousDossierPossible ? (
-          <DropdownMenuItem onClick={onNouveauSousDossier}>
+          <DropdownMenuItem onClick={() => demander(onNouveauSousDossier)}>
             <FolderPlus className="h-3.5 w-3.5" />
             Nouveau sous-dossier
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem onClick={onRenommer}>
+        <DropdownMenuItem onClick={() => demander(onRenommer)}>
           <Pencil className="h-3.5 w-3.5" />
           Renommer
         </DropdownMenuItem>
@@ -178,11 +190,16 @@ function ChampsDossier({
   niveau: 0 | 1;
 }) {
   const retrait = pad(niveau);
+  // Le champ naît pendant que le menu se ferme : il prend le focus lui-même
+  // (autoFocus seul perdait la course, cf. src/lib/menu-focus.ts). La ligne
+  // est DÉJÀ montée quand le champ apparaît : l'activation suit sa présence.
+  const champ = useFocusApresFermeture<HTMLInputElement>(edition !== null || creation !== null);
   return (
     <>
       {edition ? (
         <div className={retrait}>
           <ChampNom
+            champRef={champ}
             valeur={edition.valeur}
             onChange={edition.onChange}
             onValider={edition.onValider}
@@ -194,6 +211,7 @@ function ChampsDossier({
       {creation ? (
         <div className={retrait}>
           <ChampNom
+            champRef={champ}
             valeur={creation.nom}
             onChange={creation.onChange}
             onValider={creation.onValider}

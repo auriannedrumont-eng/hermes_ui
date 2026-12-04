@@ -16,14 +16,38 @@
 // (Même contrat que hermes_cli.gateway_client._session_ticket, sans
 // exécuter python : le service compose le socket en direct.)
 //
-// Windows : le contrôle est un pipe nommé au chemin différent — hors
-// périmètre de ce module, l'échec y est honnête (null) et l'appelant
-// retombe sur son repli (catalogue), le mint python restant le chemin WS.
+// Windows : le contrôle est un PIPE NOMMÉ (gateway.control_socket.
+// windows_pipe_name) — « \\.\pipe\hermes-gateway-<sha256(normcase(home))[:16]> ».
+// L'ignorer rendait tout ticket impossible : /api/model/options répondait
+// 401 en permanence et le « contrôle automatique de l'interface » restait en
+// ✕ alors que le moteur se portait très bien ((181), 04/12).
 import { connect as netConnect, type Socket } from "node:net";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join, resolve } from "node:path";
 
 const CONTROL_TIMEOUT_MS = 4_000;
+
+/** Adresse du contrôle du moteur : pipe nommé sur Windows, sinon le fichier
+ *  gateway.sock du dossier — ou celui que désigne son pointeur
+ *  gateway.sock.path quand le dossier n'a pas pu le porter (chemin trop
+ *  long, système de fichiers sans sockets). null = moteur absent. */
+export function controlSocketPath(home: string): string | null {
+  if (process.platform === "win32") {
+    const normalized = resolve(home).replace(/\//g, "\\").toLowerCase();
+    const hash = createHash("sha256").update(normalized, "utf-8").digest("hex").slice(0, 16);
+    return `\\\\.\\pipe\\hermes-gateway-${hash}`;
+  }
+  const direct = join(home, "gateway.sock");
+  if (existsSync(direct)) return direct;
+  try {
+    const pointed = readFileSync(join(home, "gateway.sock.path"), "utf-8").replace(/^\uFEFF/, "").trim();
+    if (pointed) return pointed;
+  } catch {
+    /* pas de pointeur : le moteur n'a pas de contrôle */
+  }
+  return null;
+}
 
 /** Une requête ligne → une réponse ligne sur une connexion fraîche. */
 function askControl(socketPath: string, request: Record<string, unknown>): Promise<any> {
@@ -69,12 +93,8 @@ function askControl(socketPath: string, request: Record<string, unknown>): Promi
 export async function mintNativeHttpTicket(
   home: string,
 ): Promise<{ ticket: string; apiOrigin: string | null } | null> {
-  const socketPath = join(home, "gateway.sock");
-  try {
-    if (!existsSync(socketPath)) return null;
-  } catch {
-    return null;
-  }
+  const socketPath = controlSocketPath(home);
+  if (!socketPath) return null;
   try {
     const ident = await askControl(socketPath, { protocol: 1, verb: "identify", id: 1 });
     const ep = ident?.result;

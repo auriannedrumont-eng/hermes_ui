@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useFermetureSansVolDeChamp, useFocusApresFermeture } from "@/lib/menu-focus";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -76,6 +77,9 @@ export function ConversationItem({
   setRenamingId: (id: string | null) => void;
   dndEnabled: boolean;
 }) {
+  const { demander, fermer } = useFermetureSansVolDeChamp();
+  // Le champ de renommage naît pendant la fermeture du menu : il prend le focus.
+  const champRenommage = useFocusApresFermeture<HTMLInputElement>(renaming);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `conv:${c.id}`,
     data: { type: "conversation", id: c.id, title: c.title },
@@ -115,6 +119,7 @@ export function ConversationItem({
     return (
       <li className="flex items-center gap-1 rounded-lg bg-sidebar-accent px-2 py-1">
         <Input
+          ref={champRenommage}
           autoFocus
           value={renameValue}
           onChange={(e) => setRenameValue(e.target.value)}
@@ -183,7 +188,11 @@ export function ConversationItem({
               <MoreHorizontal className="h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuContent
+            align="end"
+            className="w-44"
+            onCloseAutoFocus={fermer}
+          >
             <DropdownMenuItem onClick={() => onTogglePin(c.id)}>
               {c.pinned ? (
                 <>
@@ -198,10 +207,12 @@ export function ConversationItem({
               )}
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => {
-                setRenamingId(c.id);
-                setRenameValue(c.title);
-              }}
+              onClick={() =>
+                demander(() => {
+                  setRenamingId(c.id);
+                  setRenameValue(c.title);
+                })
+              }
             >
               <Pencil className="h-3.5 w-3.5" />
               Renommer

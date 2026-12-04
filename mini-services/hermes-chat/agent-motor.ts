@@ -31,6 +31,9 @@ import net from "node:net";
 import { join, resolve } from "node:path";
 import type { Store } from "./store";
 import type { HermesConnector } from "./hermes-connector";
+// Le contrôle du moteur (pipe nommé Windows / socket POSIX) — d'où vient le
+// ticket « native-http » exigé par ses routes REST ((181)).
+import { mintNativeHttpTicket } from "./gateway-http-ticket";
 // Types du fil : référentiel partagé front ↔ back (B-4, audit v3) — ce
 // module les ré-exporte pour ses consommateurs internes et les tests ;
 // la carte cliente les importe directement du shared.
@@ -263,13 +266,69 @@ function toHttpBase(url: string): string {
 }
 
 // ── Exécution des commandes officielles ────────────────────────────────────
+/** Une commande du moteur : programme, arguments, et — pour le python
+ *  portable — dossier de travail et environnement (HERMES_HOME épinglé). */
+export interface CommandeMoteur {
+  cmd: string;
+  args: string[];
+  cwd?: string;
+  env?: NodeJS.ProcessEnv;
+}
+
+/** Dossier « maison » du service (data/ de l'interface) : y vivent le
+ *  contrôle du moteur et son état. */
+function maisonDuService(): string {
+  return resolve(join(import.meta.dir, "..", "..", "data"));
+}
+
+/** Le Python PORTABLE du dossier, ou null. Même emplacement que le lanceur
+ *  (desktop/runtime/python-portable) : aucun python d'une autre installation
+ *  ne répond à sa place (loi d'indépendance). */
+function pythonPortable(): string | null {
+  const exe =
+    process.platform === "win32"
+      ? join(import.meta.dir, "..", "..", "desktop", "runtime", "python-portable", "python.exe")
+      : join(import.meta.dir, "..", "..", "desktop", "runtime", "python-portable", "bin", "python3");
+  try {
+    return existsSync(exe) ? resolve(exe) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** La commande du MOTEUR DE CE DOSSIER : python portable + hermes_cli de
+ *  <racine>/hermes-agent — exactement ce que les lanceurs du pourtour
+ *  appellent. Le `hermes` du PATH n'est que le repli : sur un poste qui en
+ *  porte plusieurs (F:\hermes à côté), c'est l'installation d'un AUTRE qui
+ *  répondrait, et l'interface lirait la version de la voisine ((181)). */
+export function commandeMoteur(args: string[]): CommandeMoteur {
+  const python = pythonPortable();
+  const dir = resolveAgentDir();
+  if (python && dir) {
+    return {
+      cmd: python,
+      args: ["-m", "hermes_cli.main", ...args],
+      cwd: dir,
+      env: { ...process.env, HERMES_HOME: maisonDuService() },
+    };
+  }
+  return { cmd: agentBin(), args };
+}
+
+/** Options de spawn : dossier de travail et environnement seulement s'ils
+ *  sont posés (le `hermes` du PATH hérite de l'environnement du service). */
+function optionsDeSpawn(commande: CommandeMoteur) {
+  const { cwd, env } = commande;
+  return { windowsHide: true, ...(cwd ? { cwd } : {}), ...(env ? { env } : {}) };
+}
+
 /** Lance une commande, journalise chaque ligne, résout au code de retour. */
 function runLogged(
   deps: MotorDeps,
-  cmd: string,
-  args: string[],
+  commande: CommandeMoteur,
   opts: { timeoutMs: number; quiet?: boolean } = { timeoutMs: 30_000 }
 ): Promise<{ code: number; output: string }> {
+  const { cmd, args, cwd, env } = commande;
   return new Promise((resolve) => {
     if (!opts.quiet) logLine(deps, `$ ${cmd} ${args.join(" ")}`);
     let output = "";
@@ -280,9 +339,7 @@ function runLogged(
     // « Program Files ») éclatait en plusieurs arguments fantômes. spawn
     // sans shell passe chaque argument tel quel : aucun requoting, la
     // résolution de `hermes`/`git` via le PATH reste intacte.
-    const child = spawn(cmd, args, {
-      windowsHide: true,
-    });
+    const child = spawn(cmd, args, optionsDeSpawn(commande));
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -332,8 +389,7 @@ export async function hermesVersion(force = false): Promise<string | null> {
   }
   const res = await runLogged(
     { store: null as unknown as Store, connector: null as unknown as HermesConnector },
-    agentBin(),
-    ["--version"],
+    commandeMoteur(["--version"]),
     { timeoutMs: VERSION_TIMEOUT_MS, quiet: true }
   );
   const value = res.code === 0 ? parseVersion(res.output) : null;
@@ -468,9 +524,58 @@ export async function refreshMotorStatus(deps: MotorDeps): Promise<MotorState> {
 }
 
 // ── Contrôle des sens : l'interface arrive-t-elle toujours à parler ? ──────
+/** Ce que la réponse /api/model/options laisse voir : modèles et
+ *  fournisseurs. La forme réelle est {providers:[{models:[…]}], model, provider}
+ *  — compter `data.models` ne trouvait rien et faisait dire « aucune liste »
+ *  ou retombait sur un compte inventé ((181)). */
+export function inventaireModeles(data: unknown): { modeles: number; fournisseurs: number } {
+  const d = (data ?? {}) as { models?: unknown; providers?: unknown };
+  let modeles = Array.isArray(d.models) ? d.models.length : 0;
+  const fournisseurs = Array.isArray(d.providers) ? d.providers : [];
+  for (const f of fournisseurs) {
+    const liste = (f as { models?: unknown })?.models;
+    if (Array.isArray(liste)) modeles += liste.length;
+  }
+  return { modeles, fournisseurs: fournisseurs.length };
+}
+
+/** Verdict « modèles » du contrôle des sens, et sa phrase. Séparé pour que
+ *  runSensesCheck ne compte pas ces branches (cliquet crapper). */
+export function verdictInventaire(inventaire: { modeles: number; fournisseurs: number }): {
+  modeles: "ok" | "echec";
+  detail: string;
+} {
+  if (inventaire.modeles > 0) {
+    return { modeles: "ok", detail: `gateway répond, ${inventaire.modeles} modèle(s) visible(s)` };
+  }
+  if (inventaire.fournisseurs > 0) {
+    return {
+      modeles: "ok",
+      detail: `gateway répond, ${inventaire.fournisseurs} fournisseur(s) visible(s), aucun modèle configuré côté moteur`,
+    };
+  }
+  return { modeles: "echec", detail: "gateway répond mais aucune liste de modèles" };
+}
+
+/** En-têtes d'une sonde REST du moteur : le jeton de la liaison s'il existe,
+ *  et surtout le ticket natif à usage unique — sans lui la route répond 401
+ *  et le contrôle affichait ✕ en permanence. */
+async function entetesDeSonde(token: string | null): Promise<Record<string, string> | undefined> {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const ticket = await mintNativeHttpTicket(maisonDuService());
+  if (ticket) headers["x-hermes-gateway-ticket"] = ticket.ticket;
+  return Object.keys(headers).length ? headers : undefined;
+}
+
 /** Sonde la gateway (REST /api/model/options — le vrai point de contact de
  *  l'interface) et relit la version. Aucun tour n'est lancé : rien n'est
- *  envoyé au modèle, aucun coût. */
+ *  envoyé au modèle, aucun coût.
+ *
+ *  Authentification : comme fetchGatewayModels du connecteur, un ticket
+ *  « native-http » minté sur le contrôle du moteur (en-tête
+ *  x-hermes-gateway-ticket). Sans lui, la route répond 401 et le contrôle
+ *  affichait ✕ en permanence alors que le moteur répondait ((181)). */
 export async function runSensesCheck(deps: MotorDeps): Promise<MotorControl> {
   const url = deps.connector.gatewayUrl;
   let liaison: "ok" | "echec" = "echec";
@@ -481,18 +586,13 @@ export async function runSensesCheck(deps: MotorDeps): Promise<MotorControl> {
       const res = await fetch(`${toHttpBase(url)}/api/model/options?include_unconfigured=1`, {
         redirect: "error",
         signal: AbortSignal.timeout(4_000),
-        headers: deps.connector.gatewayToken
-          ? { Authorization: `Bearer ${deps.connector.gatewayToken}` }
-          : undefined,
+        headers: await entetesDeSonde(deps.connector.gatewayToken),
       });
       if (res.ok) {
-        const data = (await res.json()) as unknown;
-        const count = Array.isArray((data as { models?: unknown[] })?.models)
-          ? ((data as { models: unknown[] }).models.length as number)
-          : 1;
+        const verdict = verdictInventaire(inventaireModeles(await res.json()));
         liaison = "ok";
-        modeles = count > 0 ? "ok" : "echec";
-        detail = count > 0 ? `gateway répond, ${count} modèle(s) visible(s)` : "gateway répond mais aucune liste de modèles";
+        modeles = verdict.modeles;
+        detail = verdict.detail;
       } else {
         detail = `la gateway répond mal (code ${res.status})`;
       }
@@ -555,7 +655,7 @@ export async function startAgentUpdate(deps: MotorDeps): Promise<{ ok: boolean; 
     return { ok: false, error: "commande hermes introuvable — le moteur Hermes n'est pas installé sur ce poste ?" };
   }
   logLine(deps, `mise à jour du moteur Hermes demandée depuis l'interface — version actuelle ${before}, gardée en mémoire pour un retour arrière`, true);
-  const res = await runLogged(deps, agentBin(), ["update", "--backup"], { timeoutMs: UPDATE_TIMEOUT_MS });
+  const res = await runLogged(deps, commandeMoteur(["update", "--backup"]), { timeoutMs: UPDATE_TIMEOUT_MS });
   if (res.code !== 0) {
     // Ceinture et bretelles (§9 (64)) : si le programme officiel a refusé
     // malgré notre pré-sonde (Hermes relancé entre-temps), le verdict dit
@@ -684,7 +784,7 @@ export async function startAgentRollback(deps: MotorDeps): Promise<{ ok: boolean
   logLine(deps, `retour arrière demandé — procédure officielle de Hermes, retour vers la version ${previous}`, true);
   // Étape 1 : arrêt de la gateway (best effort — elle peut être déjà arrêtée).
   logLine(deps, "étape 1/3 — arrêt de la gateway Hermes…");
-  await runLogged(deps, agentBin(), ["gateway", "stop"], {
+  await runLogged(deps, commandeMoteur(["gateway", "stop"]), {
     timeoutMs: GATEWAY_STOP_TIMEOUT_MS,
   });
   // Étape 2 : retour aux fichiers de la version précédente.
@@ -706,7 +806,7 @@ export async function startAgentRollback(deps: MotorDeps): Promise<{ ok: boolean
   }
   let checkoutOk = false;
   for (const tag of [`v${previous}`, previous]) {
-    const res = await runLogged(deps, "git", ["-C", dir, "checkout", tag], { timeoutMs: 30_000 });
+    const res = await runLogged(deps, { cmd: "git", args: ["-C", dir, "checkout", tag] }, { timeoutMs: 30_000 });
     if (res.code === 0) {
       checkoutOk = true;
       break;
