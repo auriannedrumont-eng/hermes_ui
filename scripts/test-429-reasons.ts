@@ -16,14 +16,16 @@
 // lui aussi le problème de compte (mini-génération de 1 jeton — la liste
 // des modèles seule réussissait même sur un compte à sec).
 import { io } from "socket.io-client";
+import { creerDossierDeBanc } from "./banc-projet";
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 
 const TOKEN = "test-jeton-429-RR";
 const SOCK_URL = "http://localhost:3323";
-const DB_DIR = new URL("../db-test-429", import.meta.url).pathname;
+const DB_DIR = fileURLToPath(new URL("../db-test-429", import.meta.url));
 const MOCK_PORT = 3321;
 const MOCK_API_KEY = "clefaux.quatrevingtneuf";
 const MODEL_ID = "glm-test-429";
@@ -109,6 +111,10 @@ function startMock(): Promise<{
 }
 
 function startService(): Promise<ChildProcess> {
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const env = {
     ...process.env,
@@ -119,7 +125,7 @@ function startService(): Promise<ChildProcess> {
     HERMES_CHAT_DB: join(DB_DIR, "hermes-chat.sqlite"),
   };
   const proc = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -190,6 +196,7 @@ async function main() {
     mock = await startMock();
     service = await startService();
     socket = await connectSocket();
+    const dossierBanc = await creerDossierDeBanc(socket);
 
     // ── [P] Fournisseur z.ai pointé sur le faux serveur ────────────────
     console.log("\n[P] Fournisseur z.ai (adresse du faux serveur)");
@@ -285,7 +292,7 @@ async function main() {
 
       mock!.body.value = sc.body;
       mock!.json.value = sc.json;
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       const out = await runTurn(socket, cid);
 
@@ -331,7 +338,7 @@ async function main() {
       mock!.body.value = "__OK__";
       const retest = await emitAck(socket, "providers:test-key", { keyId });
       check("clé remise en service (test → ok)", retest?.key?.status === "ok");
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       const out = await runTurn(socket, cid);
       check("tour réussi, contenu du faux z.ai reçu", out === "DONE::Réponse saine du faux z.ai.", out.slice(0, 100));

@@ -2,13 +2,14 @@
 // Reproduit le flux du test-429-reasons en affichage TOUS les journaux du service.
 import { io } from "socket.io-client";
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
 const TOKEN = "debug-jeton-429";
 const SOCK_URL = "http://localhost:3323";
-const DB_DIR = new URL("../db-debug-local", import.meta.url).pathname;;
+const DB_DIR = fileURLToPath(new URL("../db-debug-local", import.meta.url));;
 const MOCK_PORT = 3321;
 const MOCK_API_KEY = "clefaux.quatrevingtneuf";
 
@@ -38,9 +39,13 @@ const mock = createServer((req, res) => {
 
 async function main() {
   await new Promise<void>((r) => mock.listen(MOCK_PORT, "127.0.0.1", () => r()));
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const service = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env: {
       ...process.env,
       HERMES_SERVICE_TOKEN: TOKEN,

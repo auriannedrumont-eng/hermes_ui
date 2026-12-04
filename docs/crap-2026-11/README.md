@@ -60,6 +60,7 @@ Vitest ajoutés au mini-service en sont la **première couverture mesurable**.
 | `p4y-profiles-avant.txt` / `p4y-profiles-apres.txt` / `p4y-crap-interface.txt` / `p4y-cliquet.txt` / `p4y-preuve-verbatim.txt` / `p4y-preuve-profils.txt` / `p4y-profils-{avant,apres}.json` / `p4y-suite-{avant,apres}.txt` / `p4y-suite-compare.txt` / `p4y-verifs.txt` | P4-y (03-04/12) — classement crapper du fichier AVANT (HEAD f8c0b6a) et APRÈS (ProfilesSection 36 → 7, feuille max 7) et de l'interface entière (700 fonctions, 6 au-dessus de 30, max 36) ; preuve par rejeu sur git show (octet par octet, 7 reprises dont la boucle réécrite) ; preuve DOM de la section « Profils » SERVIE par 5 états à gestes réels (liste vide, formulaire, profil de sonde créé, dialogue, après suppression) identiques, liste rendue à zéro vérifiée ; build servi prouvé par le chunk de la section (même sha256 sur :81) ; tsc ×3, eslint 0/0 avant et après, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p4z-avant.txt` / `p4z-apres.txt` / `p4z-crap-interface.txt` / `p4z-cliquet.txt` / `p4z-preuve-verbatim.txt` / `p4z-panneau-preuve-verbatim.txt` / `p4z-attach-preuve-verbatim.txt` / `p4z-ecrans-{avant,apres}.json` / `p4z-ecrans-compare.txt` / `p4z-suite-{avant,apres}.txt` / `p4z-suite-compare.txt` / `p4z-verifs.txt` | P4-z (04/12) — classement crapper des trois fichiers AVANT (HEAD decfbe4) et APRÈS (useSystemPrompts 36 → 15, PromptPanelBody 36 → 1, AttachDiskDialog 31 → 9 ; feuille max 11) et de l'interface entière (725 fonctions, 3 au-dessus de 30, max 30) ; preuve par rejeu sur git show octet par octet sur les trois fichiers (7 corps, 10 blocs dont 8 reprises, 11 tranches) ; preuve DOM SERVIE du panneau « Prompt de la conversation » et de la modale « Ajouter un dossier » par sept états à gestes réels, identiques en brut ET en forme canonique, sans aucune écriture (prompt jamais enregistré, preset jamais créé, aucun dossier coché, champ « Nouveau dossier » jamais validé) ; sélecteur natif neutralisé (c'est le repli maison qui est testé, dit) ; build servi prouvé par le chunk du panneau (chaîne du panneau + clé `onAppliquer` NOUVELLE, même sha256 sur :81) et un BUILD_ID postérieur au source ; tsc ×3, eslint identique au HEAD sur les trois fichiers, Vitest 144/144, suite (11 noms identiques + agent-resolution EXDEV). |
 | `p5n-crap-outillage.txt` / `p6a-crap-outillage.txt` / `p6a-cliquet.txt` / `p6a-garde-{avant,apres}.txt` / `p6a-suite.txt` / `p6a-verifs.txt` | P6-a (04/12) — zone OUTILLAGE (`scripts/`, jamais auditée en P5) : mesure (376 puis 403 fonctions, médiane 4, max 183), cliquet P4 → P5 (une seule fonction grossie : main de `test-source-guards` 128 → 138), découverte que les gardes de source étaient ROUGES depuis P4-n (20 échecs, corps de handlers déplacés en fonctions nommées), gardes ré-aimées sur les corps + preuve par casse volontaire, découpage de `main` en 26 feuilles (138 → 3, sortie du script identique au caractère près) ; tsc -p scripts 0, eslint 0/0, suite 25/38 (12 échecs antérieurs et environnementaux, dits). |
+| `p6b-suite-avant.txt` / `p6b-suite.txt` / `p6b-verifs.txt` | P6-b (04/12) — FIABILITÉ DE LA SUITE : 25/38 → **34/38**, 2 ignorés, 2 échecs EBUSY nommés (pile vivante). Cinq causes de code, pas du bruit : `new URL(...).pathname` rend `/F:/…` sous Windows (`fileURLToPath`, 13 fichiers / 25 occurrences) ; base jetable purgée seulement à la fin (purge au boot) ; verrou ((127)) ignoré des bancs (`scripts/banc-projet.ts`) ; faux binaire POSIX (`EFTYPE`, partie B ignorée sous Windows) ; le runner extrayait le nom du test par `split("/")` alors que Windows écrit `\` (le service de fixture n'était jamais démarré → `basename`). WAL après SIGTERM déclaré SANS OBJET sous Windows (pas de SIGTERM ; SQLite réintègre à la réouverture). |
 
 ## Refactoring — bilan des quatre vagues + séances UI (corps VERBATIM)
 
@@ -849,6 +850,39 @@ restent ≥ 30 en outillage, toutes dans des scripts de test ou des sondes
 (sauf `main` de `run-tests.ts`, 38) : suites LINÉAIRES d'assertions, un
 découpage n'y réduirait aucun risque applicatif — la zone se juge à part,
 décision de clôture.
+
+P6-b (2026-12-04, §46) : **fiabilité de la suite autonome — 25/38 → 34/38**
+(`p6b-suite-avant.txt` / `p6b-suite.txt`). Le tri des 12 échecs a montré
+qu'aucun n'était du bruit : cinq causes de code, toutes des hypothèses POSIX
+ou de l'état partagé. (1) `new URL(...).pathname` rend `/F:/…` sous Windows :
+`mkdirSync` crée alors `F:` et échoue `EPERM`, `spawn(cwd)` part au mauvais
+endroit — 13 fichiers, 25 occurrences, remplacées par `fileURLToPath`.
+(2) La base jetable n'était purgée qu'à la FIN du test : un run avorté
+laissait ses fournisseurs et le run suivant héritait d'un état inconnu
+(« déjà dans la liste ») — purge AVANT le `mkdirSync`. (3) Les bancs à base
+NEUVE ignoraient le verrou « première conversation rangée » ((127)) : les
+tests qui ne surchargent pas `HERMES_CHAT_DB` lisent la base de dev, déjà
+peuplée, et ne voient jamais la règle — nouveau `scripts/banc-projet.ts`
+(`creerDossierDeBanc`, puis `{ projectId }`). (4) `test-agent-motor-flow`
+écrivait un faux binaire POSIX (`.sh`) que `spawn` sans shell ne peut pas
+exécuter sous Windows (`EFTYPE, uv_spawn`) : partie A vérifiée, partie B
+IGNORÉE avec son motif (exit 42). (5) `scripts/run-tests.ts` extrayait le nom
+du test par `split("/")` alors que Windows écrit `\` : `SERVICE_FIXTURES` ne
+correspondait jamais et le service de fixture n'était pas démarré —
+`test-service-token` « passait » ses cas de refus par accident (rien
+n'écoutait) et échouait sur le cas d'acceptation. `basename` corrige les
+deux. Cas particulier : l'assertion WAL après SIGTERM est déclarée SANS
+OBJET sous Windows (pas de SIGTERM : `TerminateProcess`, le WAL reste, 41 232
+o avant ET après ; aucune perte, SQLite réintègre à la réouverture) et reste
+active ailleurs. Restent 2 échecs, ENVIRONNEMENTAUX et nommés :
+`test-agent-resolution` (EBUSY sur `hermes-agent`, tenu par la passerelle
+vivante) et `test-pool-ghost-streams` (EBUSY sur `db/hermes-chat.sqlite`,
+tenu par le mini-service vivant) — ces deux épreuves renomment des fichiers
+de l'app servie, elles ne peuvent pas passer pile allumée. Vérifications :
+tsc -p scripts 0, eslint 0 erreur (1 avertissement antérieur), gardes 0
+échec / 160 assertions, runs unitaires des 8 bancs corrigés tous verts
+(opencode 26 · zai-coding 28 · reattach 25 · wallets 50 · 429-reasons 34 ·
+gateway-canonique 35 · origin-guards 9 · service-token 5).
 
 **État consolidé au 04/12** (`p6a-crap-{interface,service,outillage}.txt`) :
 interface **739 fonctions, ZÉRO au-dessus de 30** (max 29 ; cliquet 0

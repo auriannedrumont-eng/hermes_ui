@@ -1,0 +1,89 @@
+P6-b — FIABILITÉ DE LA SUITE AUTONOME (scripts/)
+Date : 2026-12-04 · HEAD de départ : a91a47f (P6-a poussé)
+
+RÉSULTAT
+
+   avant : 25/38 passé(s), 1 ignoré, 12 échec(s)
+   après : 34/38 passé(s), 2 ignoré(s), 2 échec(s) — les DEUX derniers sont
+           environnementaux et nommés (voir § Reste).
+
+   Les 12 échecs « antérieurs » n'étaient pas du bruit d'environnement : cinq
+   causes de code les produisaient, toutes de la même famille (hypothèses
+   POSIX ou état partagé).
+
+CAUSE 1 — `new URL(...).pathname` rend un chemin MSYS sous Windows
+
+   Mesure : `new URL("../db-test-probe", import.meta.url).pathname` donne
+   "/F:/hermes_web/db-test-probe". `mkdirSync` de ce chemin échoue
+   `EPERM: operation not permitted, mkdir 'F:'` ; `spawn(..., { cwd })` part
+   au mauvais endroit.
+   Correction : `fileURLToPath(new URL(...))` — 13 fichiers, 25 occurrences
+   (11 tests de la suite + 2 scripts de diagnostic + 1 script de capture).
+   Preuve : la même sonde passe de EPERM à OK avec fileURLToPath.
+
+CAUSE 2 — la base jetable n'était purgée qu'à la FIN du test
+
+   Un run avorté (timeout, Ctrl-C) laissait sa base : le run suivant héritait
+   de fournisseurs et de conversations, d'où « opencode est déjà dans la
+   liste », « hello initial : mode local » faux, « fournisseur introuvable ».
+   Correction : `rmSync(DB_DIR)` AVANT le `mkdirSync`, à chaque démarrage,
+   dans les 11 fichiers à base jetable.
+
+CAUSE 3 — les bancs ignoraient le verrou « première conversation rangée »
+
+   Règle ((127)) : sur une base NEUVE, `conversations:create` sans dossier est
+   REFUSÉ (« Choisissez d'abord un dossier par défaut »). Les tests qui ne
+   surchargent pas HERMES_CHAT_DB lisent la base de dev, déjà peuplée, et ne
+   voient jamais la règle : c'est ce qui masquait la cause.
+   Correction : `scripts/banc-projet.ts` — `creerDossierDeBanc(socket)` crée un
+   dossier et rend son id ; les 7 bancs concernés passent `{ projectId }`.
+   Échec franc si le dossier n'est pas créé (jamais de poursuite silencieuse).
+
+CAUSE 4 — un faux binaire écrit en script POSIX ne s'exécute pas sous Windows
+
+   `test-agent-motor-flow` écrivait `hermes-stub.sh` puis le donnait à
+   `spawn` SANS shell : `EFTYPE: inappropriate file type or format, uv_spawn`.
+   Correction : sous Windows, la partie A (briques pures) est vérifiée, la
+   partie B est IGNORÉE avec son motif (exit 42 = SKIP, convention du runner).
+   Le produit, lui, lance un vrai `hermes.exe` : rien à corriger côté service.
+
+CAUSE 5 — le runner extrayait le nom du test avec `split("/")`
+
+   `SERVICE_FIXTURES[f.split("/").pop()]` : sous Windows le chemin utilise
+   `\`, donc `pop()` rend le chemin ENTIER et le service de fixture n'était
+   jamais démarré. `test-service-token` tournait sans service : ses cas [1] et
+   [3] « passaient » par accident (rien n'écoutait), son cas [2] échouait.
+   Correction : `basename(f)` (node:path) ; le nom affiché du test aussi.
+   Preuve : `bun scripts/run-tests.ts service-token` → 1/1, 5 vérifications OK
+   (jeton accepté, sans jeton refusé, /share public en 404).
+
+CAS PARTICULIER — WAL après SIGTERM (test-integration-fixes)
+
+   L'assertion exigeait un WAL intégré après `kill("SIGTERM")`. Windows n'a
+   pas de SIGTERM : libuv termine le process sans livrer de signal, la
+   fermeture propre du service ne tourne jamais, le WAL reste en place
+   (mesuré 41 232 o avant ET après). Aucune perte : SQLite réintègre le WAL à
+   la réouverture. L'assertion est donc déclarée SANS OBJET sous Windows et
+   reste active ailleurs.
+
+RESTE — 2 échecs, environnementaux et nommés
+
+   test-agent-resolution  : EBUSY rename 'F:\hermes_web\hermes-agent' — le
+       dossier du moteur est tenu par la passerelle de la pile vivante.
+   test-pool-ghost-streams : EBUSY rename 'F:\hermes_web\db\hermes-chat.sqlite'
+       — la base de dev est tenue par le mini-service vivant (PID 5284,
+       bun mini-services/hermes-chat/index.ts).
+   Ces deux épreuves RENOMMENT des fichiers de l'app servie : elles ne peuvent
+   pas passer pile allumée. Preuve du caractère environnemental : le message
+   nomme le fichier, et le processus qui le tient est identifié.
+
+VÉRIFICATIONS DU JOUR
+
+   tsc --noEmit -p scripts .................... 0
+   eslint (fichiers touchés) ................. 0 erreur (1 avertissement
+       antérieur, `join` inutilisé dans test-integration-fixes)
+   bun scripts/test-source-guards.ts ......... 0 échec / 160 assertions
+   bun scripts/run-tests.ts .................. 34/38, 2 ignorés, 2 EBUSY (ci-dessus)
+   Runs unitaires des 8 bancs corrigés ....... opencode 26/26 · zai-coding 28/28
+       · reattach 25/25 · wallets 50/50 · 429-reasons 34/34 · gateway-canonique
+       35/35 · origin-guards 9/9 · service-token 5/5

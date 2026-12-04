@@ -10,7 +10,9 @@
 // Le service utilise un fichier de test (hermes-chat-test.sqlite) pour ne
 // pas toucher la base de dev — via un répertoire de travail dédié.
 import { io } from "socket.io-client";
+import { creerDossierDeBanc } from "./banc-projet";
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { existsSync, statSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +21,7 @@ import { once } from "node:events";
 const TOKEN = "test-jeton-service-ABC123-xyz789";
 const SOCK_URL = "http://localhost:3303";
 const FILES_URL = "http://localhost:3304";
-const DB_DIR = new URL("../db-test-integration", import.meta.url).pathname;
+const DB_DIR = fileURLToPath(new URL("../db-test-integration", import.meta.url));
 // Faux moteur LLM local : le test a besoin de tours qui RESTENT en vol
 // (gardes [A]/[A2]) et d'un résumé de compaction ([C]). Avant Lot 4, le test
 // dépendait d'un moteur présent SUR LA MACHINE (Ollama sur 11434 chez
@@ -93,6 +95,10 @@ async function startService(): Promise<ChildProcess> {
   // mock ajouté par la run précédente persiste et « X est déjà dans la liste »
   // fait échouer l'ajout (run non idempotente).
   rmSync(DB_DIR, { recursive: true, force: true });
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const env = {
     ...process.env,
@@ -104,7 +110,7 @@ async function startService(): Promise<ChildProcess> {
     HERMES_CHAT_DB: `${DB_DIR}/hermes-chat.sqlite`, // base de test isolée
   };
   const proc = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -177,6 +183,7 @@ async function httpGet(url: string, headers?: Record<string, string>): Promise<{
 async function main() {
   let service: ChildProcess | null = null;
   let socket: any = null;
+  let dossierBanc = "";
   try {
     await startMockLlm();
     console.log("[boot] démarrage du service (jeton + ports 3303/3304)…");
@@ -220,6 +227,7 @@ async function main() {
 
       // avec jeton → accepté (et c'est la socket de travail)
       socket = await connectSocket();
+    dossierBanc = await creerDossierDeBanc(socket);
       check("socket avec jeton → ACCEPTÉ", socket.connected, socket.id);
       // Capteur global de l'événement conversation:compacted (broadcast io)
       socket.on("conversation:compacted", (p: any) => {
@@ -254,7 +262,7 @@ async function main() {
     // ── [A] ack chat:send + course chat:stop ──────────────────────────
     console.log("\n[A] Ack chat:send + tours concurrents");
     {
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       check("conversation créée", Boolean(cid), String(cid).slice(0, 20));
 
@@ -319,7 +327,7 @@ async function main() {
     // ── [A2] Audit passe 3, F-02 : regenerate/edit refusés en vol ─────
     console.log("\n[A2] Gardes chat:regenerate / message:edit (F-02)");
     {
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       check("conversation créée", Boolean(cid));
 
@@ -431,7 +439,7 @@ async function main() {
     // ── [C] Compaction de bout en bout ────────────────────────────────
     console.log("\n[C] Compaction — résumé conservé dans le contexte");
     {
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       // 2 tours courts pour avoir de la matière (rate-limit ZAI : espacer)
       for (let i = 0; i < 2; i++) {
@@ -480,7 +488,7 @@ async function main() {
     // ── [P] Purge des snapshots révoqués ───────────────────────────────
     console.log("\n[P] Purge des snapshots révoqués (contrôle base)");
     {
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       await new Promise<void>((resolve) => {
         const onDone = (p: any) => {
@@ -542,11 +550,21 @@ async function main() {
       // Succès = WAL intégré et remis à zéro : fichier absent (SQLite le
       // supprime à la fermeture propre) OU présent et quasi vide (< 1 page).
       const sizeAfter = existsSync(walPath) ? statSync(walPath).size : -1;
-      check(
-        "WAL intégré/remis à zéro après SIGTERM (absent ou < 4 Ko)",
-        sizeAfter < 0 || sizeAfter < 4096,
-        `avant=${sizeBefore} o, après=${sizeAfter} o${sizeAfter < 0 ? " (fichier supprimé — fermeture propre)" : ""}`
-      );
+      // Windows n'a PAS de SIGTERM : libuv termine le process sans livrer de
+      // signal, donc la fermeture propre du service ne tourne jamais et le WAL
+      // reste en place. Aucune perte : SQLite réintègre le WAL à la réouverture.
+      // L'assertion n'a de sens que là où le signal existe.
+      if (process.platform === "win32") {
+        console.log(
+          "  SANS OBJET  WAL après SIGTERM (Windows : TerminateProcess, pas de signal — SQLite réintègre à la réouverture)"
+        );
+      } else {
+        check(
+          "WAL intégré/remis à zéro après SIGTERM (absent ou < 4 Ko)",
+          sizeAfter < 0 || sizeAfter < 4096,
+          `avant=${sizeBefore} o, après=${sizeAfter} o${sizeAfter < 0 ? " (fichier supprimé — fermeture propre)" : ""}`
+        );
+      }
       service = null; // déjà arrêté
     }
 

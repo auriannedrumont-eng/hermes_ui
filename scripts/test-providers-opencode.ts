@@ -17,7 +17,9 @@
 // chemins canoniques d'opencode sont conservés ; l'adresse AVEC chemin
 // de [V] est, elle, utilisée verbatim (règle du champ « endpoint »).
 import { io } from "socket.io-client";
+import { creerDossierDeBanc } from "./banc-projet";
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
@@ -28,7 +30,7 @@ import {
 
 const TOKEN = "test-jeton-opencode-ABC123";
 const SOCK_URL = "http://localhost:3313";
-const DB_DIR = new URL("../db-test-opencode", import.meta.url).pathname;
+const DB_DIR = fileURLToPath(new URL("../db-test-opencode", import.meta.url));
 const MOCK_PORT = 3315;
 const MOCK_KEY = "sk-faux-opencode-0123456789";
 const MOCK_CONTENT = "Réponse du faux opencode : la chaîne complète fonctionne.";
@@ -108,6 +110,10 @@ function startMock(): Promise<{ server: Server; sawAuth: string[]; sawBody: any[
 }
 
 function startService(): Promise<ChildProcess> {
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const env = {
     ...process.env,
@@ -118,7 +124,7 @@ function startService(): Promise<ChildProcess> {
     HERMES_CHAT_DB: join(DB_DIR, "hermes-chat.sqlite"),
   };
   const proc = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -162,6 +168,7 @@ async function main() {
     mock = await startMock();
     service = await startService();
     socket = await connectSocket();
+    const dossierBanc = await creerDossierDeBanc(socket);
 
     // ── [U] Résolution du nom et de l'adresse ─────────────────────────
     console.log("\n[U] Reconnaissance du fournisseur opencode");
@@ -271,7 +278,7 @@ async function main() {
     // ── [T] Tour réel streamé chez le faux opencode ───────────────────
     console.log("\n[T] Tour de chat via le fournisseur");
     {
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       check("conversation créée", Boolean(cid));
 

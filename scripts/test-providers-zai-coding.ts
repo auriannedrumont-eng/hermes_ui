@@ -22,7 +22,9 @@
 //       refus du doublon est lui-même vérifié.
 // Aucun réseau externe : le faux serveur tourne sur localhost.
 import { io } from "socket.io-client";
+import { creerDossierDeBanc } from "./banc-projet";
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
@@ -30,7 +32,7 @@ import { looksLikeZaiJwt } from "../mini-services/hermes-chat/providers";
 
 const TOKEN = "test-jeton-zai-ABC123";
 const SOCK_URL = "http://localhost:3317";
-const DB_DIR = new URL("../db-test-zai", import.meta.url).pathname;
+const DB_DIR = fileURLToPath(new URL("../db-test-zai", import.meta.url));
 const MOCK_PORT = 3319;
 // Jeton factice au format JWT (les clés Coding Plan réelles en sont).
 const MOCK_JWT =
@@ -140,6 +142,10 @@ function startMock(): Promise<{
 }
 
 function startService(): Promise<ChildProcess> {
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const env = {
     ...process.env,
@@ -150,7 +156,7 @@ function startService(): Promise<ChildProcess> {
     HERMES_CHAT_DB: join(DB_DIR, "hermes-chat.sqlite"),
   };
   const proc = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -194,6 +200,7 @@ async function main() {
     mock = await startMock();
     service = await startService();
     socket = await connectSocket();
+    const dossierBanc = await creerDossierDeBanc(socket);
 
     // ── [U] Détection des jetons Coding Plan ───────────────────────────
     console.log("\n[U] Reconnaissance des clés Coding Plan (JWT)");
@@ -278,7 +285,7 @@ async function main() {
     // ── [T] Tour réel via la surface coding ────────────────────────────
     console.log("\n[T] Tour de chat via la clé Coding Plan");
     {
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       check("conversation créée", Boolean(cid));
 

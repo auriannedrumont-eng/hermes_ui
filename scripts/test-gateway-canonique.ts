@@ -31,6 +31,7 @@
 //       système — l'ancien code le jetait) et la soumission ne porte
 //       aucun param hors contrat.
 import { io } from "socket.io-client";
+import { creerDossierDeBanc } from "./banc-projet";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -39,7 +40,7 @@ import { startFakeGateway, type FakeGateway } from "../mini-services/hermes-chat
 
 const TOKEN = "test-jeton-gateway-canonique";
 const SOCK_URL = "http://localhost:3346";
-const DB_DIR = new URL("../db-test-gateway-canonique", import.meta.url).pathname;
+const DB_DIR = fileURLToPath(new URL("../db-test-gateway-canonique", import.meta.url));
 const GW_PORT = 9321;
 const UPLOADS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "db", "uploads");
 const IMAGE_NAME = "test-image-canonique.png";
@@ -62,6 +63,10 @@ function emitAck(s: any, event: string, payload?: unknown): Promise<any> {
 }
 
 function startService(gw: FakeGateway): Promise<ChildProcess> {
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const env: Record<string, string | undefined> = {
     ...process.env,
@@ -79,7 +84,7 @@ function startService(gw: FakeGateway): Promise<ChildProcess> {
   delete env.HERMES_GATEWAY_URL;
   delete env.HERMES_GATEWAY_TOKEN;
   const proc = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env: env as Record<string, string>,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -141,6 +146,7 @@ async function main() {
     await fake.ready();
     service = await startService(fake);
     socket = await connectSocket();
+    const dossierBanc = await creerDossierDeBanc(socket);
     const stats = fake.stats;
 
     // ── [1] hello : mode gateway (la sonde s'est branchée) ────────────
@@ -149,7 +155,7 @@ async function main() {
     check("[1] hello.gatewayUrl = URL d'attachement C2", hello?.gatewayUrl === fake.url, String(hello?.gatewayUrl));
 
     // ── [2] Tour nominal ──────────────────────────────────────────────
-    const conv = await emitAck(socket, "conversations:create");
+    const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
     const cid = conv?.conversation?.id;
     check("conversation créée", Boolean(cid));
     const t1 = awaitTurn(socket, cid);
@@ -293,7 +299,7 @@ async function main() {
     // Conversation NEUVE (session non occupée) : la coupure tombe en
     // plein flux (deltas reçus, complete pend) — pas pendant la fenêtre
     // busy-retry, le milieu de tour est vraiment couvert.
-    const conv7 = await emitAck(socket, "conversations:create");
+    const conv7 = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
     const cid7 = conv7?.conversation?.id;
     const t7 = awaitTurn(socket, cid7);
     await emitAck(socket, "chat:send", { conversationId: cid7, content: "message coupé" });

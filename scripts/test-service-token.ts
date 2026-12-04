@@ -54,8 +54,11 @@ async function httpGet(url: string, headers?: Record<string, string>): Promise<{
 
 async function main() {
   const TOKEN = "test-token-JetonService-1234567890abcdef";
-  const TOKEN_URL = "http://localhost:3303";
-  const TOKEN_FILES_URL = "http://localhost:3304";
+  // Le service LIE 127.0.0.1 (HERMES_CHAT_HOST) : interroger « localhost »
+  // tombe sur ::1 sous Windows — refus pour la MAUVAISE raison (le cas
+  // [1] passerait par accident, le [2] échouait).
+  const TOKEN_URL = "http://127.0.0.1:3303";
+  const TOKEN_FILES_URL = "http://127.0.0.1:3304";
   const socketServerUrl = TOKEN_URL;
 
   console.log("[1] Service SANS jeton (non fourni) : refus attendu");

@@ -13,11 +13,12 @@
 //   7. 3004 /diagnostics avec Origin tierce → 403
 //   8. 3004 /diagnostics sans Origin (curl) → 200
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 
 const { io } = createRequire(
-  new URL("../mini-services/hermes-chat/package.json", import.meta.url).pathname
+  fileURLToPath(new URL("../mini-services/hermes-chat/package.json", import.meta.url))
 )("socket.io-client") as typeof import("socket.io-client");
 
 const CHAT = 3307;
@@ -50,12 +51,12 @@ async function main() {
   // ── fixture : service sans jeton sur 3307/3308 (base isolée — ne touche
   // jamais à la base de dev) ───────────────────────────────────────────────
   const proc = spawn("bun", ["index.ts"], {
-    cwd: new URL("../mini-services/hermes-chat", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("../mini-services/hermes-chat", import.meta.url)),
     env: {
       ...process.env,
       HERMES_CHAT_PORT: String(CHAT),
       HERMES_CHAT_FILES_PORT: String(FILES),
-      HERMES_CHAT_DB: new URL("../db-test-origin-guards/hermes-chat.sqlite", import.meta.url).pathname,
+      HERMES_CHAT_DB: fileURLToPath(new URL("../db-test-origin-guards/hermes-chat.sqlite", import.meta.url)),
     },
     stdio: "ignore",
   });
@@ -108,7 +109,7 @@ async function main() {
     // Hygiène (audit) : la base jetable ne doit pas survivre au test —
     // db-test-origin-guards/ s'accumulait à chaque passage de la suite.
     try {
-      rmSync(new URL("../db-test-origin-guards", import.meta.url).pathname, {
+      rmSync(fileURLToPath(new URL("../db-test-origin-guards", import.meta.url)), {
         recursive: true,
         force: true,
       });

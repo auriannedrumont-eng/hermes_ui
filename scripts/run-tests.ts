@@ -33,7 +33,7 @@
 // pour qu'un jeton/port hérité ne change pas leur verdict.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { createServer } from "node:http";
 import { io } from "socket.io-client";
 
@@ -223,7 +223,7 @@ async function runOne(
   timeoutMs: number,
   fixture?: { port: number; filesPort: number; token?: string },
 ): Promise<Result> {
-  const name = file.split("/").pop()!;
+  const name = basename(file);
   const started = Date.now();
   console.log(`\n▶ ${name}`);
   let child: ReturnType<typeof spawn> | null = null;
@@ -291,7 +291,7 @@ async function main() {
   const unit: { file: string; fixture?: (typeof SERVICE_FIXTURES)[string] }[] = [];
   const e2e: { file: string; fixture?: (typeof SERVICE_FIXTURES)[string] }[] = [];
   for (const f of allTests) {
-    const entry = { file: f, fixture: SERVICE_FIXTURES[f.split("/").pop()!] };
+    const entry = { file: f, fixture: SERVICE_FIXTURES[basename(f)] };
     if (isE2E(f)) e2e.push(entry);
     else unit.push(entry);
   }

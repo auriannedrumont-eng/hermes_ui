@@ -80,6 +80,10 @@ const server = Bun.serve({
 async function main() {
   let store: Store | null = null;
   try {
+    rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
     mkdirSync(DB_DIR, { recursive: true });
     store = new Store();
     const provider = store.createProvider({ name: "GhostTest", kind: "llm", baseUrl: `http://127.0.0.1:${MOCK_PORT}/v1` });

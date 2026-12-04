@@ -1,14 +1,19 @@
 // Debug arrêt SIGTERM (F-09) : capture TOUTE la sortie du service.
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { once } from "node:events";
 import { mkdirSync, rmSync, existsSync, statSync } from "node:fs";
 
-const DB_DIR = new URL("../db-debug-local", import.meta.url).pathname;;
+const DB_DIR = fileURLToPath(new URL("../db-debug-local", import.meta.url));;
 rmSync(DB_DIR, { recursive: true, force: true });
+rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
 mkdirSync(DB_DIR, { recursive: true });
 
 const proc = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-  cwd: new URL("..", import.meta.url).pathname,
+  cwd: fileURLToPath(new URL("..", import.meta.url)),
   env: {
     ...process.env,
     HERMES_SERVICE_TOKEN: "tok-debug",

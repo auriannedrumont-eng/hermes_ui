@@ -18,14 +18,16 @@
 //       au retour (lignes complètes) et se retrouve intégralement dans la
 //       réponse persistée — quel que soit le mode orchestré.
 import { io } from "socket.io-client";
+import { creerDossierDeBanc } from "./banc-projet";
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 
 const TOKEN = "test-jeton-reattach";
 const SOCK_URL = "http://localhost:3343";
-const DB_DIR = new URL("../db-test-reattach", import.meta.url).pathname;
+const DB_DIR = fileURLToPath(new URL("../db-test-reattach", import.meta.url));
 const MOCK_PORT = 3341;
 const MOCK_API_KEY = "clefaux.reattach";
 const MODEL_ID = "glm-test-reattach";
@@ -99,6 +101,10 @@ function startMock(): Promise<{ server: Server }> {
 }
 
 function startService(): Promise<ChildProcess> {
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const env = {
     ...process.env,
@@ -109,7 +115,7 @@ function startService(): Promise<ChildProcess> {
     HERMES_CHAT_DB: join(DB_DIR, "hermes-chat.sqlite"),
   };
   const proc = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -152,6 +158,7 @@ async function main() {
     mock = await startMock();
     service = await startService();
     socket = await connectSocket();
+    const dossierBanc = await creerDossierDeBanc(socket);
     socket.on("disconnect", (reason: string) => {
       console.log(`[diag] socket déconnecté : ${reason}`);
     });
@@ -175,7 +182,7 @@ async function main() {
     check("clé ajoutée", Boolean(key?.key?.id));
 
     // ── [1..3] Tour en vol, quitter puis revenir ────────────────────────
-    const conv = await emitAck(socket, "conversations:create");
+    const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
     const cid = conv?.conversation?.id;
     check("conversation créée", Boolean(cid));
 
@@ -270,7 +277,7 @@ async function main() {
     check("tour non marqué arrêté", doneStopped !== true);
 
     // ── [4] Conversation calme : aucune entrée live fantôme ─────────────
-    const conv2 = await emitAck(socket, "conversations:create");
+    const conv2 = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
     const quiet = await emitAck(socket, "conversations:open", { id: conv2?.conversation?.id });
     check("[4] conversation calme : live vide", Array.isArray(quiet?.live) && quiet.live.length === 0);
 
@@ -284,7 +291,7 @@ async function main() {
 
     // ── [5] Déroulé multi-voix (conseil, F-30) : le bloc des voix doit ──
     //    survivre au « quitter puis revenir » — quel que soit le mode.   ──
-    const conv3 = await emitAck(socket, "conversations:create");
+    const conv3 = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
     const cid3 = conv3?.conversation?.id;
     const setMode = await emitAck(socket, "conversations:setMode", {
       conversationId: cid3,

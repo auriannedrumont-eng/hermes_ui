@@ -4,9 +4,10 @@
 // couleurs brutes (surface diff GitHub-dark fixe + carte TINT — exception
 // documentée dans globals.css).
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { join, extname } from "node:path";
 
-const ROOT = new URL("../src", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("../src", import.meta.url));
 const counts = {};
 const COLOR_EXCLUDED = new Set([
   "artifact-panel.tsx",

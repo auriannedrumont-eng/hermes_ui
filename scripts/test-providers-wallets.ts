@@ -36,7 +36,9 @@
 // Aucun réseau externe : le faux serveur tourne sur localhost, toutes
 // les clés sont factices.
 import { io } from "socket.io-client";
+import { creerDossierDeBanc } from "./banc-projet";
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
@@ -49,7 +51,7 @@ import {
 
 const TOKEN = "test-jeton-wallets-XYZ789";
 const SOCK_URL = "http://localhost:3317";
-const DB_DIR = new URL("../db-test-wallets", import.meta.url).pathname;
+const DB_DIR = fileURLToPath(new URL("../db-test-wallets", import.meta.url));
 const MOCK_PORT = 3321;
 const MOCK_ORIGIN = `http://localhost:${MOCK_PORT}`;
 const MOCK_STD = `${MOCK_ORIGIN}/api/paas/v4`;
@@ -165,6 +167,10 @@ function startMock(): Promise<{
 }
 
 function startService(): Promise<ChildProcess> {
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const env = {
     ...process.env,
@@ -175,7 +181,7 @@ function startService(): Promise<ChildProcess> {
     HERMES_CHAT_DB: join(DB_DIR, "hermes-chat.sqlite"),
   };
   const proc = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -219,6 +225,7 @@ async function main() {
     mock = await startMock();
     service = await startService();
     socket = await connectSocket();
+    const dossierBanc = await creerDossierDeBanc(socket);
 
     // ── [U] Résolution du catalogue + règle de l'endpoint éditable ────
     console.log("\n[U] Catalogue : deux portefeuilles z.ai, règle de l'endpoint");
@@ -362,7 +369,7 @@ async function main() {
         (models?.models ?? []).some((m: any) => m.provider === "z.ai Coding Plan")
       );
 
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       const doneP = new Promise<any>((resolve) => {
         socket.on("stream:done", function onDone(p: any) {
@@ -447,7 +454,7 @@ async function main() {
       const ids = (models?.models ?? []).map((m: any) => m.id);
       check("liste des modèles servie par la surface coding", ids.includes("glm-5.3"), ids.join(","));
 
-      const conv = await emitAck(socket, "conversations:create");
+      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
       const cid = conv?.conversation?.id;
       const doneP = new Promise<any>((resolve) => {
         socket.on("stream:done", function onDone(p: any) {

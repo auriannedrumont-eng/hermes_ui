@@ -16,6 +16,7 @@
 //
 // SKIP (exit 42) si caddy est absent — la suite reste verte sans lui.
 import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -50,7 +51,7 @@ async function waitHttp(url: string, tries = 40): Promise<Response | null> {
 async function main() {
   const tmp = mkdtempSync(join(tmpdir(), "hermes-gw-test-"));
   const svc = spawn("bun", ["index.ts"], {
-    cwd: new URL("../mini-services/hermes-chat", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("../mini-services/hermes-chat", import.meta.url)),
     env: { ...process.env, HERMES_CHAT_PORT: "3003", HERMES_CHAT_FILES_PORT: "3004" },
     stdio: "ignore",
   });

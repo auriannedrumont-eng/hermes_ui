@@ -36,6 +36,7 @@
 // s'ils n'existent pas déjà.
 import { io } from "socket.io-client";
 import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
 import { mkdirSync, rmSync, writeFileSync, existsSync, appendFileSync, readFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -43,7 +44,7 @@ import WebSocket from "ws";
 
 const TOKEN = "test-jeton-gateway-reel";
 const SOCK_URL = "http://localhost:3356";
-const REPO = new URL("..", import.meta.url).pathname;
+const REPO = fileURLToPath(new URL("..", import.meta.url));
 const DB_DIR = join(REPO, "db-test-gateway-reel");
 const HERMES_HOME = join(REPO, "data");
 const ENGINE_DIR = process.env.HERMES_AGENT_DIR
@@ -321,6 +322,10 @@ function probePing(url: string, ticket: string): Promise<{ ok: boolean; detail: 
 }
 
 function startService(): Promise<ChildProcess> {
+  rmSync(DB_DIR, { recursive: true, force: true });
+  // Base JETABLE : un run avorté (timeout, Ctrl-C) laissait sa base et
+  // le run suivant héritait des fournisseurs/conversations — le banc
+  // partait d'un état inconnu. On repart d'une base neuve à chaque boot.
   mkdirSync(DB_DIR, { recursive: true });
   const env: Record<string, string | undefined> = {
     ...process.env,
@@ -394,6 +399,7 @@ async function main() {
   try {
     console.log("[boot] provider mock (9351) + moteur RÉEL (gateway run -v, HERMES_HOME=data) + service hermes-chat (3356/3357)…");
     writeHomeConfigIfNeeded();
+    rmSync(DB_DIR, { recursive: true, force: true });
     mkdirSync(DB_DIR, { recursive: true });
     rmSync(ENGINE_LOG, { force: true });
     provider = await startProvider();

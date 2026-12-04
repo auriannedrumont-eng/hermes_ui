@@ -219,6 +219,17 @@ async function partB() {
 async function main() {
   console.log("Test E2E — Moteur Hermes (agent-motor)");
   await partA();
+  // La partie B écrit un faux binaire `hermes` en script POSIX (.sh) et le
+  // donne à spawn SANS shell : Windows ne sait pas exécuter un .sh ainsi
+  // (EFTYPE, uv_spawn) — le produit, lui, lance un vrai `hermes.exe`.
+  // On vérifie donc la partie A et on DIT le saut (exit 42 = SKIP).
+  if (process.platform === "win32") {
+    console.log(
+      "\nIGNORÉ : partie B — faux binaire `hermes` en script POSIX (.sh), Windows ne l'exécute pas sans shell."
+    );
+    console.log(`\n${passed} vérifications passées, ${failed} échouée(s) — partie B ignorée sous Windows`);
+    process.exit(failed > 0 ? 1 : 42);
+  }
   await partB();
   console.log(`\n${passed} vérifications passées, ${failed} échouées`);
   if (failed > 0) process.exit(1);
