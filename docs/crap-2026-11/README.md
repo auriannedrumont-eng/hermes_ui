@@ -1030,6 +1030,9 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   repli vision, compaction, catalogue ; preuve par rejeu des TROIS passes ; sonde 6/6).
   `p5f_parse_model_options.py` + `preuve_p5f_verbatim.py` (P5-f 04/12 — l'extraction des
   modeles en 6 feuilles, expressions recopiees telles quelles ; 14 tests Vitest dedies).
+  `p5g_llm_streams_feuilles.py` + `p5g2_trames_anthropic.py` + `preuve_p5g_verbatim.py`
+  (P5-g 04/12 — les deux tours streaming : fetch et erreurs HTTP partages, boucle SSE
+  partagee, etat de flux, trames Anthropic en feuilles ; preuve par rejeu des deux passes).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

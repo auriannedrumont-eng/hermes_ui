@@ -1,0 +1,2 @@
+PREUVE OK : 17248 octets, 450 lignes identiques
+  aux lignes du rejeu des 2 passes sur HEAD (fins de ligne normalisees ; livre 100 % CRLF)

@@ -1,0 +1,50 @@
+== P5-g 2026-12-04 — chantier SERVICE, lot 7 : les deux tours streaming (57 et 47) ==
+
+Suite de P5-f. llm-streams.ts portait les deux tours de streaming : construction
+du corps, fetch, traduction des erreurs HTTP, boucle SSE et consommation des
+trames, tout dans deux fonctions de 57 et 47.
+
+1) Chirurgie CALCULEE en DEUX passes (bornes relues avant ecriture) :
+   a) p5g_llm_streams_feuilles.py — corpsDuTourOpenAi 11, corpsDuTourAnthropic
+      6, ouvrirFluxDuTour 8, consommerTrameOpenAi 17, consommerTrameAnthropic
+      34 (encore), lireFluxDuTour 9. streamAnthropicTurn 57 -> 4,
+      streamOpenAiTurn 47 -> 6.
+      DEUX gains de structure, dits : le fetch et la traduction des erreurs HTTP
+      etaient RECOPIES a l'identique dans les deux tours — ils deviennent UNE
+      feuille (ouvrirFluxDuTour) ; la boucle de lecture SSE devient UNE feuille
+      (lireFluxDuTour) qui recoit la fonction de consommation. L'etat du flux
+      (texte, raisonnement, modele, usage) circule dans un objet EtatFluxDuTour.
+   b) p5g2_trames_anthropic.py — consommerTrameAnthropic restait a 34 (somme de
+      ses case) : trameMessageStart 12, trameContentBlockDelta 6,
+      trameUsageAnthropic 8 ; le switch n'appelle plus que ces feuilles.
+
+2) Preuve VERBATIM (preuve_p5g_verbatim.py, p5g-preuve-verbatim.txt) : les deux
+   passes rejouees sur `git show HEAD:...llm-streams.ts`, comparaison LIGNE A
+   LIGNE — 450 lignes identiques, livre 100 % CRLF. Corps de trames et de
+   boucle recopies tels quels ; seuls les noms d'etat changent
+   (model -> etat.model, etc.), remplacements comptes par le script.
+
+3) tsc x3 : 0 erreur. eslint du fichier : 0 erreur, 0 avertissement.
+
+4) Vitest (mini-services/hermes-chat/test) : 7 fichiers, 144/144.
+
+5) Suite autonome (p5g-suite.txt) : 24/38, 1 ignore, 13 echecs — les 13 MEMES
+   noms que la reference p5a-suite.txt.
+   Note : test-zai-stream.ts et test-zai-stream2.ts s'arretent sur l'absence de
+   .z-ai-config (cle z.ai reelle) — limite d'environnement, anterieure.
+   test-pool-ghost-streams.ts echoue sur EBUSY (verrou de fichier Windows) —
+   echec de la reference, instable.
+
+6) Sonde socket REELLE apres redemarrage : service debout, hello + models:list
+   (16 modeles, options completes, aucun doublon, deux appels identiques), 5/5.
+   LIMITE DITE : un tour streaming exige un fournisseur joignable et une cle
+   reelle — il n'est pas declenche par la sonde ; la preuve des feuilles de flux
+   est le rejeu verbatim + tsc/eslint + le fait que le service charge le module.
+
+7) crapper (--no-coverage ; p5g-avant.txt, p5g-apres.txt, p5g-cliquet.txt) :
+   GROSSIES 0, BAISSES 2 (57 -> 4 et 47 -> 6), NOUVELLES 9 (feuilles de 6 a 17).
+   llm-streams.ts : plafond 57 -> 17. Zone SERVICE : 604 fonctions,
+   11 au-dessus de 30.
+
+8) Reste, par taille : startFakeGateway 56 (outil de test), buildArtifacts 49,
+   runAiStudio 48, buildMessagesCoreMethods 41, buildConversationMethods 40.

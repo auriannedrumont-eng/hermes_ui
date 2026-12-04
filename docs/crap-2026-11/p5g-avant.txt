@@ -1,0 +1,13 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                                             CC    Cov%     CRAP
+--------------------------------------------------------------------------------------------------------
+streamAnthropicTurn            mini-services.hermes-chat.llm-streams                 57   N/A       N/A
+streamOpenAiTurn               mini-services.hermes-chat.llm-streams                 47   N/A       N/A
+readErrorBody                  mini-services.hermes-chat.llm-streams                 11   N/A       N/A
+buildUserPayload               mini-services.hermes-chat.llm-streams                 10   N/A       N/A
+stallGuardFor                  mini-services.hermes-chat.llm-streams                  4   N/A       N/A
+constructor                    mini-services.hermes-chat.llm-streams.PoolAuthError    1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn

@@ -1,0 +1,8 @@
+OK    hello repond — hermes-web 1.3.0
+OK    models:list repond une liste non vide — 16 modele(s), source=providers
+OK    chaque option a id/label/provider (optionDeModele) — {"id":"glm-4.5","label":"glm-4.5","provider":"z.ai Coding Plan"}
+OK    aucun id en double (ajouterModele) — 16 id(s), 16 unique(s)
+OK    deux appels donnent la meme liste — 16 modele(s) au second appel
+
+source du catalogue : providers (gateway muette : repli catalogue, parseModelOptions NON exerce ici)
+5/5 verifications OK

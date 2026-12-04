@@ -158,15 +158,22 @@ export function buildUserPayload(
 
 // ── Tours streaming ────────────────────────────────────────────────────
 
-/** POST {base}/chat/completions en streaming (style openai). */
-export async function streamOpenAiTurn(
-  stallGuard: StreamGuardFactory,
-  endpoint: LlmEndpoint,
-  secret: string | null,
-  modelId: string,
+// ── Feuilles des tours streaming (P5-g) ──────────────────────────────
+// L'état d'un flux circule d'une feuille à l'autre ; le fetch et la
+// traduction des erreurs HTTP sont partagés par les deux styles.
+
+type EtatFluxDuTour = {
+  content: string;
+  reasoning: string;
+  model: string;
+  usage: TurnUsage | undefined;
+};
+
+function corpsDuTourOpenAi(
   req: TurnRequest,
-  cb: TurnCallbacks,
-): Promise<PoolTurnResult> {
+  modelId: string,
+  endpoint: LlmEndpoint,
+): Record<string, unknown> {
   const system = req.systemPrompt ?? LOCAL_BASE_PROMPT;
   const { text, parts } = buildUserPayload(req, "openai");
   const messages: any[] = [
@@ -191,115 +198,13 @@ export async function streamOpenAiTurn(
     ...(expert.maxTokens !== undefined ? { max_tokens: expert.maxTokens } : {}),
     ...(expert.seed !== undefined ? { seed: expert.seed } : {}),
   };
-
-  const guard = stallGuard(cb.signal, TURN_STALL_TIMEOUT_MS, endpoint.providerLabel, modelId);
-  let res: Response;
-  try {
-    res = await fetch(`${endpoint.base}/chat/completions`, { redirect: "error",
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(endpoint.auth === "bearer" && secret ? { Authorization: `Bearer ${secret}` } : {}),
-        ...(endpoint.auth === "x-api-key" && secret ? { "x-api-key": secret } : {}),
-        ...(endpoint.extraHeaders ?? {}),
-      },
-      body: JSON.stringify(body),
-      signal: guard.signal,
-    });
-    // Les erreurs HTTP passent par ce try : lancées hors try, elles laissent
-    // l'entrée du garde à vie dans activeStreamEntries (flux fantôme éternel
-    // dans /diagnostics, timer qui fuit).
-    if (!res.ok) {
-      const detail = await readErrorBody(res);
-      if (res.status === 401 || res.status === 403)
-        throw new PoolAuthError(`clé refusée par ${endpoint.providerLabel} (HTTP ${res.status})`, false, "clé refusée à l'usage");
-      if (res.status === 429) {
-        const why = rateLimitWhy(detail);
-        throw new PoolAuthError(
-          `limite ${endpoint.providerLabel} atteinte (HTTP 429)${why.long ? ` — ${why.long}` : ""}`,
-          true,
-          why.short,
-        );
-      }
-      throw new Error(`${endpoint.providerLabel} a répondu HTTP ${res.status} : ${detail}`);
-    }
-    if (!res.body) throw new Error(`${endpoint.providerLabel} : flux vide`);
-  } catch (err) {
-    guard.done();
-    throw err;
-  }
-  // Les en-têtes sont arrivés : le fournisseur vit — le minuteur repart
-  // pour la lecture du flux.
-  guard.reset();
-
-  let content = "";
-  let reasoning = "";
-  let model = modelId;
-  let usage: TurnUsage | undefined;
-  let buffer = "";
-  const decoder = new TextDecoder();
-  const reader = res.body.getReader();
-
-  const consume = (line: string) => {
-    const data = parseSseLine(line.trim());
-    if (!data) return;
-    if (typeof data.model === "string" && data.model) model = data.model;
-    const u = data.usage;
-    if (u && typeof u === "object") {
-      usage = {
-        input: typeof u.prompt_tokens === "number" ? u.prompt_tokens : u.input_tokens,
-        output: typeof u.completion_tokens === "number" ? u.completion_tokens : u.output_tokens,
-        cost: typeof u.cost === "number" ? u.cost : undefined,
-      };
-    }
-    const d = data.choices?.[0]?.delta;
-    if (!d) return;
-    const r = d.reasoning_content ?? d.reasoning;
-    if (typeof r === "string" && r) {
-      reasoning += r;
-      cb.onReasoning(r);
-    }
-    if (typeof d.content === "string" && d.content) {
-      content += d.content;
-      cb.onDelta(d.content);
-    }
-  };
-
-  try {
-    for (;;) {
-      if (cb.signal.aborted) break;
-      const { done, value } = await reader.read();
-      if (done) break;
-      guard.reset(value.byteLength);
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) consume(line);
-    }
-    // Fin de flux sans \n final (revue 95) : le résidu du buffer — le
-    // dernier jeton ou l'objet usage de la dernière trame SSE — était
-    // perdu si le serveur clôturait le flux sans sauter de ligne.
-    if (buffer.trim()) consume(buffer);
-  } catch (err) {
-    // Stop utilisateur pendant le vol : on rend le partiel reçu. Une garde
-    // d'inactivité déclenchée n'est PAS un arrêt utilisateur : le motif
-    // parlant remonte tel quel.
-    if (!cb.signal.aborted) throw err;
-  } finally {
-    guard.done();
-  }
-  return { content, reasoning, model, provider: endpoint.providerLabel, usage };
+  return body;
 }
 
-/** POST {base}/messages en streaming (style anthropic). */
-export async function streamAnthropicTurn(
-  stallGuard: StreamGuardFactory,
-  endpoint: LlmEndpoint,
-  secret: string | null,
-  modelId: string,
+function corpsDuTourAnthropic(
   req: TurnRequest,
-  cb: TurnCallbacks,
-): Promise<PoolTurnResult> {
+  modelId: string,
+): Record<string, unknown> {
   const system = req.systemPrompt ?? LOCAL_BASE_PROMPT;
   const { text, parts } = buildUserPayload(req, "anthropic");
   const expert = req.settings ?? {};
@@ -315,17 +220,21 @@ export async function streamAnthropicTurn(
     max_tokens: expert.maxTokens !== undefined ? expert.maxTokens : 4096,
     ...(expert.temperature !== undefined ? { temperature: expert.temperature } : {}),
   };
+  return body;
+}
 
-  const guard = stallGuard(cb.signal, TURN_STALL_TIMEOUT_MS, endpoint.providerLabel, modelId);
+async function ouvrirFluxDuTour(
+  endpoint: LlmEndpoint,
+  chemin: string,
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+  guard: StreamGuard,
+): Promise<Response> {
   let res: Response;
   try {
-    res = await fetch(`${endpoint.base}/messages`, { redirect: "error",
+    res = await fetch(`${endpoint.base}${chemin}`, { redirect: "error",
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(endpoint.auth === "x-api-key" && secret ? { "x-api-key": secret } : {}),
-        ...(endpoint.extraHeaders ?? {}),
-      },
+      headers,
       body: JSON.stringify(body),
       signal: guard.signal,
     });
@@ -354,60 +263,102 @@ export async function streamAnthropicTurn(
   // Les en-têtes sont arrivés : le fournisseur vit — le minuteur repart
   // pour la lecture du flux.
   guard.reset();
+  return res;
+}
 
-  let content = "";
-  let reasoning = "";
-  let model = modelId;
-  let usage: TurnUsage | undefined;
-  let buffer = "";
-  const decoder = new TextDecoder();
-  const reader = res.body.getReader();
-
-  const consume = (line: string) => {
-    const data = parseSseLine(line.trim());
+function consommerTrameOpenAi(
+  ligne: string,
+  etat: EtatFluxDuTour,
+  cb: TurnCallbacks,
+): void {
+    const data = parseSseLine(ligne.trim());
     if (!data) return;
-    if (typeof data.model === "string" && data.model) model = data.model;
+    if (typeof data.model === "string" && data.model) etat.model = data.model;
+    const u = data.usage;
+    if (u && typeof u === "object") {
+      etat.usage = {
+        input: typeof u.prompt_tokens === "number" ? u.prompt_tokens : u.input_tokens,
+        output: typeof u.completion_tokens === "number" ? u.completion_tokens : u.output_tokens,
+        cost: typeof u.cost === "number" ? u.cost : undefined,
+      };
+    }
+    const d = data.choices?.[0]?.delta;
+    if (!d) return;
+    const r = d.reasoning_content ?? d.reasoning;
+    if (typeof r === "string" && r) {
+      etat.reasoning += r;
+      cb.onReasoning(r);
+    }
+    if (typeof d.content === "string" && d.content) {
+      etat.content += d.content;
+      cb.onDelta(d.content);
+    }
+}
+
+// ── Feuilles des trames Anthropic (P5-g, 2/2) ─────────────────────────
+
+function trameUsageAnthropic(u: unknown, etat: EtatFluxDuTour): void {
+  if (!u || typeof u !== "object") return;
+  const usage = u as Record<string, unknown>;
+          etat.usage = {
+            input: typeof usage.input_tokens === "number" ? usage.input_tokens : etat.usage?.input,
+            output: typeof usage.output_tokens === "number" ? usage.output_tokens : etat.usage?.output,
+            cost: etat.usage?.cost,
+          };
+}
+
+function trameMessageStart(data: any, etat: EtatFluxDuTour): void {
+        if (typeof data.message?.model === "string" && data.message.model) {
+          etat.model = data.message.model;
+        }
+        const u = data.message?.usage;
+        if (u && typeof u === "object") {
+          etat.usage = {
+            input: typeof u.input_tokens === "number" ? u.input_tokens : etat.usage?.input,
+            output: typeof u.output_tokens === "number" ? u.output_tokens : etat.usage?.output,
+            cost: etat.usage?.cost,
+          };
+        }
+}
+
+function trameContentBlockDelta(
+  data: any,
+  etat: EtatFluxDuTour,
+  cb: TurnCallbacks,
+): void {
+        const d = data.delta ?? {};
+        if (typeof d.thinking === "string" && d.thinking) {
+          etat.reasoning += d.thinking;
+          cb.onReasoning(d.thinking);
+        }
+        if (typeof d.text === "string" && d.text) {
+          etat.content += d.text;
+          cb.onDelta(d.text);
+        }
+}
+
+function consommerTrameAnthropic(
+  ligne: string,
+  etat: EtatFluxDuTour,
+  endpoint: LlmEndpoint,
+  cb: TurnCallbacks,
+): void {
+    const data = parseSseLine(ligne.trim());
+    if (!data) return;
+    if (typeof data.model === "string" && data.model) etat.model = data.model;
     switch (data.type) {
       // message_start porte usage.input_tokens (jetons du prompt) et le
       // modèle réellement servi — l'ignorer laissait l'usage Anthropic
       // sans entrée « input » jusqu'au message_delta final (F-21).
-      case "message_start": {
-        if (typeof data.message?.model === "string" && data.message.model) {
-          model = data.message.model;
-        }
-        const u = data.message?.usage;
-        if (u && typeof u === "object") {
-          usage = {
-            input: typeof u.input_tokens === "number" ? u.input_tokens : usage?.input,
-            output: typeof u.output_tokens === "number" ? u.output_tokens : usage?.output,
-            cost: usage?.cost,
-          };
-        }
+      case "message_start":
+        trameMessageStart(data, etat);
         break;
-      }
-      case "content_block_delta": {
-        const d = data.delta ?? {};
-        if (typeof d.thinking === "string" && d.thinking) {
-          reasoning += d.thinking;
-          cb.onReasoning(d.thinking);
-        }
-        if (typeof d.text === "string" && d.text) {
-          content += d.text;
-          cb.onDelta(d.text);
-        }
+      case "content_block_delta":
+        trameContentBlockDelta(data, etat, cb);
         break;
-      }
-      case "message_delta": {
-        const u = data.usage;
-        if (u && typeof u === "object") {
-          usage = {
-            input: typeof u.input_tokens === "number" ? u.input_tokens : usage?.input,
-            output: typeof u.output_tokens === "number" ? u.output_tokens : usage?.output,
-            cost: usage?.cost,
-          };
-        }
+      case "message_delta":
+        trameUsageAnthropic(data.usage, etat);
         break;
-      }
       case "error":
         throw new Error(
           `${endpoint.providerLabel} : ${String(data.error?.message ?? "erreur de flux")}`
@@ -415,7 +366,18 @@ export async function streamAnthropicTurn(
       default:
         break;
     }
-  };
+}
+
+
+async function lireFluxDuTour(
+  res: Response,
+  guard: StreamGuard,
+  cb: TurnCallbacks,
+  consommer: (ligne: string) => void,
+): Promise<void> {
+  let buffer = "";
+  const decoder = new TextDecoder();
+  const reader = res.body!.getReader();
 
   try {
     for (;;) {
@@ -426,12 +388,12 @@ export async function streamAnthropicTurn(
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
-      for (const line of lines) consume(line);
+      for (const line of lines) consommer(line);
     }
     // Fin de flux sans \n final (revue 95) : le résidu du buffer — le
     // dernier jeton ou l'objet usage de la dernière trame SSE — était
     // perdu si le serveur clôturait le flux sans sauter de ligne.
-    if (buffer.trim()) consume(buffer);
+    if (buffer.trim()) consommer(buffer);
   } catch (err) {
     // Stop utilisateur pendant le vol : on rend le partiel reçu. Une garde
     // d'inactivité déclenchée n'est PAS un arrêt utilisateur : le motif
@@ -440,5 +402,49 @@ export async function streamAnthropicTurn(
   } finally {
     guard.done();
   }
-  return { content, reasoning, model, provider: endpoint.providerLabel, usage };
+}
+
+/** POST {base}/chat/completions en streaming (style openai). */
+export async function streamOpenAiTurn(
+  stallGuard: StreamGuardFactory,
+  endpoint: LlmEndpoint,
+  secret: string | null,
+  modelId: string,
+  req: TurnRequest,
+  cb: TurnCallbacks,
+): Promise<PoolTurnResult> {
+  const guard = stallGuard(cb.signal, TURN_STALL_TIMEOUT_MS, endpoint.providerLabel, modelId);
+  const body = corpsDuTourOpenAi(req, modelId, endpoint);
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(endpoint.auth === "bearer" && secret ? { Authorization: `Bearer ${secret}` } : {}),
+    ...(endpoint.auth === "x-api-key" && secret ? { "x-api-key": secret } : {}),
+    ...(endpoint.extraHeaders ?? {}),
+  };
+  const res = await ouvrirFluxDuTour(endpoint, "/chat/completions", headers, body, guard);
+  const etat: EtatFluxDuTour = { content: "", reasoning: "", model: modelId, usage: undefined };
+  await lireFluxDuTour(res, guard, cb, (ligne) => consommerTrameOpenAi(ligne, etat, cb));
+  return { ...etat, provider: endpoint.providerLabel };
+}
+
+/** POST {base}/messages en streaming (style anthropic). */
+export async function streamAnthropicTurn(
+  stallGuard: StreamGuardFactory,
+  endpoint: LlmEndpoint,
+  secret: string | null,
+  modelId: string,
+  req: TurnRequest,
+  cb: TurnCallbacks,
+): Promise<PoolTurnResult> {
+  const guard = stallGuard(cb.signal, TURN_STALL_TIMEOUT_MS, endpoint.providerLabel, modelId);
+  const body = corpsDuTourAnthropic(req, modelId);
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(endpoint.auth === "x-api-key" && secret ? { "x-api-key": secret } : {}),
+    ...(endpoint.extraHeaders ?? {}),
+  };
+  const res = await ouvrirFluxDuTour(endpoint, "/messages", headers, body, guard);
+  const etat: EtatFluxDuTour = { content: "", reasoning: "", model: modelId, usage: undefined };
+  await lireFluxDuTour(res, guard, cb, (ligne) => consommerTrameAnthropic(ligne, etat, endpoint, cb));
+  return { ...etat, provider: endpoint.providerLabel };
 }

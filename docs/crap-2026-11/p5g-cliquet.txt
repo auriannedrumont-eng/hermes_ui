@@ -1,0 +1,17 @@
+avant : 6 fonctions, max 57 ; après : 15 fonctions, max 17
+GROSSIES (0) :
+BAISSES (2) :
+    57 ->    4  (-53)  streamAnthropicTurn
+    47 ->    6  (-41)  streamOpenAiTurn
+NOUVELLES (9) :
+    17              consommerTrameOpenAi
+    12              trameMessageStart
+    11              consommerTrameAnthropic
+    11              corpsDuTourOpenAi
+     9              lireFluxDuTour
+     8              ouvrirFluxDuTour
+     8              trameUsageAnthropic
+     6              corpsDuTourAnthropic
+     6              trameContentBlockDelta
+
+CLIQUET : aucune fonction existante n'a grossi — OK
