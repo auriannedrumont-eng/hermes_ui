@@ -1,0 +1,24 @@
+=== SONDE P5-l — 2026-12-04 04:48:48 — pile relancee 04:47 (bun 3003 PID 4832 ne a 04:47:57, apres webchat/engine.ts 04:45:49) ===
+relance : arret DETACHE par WMI (db/relance-stop.log : Arret termine, 1 superviseur tue, RESTANTS=0, PORTS_OUVERTS=0, state.env + arret-propre.flag absents), Hermes-Web.exe, 5 ports a +21 s
+
+--- volet 1 : socket (webchat:status, module engine.ts charge par le service) ---
+OK    hello repond — hermes-web 1.3.0
+OK    webchat:status -> sites (z.ai et AI Studio, ceux des feuilles) — 3 site(s) : zai(z.ai) | aistudio(Google AI Studio) | gemini-app(gemini.google.com, non vérifié)
+OK    chaque site porte id + label + verifie + modes + browserUp — navigateur pilote leve : false
+OK    webchat:status -> config (port, timeoutS, idleMin, browserFound, outDirExists) — port 9222, timeout 240 s, navigateur trouve, dossier de sortie absent
+OK    webchat:status identique avant/apres la sonde — 3 puis 3 site(s)
+
+5/5 verifications OK
+Non exerce par la sonde (effet de bord sur un site tiers) : le tour reel runZai / runAiStudio et ses 9 feuilles.
+socket exit=0
+
+--- volet 2 : chemins de REFUS de runWebchatTurn executes par le vrai module (import direct bun, fichier du disque) ---
+    (premier passage : 4/5 — la regex de la sonde cherchait « modele » sans accent ; comportement correct, regex corrigee, relance)
+OK    id de modele inconnu -> refus — id de modèle webchat invalide : webchat:site-inconnu
+OK    site non verifie (webchat:gemini-app) -> refus « est indisponible » — gemini.google.com est indisponible : ses sélecteurs n'ont pas encore été relevés (fiche verifie=false — voir P
+OK    aucun statut ni evenement d outil emis (refus AVANT l annonce) — 0 statut(s), 0 evenement(s)
+OK    la file serialisee reste saine apres deux refus — troisieme refus leve
+OK    aucun fichier de consigne residuel dans db/ — 0 fichier(s) webchat-prompt-*.tmp
+
+5/5 verifications OK
+refus exit=0

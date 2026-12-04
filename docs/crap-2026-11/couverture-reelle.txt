@@ -3457,3 +3457,48 @@ manquante dans une chaîne attendue).
 Reste, par taille : `main` (webchat/driver) 36, `main` (preuve-debat-parallele)
 35, `runWebchatTurn` 34, `testZaiSurface` 30 (au seuil). Hors périmètre :
 `startFakeGateway` 56.
+## 59 — Séance du 2026-12-04 : P5-l — le tour webchat (34 → 3, quatre feuilles)
+
+Douzième lot du chantier SERVICE. `webchat/engine.ts` gardait une fonction
+au-dessus de 30 : `runWebchatTurn` 34, dont la quasi-totalité vivait dans une
+closure interne (`job`).
+
+### A. Chirurgie (patron P5-c : tranches par indices relues une à une)
+
+`p5l_webchat_engine_feuilles.py` : corps verbatim, indentation d'origine
+conservée. Quatre feuilles de module recevant un objet de dépendances
+déstructuré sous les mêmes noms (`opts`, `site`, `fiche`, `config`, `json`) :
+`executerTourWebchat` 4 (annonce, puis délègue), `lancerPiloteWebchat` 10
+(arguments, sous-processus, suppression du fichier de consigne, journal),
+`annoncerFinPilote` 9 (événements d'outil de fin), `livrerResultatWebchat` 12
+(fichiers re-contrôlés sous outDir, sinon texte). Lignes de structure dites :
+signature inline → `WebchatTurnOptions`, deux interfaces ajoutées, `type
+SiteFiche` importé, `job` devient une flèche d'une ligne. Une erreur tsc après
+la première écriture (clés manquantes dans l'objet de dépendances) : fichier
+remis à HEAD avant de corriger, dite.
+
+### B. Résultat crapper (--no-coverage ; `p5l-avant.txt`, `p5l-apres.txt`, `p5l-cliquet.txt`)
+
+   runWebchatTurn   34 → 3
+   GROSSIES 0, BAISSES 1, NOUVELLES 4 (4 à 12). Plafond du fichier 34 → 12.
+   Zone SERVICE : 685 fonctions, 3 au-dessus de 30 (dont `startFakeGateway` 56,
+   hors périmètre) — contre 24 au début du chantier P5.
+
+### C. Vérification (`p5l-verifs.txt`, `p5l-sonde.txt`, `p5l-suite.txt`,
+`p5l-preuve-verbatim.txt`)
+
+- Rejeu sur `git show HEAD:…webchat/engine.ts` : 420 lignes identiques, 100 % CRLF.
+- tsc ×3 : 0 erreur. eslint 0/0 identique au HEAD. Vitest 144/144 (aucun test ne
+  couvre engine.ts, dit). Suite autonome : 24/38, les 13 mêmes noms d'échec ; les
+  144 lignes de garde de `test-source-guards.ts` (qui lit le source d'engine.ts)
+  identiques à la référence.
+- Pile relancée (arrêt détaché, 5 ports à +21 s, bun 3003 né après la
+  modification). Sonde en deux volets, 10/10, aucune écriture : socket
+  `webchat:status` ; refus de `runWebchatTurn` exécutés par le vrai module (id
+  inconnu, site non vérifié, file saine, aucun fichier résiduel). NON exercé :
+  le tour réel sur site tiers — corps prouvés par le rejeu et tsc.
+
+### D. Suite
+
+Reste, par taille : `main` (webchat/driver) 36, `main` (preuve-debat-parallele)
+35, `testZaiSurface` 30 (au seuil). Hors périmètre : `startFakeGateway` 56.

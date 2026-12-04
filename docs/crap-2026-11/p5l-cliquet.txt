@@ -1,0 +1,11 @@
+avant : 11 fonctions, max 34 ; après : 15 fonctions, max 12
+GROSSIES (0) :
+BAISSES (1) :
+    34 ->    3  (-31)  runWebchatTurn
+NOUVELLES (4) :
+    12              livrerResultatWebchat
+    10              lancerPiloteWebchat
+     9              annoncerFinPilote
+     4              executerTourWebchat
+
+CLIQUET : aucune fonction existante n'a grossi — OK

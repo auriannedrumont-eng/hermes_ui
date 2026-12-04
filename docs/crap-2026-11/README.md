@@ -1044,6 +1044,9 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   `p5k_webchat_flows_feuilles.py` + `preuve_p5k_verbatim.py` (P5-k 04/12 — les deux flux de
   pilotage par site (runAiStudio 48, runZai 34) en 9 feuilles `ctx: FlowCtx` par tranches d'indices ;
   preuve par rejeu ; sonde socket reelle `webchat:status`, tour reel sur site tiers non exerce).
+  `p5l_webchat_engine_feuilles.py` + `preuve_p5l_verbatim.py` (P5-l 04/12 — le tour webchat
+  (runWebchatTurn 34) en 4 feuilles a objet de dependances destructure, signature nommee ;
+  preuve par rejeu ; sonde 10/10 : socket + refus executes par le vrai module, sans ecriture).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

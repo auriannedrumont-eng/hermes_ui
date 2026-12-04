@@ -9,7 +9,7 @@ import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ModelOption } from "../types";
 import { trace } from "../trace";
-import { FICHES, parseWebchatModelId, webchatModelId, type WebchatMode, type WebchatSiteId } from "./fiches";
+import { FICHES, parseWebchatModelId, webchatModelId, type SiteFiche, type WebchatMode, type WebchatSiteId } from "./fiches";
 import { isBrowserUp } from "./browser";
 import { resolveUnder } from "./paths";
 
@@ -122,13 +122,23 @@ interface DriverJson {
   elapsed_s?: number;
 }
 
-/** Exécute un tour webchat en sous-processus (contrat : 1 ligne JSON stdout). */
-export async function runWebchatTurn(opts: {
+interface WebchatTurnOptions {
   modelId: string;
   prompt: string;
   store: WebchatSettingsReader;
   cb: WebchatTurnCallbacks;
-}): Promise<WebchatTurnResult> {
+}
+
+/** Dependances d'un tour webchat, destructurees sous le meme nom dans chaque feuille. */
+interface TourWebchatDeps {
+  opts: WebchatTurnOptions;
+  site: WebchatSiteId;
+  fiche: SiteFiche;
+  config: WebchatConfig;
+}
+
+/** Exécute un tour webchat en sous-processus (contrat : 1 ligne JSON stdout). */
+export async function runWebchatTurn(opts: WebchatTurnOptions): Promise<WebchatTurnResult> {
   const parsed = parseWebchatModelId(opts.modelId);
   if (!parsed) throw new Error(`id de modèle webchat invalide : ${opts.modelId}`);
   const { site } = parsed;
@@ -143,7 +153,15 @@ export async function runWebchatTurn(opts: {
     );
   }
 
-  const job = async (): Promise<WebchatTurnResult> => {
+  const deps: TourWebchatDeps = { opts, site, fiche, config };
+  const job = () => executerTourWebchat(deps);
+  const next = queue.then(job, job);
+  queue = next.catch(() => {});
+  return next;
+}
+
+/** Le tour lui-meme : annonce, lancement du pilote, evenements d'outil, livrable. */
+async function executerTourWebchat({ opts, site, fiche, config }: TourWebchatDeps): Promise<WebchatTurnResult> {
     opts.cb.onStatus?.(`Pilotage de ${fiche.label}…`);
     opts.cb.onToolEvent?.({
       name: `Chat web · ${fiche.label}`,
@@ -154,7 +172,13 @@ export async function runWebchatTurn(opts: {
       "webchat",
       `pilote ${site} lancé (port ${config.port}, plafond ${config.timeoutS} s, navigateur ${config.browserPath || "défaut"})`
     );
+    const json = await lancerPiloteWebchat({ opts, site, fiche, config });
+    annoncerFinPilote({ opts, site, fiche, config, json });
+    return livrerResultatWebchat({ opts, site, fiche, config, json });
+}
 
+/** Arguments du pilote, sous-processus, suppression du fichier de consigne, journal de fin. */
+async function lancerPiloteWebchat({ opts, site, config }: TourWebchatDeps): Promise<DriverJson> {
     const driverPath = join(import.meta.dir, "driver.ts");
     // Pas de --mode : le pilote OBSERVE ce que le site produit (texte ou
     // fichiers) et rapporte l'un ou l'autre — fusion, une entrée par site.
@@ -194,6 +218,11 @@ export async function runWebchatTurn(opts: {
         (json.ok ? "" : ` — ${json.error ?? "sans motif"}`) +
         (json.files?.length ? `, ${json.files.length} fichier(s)` : "")
     );
+    return json;
+}
+
+/** Evenements d'outil de fin : echec du pilote -> throw, sinon « done ». */
+function annoncerFinPilote({ opts, fiche, config, json }: TourWebchatDeps & { json: DriverJson }): void {
     if (!json.ok) {
       opts.cb.onToolEvent?.({
         name: `Chat web · ${fiche.label}`,
@@ -209,7 +238,10 @@ export async function runWebchatTurn(opts: {
         ? `${json.files.length} fichier(s) écrit(s) dans ${config.outDir}`
         : `${Math.round(json.elapsed_s ?? 0)} s`,
     });
+}
 
+/** Livrable du tour : les fichiers re-controles sous outDir, sinon le texte. */
+function livrerResultatWebchat({ opts, fiche, config, json }: TourWebchatDeps & { json: DriverJson }): WebchatTurnResult {
     if (json.files?.length) {
       const files: { name: string; bytes: number; path: string }[] = [];
       const refused = json.refused ?? [];
@@ -244,11 +276,6 @@ export async function runWebchatTurn(opts: {
       model: webchatModelLabel(opts.modelId) ?? opts.modelId,
       provider: WEBCHAT_PROVIDER_LABEL,
     };
-  };
-
-  const next = queue.then(job, job);
-  queue = next.catch(() => {});
-  return next;
 }
 
 /** Consigne passée par fichier (évite les limites de ligne de commande). */
