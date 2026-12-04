@@ -1,0 +1,19 @@
+P4-ac — bloc replis de la carte moteur, AVANT (build P4-ab) / APRES (build P4-ac)
+
+  bouton_autre_poste   brut  1028/ 1028 IDENTIQUE | canonique  1013/ 1013 IDENTIQUE
+  formulaire           brut  3583/ 3583 IDENTIQUE | canonique  3553/ 3553 IDENTIQUE
+  historique           brut  4258/ 4258 IDENTIQUE | canonique  4254/ 4254 IDENTIQUE
+
+ETATS-DEUX : le formulaire a ete OUVERT par un clic reel sur le lien
+« Hermes est installe sur un autre poste » (etat local advOpen, rien en
+base), capture, puis REFERME par un second clic — aria-expanded verifie
+a false dans les deux passes.
+
+Branches exercees : lien discret + formulaire guide (adresse, code d'acces,
+bouton « Relier cette gateway »), historique replyé. NON exercees a l'ecran :
+branchement et debranchement REELLEMENT valides (ils ecriraient la passerelle
+dans les reglages), bouton « Debrancher » (state.gatewayUrl vide ici), lien
+« Documents generes » (onNavigateStorage non fourni a cet endroit),
+historique non vide (> 0 etape) — corps VERBATIM, preuve par rejeu.
+
+VERDICT : les trois pieces sont IDENTIQUES en forme canonique

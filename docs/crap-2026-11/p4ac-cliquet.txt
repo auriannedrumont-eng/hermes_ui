@@ -1,0 +1,11 @@
+avant : 25 fonctions, max 30 ; après : 29 fonctions, max 15
+GROSSIES (0) :
+BAISSES (1) :
+    30 ->   12  (-18)  AgentMotorReplis
+NOUVELLES (4) :
+     8              relierGateway
+     6              LigneJournal
+     4              HistoriqueEtapes
+     4              debrancherGateway
+
+CLIQUET : aucune fonction existante n'a grossi — OK

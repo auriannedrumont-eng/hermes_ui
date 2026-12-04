@@ -1,0 +1,36 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                              CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------
+ApercuNotes                    components.settings.agent-motor-card   15   N/A       N/A
+ActionsEntete                  components.settings.agent-motor-card   14   N/A       N/A
+AgentMotorReplis               components.settings.agent-motor-card   12   N/A       N/A
+FilEntete                      components.settings.agent-motor-card   12   N/A       N/A
+LigneFil                       components.settings.agent-motor-card   11   N/A       N/A
+messageDiagnostic              components.settings.agent-motor-card   11   N/A       N/A
+useMotorChamps                 components.settings.agent-motor-card   11   N/A       N/A
+FilLive                        components.settings.agent-motor-card    9   N/A       N/A
+libelleEtat                    components.settings.agent-motor-card    9   N/A       N/A
+surEtatMoteur                  components.settings.agent-motor-card    9   N/A       N/A
+relierGateway                  components.settings.agent-motor-card    8   N/A       N/A
+useFilOperation                components.settings.agent-motor-card    8   N/A       N/A
+ScenarioProbleme               components.settings.agent-motor-card    7   N/A       N/A
+appliquerJournalLog            components.settings.agent-motor-card    7   N/A       N/A
+problemeDetecte                components.settings.agent-motor-card    7   N/A       N/A
+CauseConnue                    components.settings.agent-motor-card    6   N/A       N/A
+LigneJournal                   components.settings.agent-motor-card    6   N/A       N/A
+toneDuMoteur                   components.settings.agent-motor-card    6   N/A       N/A
+useVerifieLabel                components.settings.agent-motor-card    6   N/A       N/A
+demanderMiseAJour              components.settings.agent-motor-card    5   N/A       N/A
+demanderRetourArriere          components.settings.agent-motor-card    5   N/A       N/A
+demanderVerification           components.settings.agent-motor-card    5   N/A       N/A
+AgentMotorCard                 components.settings.agent-motor-card    4   N/A       N/A
+HistoriqueEtapes               components.settings.agent-motor-card    4   N/A       N/A
+debrancherGateway              components.settings.agent-motor-card    4   N/A       N/A
+surChangementMoteur            components.settings.agent-motor-card    2   N/A       N/A
+useCopieMessage                components.settings.agent-motor-card    2   N/A       N/A
+AgentMotorBlocs                components.settings.agent-motor-card    1   N/A       N/A
+AgentMotorEnTete               components.settings.agent-motor-card    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

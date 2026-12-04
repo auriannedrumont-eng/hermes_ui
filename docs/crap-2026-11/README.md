@@ -1008,6 +1008,10 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   (P4-ab 04/12 — ArtifactCard : en-tete, statut, actions et zone d'apercu en 4 feuilles,
   sous-blocs remplaces par bornes textuelles, chaine d'etats en fragment ; preuve par
   rejeu ; preuve des cartes servies, deux conversations, brut et forme canonique).
+  `p4ac_agent_motor_replis_feuilles.py` + `preuve_p4ac_verbatim.py` + `p4ac_ecrans_compare.py`
+  (P4-ac 04/12 — AgentMotorReplis : gestes de la gateway distante en fonctions de module,
+  historique en deux composants, formulaire laisse dans l'orchestrateur ; preuve par rejeu ;
+  preuve des trois pieces servies, formulaire ouvert par clic reel puis referme).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

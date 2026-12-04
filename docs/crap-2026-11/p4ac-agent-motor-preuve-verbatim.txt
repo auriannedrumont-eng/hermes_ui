@@ -1,0 +1,28 @@
+P4-ac — preuve verbatim sur 327a6a8
+
+source HEAD : 56607 octets, 1341 lignes
+attendu     : 60355 octets (rejeu du transformer)
+livre       : 60355 octets
+IDENTIQUE OCTET PAR OCTET : OUI
+
+Tranches presentes TELLES QUELLES dans le fichier livre :
+  geste relier (628-655)                  28 lignes : VERBATIM
+  geste debrancher (671-689)              19 lignes : VERBATIM
+  ligne de journal (717-736)              20 lignes : VERBATIM
+  historique sans la boucle : 704-716     13 lignes : VERBATIM
+  historique sans la boucle : 737-748     12 lignes : VERBATIM
+
+Trois reprises (un appel a la place d'un bloc, corps deplace) :
+  onClick async 628-655      -> void relierGateway({ … })
+  onClick async 671-689      -> void debrancherGateway({ … })
+  item de boucle 717-736     -> <LigneJournal key={e.id} e={e} />
+  (plus le bloc historique 704-748 -> <HistoriqueEtapes journal={journal} />,
+   dont les segments 704-716 et 737-748 restent verbatim, listes ci-dessus)
+
+Feuilles presentes dans le fichier livre :
+  relierGateway        : OUI
+  debrancherGateway    : OUI
+  LigneJournal         : OUI
+  HistoriqueEtapes     : OUI
+
+Fichier livre : 1424 lignes (+83 par rapport au HEAD).

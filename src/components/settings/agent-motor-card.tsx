@@ -535,6 +535,160 @@ function AgentMotorBlocs({
   );
 }
 
+// ── Feuilles d'AgentMotorReplis (audit CRAP 2026-11, P4-ac) : gestes de la
+// gateway distante en fonctions de module, historique en composants. Corps
+// VERBATIM : seules les références sorties de portée sont reprises (liste dans
+// la preuve).
+
+interface RepliGatewayDeps {
+  onConnectGateway?: (
+    url: string,
+    token?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  advUrl: string;
+  advToken: string;
+  setAdvBusy: Dispatch<SetStateAction<boolean>>;
+  setAdvOpen: Dispatch<SetStateAction<boolean>>;
+  setAdvUrl: Dispatch<SetStateAction<string>>;
+  setAdvToken: Dispatch<SetStateAction<string>>;
+  toast: ToastFn;
+}
+
+interface LigneJournalProps {
+  e: JournalWire;
+}
+
+/** Relie cette application à une gateway distante (rien ne part sans validation). */
+async function relierGateway(deps: RepliGatewayDeps) {
+  const {
+    onConnectGateway,
+    advUrl,
+    advToken,
+    setAdvBusy,
+    setAdvOpen,
+    setAdvUrl,
+    setAdvToken,
+    toast,
+  } = deps;
+                    if (!onConnectGateway || !advUrl.trim()) return;
+                    setAdvBusy(true);
+                    try {
+                      const res = await onConnectGateway(
+                        advUrl.trim(),
+                        advToken.trim() || undefined,
+                      );
+                      if (res.ok) {
+                        toast({ title: "Gateway reliée", description: `Branché sur ${advUrl.trim()}.` });
+                        setAdvOpen(false);
+                        setAdvUrl("");
+                        setAdvToken("");
+                      } else {
+                        toast({
+                          title: "Branchement refusé",
+                          description: res.error ?? "La gateway n'a pas répondu.",
+                          variant: "destructive",
+                        });
+                      }
+                    } catch (err) {
+                      toast({
+                        title: "Branchement refusé",
+                        description: err instanceof Error ? err.message : "Erreur inconnue",
+                        variant: "destructive",
+                      });
+                    } finally {
+                      setAdvBusy(false);
+                    }
+}
+
+/** Débranche la gateway distante : retour au défaut automatique (agent local). */
+async function debrancherGateway(deps: RepliGatewayDeps) {
+  const {
+    onConnectGateway,
+    setAdvBusy,
+    setAdvOpen,
+    setAdvUrl,
+    setAdvToken,
+    toast,
+  } = deps;
+                      if (!onConnectGateway) return;
+                      setAdvBusy(true);
+                      try {
+                        const res = await onConnectGateway("");
+                        if (res.ok) {
+                          toast({ title: "Gateway débranchée", description: "Retour au défaut automatique (agent local)." });
+                          setAdvOpen(false);
+                          setAdvUrl("");
+                          setAdvToken("");
+                        } else {
+                          toast({
+                            title: "Débranchement refusé",
+                            description: res.error ?? "La gateway n'a pas répondu.",
+                            variant: "destructive",
+                          });
+                        }
+                      } finally {
+                        setAdvBusy(false);
+                      }
+}
+
+/** Une ligne d'historique : heure, libellé, version et verdict. */
+function LigneJournal({ e }: LigneJournalProps) {
+  return (
+                  <div
+                    key={e.id}
+                    className="flex flex-wrap items-baseline justify-between gap-x-3.5 gap-y-0.5 border-b border-border py-1.5 last:border-b-0"
+                  >
+                    <span className="flex-none font-mono text-[11px] tabular-nums text-muted-foreground">
+                      {df.format(new Date(e.at))}
+                    </span>
+                    <span className="min-w-0 flex-1 text-[12.5px]">
+                      {e.label}
+                      {e.version ? <b className="ml-1.5 font-mono text-[11px] tabular-nums">v{e.version}</b> : null}
+                    </span>
+                    <span
+                      className={
+                        "flex-none text-[11px] font-semibold " +
+                        (e.resultat === "ok" ? "text-success" : e.resultat === "echec" ? "text-destructive" : "text-muted-foreground")
+                      }
+                    >
+                      {e.resultat === "ok" ? "✓" : e.resultat === "echec" ? "✕" : "·"}
+                    </span>
+                  </div>
+  );
+}
+
+/** Historique de la carte : les huit dernières étapes, compte honnête. */
+function HistoriqueEtapes({ journal }: { journal: JournalWire[] }) {
+  return (
+        <details className="mt-2 group">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 py-1 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="size-[11px] transition-transform group-open:rotate-180" strokeWidth={3} />
+            Historique · {journal.length} étape{journal.length > 1 ? "s" : ""}
+          </summary>
+          <div className="mt-1.5 rounded-[10px] border border-dashed border-border px-4 py-2">
+            {journal.length === 0 ? (
+              <p className="py-1 text-[12.5px] text-muted-foreground">
+                Rien pour l&apos;instant — l&apos;historique se remplit à la première vérification.
+              </p>
+            ) : (
+              <>
+                {journal.slice(0, 8).map((e) => (
+                  <LigneJournal key={e.id} e={e} />
+                ))}
+                {/* Lot audit : l'en-tête annonçait N étapes mais n'en montrait
+                    que 8 — le compte est maintenant honnête. */}
+                {journal.length > 8 ? (
+                  <p className="pt-1.5 text-[11px] text-muted-foreground">
+                    Les 8 plus récentes sont affichées sur {journal.length}.
+                  </p>
+                ) : null}
+              </>
+            )}
+          </div>
+        </details>
+  );
+}
+
 /** Feuille 3 — les replis et le pied de carte : étape guidée « autre poste »
  *  (formulaire relié à gateway:set), historique (ex carnet de bord) et lien
  *  documents générés. Corps déplacés VERBATIM de l'orchestrateur (chantier
@@ -624,36 +778,18 @@ function AgentMotorReplis({
                 <Button
                   type="button"
                   disabled={advBusy || !advUrl.trim() || !onConnectGateway}
-                  onClick={async () => {
-                    if (!onConnectGateway || !advUrl.trim()) return;
-                    setAdvBusy(true);
-                    try {
-                      const res = await onConnectGateway(
-                        advUrl.trim(),
-                        advToken.trim() || undefined,
-                      );
-                      if (res.ok) {
-                        toast({ title: "Gateway reliée", description: `Branché sur ${advUrl.trim()}.` });
-                        setAdvOpen(false);
-                        setAdvUrl("");
-                        setAdvToken("");
-                      } else {
-                        toast({
-                          title: "Branchement refusé",
-                          description: res.error ?? "La gateway n'a pas répondu.",
-                          variant: "destructive",
-                        });
-                      }
-                    } catch (err) {
-                      toast({
-                        title: "Branchement refusé",
-                        description: err instanceof Error ? err.message : "Erreur inconnue",
-                        variant: "destructive",
-                      });
-                    } finally {
-                      setAdvBusy(false);
-                    }
-                  }}
+                  onClick={() =>
+                    void relierGateway({
+                      onConnectGateway,
+                      advUrl,
+                      advToken,
+                      setAdvBusy,
+                      setAdvOpen,
+                      setAdvUrl,
+                      setAdvToken,
+                      toast,
+                    })
+                  }
                   className="mt-3 h-8 w-full rounded-lg bg-hermes text-[12.5px] font-semibold text-hermes-foreground hover:bg-hermes/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {advBusy ? "Branchement…" : "Relier cette gateway"}
@@ -667,27 +803,18 @@ function AgentMotorReplis({
                     type="button"
                     variant="outline"
                     disabled={advBusy}
-                    onClick={async () => {
-                      if (!onConnectGateway) return;
-                      setAdvBusy(true);
-                      try {
-                        const res = await onConnectGateway("");
-                        if (res.ok) {
-                          toast({ title: "Gateway débranchée", description: "Retour au défaut automatique (agent local)." });
-                          setAdvOpen(false);
-                          setAdvUrl("");
-                          setAdvToken("");
-                        } else {
-                          toast({
-                            title: "Débranchement refusé",
-                            description: res.error ?? "La gateway n'a pas répondu.",
-                            variant: "destructive",
-                          });
-                        }
-                      } finally {
-                        setAdvBusy(false);
-                      }
-                    }}
+                    onClick={() =>
+                      void debrancherGateway({
+                        onConnectGateway,
+                        advUrl,
+                        advToken,
+                        setAdvBusy,
+                        setAdvOpen,
+                        setAdvUrl,
+                        setAdvToken,
+                        toast,
+                      })
+                    }
                     className="mt-2 h-8 w-full rounded-lg border-border text-[12.5px] font-semibold text-muted-foreground hover:text-foreground"
                   >
                     Débrancher cette gateway
@@ -701,51 +828,7 @@ function AgentMotorReplis({
         {/* Historique (ex carnet de bord) : repli de LA carte — plus de
             carte séparée, plus de redite. <details> natif : l'état ouvert
             vit dans le DOM, pas dans React. */}
-        <details className="mt-2 group">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 py-1 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
-            <ChevronDown className="size-[11px] transition-transform group-open:rotate-180" strokeWidth={3} />
-            Historique · {journal.length} étape{journal.length > 1 ? "s" : ""}
-          </summary>
-          <div className="mt-1.5 rounded-[10px] border border-dashed border-border px-4 py-2">
-            {journal.length === 0 ? (
-              <p className="py-1 text-[12.5px] text-muted-foreground">
-                Rien pour l&apos;instant — l&apos;historique se remplit à la première vérification.
-              </p>
-            ) : (
-              <>
-                {journal.slice(0, 8).map((e) => (
-                  <div
-                    key={e.id}
-                    className="flex flex-wrap items-baseline justify-between gap-x-3.5 gap-y-0.5 border-b border-border py-1.5 last:border-b-0"
-                  >
-                    <span className="flex-none font-mono text-[11px] tabular-nums text-muted-foreground">
-                      {df.format(new Date(e.at))}
-                    </span>
-                    <span className="min-w-0 flex-1 text-[12.5px]">
-                      {e.label}
-                      {e.version ? <b className="ml-1.5 font-mono text-[11px] tabular-nums">v{e.version}</b> : null}
-                    </span>
-                    <span
-                      className={
-                        "flex-none text-[11px] font-semibold " +
-                        (e.resultat === "ok" ? "text-success" : e.resultat === "echec" ? "text-destructive" : "text-muted-foreground")
-                      }
-                    >
-                      {e.resultat === "ok" ? "✓" : e.resultat === "echec" ? "✕" : "·"}
-                    </span>
-                  </div>
-                ))}
-                {/* Lot audit : l'en-tête annonçait N étapes mais n'en montrait
-                    que 8 — le compte est maintenant honnête. */}
-                {journal.length > 8 ? (
-                  <p className="pt-1.5 text-[11px] text-muted-foreground">
-                    Les 8 plus récentes sont affichées sur {journal.length}.
-                  </p>
-                ) : null}
-              </>
-            )}
-          </div>
-        </details>
+        <HistoriqueEtapes journal={journal} />
 
         {/* Lien documents générés : un lien du fil, pas un bouton en pied
             de carte (v3 : les détails sont des liens, pas des panneaux). */}

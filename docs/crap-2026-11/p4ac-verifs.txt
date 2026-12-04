@@ -1,0 +1,92 @@
+== P4-ac 2026-12-04 — verifications (tsc, eslint, Vitest, suite, crapper, pile, carte moteur) ==
+
+Vingt-deuxieme et DERNIERE cible du chantier d'interface : AgentMotorReplis 30
+(src/components/settings/agent-motor-card.tsx, 1 341 lignes, 56 607 octets, CRLF)
+— le bloc des replis de la carte moteur (Parametres, Systeme) : lien « Hermes
+est installe sur un autre poste » et son etape guidee, historique, lien
+documents generes.
+
+1) Les deux gestes de la gateway distante sortent en fonctions de module, corps
+   VERBATIM : relierGateway 8 (28 lignes) et debrancherGateway 4 (19 lignes).
+   Leurs `onClick={async () => { … }}` deviennent des enveloppes d'une ligne a
+   objet `deps` (onConnectGateway, advUrl, advToken, setAdvBusy, setAdvOpen,
+   setAdvUrl, setAdvToken, toast) — deps destructuré sous le MEME nom, donc le
+   corps ne change pas d'un caractere.
+
+2) L'historique sort en deux composants, corps verbatim : HistoriqueEtapes 4
+   (`<details>` natif, compte honnete des etapes) et LigneJournal 6 (une ligne :
+   heure, libelle, version, verdict). La prop porte le nom de la variable du
+   corps (`e`), donc l'item de la boucle devient un appel SANS reprise :
+   `<LigneJournal key={e.id} e={e} />`.
+
+   Le formulaire « autre poste » RESTE dans l'orchestrateur : ses trois etats
+   (advUrl, advToken, advBusy) et `toast` y vivaient deja, et son JSX n'ajoute
+   que les deux appels. AgentMotorReplis : CC 30 -> 12.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint --
+src/components/settings/agent-motor-card.tsx
+  AVANT (HEAD 327a6a8, worktree detache) : 1 erreur + 1 avertissement
+  APRES (fichier livre)                  : 1 erreur + 1 avertissement, MEMES regles
+  (react-hooks/preserve-manual-memoization sur le useMemo de useVerifieLabel,
+  @typescript-eslint/no-unused-vars sur `logAt` — anterieurs au diff, intacts ;
+  seuls les numeros de ligne ont bouge, les feuilles etant inserees au-dessus)
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts) --
+AVANT (reference : worktree detache de HEAD 327a6a8) : 26/38, 1 ignore, 11 echecs
+APRES (arbre livre)                                  : 24/38, 1 ignore, 13 echecs
+18 noms d'echec IDENTIQUES ; les deux de plus sont la meme paire EBUSY qu'en
+P4-aa et P4-ab, la pile etant VIVANTE pendant les deux runs :
+test-agent-resolution.ts et test-pool-ghost-streams.ts. Aucun echec propre au
+diff. (p4ac-suite-{avant,apres}.txt)
+
+-- crapper (--no-coverage ; p4ac-agent-motor-{avant,apres}.txt ; p4ac-cliquet.txt) --
+   AgentMotorReplis   30 -> 12   (relierGateway 8 · LigneJournal 6 ·
+                                  HistoriqueEtapes 4 · debrancherGateway 4)
+   (25 fonctions avant, 29 apres) — GROSSIES 0, BAISSES 1, NOUVELLES 4.
+   Le plafond du FICHIER passe de 30 a 15 (ApercuNotes, anterieur).
+Interface entiere (p4ac-crap-interface.txt ; « au-dessus de 30 » = >= 30) :
+739 fonctions, AUCUNE au-dessus de 30, max 29 (useDictation) — 735 fonctions et
+1 au-dessus de 30 (30) apres P4-ab. Le classement de l'interface est SOLDÉ.
+
+-- Preuve verbatim (rejeu du transformer sur `git show 327a6a8:`, OCTET PAR OCTET) --
+preuve_p4ac_verbatim.py : 56 607 -> 60 355 octets, IDENTIQUE OCTET PAR OCTET ;
+5 tranches VERBATIM (geste relier 28 lignes, geste debrancher 19, ligne de
+journal 20, historique tete 13, historique queue 12) ; 3 reprises (les deux
+onClick et l'item de boucle) plus le bloc historique remplace par son appel.
+(p4ac-agent-motor-preuve-verbatim.txt)
+
+-- Pile (entree reelle : Hermes-Web.exe via Start-Process, appel separe) --
+Arret : taskkill /T /F du superviseur (10204) — 5 ports fermes
+(3000/3003/3004/9140/81). Build manuel avec le jeton de service, copies du
+lanceur, marqueur .next/build-rev ecrit a HEAD 327a6a8 (source modifie sans
+commit : falsification documentee). BUILD_ID GOsyZAjQ2JmC7i61qtTP5, ecrit a
+01:02:07 — POSTERIEUR au source (01:01:09) ; 5 ports ouverts apres relance.
+Empreinte du build SERVI : le chunk qui porte la carte
+(_next/static/chunks/0otfq_qvmk44y.js, 657 922 octets, sha256
+791e17ac01e6ff47bbf8076abc4a28111657f7b63565f4bd8ab3000415648d56) est la SEULE
+copie de ce texte sur disque et il se sert avec le MEME sha256 sur :81 ; il
+contient les cles d'objet NOUVELLES `advUrl:` x3, `advToken:` x3,
+`setAdvBusy:` x4 — les objets `deps` des deux feuilles. Le NOM `relierGateway`
+n'y est pas (les noms de fonctions sont minifies) : c'est la cle d'objet qui
+prouve le nouveau code, pas le nom.
+
+-- Rendu servi (navigateur 1440x900 ; capture par gestes reels, comparateur
+   scripts/p4ac_ecrans_compare.py) --
+AVANT = build P4-ab encore servi (capture faite pile vivante, avant l'arret) ;
+APRES = build P4-ac. Parametres -> Systeme, trois pieces :
+   bouton « Hermes est installe sur un autre poste »   1 028 car. IDENTIQUE
+   formulaire guide (ouvert par clic reel, puis referme) 3 583     IDENTIQUE
+   historique replie                                    4 258     IDENTIQUE
+   IDENTIQUES en brut ET en forme canonique (1 013 / 3 553 / 4 254).
+   aria-expanded verifie a false apres fermeture, dans les deux passes ; aucune
+   ecriture : le formulaire n'est jamais valide.
+Branches NON exercees a l'ecran (dit) : branchement et debranchement REELLEMENT
+valides (ils ecriraient la passerelle dans les reglages), bouton « Debrancher »
+(state.gatewayUrl vide sur cette installation), lien « Documents generes »
+(onNavigateStorage non fourni a cet endroit), historique non vide — leurs corps
+sont VERBATIM, prouves par le rejeu.
