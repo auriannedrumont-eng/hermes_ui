@@ -17,7 +17,6 @@ import { Pastille } from "@/components/settings/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { emitAck } from "@/lib/emit-ack";
-import { getSocket } from "@/lib/socket";
 
 interface SiteStatus {
   id: string;
@@ -70,6 +69,17 @@ function setServerSetting(key: string, value: string | number): Promise<boolean>
 // découpés du HEAD (aucun renommage) ; les commentaires internes accompagnent
 // leurs corps. Les setters React sont passés en deps explicites.
 
+/** Relit l'état du pilote webchat — chien de garde 8 s (revue M-8) : une
+ *  socket muette laisse l'état précédent au lieu de laisser l'appelant en
+ *  attente indéfinie. */
+function relireStatutWebchat(
+  setStatus: Dispatch<SetStateAction<WebchatStatusPayload | null>>
+): void {
+  void emitAck<WebchatStatusPayload>("webchat:status").then((res) => {
+    if (res) setStatus(res);
+  });
+}
+
 function chargerStatutWebchat(deps: {
   setStatus: Dispatch<SetStateAction<WebchatStatusPayload | null>>;
   setSettingsLoaded: Dispatch<SetStateAction<boolean>>;
@@ -78,7 +88,7 @@ function chargerStatutWebchat(deps: {
   setDrafts: Dispatch<SetStateAction<ServerSettings>>;
 }): void {
   const { setStatus, setSettingsLoaded, setLoadError, setSettings, setDrafts } = deps;
-    getSocket().emit("webchat:status", (res: WebchatStatusPayload) => setStatus(res));
+    relireStatutWebchat(setStatus);
     const keys = [
       "fork.webchat.port",
       "fork.webchat.timeoutS",
@@ -183,13 +193,13 @@ async function enregistrerTout(
     if (failed.length === 0) {
       setFlash("Enregistré — pris en compte au prochain tour webchat.");
       setTimeout(() => setFlash(null), 3500);
-      getSocket().emit("webchat:status", (res: WebchatStatusPayload) => setStatus(res));
+      relireStatutWebchat(setStatus);
     } else {
       setError(
         `Échec de l'enregistrement pour ${failed.length} réglage(s) sur ${targets.length} — les autres sont enregistrés.`
       );
       setTimeout(() => setError(null), 6000);
-      getSocket().emit("webchat:status", (res: WebchatStatusPayload) => setStatus(res));
+      relireStatutWebchat(setStatus);
     }
 }
 
@@ -225,7 +235,7 @@ async function ouvrirNavigateur(
       setError(res.error ?? "Ouverture impossible.");
       setTimeout(() => setError(null), 6000);
     }
-    getSocket().emit("webchat:status", (s: WebchatStatusPayload) => setStatus(s));
+    relireStatutWebchat(setStatus);
 }
 
 async function fermerNavigateur(deps: {
@@ -242,7 +252,7 @@ async function fermerNavigateur(deps: {
           : "Le navigateur de pilotage n'était pas lancé."
     );
     setTimeout(() => setFlash(null), 3500);
-    getSocket().emit("webchat:status", (s: WebchatStatusPayload) => setStatus(s));
+    relireStatutWebchat(setStatus);
 }
 
 function valeursFormulaires(

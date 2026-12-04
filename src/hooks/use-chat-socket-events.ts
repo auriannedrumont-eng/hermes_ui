@@ -9,6 +9,7 @@
 import { useEffect } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 import { streamStore } from "@/lib/stream-store";
 import { BUILD_REVISION } from "@/lib/build-revision";
 import { useProjects } from "@/hooks/use-projects";
@@ -482,8 +483,10 @@ export function useChatSocketEvents(deps: ChatSocketEventsDeps) {
       // v0.3.3 : réveil — le service vérifie de lui-même (démarrage + 6 h),
       // mais une coupure peut avoir manqué une diffusion : demander l'état
       // au retour, pour que le point orange apparaisse sans délai.
-      socket.emit("system:update-check", (state?: unknown) => {
-        if (state && typeof state === "object") setUpdateState(state as UpdateCheckResult);
+      // Revue M-8 : ack borné (8 s) — un service muet ne laisse pas le point
+      // orange dans le doute pour toujours.
+      void emitAck<UpdateCheckResult>("system:update-check").then((state) => {
+        if (state && typeof state === "object") setUpdateState(state);
       });
       // Reprise après coupure : la PREMIÈRE connexion n'a rien à
       // resynchroniser (aucune conversation ouverte), une RECONNEXION

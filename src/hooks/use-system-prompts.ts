@@ -32,7 +32,6 @@ const INSTRUCTIONS_TOAST = {
 // sous le MÊME nom, les useCallback gardent signature et deps inchangés.
 
 type PromptToast = ReturnType<typeof useToast>["toast"];
-type ChatSocket = ReturnType<typeof getSocket>;
 
 interface DepsPrompt {
   setPrompt: Dispatch<SetStateAction<ConversationPrompt | null>>;
@@ -204,18 +203,44 @@ interface DepsChargement {
   setCustomMaxChars: Dispatch<SetStateAction<number>>;
 }
 
+/** Ack `system-prompts:list` : la bibliothèque remplace l'affichée. */
+function surPresets(setPresets: Dispatch<SetStateAction<SystemPromptPreset[]>>) {
+  return (res: { presets?: SystemPromptPreset[] } | null): void => {
+    if (Array.isArray(res?.presets)) setPresets(res.presets);
+  };
+}
+
+/** Ack `custom-instructions:get` : texte global et sa limite. */
+function surInstructions(deps: Omit<DepsChargement, "setPresets">) {
+  const { setCustomInstructions, setCustomMaxChars } = deps;
+  return (res: { value?: string; maxChars?: number } | null): void => {
+    if (typeof res?.value === "string") setCustomInstructions(res.value);
+    if (typeof res?.maxChars === "number") setCustomMaxChars(res.maxChars);
+  };
+}
+
+/** Ack `system-prompt:get` : la garde anti-course (ack de A vs écran de B)
+ *  vit ici, plus dans le hook. */
+function surPromptConversation(
+  annule: () => boolean,
+  setPrompt: Dispatch<SetStateAction<ConversationPrompt | null>>
+) {
+  return (res: { prompt?: ConversationPrompt | null } | null): void => {
+    if (annule()) return;
+    if (res) setPrompt(res.prompt ?? null);
+  };
+}
+
 /** Charge la bibliothèque de presets et les instructions globales. */
-function rafraichirBibliotheque(socket: ChatSocket, deps: DepsChargement): void {
+function rafraichirBibliotheque(deps: DepsChargement): void {
   const { setPresets, setCustomInstructions, setCustomMaxChars } = deps;
-      socket.emit("system-prompts:list", (res: { presets?: SystemPromptPreset[] } = {}) => {
-        if (Array.isArray(res.presets)) setPresets(res.presets);
-      });
-      socket.emit(
-        "custom-instructions:get",
-        (res: { value?: string; maxChars?: number } = {}) => {
-          if (typeof res.value === "string") setCustomInstructions(res.value);
-          if (typeof res.maxChars === "number") setCustomMaxChars(res.maxChars);
-        }
+      // Revue M-8 : deux lectures bornées (8 s) — un service muet ne laisse
+      // pas la bibliothèque et les instructions sur l'état précédent sans le dire.
+      void emitAck<{ presets?: SystemPromptPreset[] }>("system-prompts:list").then(
+        surPresets(setPresets)
+      );
+      void emitAck<{ value?: string; maxChars?: number }>("custom-instructions:get").then(
+        surInstructions({ setCustomInstructions, setCustomMaxChars })
       );
 }
 
@@ -233,7 +258,7 @@ export function useSystemPrompts(activeConversationId: string | null) {
   useEffect(() => {
     const socket = getSocket();
     const refresh = () =>
-      rafraichirBibliotheque(socket, { setPresets, setCustomInstructions, setCustomMaxChars });
+      rafraichirBibliotheque({ setPresets, setCustomInstructions, setCustomMaxChars });
     if (socket.connected) refresh();
     socket.on("connect", refresh);
     return () => {
@@ -255,17 +280,14 @@ export function useSystemPrompts(activeConversationId: string | null) {
   }
   useEffect(() => {
     if (!activeConversationId) return;
-    const socket = getSocket();
     // Revue P1-P7 : garde anti-course — l'ack lent de A n'écrase plus le
     // prompt affiché pour B quand l'utilisateur navigue vite A → B.
     let cancelled = false;
-    socket.emit(
-      "system-prompt:get",
-      { conversationId: activeConversationId },
-      (res: { prompt?: ConversationPrompt | null } = {}) => {
-        if (!cancelled) setPrompt(res.prompt ?? null);
-      }
-    );
+    // Revue M-8 : lecture bornée (8 s) — l'ack lent de A n'écrase plus le
+    // prompt affiché pour B, et un service muet ne laisse pas l'ancien.
+    void emitAck<{ prompt?: ConversationPrompt | null }>("system-prompt:get", {
+      conversationId: activeConversationId,
+    }).then(surPromptConversation(() => cancelled, setPrompt));
     return () => {
       cancelled = true;
     };

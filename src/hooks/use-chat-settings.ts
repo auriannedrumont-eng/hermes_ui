@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import {
   deleteClientSetting,
   onSettingsChanged,
+  ouDefaut,
   readClientSetting,
   writeClientSetting,
 } from "@/lib/settings";
@@ -34,14 +35,17 @@ const EXPERT_SEED_KEY = "hermes.expert.seed";
 
 /** Réglages expert persistés (champs absents = valeur par défaut). */
 function lireExpertPersiste(): ExpertSettings {
-    // Mode expert (F-22) : champs individuels, absents = défaut du fournisseur
-    const savedTemperature = readClientSetting<number | null>(EXPERT_TEMPERATURE_KEY);
-    const savedMaxTokens = readClientSetting<number | null>(EXPERT_MAX_TOKENS_KEY);
-    const savedSeed = readClientSetting<number | null>(EXPERT_SEED_KEY);
+    // Mode expert (F-22) : champs individuels, absents = défaut du fournisseur.
+    // Revue M-10 : le lecteur rend `number | undefined` (une clé absente du
+    // registre n'est plus déguisée en valeur typée) — seul un nombre
+    // effectivement lu devient un champ.
+    const savedTemperature = readClientSetting<number>(EXPERT_TEMPERATURE_KEY);
+    const savedMaxTokens = readClientSetting<number>(EXPERT_MAX_TOKENS_KEY);
+    const savedSeed = readClientSetting<number>(EXPERT_SEED_KEY);
     return {
-      ...(savedTemperature !== null ? { temperature: savedTemperature } : {}),
-      ...(savedMaxTokens !== null ? { maxTokens: savedMaxTokens } : {}),
-      ...(savedSeed !== null ? { seed: savedSeed } : {}),
+      ...(typeof savedTemperature === "number" ? { temperature: savedTemperature } : {}),
+      ...(typeof savedMaxTokens === "number" ? { maxTokens: savedMaxTokens } : {}),
+      ...(typeof savedSeed === "number" ? { seed: savedSeed } : {}),
     };
 }
 
@@ -129,11 +133,11 @@ export function useChatSettings() {
   const [models, setModels] = useState<ModelOption[]>([]);
   const [modelsSource, setModelsSource] = useState<ModelsResult["source"] | null>(null);
   const [selectedModel, setSelectedModelState] = useState<string | null>(() =>
-    readClientSetting<string | null>(MODEL_SETTING_KEY)
+    ouDefaut(readClientSetting<string | null>(MODEL_SETTING_KEY), null)
   );
   /** Effort de raisonnement (valeur brute du fournisseur, persisté). */
   const [effort, setEffortState] = useState<string | null>(() =>
-    readClientSetting<string>(EFFORT_SETTING_KEY)
+    ouDefaut(readClientSetting<string>(EFFORT_SETTING_KEY), null)
   );
   // ── Mode expert (F-22) : température, plafond de sortie, graine ─────
   /** Réglages expert persistés (champs absents = valeur par défaut). */

@@ -6,10 +6,82 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 import type { ShareView } from "@/lib/chat-types";
 import { useToast } from "@/hooks/use-toast";
 
 type ToastFn = ReturnType<typeof useToast>["toast"];
+
+/** Ack `share:get` : le lien de la conversation encore active, sinon rien.
+ *  F-03 : garde par ref (l'ancienne comparaison portait sur la variable de la
+ *  MÊME closure — toujours vraie si l'ack arrivait après un changement). */
+function surLienRecu(
+  id: string,
+  activeIdRef: { current: string | null },
+  setShare: (valeur: ShareView | null) => void
+) {
+  return (res: { share?: ShareView | null } | null): void => {
+    if (id !== activeIdRef.current) return;
+    if (res) setShare(res.share ?? null);
+  };
+}
+
+/** Crée le lien public (snapshot figé) et copie l'URL dans le presse-papier.
+ *  Revue M-8 : un service muet rend `null` au bout de 8 s, et l'échec est dit. */
+async function creerLienPartage(
+  id: string,
+  setShare: (valeur: ShareView | null) => void,
+  toast: ToastFn
+): Promise<ShareView | null> {
+  const res = await emitAck<{ share?: ShareView; error?: string }>("share:create", {
+    conversationId: id,
+  });
+  const lien = res?.share;
+  if (!lien) {
+    toast({
+      title: "Partage impossible",
+      description: res?.error ?? "Le service n'a pas répondu (8 s) — lien non créé.",
+      variant: "destructive",
+    });
+    return null;
+  }
+  setShare(lien);
+  const url = `${window.location.origin}/shared/${lien.token}`;
+  navigator.clipboard
+    ?.writeText(url)
+    .then(() => {
+      toast({
+        title: "Lien de partage créé et copié",
+        description: `${lien.messageCount} message(s) figés — lecture seule, révocable à tout moment.`,
+        duration: 4000,
+      });
+    })
+    .catch(() => {
+      toast({ title: "Lien de partage créé", description: url, duration: 6000 });
+    });
+  return lien;
+}
+
+/** Ack `share:revoke` : lien retiré, silence (8 s) dit sans mentir. */
+function surRevocation(
+  setShare: (valeur: ShareView | null) => void,
+  toast: ToastFn
+) {
+  return (res: { ok?: boolean; error?: string } | null): void => {
+    if (res?.ok) {
+      setShare(null);
+      toast({ title: "Lien révoqué", description: "La vue publique n'est plus accessible.", duration: 3000 });
+      return;
+    }
+    if (res === null) {
+      toast({
+        title: "Révocation incertaine",
+        description: "Le service n'a pas répondu (8 s) — vérifiez le lien avant de le transmettre.",
+        variant: "destructive",
+      });
+    }
+  };
+}
 
 export function useShareConversation(
   activeId: string | null,
@@ -36,17 +108,10 @@ export function useShareConversation(
   useEffect(() => {
     const id = activeId;
     if (!id) return;
-    const socket = getSocket();
-    socket.emit(
-      "share:get",
-      { conversationId: id },
-      (res: { share?: ShareView | null } = {}) => {
-        // F-03 : garde par ref (l'ancienne comparaison comparait la
-        // variable de la MÊME closure — toujours vraie si l'ack arrivait
-        // après un changement de conversation).
-        if (id !== activeIdRef.current) return;
-        setShare(res.share ?? null);
-      }
+    // Revue M-8 : ack borné (8 s). Silence = on ne conclut rien (le lien
+    // affiché reste celui du dernier ack reçu).
+    void emitAck<{ share?: ShareView | null }>("share:get", { conversationId: id }).then(
+      surLienRecu(id, activeIdRef, setShare)
     );
   }, [activeId]);
   useEffect(() => {
@@ -63,59 +128,17 @@ export function useShareConversation(
 
   /** Crée le lien public (snapshot figé) et copie l'URL dans le presse-papier. */
   const handleShareCreate = useCallback(async (): Promise<ShareView | null> => {
-    const id = activeId;
-    if (!id) return null;
-    return new Promise((resolve) => {
-      getSocket().emit(
-        "share:create",
-        { conversationId: id },
-        (res: { share?: ShareView; error?: string } = {}) => {
-          if (res.share) {
-            setShare(res.share);
-            const url = `${window.location.origin}/shared/${res.share.token}`;
-            navigator.clipboard
-              ?.writeText(url)
-              .then(() => {
-                toast({
-                  title: "Lien de partage créé et copié",
-                  description: `${res.share!.messageCount} message(s) figés — lecture seule, révocable à tout moment.`,
-                  duration: 4000,
-                });
-              })
-              .catch(() => {
-                toast({
-                  title: "Lien de partage créé",
-                  description: url,
-                  duration: 6000,
-                });
-              });
-          } else if (res.error) {
-            toast({
-              title: "Partage impossible",
-              description: res.error,
-              variant: "destructive",
-            });
-          }
-          resolve(res.share ?? null);
-        }
-      );
-    });
+    if (!activeId) return null;
+    return creerLienPartage(activeId, setShare, toast);
   }, [activeId, toast]);
 
   /** Révoque le lien actif (le destinataire voit « lien révoqué »). */
   const handleShareRevoke = useCallback(() => {
-    const id = activeId;
-    if (!id) return;
-    getSocket().emit(
-      "share:revoke",
-      { conversationId: id },
-      (res: { ok?: boolean } = {}) => {
-        if (res.ok) {
-          setShare(null);
-          toast({ title: "Lien révoqué", description: "La vue publique n'est plus accessible.", duration: 3000 });
-        }
-      }
-    );
+    if (!activeId) return;
+    void emitAck<{ ok?: boolean; error?: string }>("share:revoke", {
+      conversationId: activeId,
+    }).then(surRevocation(setShare, toast));
   }, [activeId, toast]);
+
   return { share, handleShareCreate, handleShareRevoke };
 }

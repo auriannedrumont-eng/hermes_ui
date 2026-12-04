@@ -5,7 +5,7 @@
 "use client";
 
 import { useCallback, type Dispatch, type SetStateAction } from "react";
-import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 import type { Attachment } from "@/lib/chat-types";
 
 const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024; // 15 Mo, aligné sur le service
@@ -38,20 +38,19 @@ export function useAttachmentsWiring(deps: AttachmentsDeps) {
         `« ${file.name} » dépasse la limite de ${MAX_ATTACHMENT_BYTES / 1024 / 1024} Mo`
       );
     }
-    const socket = getSocket();
     setUploadingCount((n) => n + 1);
     try {
       const dataBase64 = await fileToBase64(file);
-      return await new Promise<Attachment | null>((resolve, reject) => {
-        socket.emit(
-          "attachments:upload",
-          { name: file.name, mime: file.type || "application/octet-stream", dataBase64 },
-          (res: { attachment?: Attachment; error?: string }) => {
-            if (res?.attachment) resolve(res.attachment);
-            else reject(new Error(res?.error ?? "Échec de l'envoi du fichier"));
-          }
-        );
-      });
+      // Revue M-8 : ack borné (8 s) — l'upload tournait sinon indéfiniment
+      // (compteur « envoi en cours » figé, promesse jamais réglée).
+      const res = await emitAck<{ attachment?: Attachment; error?: string }>(
+        "attachments:upload",
+        { name: file.name, mime: file.type || "application/octet-stream", dataBase64 }
+      );
+      if (res?.attachment) return res.attachment;
+      throw new Error(
+        res?.error ?? "Le service n'a pas répondu (8 s) — fichier non envoyé."
+      );
     } finally {
       setUploadingCount((n) => Math.max(0, n - 1));
     }
@@ -60,14 +59,13 @@ export function useAttachmentsWiring(deps: AttachmentsDeps) {
   /** Transcrit un audio base64 en texte (dictée vocale). */
   const transcribeAudio = useCallback(
     (dataBase64: string, mime = "audio/webm"): Promise<string> =>
-      new Promise((resolve, reject) => {
-        getSocket().emit(
-          "audio:transcribe",
-          { dataBase64, mime },
-          (res: { text?: string; error?: string }) => {
-            if (typeof res?.text === "string" && res.text) resolve(res.text);
-            else reject(new Error(res?.error ?? "Échec de la transcription"));
-          }
+      emitAck<{ text?: string; error?: string }>("audio:transcribe", {
+        dataBase64,
+        mime,
+      }).then((res) => {
+        if (typeof res?.text === "string" && res.text) return res.text;
+        throw new Error(
+          res?.error ?? "Le service n'a pas répondu (8 s) — transcription annulée."
         );
       }),
     []

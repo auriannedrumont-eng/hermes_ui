@@ -19,7 +19,7 @@ import { AddLine, Pastille } from "@/components/settings/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDestructiveDialog } from "@/components/shared/confirm-destructive-dialog";
-import { deleteClientSetting, onSettingsChanged, readClientSetting, writeClientSetting } from "@/lib/settings";
+import { deleteClientSetting, onSettingsChanged, ouDefaut, readClientSetting, writeClientSetting } from "@/lib/settings";
 import { useChatProfiles } from "@/hooks/use-profiles";
 import { emitAck } from "@/lib/emit-ack";
 import { useToast } from "@/hooks/use-toast";
@@ -420,7 +420,7 @@ export function ProfilesSection() {
   const { toast } = useToast();
   // Id du profil appliqué — clé client interne, suivie en direct via le bus.
   const [appliedId, setAppliedId] = useState<string | null>(() =>
-    readClientSetting<string | null>(APPLIED_KEY)
+    ouDefaut(readClientSetting<string | null>(APPLIED_KEY), null)
   );
   useEffect(
     () =>

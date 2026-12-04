@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 import {
   STORAGE_UNDO_MS,
   formatArtifactBytes,
@@ -718,6 +719,47 @@ type DepsMutationStockage = {
   mountedRef: RefObject<boolean>;
 };
 
+/** Ack `storage:undo` : annulation confirmée, expirée ou incertaine — dit.
+ *  Corps HORS de annulerSuppression (cliquet crapper). */
+function surAnnulation(deps: DepsAnnulation, bytes: number, n: number) {
+  const { mountedRef, setFreedTotal, pushToast } = deps;
+  return (res: StorageUndoResult | StorageMutationError | null): void => {
+        if (!mountedRef.current) return;
+        if (!res) {
+          pushToast({
+            title: "Annulation non confirmée",
+            description: "Le service n'a pas répondu (8 s) — vérifiez la liste avant de conclure.",
+            tone: "warn",
+          });
+          return;
+        }
+        if ("ok" in res && res.ok) {
+          setFreedTotal((t) => ({ n: t.n - n, bytes: t.bytes - bytes }));
+          pushToast({
+            title: "Annulation faite",
+            description: n + " version" + (n > 1 ? "s" : "") + " restaurée" + (n > 1 ? "s" : "") + ".",
+            tone: "ok",
+          });
+        } else {
+          // Lot audit : ne plus annoncer « fenêtre expirée » pour TOUT
+          // échec — seul l'échec d'expiration a ce message.
+          const expired =
+            "error" in res && /expir/i.test(res.error ?? "");
+          pushToast({
+            title: expired
+              ? "Fenêtre d'annulation expirée"
+              : "Annulation impossible",
+            description: expired
+              ? `Les ${STORAGE_UNDO_MS / 1000} secondes sont passées — la suppression est définitive.`
+              : "error" in res && res.error
+                ? res.error
+                : "La suppression reste en place.",
+            tone: "warn",
+          });
+        }
+  };
+}
+
 /** Corps VERBATIM du useCallback undo (P4-m). */
 function annulerSuppression(
   { mountedRef, setFreedTotal, pushToast }: DepsAnnulation,
@@ -725,37 +767,13 @@ function annulerSuppression(
   bytes: number,
   n: number
 ) {
-      getSocket().emit(
-        "storage:undo",
-        { token },
-        (res: StorageUndoResult | StorageMutationError = {} as StorageMutationError) => {
-          if (!mountedRef.current) return;
-          if ("ok" in res && res.ok) {
-            setFreedTotal((t) => ({ n: t.n - n, bytes: t.bytes - bytes }));
-            pushToast({
-              title: "Annulation faite",
-              description: n + " version" + (n > 1 ? "s" : "") + " restaurée" + (n > 1 ? "s" : "") + ".",
-              tone: "ok",
-            });
-          } else {
-            // Lot audit : ne plus annoncer « fenêtre expirée » pour TOUT
-            // échec — seul l'échec d'expiration a ce message.
-            const expired =
-              "error" in res && /expir/i.test(res.error ?? "");
-            pushToast({
-              title: expired
-                ? "Fenêtre d'annulation expirée"
-                : "Annulation impossible",
-              description: expired
-                ? `Les ${STORAGE_UNDO_MS / 1000} secondes sont passées — la suppression est définitive.`
-                : "error" in res && res.error
-                  ? res.error
-                  : "La suppression reste en place.",
-              tone: "warn",
-            });
-          }
-        }
-      );
+      // Revue M-8 : ack borné (8 s) — sans réponse, on le dit (l'annulation
+      // n'est pas confirmée, la suppression reste peut-être en place).
+      // Revue M-8 : ack borné (8 s) — sans réponse, on le dit (l'annulation
+      // n'est pas confirmée, la suppression reste peut-être en place).
+      void emitAck<StorageUndoResult | StorageMutationError>("storage:undo", {
+        token,
+      }).then(surAnnulation({ mountedRef, setFreedTotal, pushToast }, bytes, n));
 }
 
 /** Corps VERBATIM de deleteVersion (P4-m). */

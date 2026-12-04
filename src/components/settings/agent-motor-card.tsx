@@ -872,17 +872,44 @@ function appliquerJournalLog(
     if (typeof snap.mtimeMs === "number" && snap.mtimeMs > 0) setLogAt(snap.mtimeMs);
 }
 
+/** Ack `agent:journal` : le carnet remplace l'affiché. */
+function surJournal(setJournal: Dispatch<SetStateAction<JournalWire[]>>) {
+  return (r: { journal?: JournalWire[] } | null): void => {
+    setJournal(r?.journal ?? []);
+  };
+}
+
+/** Ack `agent:update-log` après une demande : le fil repart de ce que dit le
+ *  service (silence 8 s = fil inchangé). */
+function surJournalDemande(appliqueLog: AppliqueLog) {
+  return (r: { exists?: boolean; text?: string; mtimeMs?: number } | null): void => {
+    if (r) appliqueLog(r);
+  };
+}
+
+/** Ack `agent:motor-state` au montage : snapshot + fil s'il est frais. */
+function surEtatInitial(deps: {
+  setState: Dispatch<SetStateAction<MotorState | null>>;
+  setJournal: Dispatch<SetStateAction<JournalWire[]>>;
+  appliqueLog: AppliqueLog;
+}) {
+  return (
+    res: (MotorState & { journal?: JournalWire[] }) | { installed?: string | null; journal?: JournalWire[] } | null
+  ): void => {
+    if (res) surEtatMoteur(deps, res);
+  };
+}
+
 /** Corps du callback « agent:motor-state » : snapshot au montage, puis fil si frais. */
 function surEtatMoteur(
   deps: {
-    socket: ReturnType<typeof getSocket>;
     setState: Dispatch<SetStateAction<MotorState | null>>;
     setJournal: Dispatch<SetStateAction<JournalWire[]>>;
     appliqueLog: AppliqueLog;
   },
   res: (MotorState & { journal?: JournalWire[] }) | { installed?: string | null; journal?: JournalWire[] },
 ) {
-  const { socket, setState, setJournal, appliqueLog } = deps;
+  const { setState, setJournal, appliqueLog } = deps;
         const st = res as MotorState;
         setState(st);
         setJournal(res.journal ?? []);
@@ -891,7 +918,10 @@ function surEtatMoteur(
         // frais (< 10 min) — sinon un verdict d'hier ne doit pas
         // ressusciter « Terminé » (v0.5.1, même garde que la carte
         // application ; l'âge porte sur mtimeMs, horloge du service A-2).
-        socket.emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) => {
+        // Revue M-8 : ack borné (8 s).
+        void emitAck<{ exists?: boolean; text?: string; mtimeMs?: number }>(
+          "agent:update-log"
+        ).then((r) => {
           if (!r?.exists || typeof r.text !== "string" || !r.text.trim()) return;
           const frais =
             typeof r.mtimeMs === "number" &&
@@ -903,17 +933,15 @@ function surEtatMoteur(
 /** Corps de onState (agent:motor-changed) : nouvel état + carnet. */
 function surChangementMoteur(
   deps: {
-    socket: ReturnType<typeof getSocket>;
     setState: Dispatch<SetStateAction<MotorState | null>>;
     setJournal: Dispatch<SetStateAction<JournalWire[]>>;
   },
   s: MotorState,
 ) {
-  const { socket, setState, setJournal } = deps;
+  const { setState, setJournal } = deps;
       setState(s);
-      socket.emit("agent:journal", (r: { journal?: JournalWire[] } = {}) =>
-        setJournal(r.journal ?? [])
-      );
+      // Revue M-8 : ack borné (8 s).
+      void emitAck<{ journal?: JournalWire[] }>("agent:journal").then(surJournal(setJournal));
 }
 
 /** Champs dérivés de l'état moteur : opération, versions, contrôle, état connu. */
@@ -983,9 +1011,9 @@ function demanderMiseAJour(deps: {
         toast({ title: "Mise à jour impossible", description: res.error, variant: "destructive" });
       }
       // L'opération vient d'être demandée : son journal est vivant.
-      getSocket().emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) =>
-        appliqueLog(r)
-      );
+      void emitAck<{ exists?: boolean; text?: string; mtimeMs?: number }>(
+        "agent:update-log"
+      ).then(surJournalDemande(appliqueLog));
     });
 }
 
@@ -1009,9 +1037,9 @@ function demanderRetourArriere(deps: {
       } else if (!res.ok && res.error) {
         toast({ title: "Retour arrière impossible", description: res.error, variant: "destructive" });
       }
-      getSocket().emit("agent:update-log", (r: { exists?: boolean; text?: string; mtimeMs?: number } = {}) =>
-        appliqueLog(r)
-      );
+      void emitAck<{ exists?: boolean; text?: string; mtimeMs?: number }>(
+        "agent:update-log"
+      ).then(surJournalDemande(appliqueLog));
     });
 }
 
@@ -1294,14 +1322,13 @@ export function AgentMotorCard({ connected = true, onNavigateStorage, onConnectG
 
   useEffect(() => {
     const socket = getSocket();
-    socket.emit(
-      "agent:motor-state",
-      (res: (MotorState & { journal?: JournalWire[] }) | { installed?: string | null; journal?: JournalWire[] } = {}) => {
-        surEtatMoteur({ socket, setState, setJournal, appliqueLog }, res);
-      }
-    );
+    // Revue M-8 : ack borné (8 s) — un service muet ne laisse pas la carte
+    // sur « chargement » pour toujours.
+    void emitAck<
+      (MotorState & { journal?: JournalWire[] }) | { installed?: string | null; journal?: JournalWire[] }
+    >("agent:motor-state").then(surEtatInitial({ setState, setJournal, appliqueLog }));
     const onState = (s: MotorState) =>
-      surChangementMoteur({ socket, setState, setJournal }, s);
+      surChangementMoteur({ setState, setJournal }, s);
     // Le relais ne diffuse que sur changement réel (signature service) :
     // toute ligne reçue ici est vivante.
     const onLog = (snap: { text?: string; mtimeMs?: number } = {}) => {

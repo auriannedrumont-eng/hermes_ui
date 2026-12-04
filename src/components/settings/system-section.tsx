@@ -52,6 +52,7 @@ import {
 } from "@/components/settings/fil-live";
 import { Button } from "@/components/ui/button";
 import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 
 interface SystemSectionProps {
   /** État RÉEL de la socket vers le service — la carte Hermes suit ce flux. */
@@ -512,13 +513,13 @@ function appliquerJournal(
 
 /** Relit le journal MAJ auprès du service et l'applique s'il existe. */
 function lireJournalMaj(appliqueJournal: (text: string, mtimeMs?: number) => void) {
-    getSocket().emit(
-      "system:update-log",
-      (res: { exists?: boolean; text?: string; mtimeMs?: number } = {}) => {
-        if (!res?.exists || typeof res.text !== "string") return;
-        appliqueJournal(res.text, res.mtimeMs);
-      }
-    );
+    // Revue M-8 : ack borné (8 s) — sans réponse, le journal affiché reste.
+    void emitAck<{ exists?: boolean; text?: string; mtimeMs?: number }>(
+      "system:update-log"
+    ).then((res) => {
+      if (!res?.exists || typeof res.text !== "string") return;
+      appliqueJournal(res.text, res.mtimeMs);
+    });
 }
 
 type DepsDemanderMaj = {
@@ -608,16 +609,17 @@ function sondeSilence({ majAttendGitHub, majLastChangeRef, setMajStale }: DepsSo
 /** Reprise au montage : un F5 pendant la mise à jour ne perd pas le fil
  *  (journal frais, moins de 10 min sur mtimeMs). */
 function reprendreJournal(appliqueJournal: (text: string, mtimeMs?: number) => void) {
-    getSocket().emit(
-      "system:update-log",
-      (res: { exists?: boolean; text?: string; mtimeMs?: number } = {}) => {
-        if (!res?.exists || typeof res.text !== "string" || !res.text.trim()) return;
-        const fresh =
-          typeof res.mtimeMs === "number" &&
-          Date.now() - res.mtimeMs < 10 * 60_000;
-        if (fresh) appliqueJournal(res.text, res.mtimeMs);
-      }
-    );
+    // Revue M-8 : ack borné (8 s) — un service muet laisse le fil vide
+    // (l'abonnement permanent prendra le relais).
+    void emitAck<{ exists?: boolean; text?: string; mtimeMs?: number }>(
+      "system:update-log"
+    ).then((res) => {
+      if (!res?.exists || typeof res.text !== "string" || !res.text.trim()) return;
+      const fresh =
+        typeof res.mtimeMs === "number" &&
+        Date.now() - res.mtimeMs < 10 * 60_000;
+      if (fresh) appliqueJournal(res.text, res.mtimeMs);
+    });
 }
 
 /** Jalon courant du fil : le max atteint par les lignes, sauf si verdict final. */

@@ -383,10 +383,13 @@ function parse(def: SettingDef, raw: string): unknown {
   }
 }
 
-/** Lit un réglage client (valeur du registre si absent ou invalide). */
-export function readClientSetting<T = unknown>(key: string): T {
+/** Lit un réglage client (valeur du registre si absent ou invalide).
+ *  `undefined` quand la clé n'est pas déclarée au registre (ou hors portée
+ *  client) : le type le DIT (revue M-10) — une clé fautive ne se déguise plus
+ *  en valeur typée, l'appelant choisit son repli. */
+export function readClientSetting<T = unknown>(key: string): T | undefined {
   const def = REGISTRY.get(key);
-  if (!def || def.scope !== "client") return undefined as T;
+  if (!def || def.scope !== "client") return undefined;
   const raw =
     readRaw(PREFIX + key) ??
     (def.legacyKeys ?? []).reduce<string | null>(
@@ -394,6 +397,13 @@ export function readClientSetting<T = unknown>(key: string): T {
       null
     );
   return (raw === null ? def.default : parse(def, raw)) as T;
+}
+
+/** Valeur lue ou repli explicite : la branche `??` vit ICI, pas chez chaque
+ *  appelant (cliquet crapper des hooks), et le repli est obligatoire — une
+ *  régression de type ne peut pas se glisser en silence. */
+export function ouDefaut<T>(valeur: T | null | undefined, defaut: T): T {
+  return valeur ?? defaut;
 }
 
 /** Écrit un réglage client (silencieusement ignoré si hors registre ou

@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 import { streamStore } from "@/lib/stream-store";
 import { BUILD_REVISION } from "@/lib/build-revision";
 import { deleteClientSetting, onSettingsChanged, readClientSetting, writeClientSetting } from "@/lib/settings";
@@ -93,9 +94,20 @@ function modeEffectifDe(
   return resolveMode(readClientSetting<string>("hermes.modes.defaultMode"));
 }
 
+/** Ack `system-prompt:get` : prompt de la conversation encore active. */
+function surPromptActif(
+  id: string,
+  activeIdRef: { current: string | null },
+  setPromptInfo: (value: ChatPromptInfo | null) => void
+) {
+  return (res: { prompt?: ChatPromptInfo | null } | null): void => {
+    if (id !== activeIdRef.current) return;
+    if (res) setPromptInfo(promptInfoDe(res));
+  };
+}
+
 /** F-11 — charge le prompt actif de la conversation ouverte (ack du bus). */
 function chargerPromptActif(
-  socket: ReturnType<typeof getSocket>,
   id: string | null,
   activeIdRef: { current: string | null },
   setPromptInfo: (value: ChatPromptInfo | null) => void
@@ -104,14 +116,11 @@ function chargerPromptActif(
         setPromptInfo(null);
         return;
       }
-      socket.emit(
-        "system-prompt:get",
-        { conversationId: id },
-        (res: { prompt?: ChatPromptInfo | null } = {}) => {
-          if (id !== activeIdRef.current) return;
-          setPromptInfo(promptInfoDe(res));
-        }
-      );
+      // Revue M-8 : ack borné (8 s) — la garde anti-course reste (l'ack de A
+      // n'écrase pas l'écran de B).
+      void emitAck<{ prompt?: ChatPromptInfo | null }>("system-prompt:get", {
+        conversationId: id,
+      }).then(surPromptActif(id, activeIdRef, setPromptInfo));
 }
 
 /** F-11 — rediffusion system-prompt:changed : ne suit que la conversation
@@ -122,6 +131,37 @@ function suivreChangementPrompt(
   setPromptInfo: (value: ChatPromptInfo | null) => void
 ) {
       setPromptInfo(promptInfoDe(p));
+}
+
+/** Ack `conversations:setMode` : la fiche renvoyée remplace la ligne ; refus
+ *  et silence (8 s) sont dits. */
+function surModeChange(
+  conversationId: string,
+  setConversations: (update: (prev: ConversationMeta[]) => ConversationMeta[]) => void,
+  toast: (t: { title: string; description?: string; variant?: "destructive" }) => void
+) {
+  return (
+    res: { ok?: boolean; conversation?: ConversationMeta; error?: string } | null
+  ): void => {
+    if (res?.ok && res.conversation) {
+      const conv = res.conversation;
+      setConversations((prev) =>
+        prev.map((c) => (c.id === conversationId ? { ...c, ...conv } : c))
+      );
+      return;
+    }
+    if (res?.error) {
+      toast({ title: "Changement de mode impossible", description: res.error, variant: "destructive" });
+      return;
+    }
+    if (res === null) {
+      toast({
+        title: "Changement de mode impossible",
+        description: "Le service n'a pas répondu (8 s) — réessayez.",
+        variant: "destructive",
+      });
+    }
+  };
 }
 
 /** F-30 — change le mode de la conversation (ou prépare l'état « nouveau »).
@@ -140,24 +180,11 @@ function appliquerChangementMode(
         setPendingMode({ mode, config });
         return;
       }
-      getSocket().emit(
+      // Revue M-8 : ack borné (8 s) ; refus et silence sont dits.
+      void emitAck<{ ok?: boolean; conversation?: ConversationMeta; error?: string }>(
         "conversations:setMode",
-        { conversationId, mode, config },
-        (res: { ok?: boolean; conversation?: ConversationMeta; error?: string } | null) => {
-          if (res?.ok && res.conversation) {
-            const conv = res.conversation;
-            setConversations((prev) =>
-              prev.map((c) => (c.id === conversationId ? { ...c, ...conv } : c))
-            );
-          } else if (res?.error) {
-            toast({
-              title: "Changement de mode impossible",
-              description: res.error,
-              variant: "destructive",
-            });
-          }
-        }
-      );
+        { conversationId, mode, config }
+      ).then(surModeChange(conversationId, setConversations, toast));
 }
 
 /** models:list — sème la liste et garde la sélection valide. */
@@ -180,20 +207,45 @@ function appliquerListeModeles(
       }
 }
 
+/** Ack `gateway:set` : succès et motif, silence inclus. */
+function resultatBranchement(res: { ok?: boolean; error?: string } | null): {
+  ok: boolean;
+  error?: string;
+} {
+  if (!res?.ok && res?.error) console.warn("[hermes] gateway :", res.error);
+  return {
+    ok: Boolean(res?.ok),
+    error: res?.error ?? (res === null ? "Le service n'a pas répondu (8 s)." : undefined),
+  };
+}
+
 /** Paramètres → Système : brancher (ou débrancher, url vide) la gateway —
  *  le hello rediffusé met mode, statut et modèles à jour sur tous les clients. */
 function brancherGateway(url: string, token?: string): Promise<{ ok: boolean; error?: string }> {
-  return new Promise((resolve) => {
-        getSocket().emit(
-          "gateway:set",
-          { url, ...(token !== undefined ? { token } : {}) },
-          (res: { ok?: boolean; error?: string } = {}) => {
-            if (!res?.ok && res?.error)
-              console.warn("[hermes] gateway :", res.error);
-            resolve({ ok: Boolean(res?.ok), error: res?.error });
-          }
-        );
-  });
+  // Revue M-8 : ack borné (8 s) — le bouton « Brancher » ne reste plus figé
+  // quand la socket est coupée au clic.
+  return emitAck<{ ok?: boolean; error?: string }>("gateway:set", {
+    url,
+    ...(token !== undefined ? { token } : {}),
+  }).then(resultatBranchement);
+}
+
+/** Ack `conversations:list` : la liste complète remplace l'affichée. */
+function surListeConversations(setConversations: (liste: ConversationMeta[]) => void) {
+  return (res: { conversations?: ConversationMeta[] } | null): void => {
+    if (res?.conversations) setConversations(res.conversations);
+  };
+}
+
+/** Ack `models:list` : sème la liste et garde la sélection valide. */
+function surListeModeles(
+  setModels: (list: ModelOption[]) => void,
+  setModelsSource: (source: ModelsResult["source"]) => void,
+  setSelectedModelState: (update: (current: string | null) => string | null) => void
+) {
+  return (res: ModelsResult | null): void => {
+    if (res) appliquerListeModeles(res, setModels, setModelsSource, setSelectedModelState);
+  };
 }
 
 /** Jauge de contexte du tour courant : corps verbatim du useMemo. */
@@ -452,7 +504,7 @@ export function useHermesChat() {
       prompt?: ChatPromptInfo | null;
     }) => suivreChangementPrompt(p, activeIdRef, setPromptInfo);
     socket.on("system-prompt:changed", onPromptChanged);
-    chargerPromptActif(socket, activeId, activeIdRef, setPromptInfo);
+    chargerPromptActif(activeId, activeIdRef, setPromptInfo);
     return () => {
       socket.off("system-prompt:changed", onPromptChanged);
     };
@@ -490,10 +542,11 @@ export function useHermesChat() {
   // (Vigie de silence F-31 : vit dans use-chat-stream.ts.)
 
   const refreshConversations = useCallback(() => {
-    const socket = getSocket();
-    socket.emit("conversations:list", (res: { conversations?: ConversationMeta[] } = {}) => {
-      if (res.conversations) setConversations(res.conversations);
-    });
+    // Revue M-8 : ack borné (8 s) — silence → la liste affichée reste la
+    // dernière reçue (aucune attente pendue).
+    void emitAck<{ conversations?: ConversationMeta[] }>("conversations:list").then(
+      surListeConversations(setConversations)
+    );
     // (deps complètes : setter useState à identité stable)
   }, [setConversations]);
 
@@ -537,9 +590,10 @@ export function useHermesChat() {
 
 
   const fetchModels = useCallback(() => {
-    getSocket().emit("models:list", (res: ModelsResult = {} as ModelsResult) => {
-      appliquerListeModeles(res, setModels, setModelsSource, setSelectedModelState);
-    });
+    // Revue M-8 : ack borné (8 s) — silence → liste inchangée.
+    void emitAck<ModelsResult>("models:list").then(
+      surListeModeles(setModels, setModelsSource, setSelectedModelState)
+    );
     // (deps complètes : setters useState à identité stable)
   }, [setModels, setModelsSource, setSelectedModelState]);
 

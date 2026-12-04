@@ -9,6 +9,7 @@
 "use client";
 
 import { useCallback, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { emitAck } from "@/lib/emit-ack";
 import { getSocket } from "@/lib/socket";
 import { readClientSetting } from "@/lib/settings";
 import { shouldAutoCompact, clampCompactThreshold } from "@/lib/compaction";
@@ -104,6 +105,39 @@ function compacterAvantEnvoi(conversationId: string, deps: Pick<TurnActionsDeps,
   );
 }
 
+/** Ack `chat:send` : refus (message optimiste retiré, erreur sur SA
+ *  conversation) ou silence (8 s) dit, sans retirer le message. */
+function surEnvoi(
+  deps: {
+    setMessages: (maj: (prev: ChatMessage[]) => ChatMessage[]) => void;
+    setTurnError: (valeur: { messageId: string; error: string } | null) => void;
+    activeIdRef: { current: string | null };
+    toast: (t: { title: string; description?: string; variant?: "destructive" }) => void;
+  },
+  conversationId: string,
+  messageId: string
+) {
+  const { setMessages, setTurnError, activeIdRef, toast } = deps;
+  return (res: { ok?: boolean; error?: string } | null): void => {
+    if (res?.error) {
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      // Revue P1-P7 : l'erreur n'écrit turnError que si SA conversation est
+      // toujours active — l'erreur de convA n'écrase plus l'écran de convB.
+      if (activeIdRef.current === conversationId) {
+        setTurnError({ messageId, error: res.error });
+      }
+      return;
+    }
+    if (res === null) {
+      toast({
+        title: "Envoi non confirmé",
+        description: "Le service n'a pas répondu (8 s) — vérifiez le fil avant de renvoyer.",
+        variant: "destructive",
+      });
+    }
+  };
+}
+
 /** Envoi d'un message (voir le contrat sur le wrapper du hook). */
 async function envoyerMessage(text: string, attachments: Attachment[], deps: Pick<TurnActionsDeps, "toast" | "compactingRef" | "streaming" | "activeIdRef" | "newConversation" | "setMessages" | "selectedModelRef" | "contextBaseRef" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef" | "setTurnError"> & { autoCompactBeforeSend: (conversationId: string) => Promise<void> }) {
   const { toast, compactingRef, streaming, activeIdRef, newConversation, setMessages, selectedModelRef, contextBaseRef, effortRef, permissionsRef, expertRef, webSearchRef, setTurnError, autoCompactBeforeSend } = deps;
@@ -149,8 +183,6 @@ async function envoyerMessage(text: string, attachments: Attachment[], deps: Pic
       };
       setMessages((prev) => [...prev, optimistic]);
 
-      const socket = getSocket();
-
       // v2.4 — conversations longues : résumé automatique avant le tour.
       // Même mesure que la jauge du composer (base du tour + brouillon) contre
       // la fenêtre du modèle. Le résumé part sur l'historique SANS ce message
@@ -178,33 +210,21 @@ async function envoyerMessage(text: string, attachments: Attachment[], deps: Pic
 
       // F-30 : le mode de la conversation (Comparer compris) est relu par le
       // SERVICE à chaque envoi — l'écran n'envoie plus de paire de comparaison.
-      socket.emit(
-        "chat:send",
-        {
-          conversationId,
-          content,
-          model: selectedModelRef.current ?? undefined,
-          attachments: attachments.length ? attachments : undefined,
-          effort: effortRef.current ?? undefined,
-          permissionsMode: permissionsRef.current,
-          ...expertRef.current,
-          webSearch: webSearchRef.current,
-        },
-        // Ack (revue 2026-11-13) : refus propre si un tour est déjà en vol
-        // sur cette conversation (le serveur n'entrelace plus deux streams).
-        // Le message optimiste est retiré, une erreur claire s'affiche.
-        // Revue P1-P7 : l'erreur n'écrit turnError que si SA conversation est
-        // toujours active — l'utilisateur peut avoir changé de conversation
-        // pendant l'envoi (ou pendant l'attente du résumé) : l'erreur de
-        // convA n'écrase plus l'écran de convB.
-        (res: { error?: string } | null) => {
-          if (res?.error) {
-            setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
-            if (activeIdRef.current === conversationId) {
-              setTurnError({ messageId: optimistic.id, error: res.error });
-            }
-          }
-        }
+      // Revue M-8 : ack borné (8 s). Un refus dont l'ack se perdait laissait le
+      // message optimiste dans le fil sans explication ; un ack muet est
+      // désormais dit (on ne retire PAS le message : le tour a peut-être
+      // démarré — le fil reste la vérité, la bannière prévient).
+      void emitAck<{ ok?: boolean; error?: string }>("chat:send", {
+        conversationId,
+        content,
+        model: selectedModelRef.current ?? undefined,
+        attachments: attachments.length ? attachments : undefined,
+        effort: effortRef.current ?? undefined,
+        permissionsMode: permissionsRef.current,
+        ...expertRef.current,
+        webSearch: webSearchRef.current,
+      }).then(
+        surEnvoi({ setMessages, setTurnError, activeIdRef, toast }, conversationId, optimistic.id)
       );
       // Accepté : le tour part — le compositeur peut vider le brouillon.
       return true;
@@ -256,7 +276,10 @@ function regenererTour(rawVariant: "a" | "b" | undefined, deps: Pick<TurnActions
             (m, idx) => !(idx > lastUserIdx && m.role === "assistant" && m.variant === variant)
           );
         });
-        getSocket().emit("chat:regenerate", { conversationId, variant, model: id, ...base }, resync);
+        void emitAck<{ ok?: boolean; error?: string }>(
+          "chat:regenerate",
+          { conversationId, variant, model: id, ...base }
+        ).then(resync);
         return;
       }
       // Tour simple — le service relu le mode de la conversation : en mode
@@ -267,24 +290,24 @@ function regenererTour(rawVariant: "a" | "b" | undefined, deps: Pick<TurnActions
         while (next.length > 0 && next[next.length - 1].role === "assistant") next.pop();
         return next;
       });
-      getSocket().emit(
-        "chat:regenerate",
-        { conversationId, model: selectedModelRef.current ?? undefined, ...base },
-        resync
-      );
+      void emitAck<{ ok?: boolean; error?: string }>("chat:regenerate", {
+        conversationId,
+        model: selectedModelRef.current ?? undefined,
+        ...base,
+      }).then(resync);
 }
 
 function definirVersionMessage(message: ChatMessage, index: number, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "openConversation">) {
   const { activeIdRef, streaming, openConversation } = deps;
       const conversationId = activeIdRef.current;
       if (!conversationId || !message.versions || streaming) return;
-      getSocket().emit(
-        "message:setVersion",
-        { conversationId, group: message.versions.group, index },
-        (res: { ok?: boolean; error?: string } | null) => {
-          if (!res?.ok) openConversation(conversationId);
-        }
-      );
+      void emitAck<{ ok?: boolean; error?: string }>("message:setVersion", {
+        conversationId,
+        group: message.versions.group,
+        index,
+      }).then((res) => {
+        if (!res?.ok) openConversation(conversationId);
+      });
 }
 
 function modifierMessage(messageId: string, content: string, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "openConversation" | "setMessages" | "selectedModelRef" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef">) {
@@ -292,7 +315,6 @@ function modifierMessage(messageId: string, content: string, deps: Pick<TurnActi
       const conversationId = activeIdRef.current;
       const clean = content.trim();
       if (!conversationId || !clean || streaming) return;
-      const socket = getSocket();
       if (messageId.startsWith("local-")) {
         // Message pas encore synchronisé : resynchronise le fil
         openConversation(conversationId);
@@ -304,25 +326,21 @@ function modifierMessage(messageId: string, content: string, deps: Pick<TurnActi
         if (idx < 0) return prev;
         return [...prev.slice(0, idx), { ...prev[idx], content: clean }];
       });
-      socket.emit(
-        "message:edit",
-        {
-          conversationId,
-          messageId,
-          content: clean,
-          // F-30 : le mode de la conversation (Comparer compris) est relu par
-          // le service — l'édition relance ce que le mode décide, sans paire
-          // envoyée par l'écran.
-          model: selectedModelRef.current ?? undefined,
-          effort: effortRef.current ?? undefined,
-          permissionsMode: permissionsRef.current,
-          ...expertRef.current,
-          webSearch: webSearchRef.current,
-        },
-        (res: { ok?: boolean; error?: string }) => {
-          if (!res?.ok) openConversation(conversationId);
-        }
-      );
+      void emitAck<{ ok?: boolean; error?: string }>("message:edit", {
+        conversationId,
+        messageId,
+        content: clean,
+        // F-30 : le mode de la conversation (Comparer compris) est relu par
+        // le service — l'édition relance ce que le mode décide, sans paire
+        // envoyée par l'écran.
+        model: selectedModelRef.current ?? undefined,
+        effort: effortRef.current ?? undefined,
+        permissionsMode: permissionsRef.current,
+        ...expertRef.current,
+        webSearch: webSearchRef.current,
+      }).then((res) => {
+        if (!res?.ok) openConversation(conversationId);
+      });
 }
 
 function supprimerMessage(messageId: string, deps: Pick<TurnActionsDeps, "activeIdRef" | "openConversation" | "setMessages">) {
@@ -334,13 +352,12 @@ function supprimerMessage(messageId: string, deps: Pick<TurnActionsDeps, "active
         return;
       }
       setMessages((prev) => prev.filter((m) => m.id !== messageId));
-      getSocket().emit(
-        "message:delete",
-        { conversationId, messageId },
-        (res: { ok?: boolean; error?: string }) => {
-          if (!res?.ok) openConversation(conversationId);
-        }
-      );
+      void emitAck<{ ok?: boolean; error?: string }>("message:delete", {
+        conversationId,
+        messageId,
+      }).then((res) => {
+        if (!res?.ok) openConversation(conversationId);
+      });
 }
 
 function compacterConversation(deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "compactingRef" | "setCompacting" | "toast">) {

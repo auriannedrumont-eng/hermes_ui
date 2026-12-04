@@ -19,7 +19,7 @@ import { useProviders } from "@/hooks/use-providers";
 import { useSystemPrompts } from "@/hooks/use-system-prompts";
 import { useMemory } from "@/hooks/use-memory";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 import { Sidebar } from "@/components/chat/sidebar";
 import { SettingsPanel } from "@/components/settings/settings-panel";
 import { SystemPromptPanel } from "@/components/settings/system-prompt-panel";
@@ -143,21 +143,21 @@ function exporterConversationSidebar(
         finish(messages, conv);
         return;
       }
-      getSocket().emit(
-        "conversations:export",
-        { id },
-        (res: { conversation?: ConversationMeta; messages?: ChatMessage[]; error?: string }) => {
-          if (res?.error || !res.conversation || !res.messages) {
-            toast({
-              title: "Échec de l'export",
-              description: res?.error ?? "Conversation introuvable",
-              variant: "destructive",
-            });
-            return;
-          }
-          finish(res.messages, res.conversation);
-        },
-      );
+      void emitAck<{
+        conversation?: ConversationMeta;
+        messages?: ChatMessage[];
+        error?: string;
+      }>("conversations:export", { id }).then((res) => {
+        if (!res?.conversation || !res.messages) {
+          toast({
+            title: "Échec de l'export",
+            description: res?.error ?? "Conversation introuvable",
+            variant: "destructive",
+          });
+          return;
+        }
+        finish(res.messages, res.conversation);
+      });
 }
 
 function copierIdConversation(id: string, toast: ToastFn): void {
@@ -363,7 +363,7 @@ export default function HermesWebPage() {
   const sidebarRestoredRef = useRef(false);
   useEffect(() => {
     const pct = readClientSetting<number>(SIDEBAR_WIDTH_KEY);
-    if (Number.isFinite(pct) && pct >= 12 && pct <= 34) {
+    if (typeof pct === "number" && pct >= 12 && pct <= 34) {
       sidebarRef.current?.resize(pct);
     }
     sidebarRestoredRef.current = true;
@@ -556,7 +556,7 @@ export default function HermesWebPage() {
             // sidebar à chaque masquage/réaffichage.
             defaultSize={(() => {
               const pct = readClientSetting<number>(SIDEBAR_WIDTH_KEY);
-              return Number.isFinite(pct) && pct >= 12 && pct <= 34 ? pct : 19;
+              return typeof pct === "number" && pct >= 12 && pct <= 34 ? pct : 19;
             })()}
             minSize={14}
             maxSize={34}

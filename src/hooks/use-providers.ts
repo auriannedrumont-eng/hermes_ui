@@ -38,6 +38,33 @@ export interface InstallResult {
   error?: string;
 }
 
+/** Ack `providers:list` : liste seedée une fois (l'état « chargé » suit). */
+function surFournisseurs(deps: {
+  setProvidersIfChanged: (liste: ProviderView[]) => void;
+  setProvidersLoaded: (valeur: boolean) => void;
+}) {
+  const { setProvidersIfChanged, setProvidersLoaded } = deps;
+  return (res: { providers?: ProviderView[] } | null): void => {
+    if (!Array.isArray(res?.providers)) return;
+    setProvidersIfChanged(res.providers);
+    setProvidersLoaded(true);
+  };
+}
+
+/** Ack `providers:catalog`. */
+function surCatalogue(setCatalogIfChanged: (liste: ProviderCatalogEntry[]) => void) {
+  return (res: { catalog?: ProviderCatalogEntry[] } | null): void => {
+    if (Array.isArray(res?.catalog)) setCatalogIfChanged(res.catalog);
+  };
+}
+
+/** Ack `extensions:list`. */
+function surExtensions(setExtensionsIfChanged: (liste: ExtensionView[]) => void) {
+  return (res: { extensions?: ExtensionView[] } | null): void => {
+    if (Array.isArray(res?.extensions)) setExtensionsIfChanged(res.extensions);
+  };
+}
+
 export function useProviders() {
   const [providers, setProviders] = useState<ProviderView[]>([]);
   const [catalog, setCatalog] = useState<ProviderCatalogEntry[]>([]);
@@ -46,8 +73,6 @@ export function useProviders() {
   // vide s'affichait immédiatement à chaque ouverture lente (« Aucun
   // fournisseur configuré »), trompeur.
   const [providersLoaded, setProvidersLoaded] = useState(false);
-  const socketRef = useRef<ReturnType<typeof getSocket> | null>(null);
-
   // Correctif 2026-11-19 (6), suite M-1 : le service reconstruit ses vues à
   // CHAQUE réponse (nouvelles références, contenu identique — la désérialisation
   // JSON côté client ne peut pas faire autrement). Un `setProviders(res…)`
@@ -79,25 +104,22 @@ export function useProviders() {
   }, []);
 
   const refresh = useCallback(() => {
-    const socket = socketRef.current ?? getSocket();
-    socketRef.current = socket;
-    socket.emit("providers:list", (res: { providers?: ProviderView[] } = {}) => {
-      if (Array.isArray(res.providers)) {
-        setProvidersIfChanged(res.providers);
-        setProvidersLoaded(true);
-      }
-    });
-    socket.emit("providers:catalog", (res: { catalog?: ProviderCatalogEntry[] } = {}) => {
-      if (Array.isArray(res.catalog)) setCatalogIfChanged(res.catalog);
-    });
-    socket.emit("extensions:list", (res: { extensions?: ExtensionView[] } = {}) => {
-      if (Array.isArray(res.extensions)) setExtensionsIfChanged(res.extensions);
-    });
+    // Revue M-8 : les trois lectures passent par `emitAck` (8 s) — un ack
+    // perdu laissait la liste des fournisseurs, le catalogue et les
+    // extensions sur l'état précédent, sans jamais le dire.
+    void emitAck<{ providers?: ProviderView[] }>("providers:list").then(
+      surFournisseurs({ setProvidersIfChanged, setProvidersLoaded })
+    );
+    void emitAck<{ catalog?: ProviderCatalogEntry[] }>("providers:catalog").then(
+      surCatalogue(setCatalogIfChanged)
+    );
+    void emitAck<{ extensions?: ExtensionView[] }>("extensions:list").then(
+      surExtensions(setExtensionsIfChanged)
+    );
   }, []);
 
   useEffect(() => {
     const socket = getSocket();
-    socketRef.current = socket;
 
     const onProviders = (res: { providers?: ProviderView[] } = {}) => {
       if (Array.isArray(res.providers)) setProvidersIfChanged(res.providers);

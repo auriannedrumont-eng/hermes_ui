@@ -5,18 +5,81 @@
 // inchangés — page.tsx, sidebar.tsx).
 "use client";
 
-import { useCallback, useState } from "react";
-import { getSocket } from "@/lib/socket";
+import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
+import { emitAck } from "@/lib/emit-ack";
 import type { Project, ProjectsUnlinkResult } from "@/lib/chat-types";
+
+type MajProjets = Dispatch<SetStateAction<Project[]>>;
+
+// ── Réponses d'ack `projects:*` (revue M-8) ──────────────────────────────
+// Le CORPS d'un ack vit ici, pas dans le hook : un `?.` ou un `if` écrit dans
+// le `.then` d'un hook React compte dans la complexité DU HOOK (cliquet
+// crapper). Le hook se contente de passer la fabrique à `emitAck`.
+
+/** Liste complète du service (silence 8 s = rien de neuf). */
+function surListeProjets(setProjects: MajProjets) {
+  return (res: { projects?: Project[] } | null): void => {
+    if (res?.projects) setProjects(res.projects);
+  };
+}
+
+/** Projet créé, ou `null` (refus ou silence). */
+function projetCree(res: { project?: Project } | null): Project | null {
+  return res?.project ?? null;
+}
+
+/** Déliaison : liste remplacée si le service la renvoie, résultat normalisé. */
+function surDeliaison(setProjects: MajProjets) {
+  return (
+    res: (Partial<ProjectsUnlinkResult> & { projects?: Project[] }) | null
+  ): ProjectsUnlinkResult => {
+    if (Array.isArray(res?.projects)) setProjects(res.projects);
+    return { ok: !!res?.ok, error: res?.error };
+  };
+}
+
+/** Renommage : la fiche renvoyée remplace la ligne (les autres intactes). */
+function surRenommage(id: string, setProjects: MajProjets) {
+  return (res: { project?: Project } | null): void => {
+    const projet = res?.project;
+    if (projet) setProjects((prev) => prev.map((x) => (x.id === id ? projet : x)));
+  };
+}
+
+/** Suppression : liste du service, sinon filtrage local. */
+function surSuppression(id: string, setProjects: MajProjets) {
+  return (res: { ok?: boolean; projects?: Project[] } | null): void => {
+    if (!res?.ok) return;
+    if (Array.isArray(res.projects)) setProjects(res.projects);
+    else setProjects((prev) => prev.filter((x) => x.id !== id));
+  };
+}
+
+/** Archivage : liste du service, sinon la fiche archivée seule. */
+function surArchivage(id: string, setProjects: MajProjets) {
+  return (res: { project?: Project; projects?: Project[] } | null): void => {
+    if (Array.isArray(res?.projects)) {
+      setProjects(res.projects);
+      return;
+    }
+    const projet = res?.project;
+    if (projet) setProjects((prev) => prev.map((x) => (x.id === id ? projet : x)));
+  };
+}
+
+/** Réordonnancement : la liste complète du service. */
+function surReordonnancement(setProjects: MajProjets) {
+  return (res: { projects?: Project[] } | null): void => {
+    if (res?.projects) setProjects(res.projects);
+  };
+}
 
 export function useProjects() {
   const [projects, setProjects] = useState<Project[]>([]);
 
   /** Charge la liste des projets (rangement des conversations). */
   const fetchProjects = useCallback(() => {
-    getSocket().emit("projects:list", (res: { projects?: Project[] } = {}) => {
-      if (res.projects) setProjects(res.projects);
-    });
+    void emitAck<{ projects?: Project[] }>("projects:list").then(surListeProjets(setProjects));
   }, []);
 
   /** Crée un projet (rangement de conversations) — F-59 : `parentId`
@@ -28,15 +91,11 @@ export function useProjects() {
       parentId?: string | null,
       diskPath?: string | null
     ): Promise<Project | null> =>
-      new Promise((resolve) => {
-        getSocket().emit(
-          "projects:create",
-          { name, parentId: parentId ?? null, diskPath: diskPath ?? null },
-          (res: { project?: Project; error?: string } = {}) => {
-            resolve(res.project ?? null);
-          }
-        );
-      }),
+      emitAck<{ project?: Project; error?: string }>("projects:create", {
+        name,
+        parentId: parentId ?? null,
+        diskPath: diskPath ?? null,
+      }).then(projetCree),
     []
   );
 
@@ -45,16 +104,10 @@ export function useProjects() {
    *  supprimé (le pendant doux de la suppression). */
   const unlinkProject = useCallback(
     (diskPath: string): Promise<ProjectsUnlinkResult> =>
-      new Promise((resolve) => {
-        getSocket().emit(
-          "projects:unlink",
-          { diskPath },
-          (res: Partial<ProjectsUnlinkResult> & { projects?: Project[] } = {}) => {
-            if (Array.isArray(res.projects)) setProjects(res.projects);
-            resolve({ ok: !!res.ok, error: res.error });
-          }
-        );
-      }),
+      emitAck<Partial<ProjectsUnlinkResult> & { projects?: Project[] }>(
+        "projects:unlink",
+        { diskPath }
+      ).then(surDeliaison(setProjects)),
     []
   );
 
@@ -62,28 +115,17 @@ export function useProjects() {
    *  que unlink, ciblée par identifiant (menu de la sidebar). */
   const retirerProject = useCallback(
     (id: string): Promise<ProjectsUnlinkResult> =>
-      new Promise((resolve) => {
-        getSocket().emit(
-          "projects:unlink",
-          { id },
-          (res: Partial<ProjectsUnlinkResult> & { projects?: Project[] } = {}) => {
-            if (Array.isArray(res.projects)) setProjects(res.projects);
-            resolve({ ok: !!res.ok, error: res.error });
-          }
-        );
-      }),
+      emitAck<Partial<ProjectsUnlinkResult> & { projects?: Project[] }>(
+        "projects:unlink",
+        { id }
+      ).then(surDeliaison(setProjects)),
     []
   );
 
   /** Renomme un projet. */
   const renameProject = useCallback((id: string, name: string) => {
-    getSocket().emit(
-      "projects:rename",
-      { id, name },
-      (res: { project?: Project } = {}) => {
-        if (res.project)
-          setProjects((prev) => prev.map((x) => (x.id === id ? res.project! : x)));
-      }
+    void emitAck<{ project?: Project }>("projects:rename", { id, name }).then(
+      surRenommage(id, setProjects)
     );
   }, []);
 
@@ -91,14 +133,8 @@ export function useProjects() {
    *  liste complète à jour (sous-dossiers promus racine côté service) ;
    *  on la remplace si présente, sinon fallback filtrage local. */
   const deleteProject = useCallback((id: string) => {
-    getSocket().emit(
-      "projects:delete",
-      { id },
-      (res: { ok?: boolean; projects?: Project[] } = {}) => {
-        if (!res.ok) return;
-        if (Array.isArray(res.projects)) setProjects(res.projects);
-        else setProjects((prev) => prev.filter((x) => x.id !== id));
-      }
+    void emitAck<{ ok?: boolean; projects?: Project[] }>("projects:delete", { id }).then(
+      surSuppression(id, setProjects)
     );
   }, []);
 
@@ -106,25 +142,16 @@ export function useProjects() {
    *  `projects:updated` emporte la liste complète à jour (sous-dossiers
    *  propagés côté service) ; on la remplace si présente. */
   const setProjectArchived = useCallback((id: string, archived: boolean) => {
-    getSocket().emit(
-      "projects:setArchived",
-      { id, archived },
-      (res: { project?: Project; projects?: Project[] } = {}) => {
-        if (Array.isArray(res.projects)) setProjects(res.projects);
-        else if (res.project)
-          setProjects((prev) => prev.map((x) => (x.id === id ? res.project! : x)));
-      }
-    );
+    void emitAck<{ project?: Project; projects?: Project[] }>("projects:setArchived", {
+      id,
+      archived,
+    }).then(surArchivage(id, setProjects));
   }, []);
 
   /** Réordonne les projets (liste complète d'ids). */
   const reorderProjects = useCallback((ids: string[]) => {
-    getSocket().emit(
-      "projects:reorder",
-      { ids },
-      (res: { projects?: Project[] } = {}) => {
-        if (res.projects) setProjects(res.projects);
-      }
+    void emitAck<{ projects?: Project[] }>("projects:reorder", { ids }).then(
+      surReordonnancement(setProjects)
     );
   }, []);
 

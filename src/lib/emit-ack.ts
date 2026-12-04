@@ -22,7 +22,7 @@ export const ACK_TIMEOUT_MS = 8000;
  *  le chien de garde borne l'attente côté UI. */
 export function emitAck<T>(
   event: string,
-  payload: unknown,
+  payload?: unknown,
   timeoutMs: number = ACK_TIMEOUT_MS
 ): Promise<T | null> {
   return new Promise((resolve) => {

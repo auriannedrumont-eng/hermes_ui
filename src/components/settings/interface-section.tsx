@@ -20,6 +20,7 @@ import {
 import {
   getSettingDef,
   onSettingsChanged,
+  ouDefaut,
   readClientSetting,
   writeClientSetting,
 } from "@/lib/settings";
@@ -134,7 +135,7 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
   const values = useMemo(() => {
     return {
       width: readClientSetting<number>("fork.ui.sidebar.width"),
-      sort: readClientSetting<string>("fork.projects.sort"),
+      sort: ouDefaut(readClientSetting<string>("fork.projects.sort"), "updated"),
       gauge: readClientSetting<boolean>("fork.context.gauge"),
       showReasoning: readClientSetting<boolean>("fork.ui.showReasoning"),
     };

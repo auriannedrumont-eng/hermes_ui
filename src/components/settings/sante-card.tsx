@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { Pastille } from "@/components/settings/bits";
 import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 
 interface SantePrerequis {
   nom: string;
@@ -38,7 +39,9 @@ export function SanteCard() {
     // Revue P1-P7 (B6) : system:update-state ne porte JAMAIS de manifeste
     // (il n'existe que dans helloPayload) — lecture directe au montage,
     // sinon la carte restait muette à vie.
-    socket.emit("system:sante-manifeste", (res: { manifeste?: SanteManifeste | null } = {}) => {
+    // Revue M-8 : lecture bornée (8 s) — socket muette, la carte ne reste
+    // plus sans réponse pour toujours.
+    void emitAck<{ manifeste?: SanteManifeste | null }>("system:sante-manifeste").then((res) => {
       if (res?.manifeste) setManifeste(res.manifeste);
     });
     return () => {

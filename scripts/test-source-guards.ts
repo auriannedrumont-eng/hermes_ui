@@ -19,7 +19,7 @@
 //      de l'utilisatrice — décision verrouillée (§9 (63)) : aucun
 //      robocopy/robocopy /MOVE côté ps1, plus aucun bloc de rangement
 //      (agent_src) côté sh, et l'appel à l'installeur est présent.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
@@ -43,6 +43,31 @@ function corpsDe(source: string, nom: string): string {
   if (debut < 0) return "";
   const fin = source.indexOf("\nfunction ", debut + 1);
   return source.slice(debut, fin > 0 ? fin : source.length);
+}
+
+/** Événements émis par `.emit(...)` dont le DERNIER argument est une fonction
+ *  (donc un ack attendu). Lecture par équilibre des parenthèses : un ack peut
+ *  s'étaler sur vingt lignes et contenir des chaînes avec des parenthèses. */
+function appelsEmitAvecAck(source: string): string[] {
+  const events: string[] = [];
+  const motif = /\.emit\(/g;
+  let m: RegExpExecArray | null;
+  while ((m = motif.exec(source)) !== null) {
+    let j = m.index + m[0].length;
+    let depth = 1;
+    while (j < source.length && depth > 0) {
+      const c = source[j];
+      if (c === "(") depth++;
+      else if (c === ")") depth--;
+      j++;
+    }
+    const call = source.slice(m.index, j);
+    const args = call.slice(m[0].length);
+    if (!/=>|function\s*\(/.test(args)) continue;
+    const ev = /\.emit\(\s*"([^"]+)"/.exec(call)?.[1];
+    if (ev) events.push(ev);
+  }
+  return events;
 }
 
 async function main() {
@@ -72,6 +97,7 @@ async function main() {
   gardeRegardGit();
   gardePreuveDansDejaFait();
   gardeVerrouPythonPortable();
+  gardeConstatsRevue();
 
   console.log(failures === 0 ? "\nGardes de source : 0 échec" : `\nGardes de source : ${failures} échec(s)`);
   process.exit(failures === 0 ? 0 : 1);
@@ -99,7 +125,12 @@ function gardeAckOuverture() {
   const conversationsHook = read("src/hooks/use-conversations.ts");
   const openIdx = conversationsHook.indexOf('"conversations:open"');
   check("l'ouverture de conversation émet conversations:open", openIdx >= 0);
-  const ackWindow = conversationsHook.slice(openIdx, openIdx + 3600);
+  // Revue M-8 : le corps de l'ack n'est plus dans la flèche — il vit dans la
+  // feuille `surOuverture` (le hook ne fait que déléguer). La garde vise les
+  // DEUX maillons, comme [3] : une flèche vidée passerait sinon pour intacte.
+  const delegation = conversationsHook.slice(openIdx, openIdx + 400);
+  check("l'ack délègue au corps nommé surOuverture", delegation.includes("surOuverture("));
+  const ackWindow = corpsDe(conversationsHook, "surOuverture");
   // Fenêtre large : le corps de l'ack porte aussi le re-semis des tours en
   // vol (ré-attache « quitter puis revenir » : contenu accumulé + déroulé
   // multi-voix, ~2 000 car.) — l'invariant vérifié reste la POSITION
@@ -842,6 +873,67 @@ function gardeVerrouPythonPortable() {
     epreuve151.includes('join(tmp, "runtime", "python-portable")')
       && epreuve151.includes("pythonCandidates(maison, portDir)"));
 
+}
+
+/** [180] revue M-8 / M-5 / 4.8 : acks bornés, page publique isolée, gardes d'ack */
+function gardeConstatsRevue() {
+  console.log("[180] constats de revue : acks bornés (M-8), page publique (M-5), artefact (4.8)");
+  // M-8 — tout ack du front passe par emitAck (chien de garde 8 s). Les sites
+  // listés gardent un `emit` brut pour une raison NOMMÉE : leur propre chien
+  // de garde (storage, system) ou l'absence d'attente (poignée de main,
+  // feu et oubli). Un nouvel ack brut ailleurs fait échouer cette garde.
+  const horsPerimetre: Record<string, string[]> = {
+    "src/components/settings/storage-section.tsx": ["storage:list", "storage:deleteVersion", "storage:cleanProject"],
+    "src/components/settings/system-section.tsx": ["system:update-check", "system:update-request"],
+    "src/hooks/use-chat-socket-events.ts": ["hello"],
+    "src/hooks/use-conversations.ts": ["conversations:create"],
+    "src/hooks/use-turn-actions.ts": ["conversation:compact", "chat:stop"],
+  };
+  const files = (readdirSync(join(ROOT, "src"), { recursive: true }) as string[])
+    .map((f) => `src/${String(f).replace(/\\/g, "/")}`)
+    .filter((f) => /\.tsx?$/.test(f) && !f.endsWith("src/lib/emit-ack.ts"));
+  const violations: string[] = [];
+  for (const rel of files) {
+    let source: string;
+    try {
+      source = read(rel);
+    } catch {
+      continue;
+    }
+    const permis = horsPerimetre[rel] ?? [];
+    const restants = appelsEmitAvecAck(source).filter((ev) => !permis.includes(ev));
+    for (const ev of restants) violations.push(`${rel} → ${ev}`);
+  }
+  check("M-8 : aucune émission à ack sans chien de garde (hors sites justifiés)",
+    violations.length === 0, violations.slice(0, 4).join(" ; "));
+
+  // 4.8 — le journal des versions n'affirme plus la présence de l'artefact.
+  const popover = read("src/components/chat/version-popover.tsx");
+  // Les commentaires CITENT la faute d'origine : la garde lit le code seul.
+  const codePopover = popover
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*"))
+    .join("\n");
+  check("4.8 : plus AUCUN `res.artifact!` dans le journal des versions",
+    !codePopover.includes("res.artifact!"));
+  check("4.8 : les trois mutations passent par le garde `ackArtefact`",
+    (popover.match(/ackArtefact\(/g) ?? []).length === 4);
+
+  // M-5 — la page publique a SON rendu markdown, en liste blanche.
+  const vuePartage = read("src/components/shared/shared-conversation-view.tsx");
+  const pagePartage = read("src/app/shared/[token]/page.tsx");
+  const markdownPublic = read("src/components/shared/shared-markdown.tsx");
+  check("M-5 : la page publique n'importe PAS le rendu markdown du chat",
+    !vuePartage.includes("@/components/chat/markdown-content") &&
+      !pagePartage.includes("@/components/chat/markdown-content") &&
+      vuePartage.includes("@/components/shared/shared-markdown"));
+  check("M-5 : l'instance publique porte une liste blanche d'éléments et de schémas",
+    markdownPublic.includes("allowedElements") &&
+      markdownPublic.includes("skipHtml") &&
+      markdownPublic.includes("lienPublicSur") &&
+      !markdownPublic.includes("dangerouslySetInnerHTML"));
+  check("M-5 : aucun HTML brut dans le rendu public",
+    !markdownPublic.includes("rehype-raw"));
 }
 
 main().catch((e) => {

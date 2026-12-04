@@ -178,5 +178,18 @@ const ALL = [...HERMES_SETTINGS, ...FORK_SETTINGS];
     JSON.stringify(round));
 }
 
+// 12. Revue M-10 : le type de retour DIT `T | undefined`. Une régression du
+//     type (retour redevenu `string` nu) rendrait la directive inutile et
+//     ferait échouer `tsc` — le mensonge ne peut plus revenir en silence.
+{
+  store.clear();
+  // @ts-expect-error M-10 : `readClientSetting<string>` peut rendre undefined
+  const _lectureNonNue: string = readClientSetting<string>("hermes.model");
+  check(
+    "M-10 : clé sans valeur → défaut null (lecture typée `string | undefined`)",
+    (_lectureNonNue as unknown) === null
+  );
+}
+
 console.log(failures === 0 ? "\nRegistre : 0 échec — invariants validés" : `\nRegistre : ${failures} échec(s)`);
 process.exit(failures === 0 ? 0 : 1);

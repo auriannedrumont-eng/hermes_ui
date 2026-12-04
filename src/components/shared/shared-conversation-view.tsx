@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, FileText, Share2 } from "lucide-react";
-import { MarkdownContent } from "@/components/chat/markdown-content";
+import { SharedMarkdown } from "@/components/shared/shared-markdown";
 import { Button } from "@/components/ui/button";
 import { serviceUrl } from "@/lib/service";
 import type { SharedConversationData } from "@/lib/chat-types";
@@ -127,7 +127,7 @@ export function SharedConversationView({ token }: { token: string }) {
                 ) : null}
               </div>
               {m.role === "assistant" ? (
-                <MarkdownContent content={m.content} />
+                <SharedMarkdown content={m.content} />
               ) : (
                 <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
                   {m.content}

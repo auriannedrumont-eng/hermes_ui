@@ -7,8 +7,31 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 import type { Artifact } from "@/lib/chat-types";
+
+/** Ack `artifacts:list` : appliqué seulement si la conversation est encore
+ *  celle de l'écran (l'ack lent de A n'écrase pas le panneau de B). */
+function surListeArtefacts(
+  conversationId: string,
+  activeIdRef: { current: string | null },
+  setArtifacts: (liste: Artifact[]) => void
+) {
+  return (res: { artifacts?: Artifact[] } | null): void => {
+    if (conversationId !== activeIdRef.current) return;
+    setArtifacts(res?.artifacts ?? []);
+  };
+}
+
+/** Ack `artifact:retry` : un refus est tracé, jamais avalé. */
+function surRelance(res: { ok?: boolean; error?: string } | null): void {
+  if (!res?.ok && res?.error) console.warn("[hermes] retry artefact :", res.error);
+}
+
+/** Ack `artifact:versions` : les versions, ou aucune (silence 8 s). */
+function versionsRecues(res: { versions?: Artifact[] } | null): Artifact[] {
+  return res?.versions ?? [];
+}
 
 export interface ArtifactsPanelDeps {
   activeIdRef: React.RefObject<string | null>;
@@ -27,14 +50,10 @@ export function useArtifactsPanel({ activeIdRef }: ArtifactsPanelDeps) {
   /** Charge les artefacts d'une conversation (toutes versions, métadonnées). */
   const fetchArtifacts = useCallback(
     (conversationId: string) => {
-      getSocket().emit(
-        "artifacts:list",
-        { conversationId },
-        (res: { artifacts?: Artifact[] } = {}) => {
-          if (conversationId === activeIdRef.current) {
-            setArtifacts(res.artifacts ?? []);
-          }
-        }
+      // Revue M-8 : ack borné (8 s) — un service muet laissait le panneau
+      // sur la liste précédente sans jamais le dire.
+      void emitAck<{ artifacts?: Artifact[] }>("artifacts:list", { conversationId }).then(
+        surListeArtefacts(conversationId, activeIdRef, setArtifacts)
       );
     },
     [activeIdRef]
@@ -63,31 +82,24 @@ export function useArtifactsPanel({ activeIdRef }: ArtifactsPanelDeps) {
     (artifactId: string) => {
       const conversationId = activeIdRef.current;
       if (!conversationId) return;
-      getSocket().emit(
-        "artifact:retry",
-        { conversationId, artifactId },
-        (res: { ok?: boolean; error?: string }) => {
-          if (!res?.ok && res?.error) {
-            console.warn("[hermes] retry artefact :", res.error);
-          }
-        }
-      );
+      void emitAck<{ ok?: boolean; error?: string }>("artifact:retry", {
+        conversationId,
+        artifactId,
+      }).then(surRelance);
     },
     [activeIdRef]
   );
 
   /** Toutes les versions d'une clé d'artefact (sélecteur + diff du panneau). */
   const fetchArtifactVersions = useCallback(
-    (key: string): Promise<Artifact[]> =>
-      new Promise((resolve) => {
-        const conversationId = activeIdRef.current;
-        if (!conversationId) return resolve([]);
-        getSocket().emit(
-          "artifact:versions",
-          { conversationId, key },
-          (res: { versions?: Artifact[] } = {}) => resolve(res.versions ?? [])
-        );
-      }),
+    (key: string): Promise<Artifact[]> => {
+      const conversationId = activeIdRef.current;
+      if (!conversationId) return Promise.resolve([]);
+      return emitAck<{ versions?: Artifact[] }>("artifact:versions", {
+        conversationId,
+        key,
+      }).then(versionsRecues);
+    },
     [activeIdRef]
   );
 

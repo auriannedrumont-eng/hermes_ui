@@ -22,7 +22,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
-import { getSocket } from "@/lib/socket";
+import { emitAck } from "@/lib/emit-ack";
 import { cn } from "@/lib/utils";
 import type { Artifact } from "@/lib/chat-types";
 import { artifactUrl } from "@/lib/artifact-utils";
@@ -67,6 +67,22 @@ function appliquerEpingle(prev: Artifact[] | null, updated: Artifact): Artifact[
   return prev ? prev.map((v) => (v.id === updated.id ? { ...v, pinned: updated.pinned } : v)) : prev;
 }
 
+/** Ack `artifact:versions` : les versions, ou aucune (silence 8 s). */
+function versionsDuJournal(res: { versions?: Artifact[] } | null): Artifact[] {
+  return res?.versions ?? [];
+}
+
+/** Réponse d'un ack `artifact:*` : l'artefact ou le motif du refus.
+ *  Revue 4.8 : `res.artifact!` affirmait la présence sans la vérifier — un
+ *  ack sans corps (refus muet, service en cours de redémarrage) faisait
+ *  planter le journal sur `undefined.label`. Le refus est désormais nommé. */
+function ackArtefact(res: { artifact?: Artifact; error?: string } | null): { artifact: Artifact } | { motif: string } {
+  if (!res) return { motif: "Le service n'a pas répondu (8 s) — opération non confirmée." };
+  if (res.error) return { motif: res.error };
+  if (!res.artifact) return { motif: "Réponse du service incomplète : l'artefact est absent." };
+  return { artifact: res.artifact };
+}
+
 /** Journal des versions : ouverture, chargement, sélection, étiquette, épingle, restauration, téléchargement. */
 function useJournalVersions(artifact: Artifact) {
   const { toast } = useToast();
@@ -79,13 +95,11 @@ function useJournalVersions(artifact: Artifact) {
 
   /** Charge le journal à l'ouverture (événement artifact:versions existant). */
   const fetchVersions = useCallback((): Promise<Artifact[]> => {
-    return new Promise((resolve) => {
-      getSocket().emit(
-        "artifact:versions",
-        { conversationId: artifact.conversationId, key: artifact.key },
-        (res: { versions?: Artifact[] } = {}) => resolve(res.versions ?? [])
-      );
-    });
+    // Revue M-8 : ack borné (8 s) — silence → journal vide, pas d'attente.
+    return emitAck<{ versions?: Artifact[] }>("artifact:versions", {
+      conversationId: artifact.conversationId,
+      key: artifact.key,
+    }).then(versionsDuJournal);
   }, [artifact.conversationId, artifact.key]);
 
   /**
@@ -111,17 +125,17 @@ function useJournalVersions(artifact: Artifact) {
   /** Étiqueter (double-clic → champ → Entrée). Vide = efface l'étiquette. */
   const commitLabel = useCallback(
     (target: Artifact) => {
-      getSocket().emit(
-        "artifact:label",
-        { artifactId: target.id, label: draft },
-        (res: { artifact?: Artifact; error?: string }) => {
-          if (res.error) {
-            toast({ title: "Étiquette refusée", description: res.error });
-            return;
-          }
-          setVersions((prev) => appliquerEtiquette(prev, target.id, res.artifact!.label));
+      void emitAck<{ artifact?: Artifact; error?: string }>("artifact:label", {
+        artifactId: target.id,
+        label: draft,
+      }).then((res) => {
+        const rep = ackArtefact(res);
+        if ("motif" in rep) {
+          toast({ title: "Étiquette refusée", description: rep.motif });
+          return;
         }
-      );
+        setVersions((prev) => appliquerEtiquette(prev, target.id, rep.artifact.label));
+      });
       setEditingId(null);
     },
     [draft, toast]
@@ -130,18 +144,17 @@ function useJournalVersions(artifact: Artifact) {
   /** Épingler / détacher (étoile). */
   const togglePin = useCallback(
     (target: Artifact) => {
-      getSocket().emit(
-        "artifact:pin",
-        { artifactId: target.id, pinned: !target.pinned },
-        (res: { artifact?: Artifact; error?: string }) => {
-          if (res.error) {
-            toast({ title: "Épinglage refusé", description: res.error });
-            return;
-          }
-          const updated = res.artifact!;
-          setVersions((prev) => appliquerEpingle(prev, updated));
+      void emitAck<{ artifact?: Artifact; error?: string }>("artifact:pin", {
+        artifactId: target.id,
+        pinned: !target.pinned,
+      }).then((res) => {
+        const rep = ackArtefact(res);
+        if ("motif" in rep) {
+          toast({ title: "Épinglage refusé", description: rep.motif });
+          return;
         }
-      );
+        setVersions((prev) => appliquerEpingle(prev, rep.artifact));
+      });
     },
     [toast]
   );
@@ -150,23 +163,24 @@ function useJournalVersions(artifact: Artifact) {
   const restore = useCallback(() => {
     if (!selected || !current || selected.version === current.version) return;
     setRestoring(true);
-    getSocket().emit(
-      "artifact:restore",
-      { conversationId: artifact.conversationId, key: artifact.key, version: selected.version },
-      (res: { artifact?: Artifact; error?: string }) => {
-        setRestoring(false);
-        if (res.error) {
-          toast({ title: "Restauration refusée", description: res.error });
-          return;
-        }
-        const created = res.artifact!;
-        toast({
-          title: `v${created.version} créée d'après v${selected.version}`,
-          description: `${artifact.name} — l'historique reste complet.`,
-        });
-        setOpen(false);
+    void emitAck<{ artifact?: Artifact; error?: string }>("artifact:restore", {
+      conversationId: artifact.conversationId,
+      key: artifact.key,
+      version: selected.version,
+    }).then((res) => {
+      setRestoring(false);
+      const rep = ackArtefact(res);
+      if ("motif" in rep) {
+        toast({ title: "Restauration refusée", description: rep.motif });
+        return;
       }
-    );
+      const created = rep.artifact;
+      toast({
+        title: `v${created.version} créée d'après v${selected.version}`,
+        description: `${artifact.name} — l'historique reste complet.`,
+      });
+      setOpen(false);
+    });
   }, [selected, current, artifact, toast]);
 
   /** Télécharger la version sélectionnée (sinon la courante). */
