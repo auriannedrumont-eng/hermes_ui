@@ -467,6 +467,7 @@ export function useChatStream({ activeIdRef, setMessages, refreshConversations }
   // re-rendu léger uniquement PENDANT un tour (1 tick / 10 s).
   const [tick, setTick] = useState(0);
   const derivedStallNotice: string | null = useMemo(
+    // eslint-disable-next-line react-hooks/refs -- dérivation VOLONTAIRE au rendu depuis de refs (cf. ci-dessus) : un état React bougerait à chaque delta socket et re-rendrait le fil
     () => noticeDeSilence(turnState, lastActivityRef, runningVoiceRef),
     // tick : relance la dérivation quand l'horloge avance pendant un tour
     [turnState, tick]

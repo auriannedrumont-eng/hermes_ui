@@ -962,16 +962,19 @@ function useVerifieLabel(state: MotorState | null) {
   // Lot audit : « vérifiée aujourd'hui à … » n'est plus affirmé quelle que
   // soit l'ancienneté — le libellé porte la vraie date si ce n'est pas
   // aujourd'hui (checkedAt est persisté côté service).
+  // La dépendance du mémo est la DATE lue, pas l'objet état : une lecture
+  // `state?.checkedAt` dans le corps déclare `state` entier.
+  const checkedAt = state?.checkedAt;
   const verifieLabel = useMemo(() => {
-    if (!state?.checkedAt) return null;
-    const d = new Date(state.checkedAt);
+    if (!checkedAt) return null;
+    const d = new Date(checkedAt);
     if (Number.isNaN(d.getTime())) return null;
     const heure = hf.format(d);
     const memeJour = new Date().toDateString() === d.toDateString();
     return memeJour
       ? `vérifiée aujourd'hui à ${heure}`
       : `vérifiée le ${df.format(d)}`;
-  }, [state?.checkedAt]);
+  }, [checkedAt]);
   return verifieLabel;
 }
 

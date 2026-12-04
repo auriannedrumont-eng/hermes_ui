@@ -5,7 +5,14 @@
 // section Modèles.
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { useTheme } from "next-themes";
 import { Segmented } from "@/components/shared/segmented";
 import { Switch } from "@/components/ui/switch";
@@ -71,6 +78,13 @@ export function SettingRow({
 
 // ── Section Interface (registres client — effet immédiat) ────────────
 
+/** Réponse de settings:get → id du dossier par défaut (null = service muet). */
+function surDossierParDefaut(setter: Dispatch<SetStateAction<string | null>>) {
+  return (res: { value?: unknown } | null) => {
+    setter(res === null ? null : typeof res.value === "string" ? res.value : "");
+  };
+}
+
 export function InterfacePane({ projects }: { projects: Project[] }) {
   const { toast } = useToast();
   // Le volet ne s'ouvre que sur interaction (post-hydration) : la valeur
@@ -86,19 +100,13 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
   // un sélecteur qui dit où définir. Lecture au montage + relecture au
   // retour de chaque écriture (l'ack fait foi).
   const [defaultProjectId, setDefaultProjectId] = useState<string | null>(null);
-  const loadDefaultProject = useCallback(async () => {
-    const res = await emitAck<{ value?: unknown }>("settings:get", {
-      key: DEFAULT_PROJECT_KEY,
-    });
-    if (res === null) {
-      setDefaultProjectId(null);
-      return;
-    }
-    setDefaultProjectId(typeof res.value === "string" ? res.value : "");
-  }, []);
   useEffect(() => {
-    void loadDefaultProject();
-  }, [loadDefaultProject]);
+    // L'état suit la réponse dans un .then (corps en feuille de module,
+    // patron surJournal) : jamais d'écriture synchrone depuis un effet.
+    void emitAck<{ value?: unknown }>("settings:get", {
+      key: DEFAULT_PROJECT_KEY,
+    }).then(surDossierParDefaut(setDefaultProjectId));
+  }, []);
 
   const saveDefaultProject = useCallback(
     async (value: string) => {

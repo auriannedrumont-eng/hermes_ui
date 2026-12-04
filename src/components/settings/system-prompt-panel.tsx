@@ -52,12 +52,12 @@ export function SystemPromptPanel({
   // conversation cible. Lot audit 2026-11-21 : `updatedAt` en a été RETIRÉ —
   // un broadcast `system-prompt:changed` (autre onglet) pendant l'édition
   // remontait le corps et DÉTRUISAIT le brouillon en cours de frappe.
-  const openedAtRef = useRef<number>(0);
-  if (open && openedAtRef.current === 0) {
-    openedAtRef.current = Date.now();
-  } else if (!open && openedAtRef.current !== 0) {
-    openedAtRef.current = 0;
-  }
+  // La clé est DÉRIVÉE (mémo : ouverture, fermeture, conversation cible) :
+  // aucun ref n'est écrit pendant le rendu.
+  const cleCorps = useMemo(
+    () => `${open ? Date.now() : 0}|${prompt?.conversationId ?? "none"}`,
+    [open, prompt?.conversationId]
+  );
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -69,7 +69,7 @@ export function SystemPromptPanel({
           Prompt système de la conversation
         </SheetTitle>
         <PromptPanelBody
-          key={`${openedAtRef.current}|${prompt?.conversationId ?? "none"}`}
+          key={cleCorps}
           prompt={prompt}
           presets={presets}
           conversationTitle={conversationTitle}

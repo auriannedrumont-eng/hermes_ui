@@ -12,7 +12,7 @@
 // le panneau reste disponible aux visites suivantes jusqu'à « Fermer ».
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronDown, ChevronUp, Copy, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,10 +61,25 @@ function summarize(name: string, args: unknown[]): string {
   }
 }
 
+/** « Service joint » : état de la socket LU au rendu (store externe) — elle
+ *  prévient elle-même à chaque connexion/déconnexion, aucune écriture d'état
+ *  dans un effet ; le serveur rend « non joint ». */
+function abonnerConnexion(notifier: () => void) {
+  const socket = getSocket();
+  socket.on("connect", notifier);
+  socket.on("disconnect", notifier);
+  return () => {
+    socket.off("connect", notifier);
+    socket.off("disconnect", notifier);
+  };
+}
+const lireConnexion = () => getSocket().connected;
+const connexionServeur = () => false;
+
 export function DebugBridge() {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
-  const [connected, setConnected] = useState(false);
+  const connected = useSyncExternalStore(abonnerConnexion, lireConnexion, connexionServeur);
   const [events, setEvents] = useState<ClientEvent[]>([]);
   const [report, setReport] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,6 +98,7 @@ export function DebugBridge() {
     try {
       const q = new URLSearchParams(window.location.search);
       if (q.get("debug") === "1") localStorage.setItem(FLAG_KEY, "1");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- drapeau CLIENT (localStorage, ?debug=1) : le serveur rend le panneau fermé, l'ouverture ne peut être qu'une écriture d'état après l'hydratation
       if (localStorage.getItem(FLAG_KEY) === "1") setOpen(true);
     } catch {
       /* stockage indisponible : panneau simplement absent */
@@ -103,16 +119,9 @@ export function DebugBridge() {
       setEvents(next);
     };
     const onAny = (name: string, ...args: unknown[]) => push(name, summarize(name, args));
-    const onConnect = () => setConnected(true);
-    const onDisconnect = () => setConnected(false);
     socket.onAny(onAny);
-    socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
-    setConnected(socket.connected);
     return () => {
       socket.offAny(onAny);
-      socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
     };
   }, [open]);
 

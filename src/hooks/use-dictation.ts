@@ -2,7 +2,7 @@
 // via l'événement socket `audio:transcribe` du mini-service (ASR).
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 interface UseDictationOptions {
   onTranscript: (text: string) => void;
@@ -11,8 +11,21 @@ interface UseDictationOptions {
 
 const MAX_RECORDING_MS = 60_000;
 
+// Capacité du navigateur (micro + MediaRecorder) : valeur CLIENT fixe. Elle
+// se LIT au rendu via useSyncExternalStore — pas d'abonnement, elle ne change
+// pas dans la vie de la page ; le serveur rend « non supporté » et React
+// bascule sur la valeur réelle après l'hydratation. Un initialiseur
+// paresseux (useState(() => …)) casserait l'hydratation.
+const sansAbonnement = () => () => {};
+const microDisponible = () =>
+  typeof window !== "undefined" &&
+  typeof navigator !== "undefined" &&
+  !!navigator.mediaDevices?.getUserMedia &&
+  typeof window.MediaRecorder !== "undefined";
+const pasDeMicro = () => false;
+
 export function useDictation({ onTranscript, transcribe }: UseDictationOptions) {
-  const [supported, setSupported] = useState(false);
+  const supported = useSyncExternalStore(sansAbonnement, microDisponible, pasDeMicro);
   const [recording, setRecording] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -33,15 +46,6 @@ export function useDictation({ onTranscript, transcribe }: UseDictationOptions) 
     onTranscriptRef.current = onTranscript;
     transcribeRef.current = transcribe;
   }, [onTranscript, transcribe]);
-
-  useEffect(() => {
-    setSupported(
-      typeof window !== "undefined" &&
-        typeof navigator !== "undefined" &&
-        !!navigator.mediaDevices?.getUserMedia &&
-        typeof window.MediaRecorder !== "undefined"
-    );
-  }, []);
 
   const cleanup = useCallback(() => {
     if (timerRef.current) {

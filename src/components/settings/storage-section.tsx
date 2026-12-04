@@ -389,6 +389,7 @@ function StorageBandeau({
                   // Lot audit : le focus retourne au champ de recherche —
                   // l'ancienne cible (le bouton « effacer les filtres »
                   // lui-même) se démontait juste après : focus perdu.
+                  // eslint-disable-next-line react-hooks/refs -- ref passé en prop, lu seulement au clic (hors rendu) ; lecture dans un gestionnaire, faux positif du linter
                   onClick={() => finFiltrage(inputRef.current)}
                   className="h-auto px-0 py-0 font-semibold text-hermes-text hover:underline"
                 >
