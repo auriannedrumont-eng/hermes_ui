@@ -191,6 +191,180 @@ function connectSocket(): Promise<any> {
   });
 }
 
+// Etat partage du banc : le mock (hits/auths/codingModelsBroken mutables), le
+// socket et le dossier de banc sont crees une fois dans `main`, puis passes
+// explicitement aux scenarios -- ce sont les MEMES references, donc les
+// compteurs cumulent et le repli [F] casse bien la liste du meme mock.
+type Contexte = {
+  socket: any;
+  mock: Awaited<ReturnType<typeof startMock>>;
+  dossierBanc: string;
+};
+
+async function scenarioReconnaissanceJetons(): Promise<void> {
+  check("jeton JWT « eyJ… » reconnu", looksLikeZaiJwt(MOCK_JWT));
+  check(
+    "clé API « xxxxxxxx.yyyyyyyy » NON traitée comme JWT",
+    !looksLikeZaiJwt(MOCK_API_KEY)
+  );
+  check("clé OpenAI « sk-… » NON traitée comme JWT", !looksLikeZaiJwt("sk-abc123def456ghi789"));
+  check("texte quelconque NON traité comme JWT", !looksLikeZaiJwt("bonjour je suis une cle"));
+}
+
+async function scenarioAjoutFournisseur(ctx: Contexte): Promise<string | null> {
+  let providerId: string | null = null;
+  const add = await emitAck(ctx.socket, "providers:add", {
+    name: "z.ai",
+    kind: "llm",
+    baseUrl: `http://localhost:${MOCK_PORT}`,
+  });
+  providerId = add?.provider?.id ?? null;
+  check("fournisseur créé", Boolean(providerId), JSON.stringify(add).slice(0, 90));
+  check("nom canonique « z.ai »", add?.provider?.name === "z.ai", add?.provider?.name);
+  check(
+    "adresse explicite conservée (faux serveur local)",
+    add?.provider?.baseUrl === `http://localhost:${MOCK_PORT}`,
+    add?.provider?.baseUrl
+  );
+  return providerId;
+}
+
+async function scenarioTestCleCoding(ctx: Contexte, providerId: string | null): Promise<void> {
+  let keyId: string | null = null;
+  const key = await emitAck(ctx.socket, "providers:add-key", {
+    providerId,
+    label: "Coding Plan",
+    secret: MOCK_JWT,
+  });
+  keyId = key?.key?.id ?? null;
+  check("clé JWT ajoutée", Boolean(keyId), JSON.stringify(key).slice(0, 80));
+
+  const test = await emitAck(ctx.socket, "providers:test-key", { keyId });
+  check(
+    "test → ok (clé acceptée)",
+    test?.ok === true && test?.key?.status === "ok",
+    JSON.stringify(test?.key ?? test).slice(0, 90)
+  );
+  check(
+    "libellé mentionne « Coding Plan » et le compte de modèles",
+    /Coding Plan/.test(String(test?.key?.statusLabel ?? "")) &&
+      /modèles/.test(String(test?.key?.statusLabel ?? "")),
+    test?.key?.statusLabel
+  );
+  verifSurfacesTestCle(ctx);
+}
+
+async function verifSurfacesTestCle(ctx: Contexte): Promise<void> {
+  check(
+    "le test a interrogé la SURFACE CODING du faux serveur",
+    (ctx.mock!.hits.get("coding:models") ?? 0) >= 1,
+    `coding:models=${ctx.mock!.hits.get("coding:models") ?? 0}`
+  );
+  check(
+    "le test n'a PAS touché la surface standard",
+    (ctx.mock!.hits.get("paas:models") ?? 0) === 0,
+    `paas:models=${ctx.mock!.hits.get("paas:models") ?? 0}`
+  );
+}
+
+async function scenarioModelesCoding(ctx: Contexte): Promise<void> {
+  const models = await emitAck(ctx.socket, "models:list");
+  const ids = (models?.models ?? []).map((m: any) => m.id);
+  check("source « providers » (liste vivante)", models?.source === "providers", models?.source);
+  check("glm-5.3 présent", ids.includes("glm-5.3"), ids.join(","));
+  check("glm-5.3-flash présent", ids.includes("glm-5.3-flash"));
+  check("embed-glmu écarté (non-chat)", !ids.includes("embed-glmu"));
+  const glm = (models?.models ?? []).find((m: any) => m.id === "glm-5.3");
+  check("provider « z.ai »", glm?.provider === "z.ai", glm?.provider);
+}
+
+async function scenarioTourChatCoding(ctx: Contexte): Promise<void> {
+  const conv = await emitAck(ctx.socket, "conversations:create", { projectId: ctx.dossierBanc });
+  const cid = conv?.conversation?.id;
+  check("conversation créée", Boolean(cid));
+
+  const doneP = new Promise<any>((resolve) => {
+    ctx.socket.on("stream:done", function onDone(p: any) {
+      if (p?.conversationId === cid) {
+        ctx.socket.off("stream:done", onDone);
+        resolve(p);
+      }
+    });
+  });
+  const ack = await emitAck(ctx.socket, "chat:send", {
+    conversationId: cid,
+    content: "Bonjour, qui es-tu ?",
+    model: "glm-5.3",
+  });
+  check("ack chat:send → ok:true", ack?.ok === true, JSON.stringify(ack).slice(0, 90));
+  const done = await Promise.race([doneP, wait(15000).then(() => null)]);
+  check("stream:done reçu", Boolean(done?.message?.id));
+  check(
+    "contenu = réponse du faux z.ai coding",
+    done?.message?.content === MOCK_CONTENT,
+    JSON.stringify(done?.message?.content).slice(0, 90)
+  );
+  check(
+    "message étiqueté avec le modèle réel (glm-5.3 · z.ai)",
+    typeof done?.message?.model === "string" && done.message.model.includes("glm-5.3"),
+    done?.message?.model
+  );
+  verifRoutageTour(ctx);
+}
+
+async function verifRoutageTour(ctx: Contexte): Promise<void> {
+  check(
+    "clé Bearer JWT transmise à la surface coding",
+    (ctx.mock!.auths.get("coding:chat") ?? []).includes(`Bearer ${MOCK_JWT}`),
+    (ctx.mock!.auths.get("coding:chat") ?? [""])[0].slice(0, 30)
+  );
+  check(
+    "la surface standard n'a JAMAIS servi le tour (routage moteur)",
+    (ctx.mock!.hits.get("paas:chat") ?? 0) === 0,
+    `paas:chat=${ctx.mock!.hits.get("paas:chat") ?? 0}`
+  );
+}
+
+async function scenarioRepliModeles(ctx: Contexte, providerId: string | null): Promise<void> {
+  ctx.mock!.codingModelsBroken.value = true;
+  // Dédup v0.5.2 : ré-ajouter le MÊME secret est refusé — l'ancien
+  // idiome « ré-ajouter la clé pour vider les caches » ne passe plus.
+  // Le refus est vérifié, puis une clé DISTINCTE invalide les caches.
+  const dup = await emitAck(ctx.socket, "providers:add-key", {
+    providerId,
+    label: "Doublon",
+    secret: MOCK_JWT,
+  });
+  check(
+    "dédup : même secret refusé sur un fournisseur",
+    dup?.ok !== true && !dup?.key?.id && /existe déjà/.test(String(dup?.error ?? "")),
+    JSON.stringify(dup).slice(0, 90)
+  );
+  // Le changement du porte-clés vide les caches de listes.
+  const k2 = await emitAck(ctx.socket, "providers:add-key", {
+    providerId,
+    label: "Seconde clé",
+    secret: MOCK_JWT2,
+  });
+  check(
+    "seconde clé DISTINCTE ajoutée (force l'invalidation des caches)",
+    Boolean(k2?.key?.id),
+    JSON.stringify(k2).slice(0, 90)
+  );
+  const models = await emitAck(ctx.socket, "models:list");
+  const ids = (models?.models ?? []).map((m: any) => m.id);
+  check(
+    "repli : glm-4.6 de la liste documentée présent",
+    ids.includes("glm-4.6"),
+    ids.join(",")
+  );
+  check(
+    "repli : glm-5.3 (liste documentée) toujours proposé",
+    ids.includes("glm-5.3"),
+    ids.join(",")
+  );
+}
+
 async function main() {
   let service: ChildProcess | null = null;
   let mock: Awaited<ReturnType<typeof startMock>> | null = null;
@@ -202,172 +376,31 @@ async function main() {
     socket = await connectSocket();
     const dossierBanc = await creerDossierDeBanc(socket);
 
+    const ctx: Contexte = { socket, mock, dossierBanc };
+
     // ── [U] Détection des jetons Coding Plan ───────────────────────────
     console.log("\n[U] Reconnaissance des clés Coding Plan (JWT)");
-    {
-      check("jeton JWT « eyJ… » reconnu", looksLikeZaiJwt(MOCK_JWT));
-      check(
-        "clé API « xxxxxxxx.yyyyyyyy » NON traitée comme JWT",
-        !looksLikeZaiJwt(MOCK_API_KEY)
-      );
-      check("clé OpenAI « sk-… » NON traitée comme JWT", !looksLikeZaiJwt("sk-abc123def456ghi789"));
-      check("texte quelconque NON traité comme JWT", !looksLikeZaiJwt("bonjour je suis une cle"));
-    }
+    await scenarioReconnaissanceJetons();
 
     // ── [P] Ajout du fournisseur z.ai (adresse du faux serveur) ───────
     console.log("\n[P] Ajout du fournisseur z.ai");
-    let providerId: string | null = null;
-    {
-      const add = await emitAck(socket, "providers:add", {
-        name: "z.ai",
-        kind: "llm",
-        baseUrl: `http://localhost:${MOCK_PORT}`,
-      });
-      providerId = add?.provider?.id ?? null;
-      check("fournisseur créé", Boolean(providerId), JSON.stringify(add).slice(0, 90));
-      check("nom canonique « z.ai »", add?.provider?.name === "z.ai", add?.provider?.name);
-      check(
-        "adresse explicite conservée (faux serveur local)",
-        add?.provider?.baseUrl === `http://localhost:${MOCK_PORT}`,
-        add?.provider?.baseUrl
-      );
-    }
+    const providerId = await scenarioAjoutFournisseur(ctx);
 
     // ── [K] Clé Coding Plan + test → surface coding ────────────────────
     console.log("\n[K] Clé Coding Plan testée sur la bonne surface");
-    let keyId: string | null = null;
-    {
-      const key = await emitAck(socket, "providers:add-key", {
-        providerId,
-        label: "Coding Plan",
-        secret: MOCK_JWT,
-      });
-      keyId = key?.key?.id ?? null;
-      check("clé JWT ajoutée", Boolean(keyId), JSON.stringify(key).slice(0, 80));
-
-      const test = await emitAck(socket, "providers:test-key", { keyId });
-      check(
-        "test → ok (clé acceptée)",
-        test?.ok === true && test?.key?.status === "ok",
-        JSON.stringify(test?.key ?? test).slice(0, 90)
-      );
-      check(
-        "libellé mentionne « Coding Plan » et le compte de modèles",
-        /Coding Plan/.test(String(test?.key?.statusLabel ?? "")) &&
-          /modèles/.test(String(test?.key?.statusLabel ?? "")),
-        test?.key?.statusLabel
-      );
-      check(
-        "le test a interrogé la SURFACE CODING du faux serveur",
-        (mock!.hits.get("coding:models") ?? 0) >= 1,
-        `coding:models=${mock!.hits.get("coding:models") ?? 0}`
-      );
-      check(
-        "le test n'a PAS touché la surface standard",
-        (mock!.hits.get("paas:models") ?? 0) === 0,
-        `paas:models=${mock!.hits.get("paas:models") ?? 0}`
-      );
-    }
+    await scenarioTestCleCoding(ctx, providerId);
 
     // ── [M] Liste vivante via la surface coding ────────────────────────
     console.log("\n[M] Modèles du fournisseur (surface coding)");
-    {
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check("source « providers » (liste vivante)", models?.source === "providers", models?.source);
-      check("glm-5.3 présent", ids.includes("glm-5.3"), ids.join(","));
-      check("glm-5.3-flash présent", ids.includes("glm-5.3-flash"));
-      check("embed-glmu écarté (non-chat)", !ids.includes("embed-glmu"));
-      const glm = (models?.models ?? []).find((m: any) => m.id === "glm-5.3");
-      check("provider « z.ai »", glm?.provider === "z.ai", glm?.provider);
-    }
+    await scenarioModelesCoding(ctx);
 
     // ── [T] Tour réel via la surface coding ────────────────────────────
     console.log("\n[T] Tour de chat via la clé Coding Plan");
-    {
-      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
-      const cid = conv?.conversation?.id;
-      check("conversation créée", Boolean(cid));
-
-      const doneP = new Promise<any>((resolve) => {
-        socket.on("stream:done", function onDone(p: any) {
-          if (p?.conversationId === cid) {
-            socket.off("stream:done", onDone);
-            resolve(p);
-          }
-        });
-      });
-      const ack = await emitAck(socket, "chat:send", {
-        conversationId: cid,
-        content: "Bonjour, qui es-tu ?",
-        model: "glm-5.3",
-      });
-      check("ack chat:send → ok:true", ack?.ok === true, JSON.stringify(ack).slice(0, 90));
-      const done = await Promise.race([doneP, wait(15000).then(() => null)]);
-      check("stream:done reçu", Boolean(done?.message?.id));
-      check(
-        "contenu = réponse du faux z.ai coding",
-        done?.message?.content === MOCK_CONTENT,
-        JSON.stringify(done?.message?.content).slice(0, 90)
-      );
-      check(
-        "message étiqueté avec le modèle réel (glm-5.3 · z.ai)",
-        typeof done?.message?.model === "string" && done.message.model.includes("glm-5.3"),
-        done?.message?.model
-      );
-      check(
-        "clé Bearer JWT transmise à la surface coding",
-        (mock!.auths.get("coding:chat") ?? []).includes(`Bearer ${MOCK_JWT}`),
-        (mock!.auths.get("coding:chat") ?? [""])[0].slice(0, 30)
-      );
-      check(
-        "la surface standard n'a JAMAIS servi le tour (routage moteur)",
-        (mock!.hits.get("paas:chat") ?? 0) === 0,
-        `paas:chat=${mock!.hits.get("paas:chat") ?? 0}`
-      );
-    }
+    await scenarioTourChatCoding(ctx);
 
     // ── [F] Repli documenté quand la surface coding n'a pas /models ────
     console.log("\n[F] Repli documenté (surface sans liste de modèles)");
-    {
-      mock!.codingModelsBroken.value = true;
-      // Dédup v0.5.2 : ré-ajouter le MÊME secret est refusé — l'ancien
-      // idiome « ré-ajouter la clé pour vider les caches » ne passe plus.
-      // Le refus est vérifié, puis une clé DISTINCTE invalide les caches.
-      const dup = await emitAck(socket, "providers:add-key", {
-        providerId,
-        label: "Doublon",
-        secret: MOCK_JWT,
-      });
-      check(
-        "dédup : même secret refusé sur un fournisseur",
-        dup?.ok !== true && !dup?.key?.id && /existe déjà/.test(String(dup?.error ?? "")),
-        JSON.stringify(dup).slice(0, 90)
-      );
-      // Le changement du porte-clés vide les caches de listes.
-      const k2 = await emitAck(socket, "providers:add-key", {
-        providerId,
-        label: "Seconde clé",
-        secret: MOCK_JWT2,
-      });
-      check(
-        "seconde clé DISTINCTE ajoutée (force l'invalidation des caches)",
-        Boolean(k2?.key?.id),
-        JSON.stringify(k2).slice(0, 90)
-      );
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check(
-        "repli : glm-4.6 de la liste documentée présent",
-        ids.includes("glm-4.6"),
-        ids.join(",")
-      );
-      check(
-        "repli : glm-5.3 (liste documentée) toujours proposé",
-        ids.includes("glm-5.3"),
-        ids.join(",")
-      );
-    }
+    await scenarioRepliModeles(ctx, providerId);
   } catch (err) {
     failures++;
     console.error("ERREUR DU TEST :", err instanceof Error ? err.message : err);

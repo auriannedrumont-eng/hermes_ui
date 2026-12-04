@@ -159,200 +159,225 @@ function connectSocket(): Promise<any> {
   });
 }
 
+
+type Contexte = {
+  socket: any;
+  mock: { server: Server; sawAuth: string[]; sawBody: any[] } | null;
+  dossierBanc: string;
+  providerId: string | null;
+};
+
+async function verifierReconnaissanceOpencode(): Promise<void> {
+  const byName = resolveKnownProvider("opencode");
+  check(
+    "« opencode » reconnu comme fournisseur connu",
+    Boolean(byName && "known" in byName && byName.known.name === "opencode"),
+    JSON.stringify(byName && "known" in byName ? byName.known.name : byName)
+  );
+  const byUrl = resolveKnownProvider("https://opencode.ai/inference/openai/v1");
+  check(
+    "adresse opencode collée → opencode (PAS OpenAI)",
+    Boolean(byUrl && "known" in byUrl && byUrl.known.name === "opencode"),
+    JSON.stringify(byUrl && "known" in byUrl ? byUrl.known.name : byUrl)
+  );
+  const openai = resolveKnownProvider("OpenAI");
+  check(
+    "« OpenAI » reste reconnu comme OpenAI (non régressé)",
+    Boolean(openai && "known" in openai && openai.known.name === "OpenAI")
+  );
+  const caps = providerCapabilities("opencode", null);
+  check(
+    "capacités : kind llm + adresse canonique exposée",
+    !!caps && caps.kind === "llm" && !!caps.defaultBaseUrl,
+    caps?.defaultBaseUrl ?? ""
+  );
+}
+
+async function scenarioAjoutFournisseur(ctx: Contexte): Promise<void> {
+  const hello0 = await emitAck(ctx.socket, "hello");
+  check(
+    "hello initial : mode local, aucun fournisseur actif",
+    hello0?.mode === "local" && (hello0?.engineProviders ?? []).length === 0,
+    `mode=${hello0?.mode} engineProviders=${JSON.stringify(hello0?.engineProviders ?? [])}`
+  );
+
+  const add = await emitAck(ctx.socket, "providers:add", {
+    name: "https://opencode.ai/inference/openai/v1", // adresse collée
+    kind: "llm",
+    baseUrl: `http://localhost:${MOCK_PORT}`, // origine seule (proxy) : chemins canoniques conservés
+  });
+  ctx.providerId = add?.provider?.id ?? null;
+  check("ajout par adresse → fournisseur créé", Boolean(ctx.providerId), JSON.stringify(add).slice(0, 100));
+  check(
+    "nom canonique « opencode » (pas OpenAI)",
+    add?.provider?.name === "opencode",
+    add?.provider?.name
+  );
+  check(
+    "origine explicite conservée (faux serveur local)",
+    add?.provider?.baseUrl === `http://localhost:${MOCK_PORT}`,
+    add?.provider?.baseUrl
+  );
+}
+
+async function scenarioDoublonRefuse(ctx: Contexte): Promise<void> {
+  const dup = await emitAck(ctx.socket, "providers:add", { name: "opencode", kind: "llm" });
+  check(
+    "doublon « opencode » refusé proprement",
+    typeof dup?.error === "string" && /déjà/.test(dup.error),
+    JSON.stringify(dup).slice(0, 80)
+  );
+}
+
+async function scenarioCleEtHello(ctx: Contexte): Promise<void> {
+  const helloNext = new Promise<any>((resolve) => {
+    ctx.socket.on("hello", function onHello(info: any) {
+      ctx.socket.off("hello", onHello);
+      resolve(info);
+    });
+  });
+  const key = await emitAck(ctx.socket, "providers:add-key", {
+    providerId: ctx.providerId,
+    label: "Faux test",
+    secret: MOCK_KEY,
+  });
+  check("clé ajoutée", Boolean(key?.key?.id), JSON.stringify(key).slice(0, 80));
+  const hello1 = await Promise.race([helloNext, wait(4000).then(() => null)]);
+  check(
+    "hello rediffusé : engineProviders contient « opencode »",
+    Array.isArray(hello1?.engineProviders) && hello1.engineProviders.includes("opencode"),
+    JSON.stringify(hello1?.engineProviders ?? null)
+  );
+}
+
+async function scenarioListeModeles(ctx: Contexte): Promise<void> {
+  const models = await emitAck(ctx.socket, "models:list");
+  const ids = (models?.models ?? []).map((m: any) => m.id);
+  check("source « providers » (liste vivante)", models?.source === "providers", models?.source);
+  check("big-pickle présent", ids.includes("big-pickle"), ids.join(","));
+  check("embed-pickle écarté (non-chat)", !ids.includes("embed-pickle"));
+  const big = (models?.models ?? []).find((m: any) => m.id === "big-pickle");
+  check(
+    "libellé lisible « Big Pickle » (champ name)",
+    big?.label === "Big Pickle",
+    big?.label
+  );
+  check("provider « opencode »", big?.provider === "opencode", big?.provider);
+}
+
+async function scenarioTourDeChat(ctx: Contexte): Promise<void> {
+  const conv = await emitAck(ctx.socket, "conversations:create", { projectId: ctx.dossierBanc });
+  const cid = conv?.conversation?.id;
+  check("conversation créée", Boolean(cid));
+
+  const doneP = new Promise<any>((resolve) => {
+    ctx.socket.on("stream:done", function onDone(p: any) {
+      if (p?.conversationId === cid) {
+        ctx.socket.off("stream:done", onDone);
+        resolve(p);
+      }
+    });
+  });
+  const ack = await emitAck(ctx.socket, "chat:send", {
+    conversationId: cid,
+    content: "Bonjour, qui es-tu ?",
+    model: "big-pickle",
+  });
+  check("ack chat:send → ok:true", ack?.ok === true, JSON.stringify(ack).slice(0, 90));
+  const done = await Promise.race([doneP, wait(15000).then(() => null)]);
+  check("stream:done reçu", Boolean(done?.message?.id));
+  check(
+    "contenu = réponse du faux opencode",
+    done?.message?.content === MOCK_CONTENT,
+    JSON.stringify(done?.message?.content).slice(0, 90)
+  );
+  check(
+    "message étiqueté avec le modèle du fournisseur",
+    typeof done?.message?.model === "string" && done.message.model.includes("big-pickle"),
+    done?.message?.model
+  );
+}
+
+async function verifierEchangeFournisseur(ctx: Contexte): Promise<void> {
+  check(
+    "clé Bearer transmise au fournisseur",
+    ctx.mock!.sawAuth.some((a) => a === `Bearer ${MOCK_KEY}`),
+    ctx.mock!.sawAuth[ctx.mock!.sawAuth.length - 1] ?? ""
+  );
+  check(
+    "requête OpenAI-compatible (messages + stream)",
+    ctx.mock!.sawBody.length > 0 && Array.isArray(ctx.mock!.sawBody[0]?.messages) && ctx.mock!.sawBody[0]?.stream === true
+  );
+
+  const hello2 = await emitAck(ctx.socket, "hello");
+  check(
+    "hello après tour : le modèle réel est exposé (opencode)",
+    typeof hello2?.model === "string" && hello2.model.includes("opencode"),
+    hello2?.model
+  );
+}
+
+async function scenarioEndpointEditable(ctx: Contexte): Promise<void> {
+  const set = await emitAck(ctx.socket, "providers:set-base", {
+    id: ctx.providerId,
+    baseUrl: `http://localhost:${MOCK_PORT}/v1`,
+  });
+  check(
+    "set-base avec chemin complet → enregistré tel quel",
+    set?.provider?.baseUrl === `http://localhost:${MOCK_PORT}/v1`,
+    set?.provider?.baseUrl
+  );
+  const models = await emitAck(ctx.socket, "models:list");
+  const ids = (models?.models ?? []).map((m: any) => m.id);
+  check(
+    "le moteur appelle /v1/models du faux serveur (verbatim)",
+    models?.source === "providers" && ids.includes("big-pickle"),
+    `${models?.source} · ${ids.join(",")}`
+  );
+}
+
 async function main() {
+  const ctx: Contexte = { socket: null, mock: null, dossierBanc: "", providerId: null };
   let service: ChildProcess | null = null;
-  let mock: { server: Server; sawAuth: string[]; sawBody: any[] } | null = null;
-  let socket: any = null;
   try {
     console.log("[boot] faux opencode (3315) + service hermes-chat (3313/3314)…");
-    mock = await startMock();
+    ctx.mock = await startMock();
     service = await startService();
-    socket = await connectSocket();
-    const dossierBanc = await creerDossierDeBanc(socket);
+    ctx.socket = await connectSocket();
+    ctx.dossierBanc = await creerDossierDeBanc(ctx.socket);
 
     // ── [U] Résolution du nom et de l'adresse ─────────────────────────
     console.log("\n[U] Reconnaissance du fournisseur opencode");
-    {
-      const byName = resolveKnownProvider("opencode");
-      check(
-        "« opencode » reconnu comme fournisseur connu",
-        Boolean(byName && "known" in byName && byName.known.name === "opencode"),
-        JSON.stringify(byName && "known" in byName ? byName.known.name : byName)
-      );
-      const byUrl = resolveKnownProvider("https://opencode.ai/inference/openai/v1");
-      check(
-        "adresse opencode collée → opencode (PAS OpenAI)",
-        Boolean(byUrl && "known" in byUrl && byUrl.known.name === "opencode"),
-        JSON.stringify(byUrl && "known" in byUrl ? byUrl.known.name : byUrl)
-      );
-      const openai = resolveKnownProvider("OpenAI");
-      check(
-        "« OpenAI » reste reconnu comme OpenAI (non régressé)",
-        Boolean(openai && "known" in openai && openai.known.name === "OpenAI")
-      );
-      const caps = providerCapabilities("opencode", null);
-      check(
-        "capacités : kind llm + adresse canonique exposée",
-        !!caps && caps.kind === "llm" && !!caps.defaultBaseUrl,
-        caps?.defaultBaseUrl ?? ""
-      );
-    }
+    await verifierReconnaissanceOpencode();
 
     // ── [P] providers:add par adresse + baseUrl locale ────────────────
     console.log("\n[P] Ajout du fournisseur");
-    let providerId: string | null = null;
-    {
-      const hello0 = await emitAck(socket, "hello");
-      check(
-        "hello initial : mode local, aucun fournisseur actif",
-        hello0?.mode === "local" && (hello0?.engineProviders ?? []).length === 0,
-        `mode=${hello0?.mode} engineProviders=${JSON.stringify(hello0?.engineProviders ?? [])}`
-      );
-
-      const add = await emitAck(socket, "providers:add", {
-        name: "https://opencode.ai/inference/openai/v1", // adresse collée
-        kind: "llm",
-        baseUrl: `http://localhost:${MOCK_PORT}`, // origine seule (proxy) : chemins canoniques conservés
-      });
-      providerId = add?.provider?.id ?? null;
-      check("ajout par adresse → fournisseur créé", Boolean(providerId), JSON.stringify(add).slice(0, 100));
-      check(
-        "nom canonique « opencode » (pas OpenAI)",
-        add?.provider?.name === "opencode",
-        add?.provider?.name
-      );
-      check(
-        "origine explicite conservée (faux serveur local)",
-        add?.provider?.baseUrl === `http://localhost:${MOCK_PORT}`,
-        add?.provider?.baseUrl
-      );
-
-      const dup = await emitAck(socket, "providers:add", { name: "opencode", kind: "llm" });
-      check(
-        "doublon « opencode » refusé proprement",
-        typeof dup?.error === "string" && /déjà/.test(dup.error),
-        JSON.stringify(dup).slice(0, 80)
-      );
-    }
+    await scenarioAjoutFournisseur(ctx);
+    await scenarioDoublonRefuse(ctx);
 
     // ── [K] Clé + hello rediffusé (engineProviders) ───────────────────
     console.log("\n[K] Clé ajoutée → carte de statut honnête");
-    {
-      const helloNext = new Promise<any>((resolve) => {
-        socket.on("hello", function onHello(info: any) {
-          socket.off("hello", onHello);
-          resolve(info);
-        });
-      });
-      const key = await emitAck(socket, "providers:add-key", {
-        providerId,
-        label: "Faux test",
-        secret: MOCK_KEY,
-      });
-      check("clé ajoutée", Boolean(key?.key?.id), JSON.stringify(key).slice(0, 80));
-      const hello1 = await Promise.race([helloNext, wait(4000).then(() => null)]);
-      check(
-        "hello rediffusé : engineProviders contient « opencode »",
-        Array.isArray(hello1?.engineProviders) && hello1.engineProviders.includes("opencode"),
-        JSON.stringify(hello1?.engineProviders ?? null)
-      );
-    }
+    await scenarioCleEtHello(ctx);
 
     // ── [M] Liste vivante des modèles ─────────────────────────────────
     console.log("\n[M] Modèles du fournisseur");
-    {
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check("source « providers » (liste vivante)", models?.source === "providers", models?.source);
-      check("big-pickle présent", ids.includes("big-pickle"), ids.join(","));
-      check("embed-pickle écarté (non-chat)", !ids.includes("embed-pickle"));
-      const big = (models?.models ?? []).find((m: any) => m.id === "big-pickle");
-      check(
-        "libellé lisible « Big Pickle » (champ name)",
-        big?.label === "Big Pickle",
-        big?.label
-      );
-      check("provider « opencode »", big?.provider === "opencode", big?.provider);
-    }
+    await scenarioListeModeles(ctx);
 
     // ── [T] Tour réel streamé chez le faux opencode ───────────────────
     console.log("\n[T] Tour de chat via le fournisseur");
-    {
-      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
-      const cid = conv?.conversation?.id;
-      check("conversation créée", Boolean(cid));
-
-      const doneP = new Promise<any>((resolve) => {
-        socket.on("stream:done", function onDone(p: any) {
-          if (p?.conversationId === cid) {
-            socket.off("stream:done", onDone);
-            resolve(p);
-          }
-        });
-      });
-      const ack = await emitAck(socket, "chat:send", {
-        conversationId: cid,
-        content: "Bonjour, qui es-tu ?",
-        model: "big-pickle",
-      });
-      check("ack chat:send → ok:true", ack?.ok === true, JSON.stringify(ack).slice(0, 90));
-      const done = await Promise.race([doneP, wait(15000).then(() => null)]);
-      check("stream:done reçu", Boolean(done?.message?.id));
-      check(
-        "contenu = réponse du faux opencode",
-        done?.message?.content === MOCK_CONTENT,
-        JSON.stringify(done?.message?.content).slice(0, 90)
-      );
-      check(
-        "message étiqueté avec le modèle du fournisseur",
-        typeof done?.message?.model === "string" && done.message.model.includes("big-pickle"),
-        done?.message?.model
-      );
-      check(
-        "clé Bearer transmise au fournisseur",
-        mock!.sawAuth.some((a) => a === `Bearer ${MOCK_KEY}`),
-        mock!.sawAuth[mock!.sawAuth.length - 1] ?? ""
-      );
-      check(
-        "requête OpenAI-compatible (messages + stream)",
-        mock!.sawBody.length > 0 && Array.isArray(mock!.sawBody[0]?.messages) && mock!.sawBody[0]?.stream === true
-      );
-
-      const hello2 = await emitAck(socket, "hello");
-      check(
-        "hello après tour : le modèle réel est exposé (opencode)",
-        typeof hello2?.model === "string" && hello2.model.includes("opencode"),
-        hello2?.model
-      );
-    }
+    await scenarioTourDeChat(ctx);
+    await verifierEchangeFournisseur(ctx);
 
     // ── [V] v2.5 : endpoint éditable, adresse complète honorée ──────
     console.log("\n[V] Endpoint éditable : adresse avec chemin utilisée telle quelle");
-    {
-      const set = await emitAck(socket, "providers:set-base", {
-        id: providerId,
-        baseUrl: `http://localhost:${MOCK_PORT}/v1`,
-      });
-      check(
-        "set-base avec chemin complet → enregistré tel quel",
-        set?.provider?.baseUrl === `http://localhost:${MOCK_PORT}/v1`,
-        set?.provider?.baseUrl
-      );
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check(
-        "le moteur appelle /v1/models du faux serveur (verbatim)",
-        models?.source === "providers" && ids.includes("big-pickle"),
-        `${models?.source} · ${ids.join(",")}`
-      );
-    }
+    await scenarioEndpointEditable(ctx);
   } catch (err) {
     failures++;
     console.error("ERREUR DU TEST :", err instanceof Error ? err.message : err);
   } finally {
-    try { socket?.close(); } catch {}
+    try { ctx.socket?.close(); } catch {}
     try { service?.kill("SIGKILL"); } catch {}
-    try { mock?.server.close(); } catch {}
+    try { ctx.mock?.server.close(); } catch {}
     try { rmSync(DB_DIR, { recursive: true, force: true }); } catch {}
   }
   console.log(`\n${failures === 0 ? "TOUS LES TESTS PASSENT" : `${failures} ÉCHEC(S)`}`);
