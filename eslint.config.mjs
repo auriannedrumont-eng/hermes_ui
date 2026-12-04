@@ -58,8 +58,15 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
   // hermes-agent/ : la copie fraîche de l'agent clonée DANS le dossier de
   // l'interface (§9 (63)/(66)) — dépôt séparé, jamais linté ni compilé
   // avec nos réglages ; desktop/runtime, db, upload/download : données
+  // data/** et .cache/** = la MAISON et les caches relocalisés de l'agent
+  // (état, paquets tiers) : ce n'est pas du code du projet. Sans eux,
+  // `eslint .` mourait sur une erreur de CONFIGURATION (« plugin
+  // react-hooks introuvable » dans des milliers de fichiers tiers) au lieu
+  // de lire nos trois zones — la commande documentée était donc
+  // inutilisable, et le contournement « fichier par fichier » masquait
+  // l'oubli d'un dossier ((182)).
   // locales hors dépôt.
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "tools/**", "desktop/runtime/**", "db/**", "hermes-agent/**"]
+  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "tools/**", "desktop/runtime/**", "db/**", "hermes-agent/**", "data/**", ".cache/**"]
 }];
 
 export default eslintConfig;

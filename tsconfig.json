@@ -64,6 +64,11 @@
     // data/cache/scratch/** : copies de secours d'autres projets Hermes
     // (scratch) — même statut : jamais du code du build (cas réel du 24/11,
     // test-webchat-flow.ts : TS2339/TS2867 en rafale).
-    "data/cache/scratch/**"
+    "data/cache/scratch/**",
+    // db/ : les sondes jetables (.mjs et parfois .ts) et l'état local, git-ignorés.
+    // Un .ts posé là entrait dans le type-check de l'INTERFACE et y traînait le
+    // mini-service (import.meta.dir, imports .ts) : 7 fausses erreurs qui
+    // accusaient le produit au lieu de la sonde ((182)).
+    "db"
   ]
 }
