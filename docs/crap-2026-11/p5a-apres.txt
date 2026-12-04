@@ -1,0 +1,76 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                              Namespace                                                               CC    Cov%     CRAP
+---------------------------------------------------------------------------------------------------------------------------------
+registerProvidersMutationsHandlers    F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions   43   N/A       N/A
+registerPromptHandlers                F:.hermes_web.mini-services.hermes-chat.handlers.settings-system        31   N/A       N/A
+chatSend                              F:.hermes_web.mini-services.hermes-chat.handlers.conversations          29   N/A       N/A
+registerExtensionsImportHandlers      F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions   29   N/A       N/A
+registerProvidersKeysHandlers         F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions   28   N/A       N/A
+chatRegenerate                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations          27   N/A       N/A
+registerGatewayHandlers               F:.hermes_web.mini-services.hermes-chat.handlers.settings-system        25   N/A       N/A
+registerSanteSettingsHandlers         F:.hermes_web.mini-services.hermes-chat.handlers.settings-system        23   N/A       N/A
+messageEdit                           F:.hermes_web.mini-services.hermes-chat.handlers.conversations          22   N/A       N/A
+registerAttachmentsAudioHandlers      F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions   21   N/A       N/A
+registerExtensionsRepoHandlers        F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions   19   N/A       N/A
+registerWebchatPilotHandlers          F:.hermes_web.mini-services.hermes-chat.handlers.settings-system        18   N/A       N/A
+projectsDelete                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations          13   N/A       N/A
+projectsCreate                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations          12   N/A       N/A
+resoudreRangementDeCreation           F:.hermes_web.mini-services.hermes-chat.handlers.conversations          12   N/A       N/A
+registerExtensionsGestionHandlers     F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions   12   N/A       N/A
+readInstalledRevision                 F:.hermes_web.mini-services.hermes-chat.handlers.settings-system        11   N/A       N/A
+conversationsCreate                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations          10   N/A       N/A
+conversationsSetMode                  F:.hermes_web.mini-services.hermes-chat.handlers.conversations          10   N/A       N/A
+projectsRename                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations          10   N/A       N/A
+fetchRemoteRevision                   F:.hermes_web.mini-services.hermes-chat.handlers.settings-system        10   N/A       N/A
+messageDelete                         F:.hermes_web.mini-services.hermes-chat.handlers.conversations           9   N/A       N/A
+messageSetVersion                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations           9   N/A       N/A
+projectsUnlink                        F:.hermes_web.mini-services.hermes-chat.handlers.conversations           9   N/A       N/A
+conversationCompact                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations           8   N/A       N/A
+lancerTourRegenere                    F:.hermes_web.mini-services.hermes-chat.handlers.conversations           8   N/A       N/A
+conversationsRename                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations           7   N/A       N/A
+projectsSetArchived                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations           7   N/A       N/A
+depotDejaIntegre                      F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         7   N/A       N/A
+registerMemoryAndUpdateCheckHandlers  F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         7   N/A       N/A
+conversationsMove                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations           6   N/A       N/A
+refreshUpdateState                    F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         6   N/A       N/A
+conversationsFork                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations           5   N/A       N/A
+conversationsOpen                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations           5   N/A       N/A
+conversationsPin                      F:.hermes_web.mini-services.hermes-chat.handlers.conversations           5   N/A       N/A
+validDiskPath                         F:.hermes_web.mini-services.hermes-chat.handlers.conversations           5   N/A       N/A
+registerCustomInstructionsHandlers    F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         5   N/A       N/A
+chatStop                              F:.hermes_web.mini-services.hermes-chat.handlers.conversations           4   N/A       N/A
+conversationsDelete                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations           4   N/A       N/A
+conversationsExport                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations           4   N/A       N/A
+conversationsSearch                   F:.hermes_web.mini-services.hermes-chat.handlers.conversations           4   N/A       N/A
+projectsReorder                       F:.hermes_web.mini-services.hermes-chat.handlers.conversations           4   N/A       N/A
+dirSousRacines                        F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         4   N/A       N/A
+registerUpdateAndRenderCacheHandlers  F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         4   N/A       N/A
+artifactsList                         F:.hermes_web.mini-services.hermes-chat.handlers.conversations           3   N/A       N/A
+restaurerReponsesSansUtilisateur      F:.hermes_web.mini-services.hermes-chat.handlers.conversations           3   N/A       N/A
+findExtensionBySource                 F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions    3   N/A       N/A
+registerSessionCatalogHandlers        F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions    3   N/A       N/A
+binaireNavigateur                     F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         3   N/A       N/A
+conversationsList                     F:.hermes_web.mini-services.hermes-chat.handlers.conversations           2   N/A       N/A
+projectsList                          F:.hermes_web.mini-services.hermes-chat.handlers.conversations           2   N/A       N/A
+startUpdateWatchdog                   F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         2   N/A       N/A
+updateProbeBase                       F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         2   N/A       N/A
+lancerDuoCompareExplicite             F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+lancerDuoDepuisModeCompare            F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+registerCompactionHandlers            F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+registerConversationLifecycleHandlers F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+registerConversationsHandlers         F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+registerMessageAndStopHandlers        F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+registerProjectHandlers               F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+registerTurnHandlers                  F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+supprimerConversationPartout          F:.hermes_web.mini-services.hermes-chat.handlers.conversations           1   N/A       N/A
+registerExtensionsHandlers            F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions    1   N/A       N/A
+registerProvidersCatalogHandlers      F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions    1   N/A       N/A
+registerProvidersExtensionsHandlers   F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions    1   N/A       N/A
+registerProvidersHandlers             F:.hermes_web.mini-services.hermes-chat.handlers.providers-extensions    1   N/A       N/A
+checkUpdate                           F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         1   N/A       N/A
+currentUpdateState                    F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         1   N/A       N/A
+registerSettingsSystemHandlers        F:.hermes_web.mini-services.hermes-chat.handlers.settings-system         1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

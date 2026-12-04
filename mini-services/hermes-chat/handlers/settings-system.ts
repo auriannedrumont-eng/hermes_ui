@@ -5,6 +5,7 @@
 import type { Socket } from "socket.io";
 import { execFile } from "node:child_process";
 import { ctx } from "./context";
+import { repondre } from "./reponse";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join, resolve, sep } from "node:path";
 import { homedir } from "node:os";
@@ -181,7 +182,7 @@ async function refreshUpdateState(): Promise<void> {
 /** Verdict de la carte Mise à jour : à jour / disponible / erreur. */
 async function checkUpdate(cb?: (data: unknown) => void): Promise<void> {
   await refreshUpdateState();
-  if (typeof cb === "function") cb({ ...updateState });
+  repondre(cb, { ...updateState });
 }
 
 /** Lance la vérification périodique (démarrage + 6 h). Appelé par index.ts. */
@@ -250,7 +251,7 @@ function registerSanteSettingsHandlers(socket: Socket) {
 // porte jamais, donc la carte « Dernier démarrage » restait null à vie.
 // Lecture à la demande au montage de la carte.
 socket.on("system:sante-manifeste", (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function") cb({ manifeste: readSanteManifeste() });
+  repondre(cb, { manifeste: readSanteManifeste() });
 });
 
 // ── Réglages serveur (persistés, cf. FORK.md §6) ────────────────────
@@ -268,21 +269,20 @@ socket.on(
       const settings = ctx.store
         .listSettings()
         .filter((s) => s.key !== ctx.GATEWAY_TOKEN_KEY);
-      if (typeof cb === "function") cb({ settings });
+      repondre(cb, { settings });
       return;
     }
     // (audit 2026-11-21) Lecture directe de la clé secrète interdite :
     // seul l'indicateur « défini ou non » sort, jamais la valeur.
     if (key === ctx.GATEWAY_TOKEN_KEY) {
-      if (typeof cb === "function")
-        cb({
+        repondre(cb, {
           key,
           value: null,
           tokenSet: Boolean((ctx.store.getSetting(key) ?? "").trim()),
         });
       return;
     }
-    if (typeof cb === "function") cb({ key, value: ctx.store.getSetting(key) });
+    repondre(cb, { key, value: ctx.store.getSetting(key) });
   }
 );
 
@@ -302,29 +302,26 @@ socket.on(
           ? String(payload.value)
           : "";
     if (!key) {
-      if (typeof cb === "function") cb({ error: "key requise" });
+      repondre(cb, { error: "key requise" });
       return;
     }
     // (audit 2026-11-21) Le jeton gateway ne s'écrit QUE via gateway:set
     // (qui valide et notifie le connecteur) — pas en écrivant direct la clé.
     if (key === ctx.GATEWAY_TOKEN_KEY) {
-      if (typeof cb === "function")
-        cb({ error: "clé réservée — passer par gateway:set" });
+        repondre(cb, { error: "clé réservée — passer par gateway:set" });
       return;
     }
     // Revue P1-P7 (B7) : l'URL gateway non plus — elle contournerait la
     // validation SSRF de gateway:set (http:// intranet accepté en silence).
     if (key === ctx.GATEWAY_URL_KEY) {
-      if (typeof cb === "function")
-        cb({ error: "clé réservée — passer par gateway:set" });
+        repondre(cb, { error: "clé réservée — passer par gateway:set" });
       return;
     }
     // Revue P1-P7 (B7) : liste blanche stricte — settings:set n'est plus
     // une écriture libre de la base (elle permettait d'exécuter un binaire
     // arbitraire via fork.webchat.browserPath puis webchat:open).
     if (!SETTINGS_ALLOWED_KEYS.has(key)) {
-      if (typeof cb === "function")
-        cb({ error: "clé non autorisée via settings:set" });
+        repondre(cb, { error: "clé non autorisée via settings:set" });
       return;
     }
     // Revue P1-P7 (B7) : bornes des chemins webchat — outDir/profileDir
@@ -332,18 +329,16 @@ socket.on(
     // utilisateur ; browserPath doit être un binaire navigateur connu.
     if (key === "fork.webchat.outDir" || key === "fork.webchat.profileDir") {
       if (!dirSousRacines(value)) {
-        if (typeof cb === "function")
-          cb({ error: "chemin refusé — hors du dossier de données ou du dossier utilisateur" });
+          repondre(cb, { error: "chemin refusé — hors du dossier de données ou du dossier utilisateur" });
         return;
       }
     }
     if (key === "fork.webchat.browserPath" && !binaireNavigateur(value)) {
-      if (typeof cb === "function")
-        cb({ error: "binaire refusé — chrome, chromium, edge ou brave attendu" });
+        repondre(cb, { error: "binaire refusé — chrome, chromium, edge ou brave attendu" });
       return;
     }
     ctx.store.setSetting(key, value);
-    if (typeof cb === "function") cb({ ok: true, key, value });
+    repondre(cb, { ok: true, key, value });
     ctx.io.emit("settings:changed", { key, value });
   }
 );
@@ -358,8 +353,7 @@ function registerGatewayHandlers(socket: Socket) {
 // + jeton facultatif. Chaîne vide = débranchement. Persisté dans settings :
 // survit aux redémarrages ; l'URL saisie PRIME sur HERMES_GATEWAY_URL.
 socket.on("gateway:get", (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function")
-    cb({
+    repondre(cb, {
       url: ctx.connector.gatewayUrl,
       tokenSet: Boolean(ctx.connector.gatewayToken),
       mode: ctx.connector.mode,
@@ -373,7 +367,7 @@ socket.on(
     cb?: (data: unknown) => void
   ) => {
     const done = (res: Record<string, unknown>) => {
-      if (typeof cb === "function") cb(res);
+      repondre(cb, res);
     };
     const url = typeof payload?.url === "string" ? payload.url.trim() : "";
     if (url && !/^(ws|wss|http|https):\/\//i.test(url)) {
@@ -465,7 +459,7 @@ function registerUpdateAndRenderCacheHandlers(socket: Socket) {
 // détecte et l'affiche — le prochain démarrage efface le drapeau.
 socket.on("system:update-request", (cb?: (data: unknown) => void) => {
   const done = (res: Record<string, unknown>) => {
-    if (typeof cb === "function") cb(res);
+    repondre(cb, res);
   };
   try {
     // B-2 (audit v3) : une demande déjà en vol (drapeau posé, pas encore
@@ -497,7 +491,7 @@ socket.on("system:update-request", (cb?: (data: unknown) => void) => {
 // Lecture à la demande (montage du panneau, reconnexion socket après que
 // le lanceur a relancé la pile).
 socket.on("system:update-log", (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function") cb(ctx.majLogRead());
+  repondre(cb, ctx.majLogRead());
 });
 // (Le relais en direct system:update-log:changed vit au niveau du module —
 // un seul intervalle pour tout le service, cf. déclaration ci-dessus.)
@@ -507,13 +501,12 @@ socket.on("system:update-log", (cb?: (data: unknown) => void) => {
 // régénérés à chaque rendu, purgés au démarrage du service. Jamais de
 // données simulées — count/bytes viennent du système de fichiers.
 socket.on("system:renderCache", (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function") cb({ ...ctx.chromeProfileStats() });
+  repondre(cb, { ...ctx.chromeProfileStats() });
 });
 
 socket.on("system:clearRenderCache", (cb?: (data: unknown) => void) => {
   const { removed, kept } = ctx.clearChromeProfiles();
-  if (typeof cb === "function")
-    cb({ ...ctx.chromeProfileStats(), removed, kept });
+    repondre(cb, { ...ctx.chromeProfileStats(), removed, kept });
 });
 
 }
@@ -527,7 +520,7 @@ function registerWebchatPilotHandlers(socket: Socket) {
 // bouton « Fermer » — toujours vérifiée par la chaîne --user-data-dir du
 // profil applicatif (le navigateur personnel n'est jamais visé).
 socket.on("webchat:status", async (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function") cb(await ctx.webchatStatus(ctx.store));
+  repondre(cb, await ctx.webchatStatus(ctx.store));
 });
 
 socket.on(
@@ -544,7 +537,7 @@ socket.on(
         browserPath: config.browserPath || undefined,
       });
       if (!ensured.up) {
-        if (typeof cb === "function") cb({ error: ensured.error ?? "navigateur indisponible" });
+        repondre(cb, { error: ensured.error ?? "navigateur indisponible" });
         return;
       }
       // Onglet du site demandé (ou simple onglet vide pour se connecter).
@@ -555,15 +548,13 @@ socket.on(
       }
       ctx.touchActivity(config.profileDir);
       ctx.launchWatchdog(config.profileDir, config.idleMin);
-      if (typeof cb === "function")
-        cb({
+        repondre(cb, {
           ok: true,
           pid: ensured.pid ?? ctx.readPilotInfo(config.profileDir)?.pid ?? null,
           port: config.port,
         });
     } catch (err) {
-      if (typeof cb === "function")
-        cb({ error: err instanceof Error ? err.message : "ouverture impossible" });
+        repondre(cb, { error: err instanceof Error ? err.message : "ouverture impossible" });
     }
   }
 );
@@ -573,11 +564,11 @@ socket.on("webchat:close", async (cb?: (data: unknown) => void) => {
   const config = ctx.readWebchatConfig(ctx.store);
   const info = ctx.readPilotInfo(config.profileDir);
   if (!info || info.pid <= 0) {
-    if (typeof cb === "function") cb({ ok: true, closed: false });
+    repondre(cb, { ok: true, closed: false });
     return;
   }
   const closed = await ctx.killPilotBrowser(info.pid, config.profileDir);
-  if (typeof cb === "function") cb({ ok: true, closed });
+  repondre(cb, { ok: true, closed });
 });
 
 }
@@ -592,10 +583,10 @@ socket.on(
   (payload: { conversationId?: string }, cb?: (data: unknown) => void) => {
     const id = payload?.conversationId;
     if (!id) {
-      if (typeof cb === "function") cb({ error: "conversationId requis" });
+      repondre(cb, { error: "conversationId requis" });
       return;
     }
-    if (typeof cb === "function") cb({ prompt: ctx.conversationPromptWire(id) });
+    repondre(cb, { prompt: ctx.conversationPromptWire(id) });
   }
 );
 
@@ -610,18 +601,18 @@ socket.on(
     const id = payload?.conversationId;
     const content = (payload?.content ?? "").trim();
     if (!id) {
-      if (typeof cb === "function") cb({ error: "conversationId requis" });
+      repondre(cb, { error: "conversationId requis" });
       return;
     }
     // Revue P1-P7 : conversation inexistante → refus (l'ancien code créait
     // une ligne de prompt pour un id fantôme).
     if (!ctx.store.getConversation(id)) {
-      if (typeof cb === "function") cb({ error: "Conversation introuvable" });
+      repondre(cb, { error: "Conversation introuvable" });
       return;
     }
     const invalid = ctx.validatePromptText(content, ctx.MAX_PROMPT_CHARS);
     if (invalid) {
-      if (typeof cb === "function") cb({ error: invalid });
+      repondre(cb, { error: invalid });
       return;
     }
     ctx.store.setConversationPrompt(
@@ -629,7 +620,7 @@ socket.on(
       content,
       payload?.presetTitle ? String(payload.presetTitle).slice(0, 80) : null
     );
-    if (typeof cb === "function") cb({ prompt: ctx.conversationPromptWire(id) });
+    repondre(cb, { prompt: ctx.conversationPromptWire(id) });
     ctx.broadcastSystemPrompt(id);
   }
 );
@@ -641,11 +632,11 @@ socket.on(
   (payload: { conversationId?: string }, cb?: (data: unknown) => void) => {
     const id = payload?.conversationId;
     if (!id) {
-      if (typeof cb === "function") cb({ error: "conversationId requis" });
+      repondre(cb, { error: "conversationId requis" });
       return;
     }
     ctx.store.clearConversationPrompt(id);
-    if (typeof cb === "function") cb({ ok: true, prompt: null });
+    repondre(cb, { ok: true, prompt: null });
     ctx.broadcastSystemPrompt(id);
   }
 );
@@ -653,8 +644,7 @@ socket.on(
 
 // Bibliothèque de presets réutilisables (section Hermes du volet)
 socket.on("system-prompts:list", (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function")
-    cb({ presets: ctx.store.listPromptPresets().map(ctx.rowToPreset) });
+    repondre(cb, { presets: ctx.store.listPromptPresets().map(ctx.rowToPreset) });
 });
 
 socket.on(
@@ -663,16 +653,16 @@ socket.on(
     const title = (payload?.title ?? "").trim();
     const content = (payload?.content ?? "").trim();
     if (!title) {
-      if (typeof cb === "function") cb({ error: "Titre requis" });
+      repondre(cb, { error: "Titre requis" });
       return;
     }
     const invalid = ctx.validatePromptText(content, ctx.MAX_PROMPT_CHARS);
     if (invalid) {
-      if (typeof cb === "function") cb({ error: invalid });
+      repondre(cb, { error: invalid });
       return;
     }
     const row = ctx.store.createPromptPreset(title.slice(0, 80), content);
-    if (typeof cb === "function") cb({ preset: ctx.rowToPreset(row) });
+    repondre(cb, { preset: ctx.rowToPreset(row) });
     ctx.broadcastSystemPrompts();
   }
 );
@@ -688,20 +678,20 @@ socket.on(
     const title = (payload?.title ?? "").trim();
     const content = (payload?.content ?? "").trim();
     if (!id || !title) {
-      if (typeof cb === "function") cb({ error: "id et titre requis" });
+      repondre(cb, { error: "id et titre requis" });
       return;
     }
     const invalid = ctx.validatePromptText(content, ctx.MAX_PROMPT_CHARS);
     if (invalid) {
-      if (typeof cb === "function") cb({ error: invalid });
+      repondre(cb, { error: invalid });
       return;
     }
     const row = ctx.store.updatePromptPreset(id, title.slice(0, 80), content);
     if (!row) {
-      if (typeof cb === "function") cb({ error: "Preset introuvable" });
+      repondre(cb, { error: "Preset introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ preset: ctx.rowToPreset(row) });
+    repondre(cb, { preset: ctx.rowToPreset(row) });
     ctx.broadcastSystemPrompts();
   }
 );
@@ -712,15 +702,15 @@ socket.on(
   (payload: { id?: string }, cb?: (data: unknown) => void) => {
     const id = payload?.id;
     if (!id) {
-      if (typeof cb === "function") cb({ error: "id requis" });
+      repondre(cb, { error: "id requis" });
       return;
     }
     const ok = ctx.store.deletePromptPreset(id);
     if (!ok) {
-      if (typeof cb === "function") cb({ error: "Preset introuvable" });
+      repondre(cb, { error: "Preset introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ ok: true });
+    repondre(cb, { ok: true });
     ctx.broadcastSystemPrompts();
   }
 );
@@ -734,8 +724,7 @@ function registerCustomInstructionsHandlers(socket: Socket) {
 socket.on(
   "custom-instructions:get",
   (cb?: (data: unknown) => void) => {
-    if (typeof cb === "function")
-      cb({
+      repondre(cb, {
         value: ctx.store.getSetting(ctx.CUSTOM_INSTRUCTIONS_KEY) ?? "",
         maxChars: ctx.MAX_CUSTOM_INSTRUCTIONS_CHARS,
       });
@@ -748,14 +737,13 @@ socket.on(
   (payload: { value?: string }, cb?: (data: unknown) => void) => {
     const value = (payload?.value ?? "").trim();
     if (value.length > ctx.MAX_CUSTOM_INSTRUCTIONS_CHARS) {
-      if (typeof cb === "function")
-        cb({
+        repondre(cb, {
           error: `Trop long (max ${ctx.MAX_CUSTOM_INSTRUCTIONS_CHARS.toLocaleString("fr-FR")} caractères)`,
         });
       return;
     }
     ctx.store.setSetting(ctx.CUSTOM_INSTRUCTIONS_KEY, value);
-    if (typeof cb === "function") cb({ ok: true, value });
+    repondre(cb, { ok: true, value });
     ctx.io.emit("custom-instructions:changed", { value });
   }
 );
@@ -777,8 +765,7 @@ socket.on("memory:get", (...args: unknown[]) => {
   const cb = args.find((a) => typeof a === "function") as
     | ((data: unknown) => void)
     | undefined;
-  if (typeof cb === "function")
-    cb({
+    repondre(cb, {
       enabled: ctx.store.getSettingBool(ctx.MEMORY_ENABLED_KEY, true),
       autoLearn: ctx.store.getSettingBool(ctx.MEMORY_AUTO_KEY, false),
       notes: ctx.store.getSetting(ctx.MEMORY_NOTES_KEY) ?? "",
@@ -791,7 +778,7 @@ socket.on(
   (payload: { enabled?: boolean }, cb?: (data: unknown) => void) => {
     const enabled = payload?.enabled === true;
     ctx.store.setSettingBool(ctx.MEMORY_ENABLED_KEY, enabled);
-    if (typeof cb === "function") cb({ ok: true, enabled });
+    repondre(cb, { ok: true, enabled });
     ctx.io.emit("memory:changed", { enabled });
   }
 );
@@ -802,7 +789,7 @@ socket.on(
   (payload: { autoLearn?: boolean }, cb?: (data: unknown) => void) => {
     const autoLearn = payload?.autoLearn === true;
     ctx.store.setSettingBool(ctx.MEMORY_AUTO_KEY, autoLearn);
-    if (typeof cb === "function") cb({ ok: true, autoLearn });
+    repondre(cb, { ok: true, autoLearn });
     ctx.io.emit("memory:changed", { autoLearn });
   }
 );
@@ -825,14 +812,13 @@ socket.on(
   (payload: { value?: string }, cb?: (data: unknown) => void) => {
     const value = (payload?.value ?? "").trim();
     if (value.length > ctx.MAX_MEMORY_CHARS) {
-      if (typeof cb === "function")
-        cb({
+        repondre(cb, {
           error: `Trop long (max ${ctx.MAX_MEMORY_CHARS.toLocaleString("fr-FR")} caractères)`,
         });
       return;
     }
     ctx.store.setSetting(ctx.MEMORY_NOTES_KEY, value);
-    if (typeof cb === "function") cb({ ok: true, value });
+    repondre(cb, { ok: true, value });
     ctx.io.emit("memory:changed", { notes: value });
   }
 );

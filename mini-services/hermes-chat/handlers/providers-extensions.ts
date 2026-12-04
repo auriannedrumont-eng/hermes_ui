@@ -4,6 +4,7 @@
 // partagé handlers/context.ts — câblé une fois par index.ts.
 import type { Socket } from "socket.io";
 import { ctx } from "./context";
+import { repondre } from "./reponse";
 import {
   checkKeySecret,
   checkProviderBaseUrl,
@@ -27,7 +28,7 @@ import {
 function registerSessionCatalogHandlers(socket: Socket) {
 
 socket.on("hello", (cb?: (info: unknown) => void) => {
-  if (typeof cb === "function") cb(ctx.helloPayload());
+  repondre(cb, ctx.helloPayload());
 });
 
 socket.on("models:list", async (cb?: (data: unknown) => void) => {
@@ -36,13 +37,12 @@ socket.on("models:list", async (cb?: (data: unknown) => void) => {
     // Fournisseur « Chats IA web » (spec pilotage) : à part, toujours
     // proposé — il ne dépend ni de la gateway ni des clés fournisseurs.
     const models = [...(result.models ?? []), ...ctx.webchatModelOptions()];
-    if (typeof cb === "function") cb({ ...result, models });
+    repondre(cb, { ...result, models });
   } catch {
     // Le moteur ne répond pas : catalogue honnête + groupe webchat — le
     // modèle PAR DÉFAUT reste un modèle du catalogue (jamais un webchat).
     const fallback = ctx.catalogModelsResult();
-    if (typeof cb === "function")
-      cb({
+      repondre(cb, {
         models: [...fallback.models, ...ctx.webchatModelOptions()],
         defaultModel: fallback.defaultModel,
         source: "catalogue",
@@ -81,10 +81,9 @@ socket.on(
       console.log(
         `[hermes-chat] pièce jointe enregistrée : ${attachment.name} (${attachment.mime}, ${attachment.size} o)`
       );
-      if (typeof cb === "function") cb({ attachment });
+      repondre(cb, { attachment });
     } catch (err) {
-      if (typeof cb === "function")
-        cb({ error: err instanceof Error ? err.message : "Échec de l'envoi du fichier" });
+        repondre(cb, { error: err instanceof Error ? err.message : "Échec de l'envoi du fichier" });
     }
   }
 );
@@ -102,10 +101,9 @@ socket.on(
         throw new Error("Audio manquant");
       }
       const text = await ctx.transcribeAudioBase64(payload.dataBase64, payload?.mime ?? "");
-      if (typeof cb === "function") cb({ text });
+      repondre(cb, { text });
     } catch (err) {
-      if (typeof cb === "function")
-        cb({ error: err instanceof Error ? err.message : "Échec de la transcription" });
+        repondre(cb, { error: err instanceof Error ? err.message : "Échec de la transcription" });
     }
   }
 );
@@ -128,14 +126,14 @@ function registerProvidersHandlers(socket: Socket) {
 function registerProvidersCatalogHandlers(socket: Socket) {
 
 socket.on("providers:list", (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function") cb({ providers: ctx.providersWire() });
+  repondre(cb, { providers: ctx.providersWire() });
 });
 
 // Catalogue des fournisseurs connus (sélecteur d'ajout, v2.5) — z.ai y
 // figure DEUX fois : API standard (paiement au jeton) et GLM Coding
 // Plan (abonnement), deux portefeuilles étanches.
 socket.on("providers:catalog", (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function") cb({ catalog: ctx.knownProviderCatalog() });
+  repondre(cb, { catalog: ctx.knownProviderCatalog() });
 });
 
 }
@@ -159,19 +157,17 @@ socket.on(
       payload.kind !== "llm" &&
       payload.kind !== "service"
     ) {
-      if (typeof cb === "function")
-        cb({ error: "kind invalide — « llm » ou « service » attendu" });
+        repondre(cb, { error: "kind invalide — « llm » ou « service » attendu" });
       return;
     }
     let kind = payload?.kind === "service" ? "service" : "llm";
     if (!raw) {
-      if (typeof cb === "function") cb({ error: "Nom ou adresse requis" });
+      repondre(cb, { error: "Nom ou adresse requis" });
       return;
     }
     const resolved = ctx.resolveKnownProvider(raw);
     if (!resolved) {
-      if (typeof cb === "function")
-        cb({ error: "Fournisseur non reconnu — collez son adresse (https://…)" });
+        repondre(cb, { error: "Fournisseur non reconnu — collez son adresse (https://…)" });
       return;
     }
     // Revue P1-P7 : pour un fournisseur CONNU, le CATALOGUE fait foi — le
@@ -189,7 +185,7 @@ socket.on(
       .listProviderRows()
       .find((p) => p.name.toLowerCase() === canonicalName.toLowerCase() && p.kind === kind);
     if (existing) {
-      if (typeof cb === "function") cb({ error: `${canonicalName} est déjà dans la liste` });
+      repondre(cb, { error: `${canonicalName} est déjà dans la liste` });
       return;
     }
     let baseUrl =
@@ -215,7 +211,7 @@ socket.on(
       baseUrl = null;
     }
     const row = ctx.store.createProvider({ name: canonicalName, kind, baseUrl });
-    if (typeof cb === "function") cb({ provider: ctx.providerWire(row, []) });
+    repondre(cb, { provider: ctx.providerWire(row, []) });
     ctx.broadcastProviders();
   }
 );
@@ -224,11 +220,11 @@ socket.on(
 socket.on("providers:remove", (payload: { id?: string }, cb?: (data: unknown) => void) => {
   const id = payload?.id;
   if (!id || !ctx.store.getProviderRow(id)) {
-    if (typeof cb === "function") cb({ error: "Fournisseur introuvable" });
+    repondre(cb, { error: "Fournisseur introuvable" });
     return;
   }
   ctx.store.deleteProvider(id);
-  if (typeof cb === "function") cb({ ok: true });
+  repondre(cb, { ok: true });
   ctx.broadcastProviders();
 });
 
@@ -242,15 +238,15 @@ socket.on(
     const strategy = payload?.strategy;
     // Vague 4 : la liste des stratégies vit dans providers-validate.ts (testée).
     if (!id || !strategy || !isProviderStrategy(strategy)) {
-      if (typeof cb === "function") cb({ error: "Paramètres invalides" });
+      repondre(cb, { error: "Paramètres invalides" });
       return;
     }
     const row = ctx.store.setProviderStrategy(id, strategy);
     if (!row) {
-      if (typeof cb === "function") cb({ error: "Fournisseur introuvable" });
+      repondre(cb, { error: "Fournisseur introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ provider: ctx.providerWire(row, ctx.store.listKeyRows(id)) });
+    repondre(cb, { provider: ctx.providerWire(row, ctx.store.listKeyRows(id)) });
     ctx.broadcastProviders();
   }
 );
@@ -269,14 +265,13 @@ socket.on(
     const id = payload?.id;
     const row = id ? ctx.store.getProviderRow(id) : null;
     if (!id || !row) {
-      if (typeof cb === "function") cb({ error: "Fournisseur introuvable" });
+      repondre(cb, { error: "Fournisseur introuvable" });
       return;
     }
     const raw = (payload?.baseUrl ?? "").trim();
     if (!raw) {
       const updated = ctx.store.setProviderBaseUrl(id, null);
-      if (typeof cb === "function")
-        cb({ provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
+        repondre(cb, { provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
       ctx.broadcastProviders();
       return;
     }
@@ -286,12 +281,11 @@ socket.on(
     // finaux supprimés).
     const check = checkProviderBaseUrl(raw);
     if (!check.ok) {
-      if (typeof cb === "function") cb({ error: check.error });
+      repondre(cb, { error: check.error });
       return;
     }
     const updated = ctx.store.setProviderBaseUrl(id, check.url);
-    if (typeof cb === "function")
-      cb({ provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
+      repondre(cb, { provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
     ctx.broadcastProviders();
   }
 );
@@ -314,14 +308,14 @@ socket.on(
     const secret = (payload?.secret ?? "").trim();
     const provider = providerId ? ctx.store.getProviderRow(providerId) : null;
     if (!providerId || !provider) {
-      if (typeof cb === "function") cb({ error: "Fournisseur introuvable" });
+      repondre(cb, { error: "Fournisseur introuvable" });
       return;
     }
     // Vague 4 : la borne vit dans providers-validate.ts (testée) —
     // message d'erreur verbatim.
     const secretError = checkKeySecret(secret);
     if (secretError) {
-      if (typeof cb === "function") cb({ error: secretError });
+      repondre(cb, { error: secretError });
       return;
     }
     // Lot audit 2026-11-21 : déduplication — la même clé collée deux fois
@@ -331,15 +325,14 @@ socket.on(
       .listKeyRows(providerId)
       .some((k) => k.secret === secret);
     if (duplicate) {
-      if (typeof cb === "function")
-        cb({ error: "Cette clé existe déjà sur ce fournisseur — ajoutez un autre secret." });
+        repondre(cb, { error: "Cette clé existe déjà sur ce fournisseur — ajoutez un autre secret." });
       return;
     }
     const row = ctx.store.createProviderKey(providerId, label, secret, ctx.maskSecret(secret));
     console.log(
       `[hermes-chat] clé ajoutée pour ${provider.name} : « ${label} » (${row.masked})`
     );
-    if (typeof cb === "function") cb({ key: ctx.toKeyView(row) });
+    repondre(cb, { key: ctx.toKeyView(row) });
     ctx.broadcastProviders();
   }
 );
@@ -348,11 +341,11 @@ socket.on(
 socket.on("providers:remove-key", (payload: { keyId?: string }, cb?: (data: unknown) => void) => {
   const keyId = payload?.keyId;
   if (!keyId || !ctx.store.getKeyRow(keyId)) {
-    if (typeof cb === "function") cb({ error: "Clé introuvable" });
+    repondre(cb, { error: "Clé introuvable" });
     return;
   }
   ctx.store.deleteProviderKey(keyId);
-  if (typeof cb === "function") cb({ ok: true });
+  repondre(cb, { ok: true });
   ctx.broadcastProviders();
 });
 
@@ -363,12 +356,12 @@ socket.on(
   async (payload: { keyId?: string }, cb?: (data: unknown) => void) => {
     const key = payload?.keyId ? ctx.store.getKeyRow(payload.keyId) : null;
     if (!key) {
-      if (typeof cb === "function") cb({ error: "Clé introuvable" });
+      repondre(cb, { error: "Clé introuvable" });
       return;
     }
     const provider = ctx.store.getProviderRow(key.provider_id);
     if (!provider) {
-      if (typeof cb === "function") cb({ error: "Fournisseur introuvable" });
+      repondre(cb, { error: "Fournisseur introuvable" });
       return;
     }
     try {
@@ -390,8 +383,7 @@ socket.on(
       console.log(
         `[hermes-chat] test ${provider.name}/${key.label} → ${result.status} (${result.statusLabel})`
       );
-      if (typeof cb === "function")
-        cb({
+        repondre(cb, {
           ok: true,
           key: updated ? ctx.toKeyView(updated) : null,
           detail: result.detail ?? null,
@@ -399,8 +391,7 @@ socket.on(
         });
       ctx.broadcastProviders();
     } catch (err) {
-      if (typeof cb === "function")
-        cb({ error: err instanceof Error ? err.message : "Test impossible" });
+        repondre(cb, { error: err instanceof Error ? err.message : "Test impossible" });
     }
   }
 );
@@ -439,7 +430,7 @@ function registerExtensionsHandlers(socket: Socket) {
 function registerExtensionsGestionHandlers(socket: Socket) {
 
 socket.on("extensions:list", (cb?: (data: unknown) => void) => {
-  if (typeof cb === "function") cb({ extensions: ctx.extensionsWire() });
+  repondre(cb, { extensions: ctx.extensionsWire() });
 });
 
 
@@ -448,17 +439,17 @@ socket.on(
   (payload: { id?: string; enabled?: boolean }, cb?: (data: unknown) => void) => {
     const id = payload?.id;
     if (!id) {
-      if (typeof cb === "function") cb({ error: "id requis" });
+      repondre(cb, { error: "id requis" });
       return;
     }
     // `applied` n'est PAS touché : le footer compte les écarts et le
     // redémarrage du service prendra le nouvel état en compte.
     const row = ctx.store.updateExtensionRow(id, { enabled: !!payload?.enabled });
     if (!row) {
-      if (typeof cb === "function") cb({ error: "Extension introuvable" });
+      repondre(cb, { error: "Extension introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ extension: ctx.extensionWire(row) });
+    repondre(cb, { extension: ctx.extensionWire(row) });
     ctx.broadcastExtensions();
   }
 );
@@ -467,11 +458,11 @@ socket.on(
 socket.on("extensions:remove", (payload: { id?: string }, cb?: (data: unknown) => void) => {
   const id = payload?.id;
   if (!id || !ctx.store.getExtensionRow(id)) {
-    if (typeof cb === "function") cb({ error: "Extension introuvable" });
+    repondre(cb, { error: "Extension introuvable" });
     return;
   }
   ctx.store.deleteExtension(id);
-  if (typeof cb === "function") cb({ ok: true });
+  repondre(cb, { ok: true });
   ctx.broadcastExtensions();
 });
 
@@ -480,15 +471,15 @@ socket.on(
   (payload: { id?: string; pinned?: boolean }, cb?: (data: unknown) => void) => {
     const id = payload?.id;
     if (!id) {
-      if (typeof cb === "function") cb({ error: "id requis" });
+      repondre(cb, { error: "id requis" });
       return;
     }
     const row = ctx.store.updateExtensionRow(id, { pinned: !!payload?.pinned });
     if (!row) {
-      if (typeof cb === "function") cb({ error: "Extension introuvable" });
+      repondre(cb, { error: "Extension introuvable" });
       return;
     }
-    if (typeof cb === "function") cb({ extension: ctx.extensionWire(row) });
+    repondre(cb, { extension: ctx.extensionWire(row) });
     ctx.broadcastExtensions();
   }
 );
@@ -509,12 +500,12 @@ socket.on(
     const kind = payload?.kind === "mcp" ? "mcp" : "repo";
     const source = (payload?.source ?? "").trim();
     if (!source) {
-      if (typeof cb === "function") cb({ error: "Source requise" });
+      repondre(cb, { error: "Source requise" });
       return;
     }
     if (kind === "mcp") {
       if (findExtensionBySource(ctx.store, kind, source)) {
-        if (typeof cb === "function") cb({ error: "Ce serveur est déjà ajouté." });
+        repondre(cb, { error: "Ce serveur est déjà ajouté." });
         return;
       }
       const row = ctx.store.createExtension({
@@ -523,18 +514,17 @@ socket.on(
         description: "serveur ajouté",
         source,
       });
-      if (typeof cb === "function") cb({ extension: ctx.extensionWire(row) });
+      repondre(cb, { extension: ctx.extensionWire(row) });
       ctx.broadcastExtensions();
       return;
     }
     const ref = ctx.parseRepoInput(source);
     if (!ref) {
-      if (typeof cb === "function")
-        cb({ error: "Adresse de dépôt invalide (https://github.com/owner/repo)" });
+        repondre(cb, { error: "Adresse de dépôt invalide (https://github.com/owner/repo)" });
       return;
     }
     if (findExtensionBySource(ctx.store, "repo", `${ref.owner}/${ref.repo}`)) {
-      if (typeof cb === "function") cb({ error: "Ce dépôt est déjà importé." });
+      repondre(cb, { error: "Ce dépôt est déjà importé." });
       return;
     }
     try {
@@ -551,12 +541,10 @@ socket.on(
       console.log(
         `[hermes-chat] extension importée : ${row.source} @ ${row.channel} (${row.version})`
       );
-      if (typeof cb === "function")
-        cb({ extension: ctx.extensionWire(row), commits: snap.commits });
+        repondre(cb, { extension: ctx.extensionWire(row), commits: snap.commits });
       ctx.broadcastExtensions();
     } catch (err) {
-      if (typeof cb === "function")
-        cb({ error: err instanceof Error ? err.message : "Import impossible" });
+        repondre(cb, { error: err instanceof Error ? err.message : "Import impossible" });
     }
   }
 );
@@ -576,7 +564,7 @@ socket.on(
   async (payload: { source?: string }, cb?: (data: unknown) => void) => {
     const raw = (payload?.source ?? "").trim();
     if (!raw) {
-      if (typeof cb === "function") cb({ error: "Tapez un nom ou collez une adresse." });
+      repondre(cb, { error: "Tapez un nom ou collez une adresse." });
       return;
     }
 
@@ -584,7 +572,7 @@ socket.on(
     const repoRef = ctx.parseRepoInput(raw);
     if (repoRef) {
       if (findExtensionBySource(ctx.store, "repo", `${repoRef.owner}/${repoRef.repo}`)) {
-        if (typeof cb === "function") cb({ error: "Ce dépôt est déjà importé." });
+        repondre(cb, { error: "Ce dépôt est déjà importé." });
         return;
       }
       try {
@@ -601,12 +589,10 @@ socket.on(
         console.log(
           `[hermes-chat] registry: dépôt installé : ${row.source} @ ${row.channel} (${row.version})`
         );
-        if (typeof cb === "function")
-          cb({ what: "repo", extension: ctx.extensionWire(row), commits: snap.commits });
+          repondre(cb, { what: "repo", extension: ctx.extensionWire(row), commits: snap.commits });
         ctx.broadcastExtensions();
       } catch (err) {
-        if (typeof cb === "function")
-          cb({ error: err instanceof Error ? err.message : "Import impossible" });
+          repondre(cb, { error: err instanceof Error ? err.message : "Import impossible" });
       }
       return;
     }
@@ -616,7 +602,7 @@ socket.on(
     // providers-validate.ts (testée par Vitest) — regex verbatim.
     if (isMcpLaunchSource(raw)) {
       if (findExtensionBySource(ctx.store, "mcp", raw)) {
-        if (typeof cb === "function") cb({ error: "Ce serveur est déjà ajouté." });
+        repondre(cb, { error: "Ce serveur est déjà ajouté." });
         return;
       }
       const row = ctx.store.createExtension({
@@ -625,7 +611,7 @@ socket.on(
         description: "serveur ajouté",
         source: raw,
       });
-      if (typeof cb === "function") cb({ what: "mcp", extension: ctx.extensionWire(row) });
+      repondre(cb, { what: "mcp", extension: ctx.extensionWire(row) });
       ctx.broadcastExtensions();
       return;
     }
@@ -641,8 +627,7 @@ socket.on(
             p.name.toLowerCase() === known.name.toLowerCase() && p.kind === known.kind
         );
       if (existing) {
-        if (typeof cb === "function")
-          cb({
+          repondre(cb, {
             error:
               known.kind === "service"
                 ? `${known.name} est déjà configuré — sa clé s'ajoute sur sa fiche dans « Clés de services ».`
@@ -656,14 +641,12 @@ socket.on(
         baseUrl: known.defaultBaseUrl ?? null,
       });
       console.log(`[hermes-chat] registry: fournisseur installé : ${row.name} (${row.kind})`);
-      if (typeof cb === "function")
-        cb({ what: "provider", provider: ctx.providerWire(row, []) });
+        repondre(cb, { what: "provider", provider: ctx.providerWire(row, []) });
       ctx.broadcastProviders();
       return;
     }
 
-    if (typeof cb === "function")
-      cb({
+      repondre(cb, {
         error:
           "Introuvable — tapez un nom connu (tavily, exa…) ou collez une adresse GitHub / https.",
       });
@@ -682,21 +665,20 @@ socket.on(
   async (payload: { id?: string }, cb?: (data: unknown) => void) => {
     const row = payload?.id ? ctx.store.getExtensionRow(payload.id) : null;
     if (!row) {
-      if (typeof cb === "function") cb({ error: "Extension introuvable" });
+      repondre(cb, { error: "Extension introuvable" });
       return;
     }
     if (row.kind !== "repo" || !row.source) {
-      if (typeof cb === "function") cb({ error: "Rien à vérifier pour ce type d'extension" });
+      repondre(cb, { error: "Rien à vérifier pour ce type d'extension" });
       return;
     }
     if (row.pinned) {
-      if (typeof cb === "function")
-        cb({ ok: true, skipped: true, extension: ctx.extensionWire(row) });
+        repondre(cb, { ok: true, skipped: true, extension: ctx.extensionWire(row) });
       return;
     }
     const ref = ctx.parseRepoInput(row.source);
     if (!ref) {
-      if (typeof cb === "function") cb({ error: "Source de dépôt invalide" });
+      repondre(cb, { error: "Source de dépôt invalide" });
       return;
     }
     try {
@@ -706,12 +688,10 @@ socket.on(
         update_available: changed ? snap.versionLabel : null,
         last_checked_at: new Date().toISOString(),
       })!;
-      if (typeof cb === "function")
-        cb({ ok: true, extension: ctx.extensionWire(updated), commits: snap.commits, changed });
+        repondre(cb, { ok: true, extension: ctx.extensionWire(updated), commits: snap.commits, changed });
       ctx.broadcastExtensions();
     } catch (err) {
-      if (typeof cb === "function")
-        cb({ error: err instanceof Error ? err.message : "Vérification impossible" });
+        repondre(cb, { error: err instanceof Error ? err.message : "Vérification impossible" });
     }
   }
 );
@@ -724,16 +704,16 @@ socket.on(
   async (payload: { id?: string }, cb?: (data: unknown) => void) => {
     const row = payload?.id ? ctx.store.getExtensionRow(payload.id) : null;
     if (!row) {
-      if (typeof cb === "function") cb({ error: "Extension introuvable" });
+      repondre(cb, { error: "Extension introuvable" });
       return;
     }
     if (row.kind !== "repo" || !row.source) {
-      if (typeof cb === "function") cb({ error: "Cette extension ne se met pas à jour" });
+      repondre(cb, { error: "Cette extension ne se met pas à jour" });
       return;
     }
     const ref = ctx.parseRepoInput(row.source);
     if (!ref) {
-      if (typeof cb === "function") cb({ error: "Source de dépôt invalide" });
+      repondre(cb, { error: "Source de dépôt invalide" });
       return;
     }
     try {
@@ -747,12 +727,10 @@ socket.on(
       console.log(
         `[hermes-chat] extension mise à jour : ${updated.source} → ${updated.version}`
       );
-      if (typeof cb === "function")
-        cb({ extension: ctx.extensionWire(updated), commits: snap.commits });
+        repondre(cb, { extension: ctx.extensionWire(updated), commits: snap.commits });
       ctx.broadcastExtensions();
     } catch (err) {
-      if (typeof cb === "function")
-        cb({ error: err instanceof Error ? err.message : "Mise à jour impossible" });
+        repondre(cb, { error: err instanceof Error ? err.message : "Mise à jour impossible" });
     }
   }
 );

@@ -7,6 +7,7 @@ import { realpathSync, statSync } from "node:fs";
 import { normalizeDiskPath } from "../store-messages";
 import { nomDejaPris } from "../project-name";
 import { ctx } from "./context";
+import { repondre } from "./reponse";
 import type { Attachment, ChatMessage, Project, TurnSettings } from "../types";
 import type { ModeConfig } from "../modes";
 
@@ -27,14 +28,6 @@ function validDiskPath(raw: unknown): string | null {
   }
 }
 
-/** Réponse socket.io : l'émetteur reçoit `data` s'il a passé un callback
- *  (le « cb facultatif » de tous les handlers du domaine), rien sinon. Une
- *  seule vérité pour l'idiome `if (typeof cb === "function") cb(...)`
- *  recopié 76 fois dans ce fichier (audit CRAP 30/11, P1) ; les formes à repli
- *  `else socket.emit(...)` ou à évaluation différée restent explicites. */
-function repondre(cb: ((data: unknown) => void) | undefined, data: unknown): void {
-  if (typeof cb === "function") cb(data);
-}
 
 /** ((108)) Supprime une conversation PARTOUT : pièces jointes, artefacts,
  *  partages et ligne interface, PUIS sa session moteur (best-effort — un

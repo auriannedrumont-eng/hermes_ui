@@ -1012,6 +1012,10 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   (P4-ac 04/12 — AgentMotorReplis : gestes de la gateway distante en fonctions de module,
   historique en deux composants, formulaire laisse dans l'orchestrateur ; preuve par rejeu ;
   preuve des trois pieces servies, formulaire ouvert par clic reel puis referme).
+  `p5a_repondre_gardes.py` + la sonde `db/sonde-p5a-repondre.mjs`
+  (P5-a 04/12 — ouverture du chantier SERVICE : `handlers/reponse.ts` porte la definition
+  unique de `repondre`, 120 gardes converties dans les deux registres, 16 fonctions en
+  baisse ; sonde socket reelle en succes ET en refus).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

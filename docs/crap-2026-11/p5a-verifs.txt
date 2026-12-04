@@ -1,0 +1,85 @@
+== P5-a 2026-12-04 — chantier SERVICE, lot 1 : l'idiome de reponse devient PARTAGE ==
+
+Ouverture de la seconde zone (mini-services/hermes-chat), jamais mesuree
+jusqu'ici : 545 fonctions, mediane 4, max 73, 24 fonctions au-dessus de 30
+(p4ad-crap-service.txt). Premier lot : l'idiome de reponse socket, recopie
+`if (typeof cb === "function") cb(x)` — 120 occurrences dans les deux registres
+de handlers, et une copie privee dans conversations.ts.
+
+1) `handlers/reponse.ts` (nouveau, 14 lignes) : la fonction `repondre(cb, data)`
+   sort de conversations.ts et devient LA definition unique du service. Le
+   docblock dit pourquoi : les formes a repli `else socket.emit(...)` restent
+   explicites, elles ne sont pas converties.
+
+2) `providers-extensions.ts` : 69 gardes converties — registerSessionCatalog 6->3,
+   registerProvidersCatalog 3->1, registerAttachmentsAudio 25->21,
+   registerProvidersMutations 57->43, registerProvidersKeys 38->28,
+   registerExtensionsGestion 21->12, registerExtensionsImport 45->29,
+   registerExtensionsRepo 30->19.
+
+3) `settings-system.ts` : 51 gardes converties — registerSanteSettings 34->23,
+   registerGateway 27->25, registerUpdateAndRenderCache 8->4,
+   registerWebchatPilot 24->18, registerPrompt 50->31,
+   registerCustomInstructions 8->5, registerMemoryAndUpdateCheck 12->7,
+   checkUpdate 2->1.
+
+   La conversion est MECANIQUE et comptee par le script
+   (docs/crap-2026-11/scripts/p5a_repondre_gardes.py) : deux formes de garde
+   seulement (garde et appel sur la meme ligne, 46 + 36 ; garde seule, 23 + 15),
+   aucune forme atypique (`else` sur la ligne de garde = 0). Le nombre d'appels
+   `repondre(cb,` ecrits doit egaler le nombre de gardes converties : 120.
+
+tsc x3 (front, mini-service, scripts) : 0 erreur (exit 0 x3)
+
+-- eslint (les quatre fichiers) --
+providers-extensions.ts, settings-system.ts, conversations.ts, reponse.ts :
+0 erreur / 0 avertissement.
+
+-- Vitest (mini-services/hermes-chat/test) --
+Test Files 7 passed (7) — Tests 144 passed (144)
+
+-- Suite autonome (bun scripts/run-tests.ts, APRES seulement) --
+24/38, 1 ignore, 13 echecs — 20 NOMS d'echec IDENTIQUES a la reference de
+l'arbre (p4ac-suite-apres.txt, meme environnement, pile vivante) : aucun echec
+nouveau, aucun echec en moins. (p5a-suite.txt)
+
+-- Sonde socket REELLE (db/sonde-p5a-repondre.mjs ; 7 verifications, AUCUNE ecriture) --
+   hello                        -> payload (app, version, mode, model, gatewayUrl…)
+   providers:list               -> providers[] (1 fournisseur)
+   system-prompts:list          -> presets[] (5 presets)
+   system-prompt:get sans id    -> { error: "conversationId requis" }     (branche refus)
+   system-prompt:get inconnue   -> { prompt: null }                       (branche succes)
+   providers:remove inconnu     -> { error: "Fournisseur introuvable" }   (branche refus)
+   providers:set-strategy vide  -> { error: "Parametres invalides" }      (branche refus)
+   7/7 OK : les deux branches d'appel produites par la conversion (succes ET
+   refus) repondent correctement par la socket reelle. Le service a ete
+   REDEMARRE avant la sonde (bun sert son TypeScript directement, pas de
+   rechargement a chaud) : superviseur 24552 tue, 5 ports fermes, relance par
+   Hermes-Web.exe, 5 ports ouverts.
+
+-- crapper (--no-coverage ; p5a-{avant,apres}.txt ; p5a-cliquet.txt) --
+   120 gardes converties, 16 fonctions en BAISSE, 0 HAUSSE, 1 DISPARUE
+   (la copie privee `repondre` de conversations.ts) :
+     registerPromptHandlers            50 -> 31
+     registerExtensionsImportHandlers  45 -> 29
+     registerProvidersMutationsHandlers 57 -> 43
+     registerSanteSettingsHandlers     34 -> 23
+     registerExtensionsRepoHandlers    30 -> 19
+     registerProvidersKeysHandlers     38 -> 28
+     registerExtensionsGestionHandlers 21 -> 12
+     registerWebchatPilotHandlers      24 -> 18
+     registerMemoryAndUpdateCheckHandlers 12 -> 7
+     registerAttachmentsAudioHandlers  25 -> 21
+     registerUpdateAndRenderCacheHandlers 8 -> 4
+     registerCustomInstructionsHandlers 8 -> 5
+     registerSessionCatalogHandlers     6 -> 3
+     registerGatewayHandlers           27 -> 25
+     registerProvidersCatalogHandlers   3 -> 1
+     checkUpdate                        2 -> 1
+   Les trois fichiers : max 57 -> 43. Aucune fonction existante n'a grossi.
+
+-- Suite du chantier (non fait dans ce lot, dit) --
+Les deux cibles designees restent AU-DESSUS de 30 (mutations 43, prompt 31) :
+la conversion des gardes ne suffit pas, il faut SORTIR les corps de handlers du
+registre (le patron de conversations.ts : `socket.on("x", (p, cb) => feuille(p, cb))`).
+C'est le lot suivant.

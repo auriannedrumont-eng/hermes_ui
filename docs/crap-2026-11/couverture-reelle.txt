@@ -2935,3 +2935,49 @@ AUCUNE au-dessus de 30, max 29 (useDictation).
 Le classement de l'interface est soldé : plus aucune fonction au-dessus de 30
 sur `src/` (max 29). Le prochain chantier de la même méthode est la seconde zone,
 le service (`mini-services/hermes-chat`), jamais mesurée.
+## 48 — Séance du 2026-12-04 : P5-a — le service entre dans le chantier (120 gardes supprimées)
+
+Ouverture de la seconde zone, jamais mesurée jusqu'ici : `mini-services/hermes-chat`
+— 545 fonctions, médiane 4, max 73, 24 fonctions au-dessus de 30.
+
+Demande : sortir l'idiome de réponse socket `if (typeof cb === "function") cb(x)`,
+recopié 120 fois dans les deux registres de handlers, et sa copie privée dans
+`conversations.ts`.
+
+### A. Chirurgie (une passe scriptée, transformation MÉCANIQUE comptée)
+
+`p5a_repondre_gardes.py` : `handlers/reponse.ts` devient la définition unique de
+`repondre(cb, data)` (elle vivait en privé dans `conversations.ts`) ; les deux
+registres sont convertis ligne à ligne — deux formes seulement (garde + appel sur
+la même ligne, 46 + 36 ; garde seule, 23 + 15), aucune forme atypique. Le nombre
+d'appels `repondre(cb,` écrit doit égaler le nombre de gardes converties : 120.
+
+### B. Résultat crapper (--no-coverage ; AVANT = HEAD 55df140 — APRÈS = fichiers
+### livrés — `p5a-{avant,apres}.txt`)
+
+   120 gardes converties, 16 fonctions en BAISSE, 0 HAUSSE, 1 DISPARUE
+     registerPromptHandlers             50 → 31
+     registerExtensionsImportHandlers   45 → 29
+     registerProvidersMutationsHandlers 57 → 43
+     registerSanteSettingsHandlers      34 → 23
+     registerProvidersKeysHandlers      38 → 28
+     registerExtensionsRepoHandlers     30 → 19
+     registerExtensionsGestionHandlers  21 → 12
+     registerWebchatPilotHandlers       24 → 18
+     (puis 7 baisses de 1 à 7)
+   Les trois fichiers : max 57 → 43 (`p5a-cliquet.txt`, aucune fonction n'a grossi).
+
+### C. Vérification (`p5a-verifs.txt`, `p5a-sonde.txt`, `p5a-suite.txt`)
+
+- tsc ×3 : 0 erreur. eslint : 0/0 sur les quatre fichiers. Vitest : 144/144.
+  Suite autonome : 24/38, 20 noms d'échec IDENTIQUES à la référence de l'arbre.
+- Sonde socket RÉELLE (service redémarré, 7 vérifications, aucune écriture) :
+  hello, providers:list, system-prompts:list (succès) ; system-prompt:get sans id,
+  providers:remove inconnu, providers:set-strategy vide (refus) — les DEUX branches
+  d'appel produites par la conversion répondent par la socket réelle. 7/7.
+
+### D. Suite
+
+Les deux cibles désignées restent au-dessus de 30 (mutations 43, prompt 31) : la
+conversion des gardes ne suffit pas, il faut sortir les corps de handlers du
+registre, patron déjà éprouvé dans `conversations.ts`.
