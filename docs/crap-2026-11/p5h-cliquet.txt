@@ -1,0 +1,22 @@
+avant : 19 fonctions, max 41 ; après : 33 fonctions, max 23
+GROSSIES (0) :
+BAISSES (2) :
+    41 ->    1  (-40)  buildMessagesCoreMethods
+    40 ->    1  (-39)  buildConversationMethods
+NOUVELLES (14) :
+    23              ajouterMessage
+    19              lireMessages
+    11              creerConversation
+     8              lireConversation
+     7              lireEtatModeConversation
+     7              listerConversations
+     5              definirModeConversation
+     3              definirEpinglage
+     3              lireSessionMoteur
+     2              renommerConversation
+     2              toucherConversation
+     1              definirSessionMoteur
+     1              lireDossierConversation
+     1              supprimerConversation
+
+CLIQUET : aucune fonction existante n'a grossi — OK

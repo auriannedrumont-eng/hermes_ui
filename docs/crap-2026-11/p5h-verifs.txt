@@ -1,0 +1,52 @@
+== P5-h 2026-12-04 — chantier SERVICE, lot 8 : les deux dernieres fabriques du store ==
+
+Suite de P5-g. store-messages.ts gardait deux fabriques au-dessus de 30 :
+buildConversationMethods 40 (douze methodes) et buildMessagesCoreMethods 41
+(deux methodes, dont getMessages gonflee par les `??`).
+
+1) Chirurgie CALCULEE par le MEME patron que P5-d
+   (docs/crap-2026-11/scripts/p5h_store_fabriques_feuilles.py) : membres isoles
+   par equilibre d'accolades (commentaires neutralises), docblocks ET
+   commentaires de section emportes avec leur methode, accolade du CORPS
+   trouvee en ignorant les types de retour, corps copie tel quel. Chaque
+   methode devient une feuille `this: Store` en premier parametre ; les fabriques
+   rendent une table `nom: feuille` et tombent a 1. Les deux fabriques sont
+   traitees de BAS EN HAUT pour garder les numeros de ligne valides.
+     14 feuilles : listerConversations 7, creerConversation 11,
+     lireDossierConversation 1, supprimerConversation 1, renommerConversation 2,
+     lireConversation 8, lireEtatModeConversation 7, definirModeConversation 5,
+     lireSessionMoteur 3, definirSessionMoteur 1, definirEpinglage 3,
+     toucherConversation 2, lireMessages 19, ajouterMessage 23.
+
+2) Preuve VERBATIM (preuve_p5h_verbatim.py, p5h-preuve-verbatim.txt) : rejeu sur
+   `git show HEAD:...store-messages.ts`, comparaison LIGNE A LIGNE — 1226 lignes
+   identiques, livre 100 % CRLF.
+
+3) tsc x3 : 0 erreur. eslint du fichier : 0 erreur, 6 AVERTISSEMENTS d'imports
+   inutilises, identiques au HEAD (releves plus tot sur une copie du blob).
+
+4) Vitest (mini-services/hermes-chat/test) : 7 fichiers, 144/144 — dont
+   store-messages.test.ts qui appelle le store reel.
+
+5) Suite autonome (p5h-suite.txt) : 24/38, 1 ignore, 13 echecs — les 13 MEMES
+   noms que la reference p5a-suite.txt.
+
+6) Sonde socket REELLE apres redemarrage (db/sonde-p5h-conversations.mjs,
+   p5h-sonde.txt, 5/5, aucune ecriture) : conversations:list (feuille
+   listerConversations, 9 conversations, id + title presents),
+   conversations:open sur une id reelle (feuilles lireConversation et
+   lireMessages : conversationId + messages[]), liste identique avant/apres.
+   Deux corrections de sonde en cours de route, dites : le handler s'appelle
+   conversations:open (pas conversations:get) et attend `id` (pas
+   conversationId), et son ack porte { conversationId, messages }.
+
+7) crapper (--no-coverage ; p5h-avant.txt = mesure P5-d du meme fichier,
+   p5h-apres.txt, p5h-cliquet.txt) :
+   GROSSIES 0, BAISSES 2 (41 -> 1 et 40 -> 1), NOUVELLES 14 (feuilles de 1 a 23).
+   store-messages.ts : plafond 41 -> 23.
+   Zone SERVICE (p5h-service-apres.txt) : 618 fonctions, 9 au-dessus de 30 —
+   contre 24 au debut du chantier P5.
+
+8) Reste, par taille : startFakeGateway 56 (outil de test), buildArtifacts 49,
+   runAiStudio 48, buildSettings 36, main (webchat/driver) 36, main
+   (preuve-debat-parallele) 35, runWebchatTurn 34, runZai 34, testZaiSurface 30.

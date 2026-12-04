@@ -1,0 +1,7 @@
+OK    hello repond — hermes-web 1.3.0
+OK    conversations:list -> listerConversations — 9 conversation(s)
+OK    chaque entree porte id + title — {"id":"22e35742-e26d-4cac-a84f-f7064ed33b05","title":"cree un petit jeu","createdAt":"2026-11-29T22:04:44.939Z","updated
+OK    conversations:open (id reelle) -> lireConversation + lireMessages — {"conversationId":"22e35742-e26d-4cac-a84f-f7064ed33b05","messages":[{"id":"244a5904-8666-440b-9465-b45b6f3276fa","conversationId":"22e35742-e26d-4cac-a84f-f706
+OK    liste inchangee apres lecture — 9 puis 9
+
+5/5 verifications OK

@@ -1033,6 +1033,8 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   `p5g_llm_streams_feuilles.py` + `p5g2_trames_anthropic.py` + `preuve_p5g_verbatim.py`
   (P5-g 04/12 — les deux tours streaming : fetch et erreurs HTTP partages, boucle SSE
   partagee, etat de flux, trames Anthropic en feuilles ; preuve par rejeu des deux passes).
+  `p5h_store_fabriques_feuilles.py` + `preuve_p5h_verbatim.py` (P5-h 04/12 — les deux
+  dernieres fabriques du store (conversations 40, messages 41) en 14 feuilles `this: Store`).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

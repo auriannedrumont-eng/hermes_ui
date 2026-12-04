@@ -290,16 +290,8 @@ function buildProjectMethods(): Pick<
 }
 
 // ── Conversations : CRUD, modes (F-30), sessions moteur, épinglage ────
-function buildConversationMethods(): Pick<
-  StoreMessagesMethods,
-  "listConversations" | "createConversation" | "deleteConversation" |
-  "renameConversation" | "getConversation" | "getConversationDiskPath" |
-  "getConversationModeState" |
-  "setConversationMode" | "getConversationMotorSession" |
-  "setConversationMotorSession" | "setPinned" | "touchConversation"
-> & ThisType<Store> {
-  return {
-    listConversations(): ConversationMeta[] {
+
+function listerConversations(this: Store, ): ConversationMeta[] {
       const rows = this.db
         .query(
           `SELECT c.id, c.title, c.created_at, c.updated_at, c.pinned, c.project_id, c.mode, c.mode_rounds, c.mode_config, c.disk_path,
@@ -325,9 +317,8 @@ function buildConversationMethods(): Pick<
         modeConfig: r.mode_config ? parseModeConfigWire(r.mode_config) : null,
         diskPath: diskPathDeLigne(r.disk_path),
       }));
-    },
-
-    createConversation(
+}
+function creerConversation(this: Store,
       title: string,
       projectId?: string | null,
       mode?: ConversationMode,
@@ -367,13 +358,11 @@ function buildConversationMethods(): Pick<
         modeConfig: modeConfig ?? null,
         diskPath: diskPathDeLigne(diskPath),
       };
-    },
-
-    getConversationDiskPath(id: string): string | null {
+}
+function lireDossierConversation(this: Store, id: string): string | null {
       return lireDiskPathStocke(this.db, id);
-    },
-
-    deleteConversation(id: string): void {
+}
+function supprimerConversation(this: Store, id: string): void {
       // D-02 : tout ce qui vit POUR cette conversation part avec elle —
       // messages, artefacts, mais aussi prompt système de conversation
       // (system_prompts) et résumé de compaction (settings compact:<id>),
@@ -392,18 +381,16 @@ function buildConversationMethods(): Pick<
           .run(`compact:${id}`);
         this.db.query("DELETE FROM conversations WHERE id = ?").run(id);
       })();
-    },
-
-    renameConversation(id: string, title: string): ConversationMeta | null {
+}
+function renommerConversation(this: Store, id: string, title: string): ConversationMeta | null {
       const conv = this.getConversation(id);
       if (!conv) return null;
       this.db
         .query("UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?")
         .run(title, new Date().toISOString(), id);
       return { ...conv, title, updatedAt: new Date().toISOString() };
-    },
-
-    getConversation(id: string): ConversationMeta | null {
+}
+function lireConversation(this: Store, id: string): ConversationMeta | null {
       const r = this.db
         .query(
           "SELECT id, title, created_at, updated_at, pinned, project_id, mode, mode_rounds, mode_config, disk_path FROM conversations WHERE id = ?"
@@ -442,11 +429,10 @@ function buildConversationMethods(): Pick<
         modeConfig: r.mode_config ? parseModeConfigWire(r.mode_config) : null,
         diskPath: diskPathDeLigne((r as any).disk_path),
       };
-    },
-    // ── Modes du compositeur (F-30) — le service fait foi, relu à chaque envoi ──
-
-    /** État du mode d'une conversation : mode résolu (inconnu → chat) + config. */
-    getConversationModeState(conversationId: string): {
+}
+// ── Modes du compositeur (F-30) — le service fait foi, relu à chaque envoi ──
+/** État du mode d'une conversation : mode résolu (inconnu → chat) + config. */
+function lireEtatModeConversation(this: Store, conversationId: string): {
       mode: ConversationMode;
       rounds: number | null;
       config: ModeConfig | null;
@@ -459,11 +445,10 @@ function buildConversationMethods(): Pick<
         rounds: typeof r?.mode_rounds === "number" ? r.mode_rounds : null,
         config: r?.mode_config ? parseModeConfigWire(r.mode_config) : null,
       };
-    },
-
-    /** Change le mode d'une conversation (valeurs bornées en amont par
-      * normalizeModeConfig) et renvoie la conversation à jour. */
-    setConversationMode(
+}
+/** Change le mode d'une conversation (valeurs bornées en amont par
+  * normalizeModeConfig) et renvoie la conversation à jour. */
+function definirModeConversation(this: Store,
       id: string,
       mode: ConversationMode,
       rounds: number | null,
@@ -483,37 +468,33 @@ function buildConversationMethods(): Pick<
           id,
         );
       return this.getConversation(id);
-    },
-
-    /** Sessions natives (75) : lecture de la liaison conversation → session
-      * moteur (null tant que la bascule REST n'a pas lié la conversation). */
-    getConversationMotorSession(id: string): string | null {
+}
+/** Sessions natives (75) : lecture de la liaison conversation → session
+  * moteur (null tant que la bascule REST n'a pas lié la conversation). */
+function lireSessionMoteur(this: Store, id: string): string | null {
       const r = this.db
         .query("SELECT motor_session_id FROM conversations WHERE id = ?")
         .get(id) as { motor_session_id: string | null } | null;
       return r?.motor_session_id ?? null;
-    },
-
-    /** Sessions natives (75) : écriture de la liaison. L'identifiant est
-      * déterministe (`ui-<conversationId>`) : la ligne moteur est créée une
-      * fois par conversation et jamais renommée. */
-    setConversationMotorSession(id: string, motorSessionId: string): void {
+}
+/** Sessions natives (75) : écriture de la liaison. L'identifiant est
+  * déterministe (`ui-<conversationId>`) : la ligne moteur est créée une
+  * fois par conversation et jamais renommée. */
+function definirSessionMoteur(this: Store, id: string, motorSessionId: string): void {
       this.db
         .query("UPDATE conversations SET motor_session_id = ? WHERE id = ?")
         .run(motorSessionId, id);
-    },
-
-    /** Épingle / détache une conversation (remonte en haut de la liste). */
-    setPinned(id: string, pinned: boolean): ConversationMeta | null {
+}
+/** Épingle / détache une conversation (remonte en haut de la liste). */
+function definirEpinglage(this: Store, id: string, pinned: boolean): ConversationMeta | null {
       const conv = this.getConversation(id);
       if (!conv) return null;
       this.db
         .query("UPDATE conversations SET pinned = ? WHERE id = ?")
         .run(pinned ? 1 : 0, id);
       return { ...conv, pinned };
-    },
-
-    touchConversation(id: string, title?: string): ConversationMeta | null {
+}
+function toucherConversation(this: Store, id: string, title?: string): ConversationMeta | null {
       const now = new Date().toISOString();
       if (title) {
         this.db
@@ -525,17 +506,35 @@ function buildConversationMethods(): Pick<
           .run(now, id);
       }
       return this.getConversation(id);
-    },
+}
+
+function buildConversationMethods(): Pick<
+  StoreMessagesMethods,
+  "listConversations" | "createConversation" | "deleteConversation" |
+  "renameConversation" | "getConversation" | "getConversationDiskPath" |
+  "getConversationModeState" |
+  "setConversationMode" | "getConversationMotorSession" |
+  "setConversationMotorSession" | "setPinned" | "touchConversation"
+> & ThisType<Store> {
+  return {
+    listConversations: listerConversations,
+    createConversation: creerConversation,
+    getConversationDiskPath: lireDossierConversation,
+    deleteConversation: supprimerConversation,
+    renameConversation: renommerConversation,
+    getConversation: lireConversation,
+    getConversationModeState: lireEtatModeConversation,
+    setConversationMode: definirModeConversation,
+    getConversationMotorSession: lireSessionMoteur,
+    setConversationMotorSession: definirSessionMoteur,
+    setPinned: definirEpinglage,
+    touchConversation: toucherConversation,
   };
 }
 
 // ── Messages cœur : fil vivant + ajout ────────────────────────────────
-function buildMessagesCoreMethods(): Pick<
-  StoreMessagesMethods,
-  "getMessages" | "appendMessage"
-> & ThisType<Store> {
-  return {
-    getMessages(conversationId: string): ChatMessage[] {
+
+function lireMessages(this: Store, conversationId: string): ChatMessage[] {
       // F-14 : le fil vivant ne montre que la version ACTIVE de chaque
       // réponse (version_active NULL = message jamais régénéré).
       const rows = this.db
@@ -582,9 +581,8 @@ function buildMessagesCoreMethods(): Pick<
             : undefined,
         sources: parseJsonWire<WebSource[] | undefined>(r.sources, undefined),
       }));
-    },
-
-    appendMessage(
+}
+function ajouterMessage(this: Store,
       msg: Omit<ChatMessage, "id" | "createdAt"> & {
         id?: string;
         createdAt?: string;
@@ -625,8 +623,15 @@ function buildMessagesCoreMethods(): Pick<
             : null
         );
       return { ...msg, id, createdAt } as ChatMessage;
-    },
+}
 
+function buildMessagesCoreMethods(): Pick<
+  StoreMessagesMethods,
+  "getMessages" | "appendMessage"
+> & ThisType<Store> {
+  return {
+    getMessages: lireMessages,
+    appendMessage: ajouterMessage,
   };
 }
 

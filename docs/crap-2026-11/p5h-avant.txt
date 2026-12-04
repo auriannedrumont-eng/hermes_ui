@@ -1,0 +1,26 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                             Namespace                                  CC    Cov%     CRAP
+---------------------------------------------------------------------------------------------------
+buildMessagesCoreMethods             mini-services.hermes-chat.store-messages   41   N/A       N/A
+buildConversationMethods             mini-services.hermes-chat.store-messages   40   N/A       N/A
+supplanterAssistantFinal             mini-services.hermes-chat.store-messages   22   N/A       N/A
+lireMessage                          mini-services.hermes-chat.store-messages   19   N/A       N/A
+buildForkSearchMethods               mini-services.hermes-chat.store-messages   18   N/A       N/A
+buildProjectMethods                  mini-services.hermes-chat.store-messages   18   N/A       N/A
+supprimerAssistantFinal              mini-services.hermes-chat.store-messages    9   N/A       N/A
+supprimerMessage                     mini-services.hermes-chat.store-messages    7   N/A       N/A
+definirVersionMessage                mini-services.hermes-chat.store-messages    6   N/A       N/A
+modifierMessageUtilisateurEtTronquer mini-services.hermes-chat.store-messages    6   N/A       N/A
+purgerVersionsInactives              mini-services.hermes-chat.store-messages    5   N/A       N/A
+restaurerDerniereVersion             mini-services.hermes-chat.store-messages    4   N/A       N/A
+compterVersions                      mini-services.hermes-chat.store-messages    3   N/A       N/A
+diskPathDeLigne                      mini-services.hermes-chat.store-messages    3   N/A       N/A
+lireDiskPathStocke                   mini-services.hermes-chat.store-messages    2   N/A       N/A
+buildMessageVersionsMethods          mini-services.hermes-chat.store-messages    1   N/A       N/A
+buildMessages                        mini-services.hermes-chat.store-messages    1   N/A       N/A
+normalizeDiskPath                    mini-services.hermes-chat.store-messages    1   N/A       N/A
+restaurerVersionParId                mini-services.hermes-chat.store-messages    1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn
