@@ -1,0 +1,16 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                                  CC    Cov%     CRAP
+---------------------------------------------------------------------------------------------
+buildMessageVersionsMethods    mini-services.hermes-chat.store-messages   73   N/A       N/A
+buildMessagesCoreMethods       mini-services.hermes-chat.store-messages   41   N/A       N/A
+buildConversationMethods       mini-services.hermes-chat.store-messages   40   N/A       N/A
+buildForkSearchMethods         mini-services.hermes-chat.store-messages   18   N/A       N/A
+buildProjectMethods            mini-services.hermes-chat.store-messages   18   N/A       N/A
+diskPathDeLigne                mini-services.hermes-chat.store-messages    3   N/A       N/A
+lireDiskPathStocke             mini-services.hermes-chat.store-messages    2   N/A       N/A
+buildMessages                  mini-services.hermes-chat.store-messages    1   N/A       N/A
+normalizeDiskPath              mini-services.hermes-chat.store-messages    1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn

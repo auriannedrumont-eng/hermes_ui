@@ -1,0 +1,8 @@
+OK    hello repond — hermes-web 1.3.0
+OK    conversations:list lisible — 9 conversation(s) avant
+OK    message:delete inconnu -> Message introuvable (lireMessage + supprimerMessage) — {"error":"Message introuvable"}
+OK    message:setVersion inconnue -> Version introuvable (compterVersions + definirVersionMessage) — {"error":"Version introuvable"}
+OK    message:setVersion sans index -> refus de la garde — {"error":"Paramètres manquants"}
+OK    aucune conversation creee — 9 avant / 9 apres
+
+6/6 verifications OK

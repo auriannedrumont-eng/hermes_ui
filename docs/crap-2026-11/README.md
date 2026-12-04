@@ -1022,6 +1022,9 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   `p5c_test_provider_key_feuilles.py` + `preuve_p5c_verbatim.py` (P5-c 04/12 — le test de cle
   sort en 9 feuilles verbatim : garde d'adresse, URL de test, surfaces z.ai, appel, quatre
   verdicts ; preuve par rejeu sur git show ; sonde socket reelle, 14 verifications).
+  `p5d_store_versions_feuilles.py` + `preuve_p5d_verbatim.py` (P5-d 04/12 — la fabrique de
+  versions du store rend une table de 10 feuilles (`this: Store` en premier parametre) ;
+  preuve par rejeu ; sonde socket reelle, 6 verifications sur les chemins de refus).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

@@ -631,36 +631,30 @@ function buildMessagesCoreMethods(): Pick<
 }
 
 // ── Versions du fil (F-14), maintenance et édition des messages ───────
-function buildMessageVersionsMethods(): Pick<
-  StoreMessagesMethods,
-  "countVersions" | "supersedeTrailingAssistant" | "setMessageVersion" |
-  "restoreLatestVersion" | "restoreVersionById" | "getMessage" |
-  "deleteMessage" | "purgeInactiveVersionsOf" | "deleteTrailingAssistant" |
-  "editUserMessageAndTruncate"
-> & ThisType<Store> {
-  return {
-    /** F-14 — nombre de versions d'un groupe (1 si inconnu). */
-    countVersions(group: string): number {
+// ── Feuilles du groupe : corps repris tels quels de la fabrique.
+
+/** F-14 — nombre de versions d'un groupe (1 si inconnu). */
+function compterVersions(this: Store, group: string): number {
       const r = this.db
         .query("SELECT COUNT(*) AS n FROM messages WHERE version_group = ?")
         .get(group) as any;
       return r?.n ?? 0;
-    },
+}
 
-    /** F-14 — retire DU FIL (sans supprimer) les réponses assistant en fin
-     *  de conversation : version_active=0, avec retro-complétion du groupe
-     *  (première régénération d'une réponse jamais versionnée). Renvoie le
-     *  groupe de version par côté, pour versionner les nouveaux tours.
-     *  Lot audit passe 2 : (1) la garde lastUser est résolue en LECTURE
-     *  avant toute écriture — l'ancien code UPDATEait la fin du fil PUIS
-     *  découvrait l'absence de message utilisateur (le handler devait
-     *  restaurer les groupes touchés) ; (2) la boucle d'UPDATE est ATOMIQUE
-     *  (transaction) — un crash au milieu laissait des réponses à moitié
-     *  passées à version_active = 0 ; (3) activeByGroup mémorise la version
-     *  affichée de chaque groupe avant la supersession — restoreLatestVersion
-     *  réactivait sinon TOUJOURS la plus récente (v2) même quand l'utilisateur
-     *  naviguait ‹ 1/2 ›. */
-    supersedeTrailingAssistant(
+/** F-14 — retire DU FIL (sans supprimer) les réponses assistant en fin
+ *  de conversation : version_active=0, avec retro-complétion du groupe
+ *  (première régénération d'une réponse jamais versionnée). Renvoie le
+ *  groupe de version par côté, pour versionner les nouveaux tours.
+ *  Lot audit passe 2 : (1) la garde lastUser est résolue en LECTURE
+ *  avant toute écriture — l'ancien code UPDATEait la fin du fil PUIS
+ *  découvrait l'absence de message utilisateur (le handler devait
+ *  restaurer les groupes touchés) ; (2) la boucle d'UPDATE est ATOMIQUE
+ *  (transaction) — un crash au milieu laissait des réponses à moitié
+ *  passées à version_active = 0 ; (3) activeByGroup mémorise la version
+ *  affichée de chaque groupe avant la supersession — restoreLatestVersion
+ *  réactivait sinon TOUJOURS la plus récente (v2) même quand l'utilisateur
+ *  naviguait ‹ 1/2 ›. */
+function supplanterAssistantFinal(this: Store,
       conversationId: string,
       variant?: "a" | "b"
     ): {
@@ -723,10 +717,10 @@ function buildMessageVersionsMethods(): Pick<
         }
       })();
       return { lastUser, supersededIds, groups, activeByGroup };
-    },
+}
 
-    /** F-14 — affiche la version `index` du groupe (les autres passent inactives). */
-    setMessageVersion(
+/** F-14 — affiche la version `index` du groupe (les autres passent inactives). */
+function definirVersionMessage(this: Store,
       conversationId: string,
       group: string,
       index: number
@@ -758,12 +752,12 @@ function buildMessageVersionsMethods(): Pick<
           .run(conversationId, group, index);
       })();
       return this.getMessages(conversationId);
-    },
+}
 
-    /** F-14 — réactive la version la plus récente d'un groupe si aucune
-     *  n'est active (tour régénéré stoppé/échoué avant le premier jeton :
-     *  l'ancienne réponse revient au lieu de disparaître du fil). */
-    restoreLatestVersion(conversationId: string, group: string): void {
+/** F-14 — réactive la version la plus récente d'un groupe si aucune
+ *  n'est active (tour régénéré stoppé/échoué avant le premier jeton :
+ *  l'ancienne réponse revient au lieu de disparaître du fil). */
+function restaurerDerniereVersion(this: Store, conversationId: string, group: string): void {
       const active = this.db
         .query(
           "SELECT id FROM messages WHERE conversation_id = ? AND version_group = ? AND version_active = 1 LIMIT 1"
@@ -782,21 +776,21 @@ function buildMessageVersionsMethods(): Pick<
           )
           .run(conversationId, latest.id);
       }
-    },
+}
 
-    /** Lot audit passe 2 : réactive UNE version précise — celle qui était
-     *  affichée avant la régénération (mémorisée par activeByGroup), et non
-     *  la plus récente du groupe. */
-    restoreVersionById(conversationId: string, messageId: string): void {
+/** Lot audit passe 2 : réactive UNE version précise — celle qui était
+ *  affichée avant la régénération (mémorisée par activeByGroup), et non
+ *  la plus récente du groupe. */
+function restaurerVersionParId(this: Store, conversationId: string, messageId: string): void {
       this.db
         .query(
           "UPDATE messages SET version_active = 1 WHERE conversation_id = ? AND id = ?"
         )
         .run(conversationId, messageId);
-    },
+}
 
-    /** Message individuel (ou null). */
-    getMessage(conversationId: string, messageId: string): ChatMessage | null {
+/** Message individuel (ou null). */
+function lireMessage(this: Store, conversationId: string, messageId: string): ChatMessage | null {
       const r = this.db
         .query("SELECT * FROM messages WHERE conversation_id = ? AND id = ?")
         .get(conversationId, messageId) as any;
@@ -835,10 +829,10 @@ function buildMessageVersionsMethods(): Pick<
             : undefined,
         sources: parseJsonWire<WebSource[] | undefined>(r.sources, undefined),
       };
-    },
+}
 
-    /** Supprime un message ; renvoie ses pièces jointes (nettoyage disque). */
-    deleteMessage(conversationId: string, messageId: string): ChatMessage | null {
+/** Supprime un message ; renvoie ses pièces jointes (nettoyage disque). */
+function supprimerMessage(this: Store, conversationId: string, messageId: string): ChatMessage | null {
       const msg = this.getMessage(conversationId, messageId);
       if (!msg) return null;
       // F-14 : suppression, promotion et renumérotation forment UN acte
@@ -895,24 +889,24 @@ function buildMessageVersionsMethods(): Pick<
       })();
       this.touchConversation(conversationId);
       return msg;
-    },
+}
 
-    /**
-     * D-02 : purge des versions INACTIVES des groupes dont une version va être
-     * supprimée par une troncature. Les removedIds doivent TOUJOURS être en
-     * base au moment de l'appel : c'est AVANT les DELETE que leurs
-     * version_group sont relevés (correctif de l'anomalie constatée sous
-     * vague 4 — appelée APRÈS les DELETE, la détection ne trouvait plus rien
-     * et la purge ne purgeait jamais ; verrou de comportement retourné par
-     * les deux tests de troncature). getMessages() ne voit que la version
-     * active : les version_active = 0 situées après le point de troncature
-     * restaient en base pour toujours (avec leurs pièces jointes et leurs
-     * artefacts) sans jamais être réaffichées. Renvoie ids et pièces jointes
-     * purgés — l'appelant nettoie artefacts et fichiers joints (F-14 : ces
-     * lignes avaient elles aussi des artefacts et des attachments, sinon
-     * orphelins).
-     */
-    purgeInactiveVersionsOf(
+/**
+ * D-02 : purge des versions INACTIVES des groupes dont une version va être
+ * supprimée par une troncature. Les removedIds doivent TOUJOURS être en
+ * base au moment de l'appel : c'est AVANT les DELETE que leurs
+ * version_group sont relevés (correctif de l'anomalie constatée sous
+ * vague 4 — appelée APRÈS les DELETE, la détection ne trouvait plus rien
+ * et la purge ne purgeait jamais ; verrou de comportement retourné par
+ * les deux tests de troncature). getMessages() ne voit que la version
+ * active : les version_active = 0 situées après le point de troncature
+ * restaient en base pour toujours (avec leurs pièces jointes et leurs
+ * artefacts) sans jamais être réaffichées. Renvoie ids et pièces jointes
+ * purgés — l'appelant nettoie artefacts et fichiers joints (F-14 : ces
+ * lignes avaient elles aussi des artefacts et des attachments, sinon
+ * orphelins).
+ */
+function purgerVersionsInactives(this: Store,
       conversationId: string,
       removedIds: string[],
     ): { purgedIds: string[]; purgedAttachments: Attachment[] } {
@@ -943,13 +937,13 @@ function buildMessageVersionsMethods(): Pick<
         }
       }
       return { purgedIds: purged, purgedAttachments };
-    },
+}
 
-    /**
-     * Supprime les messages assistant en fin de fil (pour régénérer).
-     * Renvoie le dernier message utilisateur et les ids supprimés.
-     */
-    deleteTrailingAssistant(
+/**
+ * Supprime les messages assistant en fin de fil (pour régénérer).
+ * Renvoie le dernier message utilisateur et les ids supprimés.
+ */
+function supprimerAssistantFinal(this: Store,
       conversationId: string,
       variant?: "a" | "b"
     ): {
@@ -992,13 +986,13 @@ function buildMessageVersionsMethods(): Pick<
       const lastUser = msgs.length > 0 ? msgs[msgs.length - 1] : null;
       if (removedIds.length) this.touchConversation(conversationId);
       return { lastUser, removedIds, removedAttachments };
-    },
+}
 
-    /**
-     * Modifie le contenu d'un message utilisateur et supprime tout ce qui le suit
-     * (relance du tour depuis ce point). Renvoie le message modifié et les ids supprimés.
-     */
-    editUserMessageAndTruncate(
+/**
+ * Modifie le contenu d'un message utilisateur et supprime tout ce qui le suit
+ * (relance du tour depuis ce point). Renvoie le message modifié et les ids supprimés.
+ */
+function modifierMessageUtilisateurEtTronquer(this: Store,
       conversationId: string,
       messageId: string,
       content: string
@@ -1046,8 +1040,26 @@ function buildMessageVersionsMethods(): Pick<
           ...purged.purgedAttachments,
         ],
       };
-    },
+}
 
+function buildMessageVersionsMethods(): Pick<
+  StoreMessagesMethods,
+  "countVersions" | "supersedeTrailingAssistant" | "setMessageVersion" |
+  "restoreLatestVersion" | "restoreVersionById" | "getMessage" |
+  "deleteMessage" | "purgeInactiveVersionsOf" | "deleteTrailingAssistant" |
+  "editUserMessageAndTruncate"
+> & ThisType<Store> {
+  return {
+    countVersions: compterVersions,
+    supersedeTrailingAssistant: supplanterAssistantFinal,
+    setMessageVersion: definirVersionMessage,
+    restoreLatestVersion: restaurerDerniereVersion,
+    restoreVersionById: restaurerVersionParId,
+    getMessage: lireMessage,
+    deleteMessage: supprimerMessage,
+    purgeInactiveVersionsOf: purgerVersionsInactives,
+    deleteTrailingAssistant: supprimerAssistantFinal,
+    editUserMessageAndTruncate: modifierMessageUtilisateurEtTronquer,
   };
 }
 

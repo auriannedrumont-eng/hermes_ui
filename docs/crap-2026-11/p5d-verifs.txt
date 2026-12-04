@@ -1,0 +1,54 @@
+== P5-d 2026-12-04 — chantier SERVICE, lot 4 : buildMessageVersionsMethods 73 -> 1 (10 feuilles) ==
+
+Suite de P5-c. La plus grosse fonction du service etait une FABRIQUE de store :
+buildMessageVersionsMethods 73, dont le compte est la SOMME de dix methodes
+d'objet (versions F-14, suppression, purge, edition). Le corps de chaque methode
+sort en FEUILLE de module ; la fabrique ne rend plus qu'une table nom -> feuille.
+
+1) Chirurgie CALCULEE (docs/crap-2026-11/scripts/p5d_store_versions_feuilles.py) :
+   le decoupage est STRUCTUREL — membres isoles par equilibre d'accolades
+   (commentaires neutralises : un docblock cite {2,3}), docblock separe et
+   emporte avec sa methode (il la documente), accolade du CORPS trouvee en
+   ignorant les accolades de TYPE de retour, corps copie TEL QUEL. Specificite
+   des methodes d'objet : la feuille recoit `this: Store` en premier parametre,
+   la fabrique rend `nom: feuille`, ThisType<Store> inchange — la surface
+   publique de Store est identique.
+     compterVersions 3, supplanterAssistantFinal 22, definirVersionMessage 6,
+     restaurerDerniereVersion 4, restaurerVersionParId 1, lireMessage 19,
+     supprimerMessage 7, purgerVersionsInactives 5, supprimerAssistantFinal 9,
+     modifierMessageUtilisateurEtTronquer 6.
+   buildMessageVersionsMethods : 73 -> 1.
+
+2) Preuve VERBATIM par rejeu (preuve_p5d_verbatim.py, p5d-preuve-verbatim.txt) :
+   le script est rejoue sur `git show HEAD:...store-messages.ts`, compare LIGNE A
+   LIGNE au fichier livre — 1221 lignes identiques, livre 100 % CRLF.
+
+3) tsc x3 : 0 erreur. eslint du fichier : 0 erreur, 6 AVERTISSEMENTS
+   d'imports inutilises — IDENTIQUES au HEAD (releve sur une copie du blob dans
+   le meme dossier), aucun avertissement nouveau.
+
+4) Vitest (mini-services/hermes-chat/test) : 7 fichiers, 144/144.
+
+5) Suite autonome (p5d-suite.txt) : 25/38, 1 ignore, 12 echecs — AUCUN nom
+   nouveau par rapport a la reference p5a-suite.txt ; un echec de la reference
+   (test-pool-ghost-streams) est PASSE cette fois (instabilite connue).
+
+6) Sonde socket REELLE apres redemarrage (db/sonde-p5d-versions.mjs, p5d-sonde.txt,
+   6/6). Pile arretee (superviseur + arbre), 5 ports verifies fermes, relance par
+   Hermes-Web.exe, 5 ports ouverts. Chemins de REFUS, donc zero ecriture :
+     message:delete inconnu      -> « Message introuvable »
+        (feuilles lireMessage puis supprimerMessage, retour avant transaction)
+     message:setVersion inconnue -> « Version introuvable »
+        (feuilles compterVersions puis definirVersionMessage)
+     message:setVersion sans index -> refus de la garde du handler (inchangee)
+     conversations:list identique avant/apres (9 / 9) : rien n'a ete cree.
+
+7) crapper (--no-coverage ; p5d-avant.txt, p5d-apres.txt, p5d-cliquet.txt) :
+   GROSSIES 0, BAISSES 1 (73 -> 1), NOUVELLES 10 (feuilles de 1 a 22).
+   Zone SERVICE entiere (p5d-service-apres.txt) : 575 fonctions, 16 au-dessus de
+   30, max 69 (createLlmPool) — le plafond de 73 est tombe.
+
+8) Reste, par taille : createLlmPool 69, parseModelOptions 68, streamAnthropicTurn
+   57, buildArtifacts 49, runAiStudio 48, streamOpenAiTurn 47, puis
+   buildMessagesCoreMethods 41 et buildConversationMethods 40 (memes fabriques de
+   store : meme patron que P5-d), et les registres tiedes via p5b_sortir_handlers.py.

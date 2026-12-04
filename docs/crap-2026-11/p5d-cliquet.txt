@@ -1,0 +1,17 @@
+avant : 9 fonctions, max 73 ; après : 19 fonctions, max 41
+GROSSIES (0) :
+BAISSES (1) :
+    73 ->    1  (-72)  buildMessageVersionsMethods
+NOUVELLES (10) :
+    22              supplanterAssistantFinal
+    19              lireMessage
+     9              supprimerAssistantFinal
+     7              supprimerMessage
+     6              definirVersionMessage
+     6              modifierMessageUtilisateurEtTronquer
+     5              purgerVersionsInactives
+     4              restaurerDerniereVersion
+     3              compterVersions
+     1              restaurerVersionParId
+
+CLIQUET : aucune fonction existante n'a grossi — OK
