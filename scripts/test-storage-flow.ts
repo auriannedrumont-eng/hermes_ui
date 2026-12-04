@@ -27,6 +27,26 @@ function check(label: string, ok: boolean, detail = "") {
 }
 
 // ── Partie A : définition canonique du nettoyable (base isolée) ────────────
+// La partie A est une SUITE : chaque jeu limite de la spécification est une
+// fonction de module nommée ; l'état partagé (store de la base isolée,
+// fabrique de versions, fonctions importées à la volée une fois la base
+// isolée) voyage dans un objet typé, si bien que partA n'est plus qu'un câblage.
+
+/** État partagé des scénarios de la partie A : créé dans partA, une fois la
+ *  base isolée et le Store importé à la volée. */
+interface PartAState {
+  store: StorageStore;
+  convId: string;
+  /** Fabrique de versions du document « key » dans la conversation de test
+   *  (épinglée si demandé). */
+  mk: (key: string, content: string, pinned?: boolean) => StorageRow;
+  openUndoWindow: typeof import("../mini-services/hermes-chat/store-storage").openUndoWindow;
+  consumeUndoWindow: typeof import("../mini-services/hermes-chat/store-storage").consumeUndoWindow;
+  cleanStorageProject: typeof import("../mini-services/hermes-chat/store-storage").cleanStorageProject;
+  STORAGE_UNDO_MS: number;
+  isStorageCleanable: typeof import("../mini-services/hermes-chat/shared/chat-protocol").isStorageCleanable;
+}
+
 async function partA() {
   console.log("\nPartie A — définition canonique + fenêtres (base isolée)");
   process.env.HERMES_CHAT_DB = `/tmp/hermes-storage-test-${Date.now()}.sqlite`;
@@ -56,52 +76,89 @@ async function partA() {
     return row;
   };
 
+  const state: PartAState = {
+    store,
+    convId,
+    mk,
+    openUndoWindow,
+    consumeUndoWindow,
+    cleanStorageProject,
+    STORAGE_UNDO_MS,
+    isStorageCleanable,
+  };
+
+  scenarioVersionUnique(state);
+  scenarioDixVersions(state);
+  const pinnedV1 = scenarioDocumentEpingle(state);
+  scenarioRefusEpinglee(state, pinnedV1);
+  const t1 = scenarioNettoyage(state);
+  await scenarioFenetreAnnulation(state, t1);
+  scenarioInventaireGroupable(state);
+}
+
+/** Jeu limite « version unique » (T13a). */
+function scenarioVersionUnique(state: PartAState) {
   // T13a — document à version unique : rien de nettoyable.
-  mk("unique.md", "seule version");
-  const entries = store.listStorageEntries();
+  state.mk("unique.md", "seule version");
+  const entries = state.store.listStorageEntries();
   const unique = entries.filter((e) => e.key === "unique.md");
   check(
     "T13 version unique → jamais nettoyable",
-    unique.length === 1 && isStorageCleanable(unique[0], unique[0].version) === false
+    unique.length === 1 && state.isStorageCleanable(unique[0], unique[0].version) === false
   );
+}
 
+/** Jeu limite « dix versions » (T13b). */
+function scenarioDixVersions(state: PartAState) {
   // T13b — dix versions : les 9 dépassées sont nettoyables, la courante non.
-  for (let i = 1; i <= 10; i++) mk("journal.md", `# contenu ${i}`);
-  const journal = store.listStorageEntries().filter((e) => e.key === "journal.md");
+  for (let i = 1; i <= 10; i++) state.mk("journal.md", `# contenu ${i}`);
+  const journal = state.store.listStorageEntries().filter((e) => e.key === "journal.md");
   const maxJ = journal.reduce((m, e) => Math.max(m, e.version), 0);
   check(
     "T13 dix versions → 9 nettoyables + la courante",
     journal.length === 10 &&
-      journal.filter((e) => isStorageCleanable(e, maxJ)).length === 9 &&
-      journal.every((e) => (e.version === maxJ ? !isStorageCleanable(e, maxJ) : true))
+      journal.filter((e) => state.isStorageCleanable(e, maxJ)).length === 9 &&
+      journal.every((e) => (e.version === maxJ ? !state.isStorageCleanable(e, maxJ) : true))
   );
+}
 
+/** Jeu limite « document épinglé » (T13c) ; rend la v1 épinglée, que le
+ *  scénario de refus T12 tente ensuite de supprimer. */
+function scenarioDocumentEpingle(state: PartAState): StorageRow {
   // T13c — document épinglé : la version épinglée n'est JAMAIS nettoyable,
   // même dépassée (l'épingle protège, pas seulement la dernière).
-  const pinnedV1 = mk("epingle.md", "v1 du doc épinglé", true);
-  mk("epingle.md", "v2 du doc");
-  const ep = store.listStorageEntries().filter((e) => e.key === "epingle.md");
+  const pinnedV1 = state.mk("epingle.md", "v1 du doc épinglé", true);
+  state.mk("epingle.md", "v2 du doc");
+  const ep = state.store.listStorageEntries().filter((e) => e.key === "epingle.md");
   const maxE = ep.reduce((m, e) => Math.max(m, e.version), 0);
   check(
     "T13 document épinglé → la v1 épinglée protégée",
     ep.length === 2 &&
-      isStorageCleanable(ep.find((e) => e.version === 1)!, maxE) === false
+      state.isStorageCleanable(ep.find((e) => e.version === 1)!, maxE) === false
   );
+  return pinnedV1;
+}
 
+/** Jeu limite « refus épinglée » (T12, côté store). */
+function scenarioRefusEpinglee(state: PartAState, pinnedV1: StorageRow) {
   // T12 (côté store) — suppression d'une version épinglée : refus franc.
-  const refus = store.deleteStorageVersion(pinnedV1.id);
+  const refus = state.store.deleteStorageVersion(pinnedV1.id);
   check("T12 suppression épinglée → refus « pinned »", "refuse" in refus && refus.refuse === "pinned");
-  const refusAbs = store.deleteStorageVersion("id-inconnu");
+  const refusAbs = state.store.deleteStorageVersion("id-inconnu");
   check("T12 suppression absente → refus « notfound »", "refuse" in refusAbs && refusAbs.refuse === "notfound");
+}
 
+/** Nettoyage hors projet, delta mesuré (T15) et idempotence ; rend
+ *  l'inventaire d'après nettoyage, point de départ de la fenêtre T14. */
+function scenarioNettoyage(state: PartAState): ReturnType<StorageStore["listStorageEntries"]> {
   // Nettoyage + delta mesuré (T15 côté store) : le projet de la
   // conversation (null = hors projet) → les 9 versions dépassées de
   // journal.md partent, v10 reste ; l'épinglée d'epingle.md et unique.md
   // (version unique) ne bougent pas.
-  const t0 = store.listStorageEntries();
+  const t0 = state.store.listStorageEntries();
   const bytesAvant = t0.reduce((s, e) => s + e.size, 0);
-  const doomed = cleanStorageProject(store, null);
-  const t1 = store.listStorageEntries();
+  const doomed = state.cleanStorageProject(state.store, null);
+  const t1 = state.store.listStorageEntries();
   check(
     "nettoyage hors projet : 9 versions dépassées de journal.md partent",
     doomed.length === 9 &&
@@ -120,50 +177,60 @@ async function partA() {
     "T15 delta mesuré = octets des lignes parties",
     bytesAvant - bytesMesure === t1.reduce((s, e) => s + e.size, 0)
   );
-  check("idempotent : second nettoyage ne trouve rien", cleanStorageProject(store, null).length === 0);
+  check("idempotent : second nettoyage ne trouve rien", state.cleanStorageProject(state.store, null).length === 0);
+  return t1;
+}
 
+/** Jeu limite « fenêtre d'annulation 7 s » (T14). */
+async function scenarioFenetreAnnulation(
+  state: PartAState,
+  t1: ReturnType<StorageStore["listStorageEntries"]>
+): Promise<void> {
   // T14 — fenêtre d'annulation 7 s : restauration exacte, puis 410.
   // On part de la version courante restante (v10, non épinglée) : on la
   // supprime, on annule (elle revient), puis une seconde fenêtre est
   // laissée EXPIRER — le jeton doit être refusé.
   const restorable = t1.find((e) => e.key === "journal.md" && e.version === 10);
-  const del = store.deleteStorageVersion(restorable!.id);
+  const del = state.store.deleteStorageVersion(restorable!.id);
   if (!("row" in del)) {
     check("T14 suppression préalable", false);
   } else {
-    const token = openUndoWindow([del.row]);
-    const undo = consumeUndoWindow(token, store);
+    const token = state.openUndoWindow([del.row]);
+    const undo = state.consumeUndoWindow(token, state.store);
     check(
       "T14 annulation dans la fenêtre → exactement 1 restaurée",
       "restored" in undo && undo.restored.length === 1 && undo.restored[0].id === del.row.id
     );
     check(
       "ligne revenue à l'identique (taille comprise)",
-      store.getArtifactRow(del.row.id)?.size === del.row.size
+      state.store.getArtifactRow(del.row.id)?.size === del.row.size
     );
     // Fenêtre expirée : une seconde fenêtre est laissée EXPIRER — le jeton
     // doit être refusé et rien de plus ne doit être réinséré (la ligne,
     // restaurée par la première annulation, est toujours là : c'est l'état
     // cohérent — l'expiration ne détruit rien, elle interdit le retour).
-    const token2 = openUndoWindow([del.row]);
-    await new Promise((r) => setTimeout(r, STORAGE_UNDO_MS + 300));
-    const tardif = consumeUndoWindow(token2, store);
+    const token2 = state.openUndoWindow([del.row]);
+    await new Promise((r) => setTimeout(r, state.STORAGE_UNDO_MS + 300));
+    const tardif = state.consumeUndoWindow(token2, state.store);
     check("T14 fenêtre expirée → refus « gone »", "refuse" in tardif && tardif.refuse === "gone");
     check(
       "l'expiration ne réinsère pas en double",
-      store.listArtifactVersions(convId, "journal.md").filter((r) => r.id === del.row.id).length === 1
+      state.store.listArtifactVersions(state.convId, "journal.md").filter((r) => r.id === del.row.id).length === 1
     );
   }
+}
 
+/** Regroupement client (T01). */
+function scenarioInventaireGroupable(state: PartAState) {
   // Agrégation du regroupement client : cohérence des compteurs (T01).
   const parProjet = new Map<string, number>();
-  for (const e of store.listStorageEntries()) {
+  for (const e of state.store.listStorageEntries()) {
     const k = e.projectName;
     parProjet.set(k, (parProjet.get(k) ?? 0) + 1);
   }
   check(
     "inventaire groupable : « Hors projet » unique",
-    parProjet.size === 1 && parProjet.get("Hors projet") === store.listStorageEntries().length
+    parProjet.size === 1 && parProjet.get("Hors projet") === state.store.listStorageEntries().length
   );
 }
 

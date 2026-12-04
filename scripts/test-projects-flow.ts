@@ -26,53 +26,74 @@ function emit(event: string, payload?: unknown): Promise<any> {
   });
 }
 
-async function main() {
+/** État partagé entre scénarios : projets Alpha et Beta, conversations de test. */
+interface ProjectsFlowState {
+  a: any;
+  b: any;
+  conv: any;
+  conv2: any;
+}
+
+/** Blocs 1 à 5 : liste initiale, création des deux projets, nom vide refusé,
+ *  conversation créée dans Alpha, compat create sans payload. */
+async function runCreationScenario(state: ProjectsFlowState) {
   // 1. Liste initiale
   const list0 = await emit("projects:list");
   check("projects:list", Array.isArray(list0.projects), `${list0.projects.length} projet(s)`);
 
   // 2. Création de deux projets
-  const a = await emit("projects:create", { name: "Projet Alpha" });
-  const b = await emit("projects:create", { name: "Projet Beta" });
-  check("projects:create Alpha", !!a.project, a.project?.id);
-  check("projects:create Beta", !!b.project, b.project?.id);
-  check("positions croissantes", a.project.position < b.project.position, `${a.project.position} < ${b.project.position}`);
+  state.a = await emit("projects:create", { name: "Projet Alpha" });
+  state.b = await emit("projects:create", { name: "Projet Beta" });
+  check("projects:create Alpha", !!state.a.project, state.a.project?.id);
+  check("projects:create Beta", !!state.b.project, state.b.project?.id);
+  check("positions croissantes", state.a.project.position < state.b.project.position, `${state.a.project.position} < ${state.b.project.position}`);
 
   // 3. Nom vide refusé
   const bad = await emit("projects:create", { name: "   " });
   check("nom vide refusé", !!bad.error, bad.error);
 
   // 4. Conversation créée directement dans Alpha
-  const conv = await emit("conversations:create", { projectId: a.project.id });
-  check("conversation dans Alpha", conv.conversation?.projectId === a.project.id, conv.conversation?.id);
+  state.conv = await emit("conversations:create", { projectId: state.a.project.id });
+  check("conversation dans Alpha", state.conv.conversation?.projectId === state.a.project.id, state.conv.conversation?.id);
 
   // 5. Compat ancien appel : emit(event, cb) sans payload
-  const conv2 = await emit("conversations:create");
-  check("compat create sans payload", conv2.conversation?.projectId == null, conv2.conversation?.id);
+  state.conv2 = await emit("conversations:create");
+  check("compat create sans payload", state.conv2.conversation?.projectId == null, state.conv2.conversation?.id);
+}
 
+/** Bloc 6 : déplacement de la conversation vers Beta, retour « Sans projet »,
+ *  refus d'un projet inconnu. */
+async function runMoveScenario(state: ProjectsFlowState) {
   // 6. Déplacement vers Beta puis retour « Sans projet »
-  const moved = await emit("conversations:move", { id: conv.conversation.id, projectId: b.project.id });
-  check("move vers Beta", moved.conversation?.projectId === b.project.id);
-  const back = await emit("conversations:move", { id: conv.conversation.id, projectId: null });
+  const moved = await emit("conversations:move", { id: state.conv.conversation.id, projectId: state.b.project.id });
+  check("move vers Beta", moved.conversation?.projectId === state.b.project.id);
+  const back = await emit("conversations:move", { id: state.conv.conversation.id, projectId: null });
   check("move vers Sans projet", back.conversation?.projectId == null);
-  const badMove = await emit("conversations:move", { id: conv.conversation.id, projectId: "inexistant" });
+  const badMove = await emit("conversations:move", { id: state.conv.conversation.id, projectId: "inexistant" });
   check("move vers projet inconnu refusé", !!badMove.error, badMove.error);
+}
 
+/** Blocs 7 à 9 : renommage d'Alpha, projectId exposé par conversations:list,
+ *  réordonnancement (Beta avant Alpha). */
+async function runRenameReorderScenario(state: ProjectsFlowState) {
   // 7. Renommage
-  const renamed = await emit("projects:rename", { id: a.project.id, name: "Projet Alpha 2" });
+  const renamed = await emit("projects:rename", { id: state.a.project.id, name: "Projet Alpha 2" });
   check("projects:rename", renamed.project?.name === "Projet Alpha 2");
 
   // 8. La liste des conversations expose projectId
   const convs = await emit("conversations:list");
-  const withProject = convs.conversations.find((c: any) => c.id === conv.conversation.id);
+  const withProject = convs.conversations.find((c: any) => c.id === state.conv.conversation.id);
   check("conversations:list expose projectId", withProject?.projectId == null, JSON.stringify(withProject?.projectId));
 
   // 9. Réordonnancement (Beta avant Alpha)
-  const reordered = await emit("projects:reorder", { ids: [b.project.id, a.project.id] });
-  const posB = reordered.projects.find((p: any) => p.id === b.project.id)?.position;
-  const posA = reordered.projects.find((p: any) => p.id === a.project.id)?.position;
+  const reordered = await emit("projects:reorder", { ids: [state.b.project.id, state.a.project.id] });
+  const posB = reordered.projects.find((p: any) => p.id === state.b.project.id)?.position;
+  const posA = reordered.projects.find((p: any) => p.id === state.a.project.id)?.position;
   check("projects:reorder", posB === 0 && posA === 1, `Beta=${posB}, Alpha=${posA}`);
+}
 
+/** Bloc 10 : réglages serveur persistés. */
+async function runSettingsScenario() {
   // 10. Réglages serveur persistés
   const set1 = await emit("settings:set", { key: "fork.test", value: "v1" });
   check("settings:set", set1.ok === true);
@@ -81,24 +102,41 @@ async function main() {
   const set2 = await emit("settings:set", { key: "fork.test", value: "v2" });
   const get2 = await emit("settings:get", { key: "fork.test" });
   check("settings:set écrase", get2.value === "v2", get2.value);
+}
 
+/** Bloc 11 : suppression de Beta — ses conversations retombent dans « Sans projet ». */
+async function runDeletionScenario(state: ProjectsFlowState) {
   // 11. Suppression de Beta : ses conversations retombent dans « Sans projet »
-  const moved2 = await emit("conversations:move", { id: conv.conversation.id, projectId: b.project.id });
-  check("pré-suppression : conv dans Beta", moved2.conversation?.projectId === b.project.id);
-  const del = await emit("projects:delete", { id: b.project.id });
+  const moved2 = await emit("conversations:move", { id: state.conv.conversation.id, projectId: state.b.project.id });
+  check("pré-suppression : conv dans Beta", moved2.conversation?.projectId === state.b.project.id);
+  const del = await emit("projects:delete", { id: state.b.project.id });
   check("projects:delete", del.ok === true);
   const convs2 = await emit("conversations:list");
-  const after = convs2.conversations.find((c: any) => c.id === conv.conversation.id);
+  const after = convs2.conversations.find((c: any) => c.id === state.conv.conversation.id);
   check("conv retombe dans Sans projet", after?.projectId == null, JSON.stringify(after?.projectId));
   const listEnd = await emit("projects:list");
-  check("Beta disparu de la liste", !listEnd.projects.some((p: any) => p.id === b.project.id));
+  check("Beta disparu de la liste", !listEnd.projects.some((p: any) => p.id === state.b.project.id));
+}
 
+/** Bloc 12 : supprime la conversation de test, le projet Alpha et le réglage de test. */
+async function runCleanupScenario(state: ProjectsFlowState) {
   // 12. Nettoyage : conversation de test + projet Alpha + réglage de test
-  await emit("conversations:delete", { id: conv.conversation.id });
-  await emit("conversations:delete", { id: conv2.conversation.id });
-  await emit("projects:delete", { id: a.project.id });
+  await emit("conversations:delete", { id: state.conv.conversation.id });
+  await emit("conversations:delete", { id: state.conv2.conversation.id });
+  await emit("projects:delete", { id: state.a.project.id });
   await emit("settings:set", { key: "fork.test", value: "" });
   log("nettoyage effectué");
+}
+
+async function main() {
+  const state: ProjectsFlowState = { a: null, b: null, conv: null, conv2: null };
+
+  await runCreationScenario(state);
+  await runMoveScenario(state);
+  await runRenameReorderScenario(state);
+  await runSettingsScenario();
+  await runDeletionScenario(state);
+  await runCleanupScenario(state);
 
   console.log(
     failures === 0

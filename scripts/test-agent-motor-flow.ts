@@ -141,6 +141,40 @@ async function partB() {
     emit: (event: string) => events.push(event),
   };
 
+  const ctx: MotorFlowCtx = { M, deps, store, events, relSrv, gwSrv, agentDir };
+
+  await scenarioInitialState(ctx);
+  await scenarioSensesCheck(ctx);
+  await scenarioUpdate(ctx);
+  await scenarioRefusalWhileRunning(ctx);
+  await scenarioProblem(ctx);
+  await scenarioRollback(ctx);
+  await scenarioSecondRollback(ctx);
+
+  store.close?.();
+  relSrv.stop(true);
+  gwSrv.stop(true);
+  rmSync(root, { recursive: true, force: true });
+}
+
+type MotorFlowAgent = typeof import("../mini-services/hermes-chat/agent-motor");
+
+/** Serveur Bun local (relSrv/gwSrv) — seuls `port` et `stop` sont utilisés. */
+type LocalServer = { readonly port: number | undefined; stop(closeActiveConnections?: boolean): unknown };
+
+/** État partagé des scénarios de la partie B : créé dans partB, muté par référence. */
+interface MotorFlowCtx {
+  M: MotorFlowAgent;
+  deps: Parameters<MotorFlowAgent["refreshMotorStatus"]>[0];
+  store: import("../mini-services/hermes-chat/store").Store;
+  events: string[];
+  relSrv: LocalServer;
+  gwSrv: LocalServer;
+  agentDir: string;
+}
+
+async function scenarioInitialState(ctx: MotorFlowCtx): Promise<void> {
+  const { M, deps, events, agentDir } = ctx;
   // 1. État initial : 0.9.0 installée, 0.10.0 publiée + marqueur interface.
   let st = await M.refreshMotorStatus(deps);
   check("état : version installée 0.9.0", st.installed === "0.9.0", st.installed ?? "null");
@@ -148,16 +182,22 @@ async function partB() {
   check("état : marqueur « touche l'interface »", st.release?.touchesInterface === true);
   check("état : dossier agent résolu", st.agentDir === agentDir, st.agentDir ?? "null");
   check("diffusion agent:motor-changed émise", events.includes("agent:motor-changed"));
+}
 
+async function scenarioSensesCheck(ctx: MotorFlowCtx): Promise<void> {
+  const { M, deps } = ctx;
   // 2. Contrôle des sens : gateway stub → tout va bien.
   let ctl = await M.runSensesCheck(deps);
   check("contrôle : liaison + modèles OK", ctl.ok && ctl.liaison === "ok" && ctl.modeles === "ok");
   check("contrôle : version lue", ctl.versionLue === "0.9.0", ctl.versionLue ?? "null");
+}
 
+async function scenarioUpdate(ctx: MotorFlowCtx): Promise<void> {
+  const { M, deps, store } = ctx;
   // 3. Mise à jour : hermes update --backup (stub) → 0.10.0 + contrôle OK.
   const upd = await M.startAgentUpdate(deps);
   check("mise à jour : aboutie", upd.ok, upd.error ?? "");
-  st = M.getMotorState();
+  let st = M.getMotorState();
   check("mise à jour : version 0.10.0 lue après", st.installed === "0.10.0", st.installed ?? "null");
   check("filet : version précédente 0.9.0 retenue", st.previousVersion === "0.9.0", st.previousVersion ?? "null");
   check("mise à jour : release absorbée (plus rien à installer)", st.release === null);
@@ -166,7 +206,10 @@ async function partB() {
   check("journal : marqueur CONTRÔLE OK", logText.includes("CONTRÔLE OK"));
   const jr = M.journalList(store);
   check("carnet : mise à jour notée", jr.some((e) => e.type === "maj" && e.version === "0.10.0"));
+}
 
+async function scenarioRefusalWhileRunning(ctx: MotorFlowCtx): Promise<void> {
+  const { M, deps, gwSrv } = ctx;
   // 3.b §9 (64) : Hermes EN MARCHE → refus immédiat en français, le binaire
   // officiel n'est jamais lancé, aucune sonde silencieuse ne fuit dans le
   // journal (capture réelle : « ✕ arrêté : plus de 4 s sans fin »).
@@ -180,7 +223,10 @@ async function partB() {
   check("refus : aucune sonde silencieuse ne fuit (« arrêté »)", !ajoute.includes("(arrêté"));
   check("refus : aucune opération réservée", M.getMotorState().op === null);
   process.env.HERMES_AGENT_GATEWAY_PORT = "1"; // port vide — la suite du flux reste possible
+}
 
+async function scenarioProblem(ctx: MotorFlowCtx): Promise<void> {
+  const { M, deps, relSrv, store } = ctx;
   // 4. Problème simulé : la gateway ne répond plus (autre connecteur).
   const depsDown = {
     ...deps,
@@ -189,30 +235,31 @@ async function partB() {
       gatewayToken: null,
     } as unknown as import("../mini-services/hermes-chat/hermes-connector").HermesConnector,
   };
-  ctl = await M.runSensesCheck(depsDown);
+  let ctl = await M.runSensesCheck(depsDown);
   check("problème : contrôle en échec honnête", !ctl.ok && ctl.liaison === "echec");
   check("problème : version toujours lisible (moteur présent)", ctl.versionLue === "0.10.0");
   check("carnet : contrôle en échec noté", M.journalList(store)[0].type === "controle" && M.journalList(store)[0].resultat === "echec");
+}
 
+async function scenarioRollback(ctx: MotorFlowCtx): Promise<void> {
+  const { M, deps, agentDir, store } = ctx;
   // 5. Retour arrière : procédure officielle → retour aux fichiers 0.9.0.
   const rb = await M.startAgentRollback(deps);
   check("retour arrière : abouti", rb.ok, rb.error ?? "");
-  st = M.getMotorState();
+  let st = M.getMotorState();
   check("retour arrière : version revenue à 0.9.0", st.installed === "0.9.0", st.installed ?? "null");
   check("retour arrière : filet consommé (plus de précédente)", st.previousVersion === null);
   const rev = spawnSync("git", ["-C", agentDir, "describe", "--tags"], { encoding: "utf8" });
   check("retour arrière : checkout git réel sur v0.9.0", rev.stdout.trim().startsWith("v0.9.0"), rev.stdout.trim());
   check("journal : marqueur RETOUR OK", M.motorLogRead().text.includes("RETOUR OK"));
   check("carnet : retour noté", M.journalList(store).some((e) => e.type === "retour" && e.version === "0.9.0"));
+}
 
+async function scenarioSecondRollback(ctx: MotorFlowCtx): Promise<void> {
+  const { M, deps } = ctx;
   // 6. Second retour sans version précédente : refus propre.
   const rb2 = await M.startAgentRollback(deps);
   check("retour sans précédente : refusé avec explication", !rb2.ok && /aucune version précédente/.test(rb2.error ?? ""), rb2.error ?? "");
-
-  store.close?.();
-  relSrv.stop(true);
-  gwSrv.stop(true);
-  rmSync(root, { recursive: true, force: true });
 }
 
 // ── Lancement ───────────────────────────────────────────────────────────────

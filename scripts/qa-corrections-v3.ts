@@ -35,18 +35,7 @@ function check(label: string, ok: boolean, detail = "") {
   if (!ok) failed++;
 }
 
-async function main() {
-  // Garde de connexion : sans service vivant, échouer vite et clairement.
-  const connected = await new Promise<boolean>((r) => {
-    const timer = setTimeout(() => r(false), 10_000);
-    socket.once("connect", () => { clearTimeout(timer); r(true); });
-  });
-  if (!connected) {
-    console.error("Service 127.0.0.1:3003 injoignable — démarrer mini-services/hermes-chat avant ce script.");
-    process.exit(1);
-  }
-
-  // 1. État moteur : la forme du fil est intacte après le déplacement des types.
+async function scenarioEtatMoteur(): Promise<void> {
   const st = await emitAck<{
     installed: string | null;
     journal?: unknown[];
@@ -63,8 +52,9 @@ async function main() {
     "état : champs du fil complets (previousVersion, op)",
     "previousVersion" in st && "op" in st && "checkedAt" in st
   );
+}
 
-  // 2. B-2 : double demande → alreadyRunning, journal conservé.
+async function scenarioDoubleDemande(): Promise<void> {
   const before = await emitAck<{ exists: boolean; text: string; mtimeMs: number }>("system:update-log");
   const r1 = await emitAck<{ ok?: boolean; alreadyRunning?: boolean }>("system:update-request");
   check("première demande : ok", r1?.ok === true);
@@ -82,29 +72,52 @@ async function main() {
       Math.max(1, (before.text.match(/Demande déposée/g) ?? []).length + 0),
     `${(after.text.match(/Demande déposée/g) ?? []).length} occurrence(s)`
   );
+}
 
-  // 3. A-1 : verdict = dernière ligne À marqueur (le test unitaire du
-  //    composant n'est pas jouable ici — on vérifie la logique isolée).
-  const verdict = (text: string): null | "ok" | "erreur" => {
+function verdictMarqueur(text: string): null | "ok" | "erreur" {
     const lines = text.split("\n").filter((l) => l.trim().length > 0);
     for (let i = lines.length - 1; i >= 0; i--) {
       if (lines[i].includes("MAJ ERREUR")) return "erreur";
       if (lines[i].includes("MAJ OK")) return "ok";
     }
     return null;
-  };
+}
+
+async function scenarioVerdict(): Promise<void> {
   check(
     "verdict : ligne informative APRÈS « MAJ OK » ne masque pas le verdict",
-    verdict("[09:00] MAJ OK - pile relancée\n[09:00] remarque - information") === "ok"
+    verdictMarqueur("[09:00] MAJ OK - pile relancée\n[09:00] remarque - information") === "ok"
   );
   check(
     "verdict : pas de marqueur → null (en cours)",
-    verdict("[09:00] consultation de GitHub...") === null
+    verdictMarqueur("[09:00] consultation de GitHub...") === null
   );
   check(
     "verdict : erreur détectée même noyée",
-    verdict("[09:00] étape\n[09:01] MAJ ERREUR - échec\n[09:01] arret") === "erreur"
+    verdictMarqueur("[09:00] étape\n[09:01] MAJ ERREUR - échec\n[09:01] arret") === "erreur"
   );
+}
+
+async function main() {
+  // Garde de connexion : sans service vivant, échouer vite et clairement.
+  const connected = await new Promise<boolean>((r) => {
+    const timer = setTimeout(() => r(false), 10_000);
+    socket.once("connect", () => { clearTimeout(timer); r(true); });
+  });
+  if (!connected) {
+    console.error("Service 127.0.0.1:3003 injoignable — démarrer mini-services/hermes-chat avant ce script.");
+    process.exit(1);
+  }
+
+  // 1. État moteur : la forme du fil est intacte après le déplacement des types.
+  await scenarioEtatMoteur();
+
+  // 2. B-2 : double demande → alreadyRunning, journal conservé.
+  await scenarioDoubleDemande();
+
+  // 3. A-1 : verdict = dernière ligne À marqueur (le test unitaire du
+  //    composant n'est pas jouable ici — on vérifie la logique isolée).
+  await scenarioVerdict();
 
   // Nettoyage : retirer le drapeau posé par le test pour ne pas déclencher
   // une vraie mise à jour au prochain cycle du lanceur (il n'y a pas de

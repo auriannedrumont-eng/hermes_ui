@@ -52,16 +52,23 @@ function frame(event: string, data: Record<string, unknown>): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
-async function main() {
-  console.log("[1] parseSseFrame");
+/** État partagé entre scénarios : message de l'exception capturée par le scénario en cours ("" si aucune). */
+interface FlowState {
+  threw: string;
+}
+
+/** Scénario [1] — parseSseFrame : trame standard, data multi-lignes, trame sans data, data non JSON. */
+function scenarioParseurSse() {
   const std = parseSseFrame('event: assistant.delta\ndata: {"delta":"bon"}\n');
   check("trame standard reconnue", std?.name === "assistant.delta" && std?.data.delta === "bon");
   const multi = parseSseFrame('data: {"a":\ndata: 1}\n');
   check("data multi-lignes jointes", multi?.data.a === 1);
   check("trame sans data → null", parseSseFrame("event: ping\n") === null);
   check("data non JSON → null", parseSseFrame("data: [invalide\n") === null);
+}
 
-  console.log("[2] runRestTurn : séquence amont complète");
+/** Scénario [2] — runRestTurn sur la séquence amont complète : mapping des événements vers les callbacks (delta, raisonnement, outils), puis contenu final. */
+async function scenarioSequenceAmont() {
   const deltas: string[] = [];
   const reasoning: string[] = [];
   const tools: { name: string; status: string }[] = [];
@@ -96,9 +103,11 @@ async function main() {
   check("statuts de run émis", statuses.length >= 2);
   check("contenu final = assistant.completed", ok.content === "Bonjour ! Réponse finale.", ok.content);
   check("raisonnement accumulé renvoyé", ok.reasoning === "je réfléchis");
+}
 
-  console.log("[3] runRestTurn : HTTP 500 → exception (repli WS côté connector)");
-  let threw = "";
+/** Scénario [3] — runRestTurn : HTTP 500 → exception (repli WS côté connector). */
+async function scenarioHttp500(state: FlowState) {
+  state.threw = "";
   try {
     await runRestTurn(
       "http://127.0.0.1:9120",
@@ -110,12 +119,14 @@ async function main() {
       sseFetch([], 500),
     );
   } catch (e) {
-    threw = e instanceof Error ? e.message : String(e);
+    state.threw = e instanceof Error ? e.message : String(e);
   }
-  check("échec HTTP nommé pour la trace de repli", threw === "rest_chat_http_500", threw);
+  check("échec HTTP nommé pour la trace de repli", state.threw === "rest_chat_http_500", state.threw);
+}
 
-  console.log("[4] flux tronqué sans terminal → exception");
-  threw = "";
+/** Scénario [4] — flux tronqué sans terminal → exception. */
+async function scenarioFluxTronque(state: FlowState) {
+  state.threw = "";
   try {
     await runRestTurn(
       "http://127.0.0.1:9120",
@@ -127,11 +138,13 @@ async function main() {
       sseFetch([frame("assistant.delta", { delta: "moitié" })]),
     );
   } catch (e) {
-    threw = e instanceof Error ? e.message : String(e);
+    state.threw = e instanceof Error ? e.message : String(e);
   }
-  check("flux sans run.* → rest_chat_stream_close_premature", threw === "rest_chat_stream_close_premature", threw);
+  check("flux sans run.* → rest_chat_stream_close_premature", state.threw === "rest_chat_stream_close_premature", state.threw);
+}
 
-  console.log("[5] stop utilisateur en plein flux → partiel rendu");
+/** Scénario [5] — stop utilisateur en plein flux → partiel rendu. */
+async function scenarioStopUtilisateur() {
   const stop = new AbortController();
   const partial = await runRestTurn(
     "http://127.0.0.1:9120",
@@ -151,8 +164,10 @@ async function main() {
     ]),
   );
   check("partiel rendu sans exception", partial.content.length >= 4, partial.content);
+}
 
-  console.log("[6] ensureMotorSession : 409 (déjà là) = session garante");
+/** Scénario [6] — ensureMotorSession : 409 (déjà là) = session garante. */
+async function scenarioSessionDejaPresente() {
   const fetch409 = (async () =>
     new Response("{}", { status: 409 }) as unknown as Response) as unknown as typeof fetch;
   const via409 = await ensureMotorSession(
@@ -165,8 +180,10 @@ async function main() {
     fetch409,
   );
   check("409 → true (la session existe déjà, liaison valide)", via409 === true);
+}
 
-  console.log("[7] ensureConversationMotorLink : liaison idempotente");
+/** Scénario [7] — ensureConversationMotorLink : liaison idempotente. */
+async function scenarioLiaisonIdempotente() {
   const calls: { url: string; init?: RequestInit }[] = [];
   const fakeFetch = (async (url: any, init: any) => {
     calls.push({ url: String(url), init });
@@ -211,8 +228,10 @@ async function main() {
     fakeFetch,
   );
   check("déjà liée en base : AUCUN second POST", calls.length === 1 && link2 === link1);
+}
 
-  console.log("[8] liaison en échec → null, base intacte");
+/** Scénario [8] — liaison en échec → null, base intacte. */
+async function scenarioLiaisonEchec() {
   const storeVierge = (() => {
     let linked: string | null = null;
     const rows = new Map<string, { title?: string }>([["conv-2", { title: "T" }]]);
@@ -233,11 +252,44 @@ async function main() {
     undefined,
   );
   check("POST impossible (fetch réel, pas de serveur) → null", linkFail === null);
+}
 
-  console.log("[9] motorSessionIdFor : sûr pour le chemin amont");
+/** Scénario [9] — motorSessionIdFor : sûr pour le chemin amont. */
+function scenarioIdSansCheminHostile() {
   check("caractères hostiles neutralisés",
     motorSessionIdFor("conv/..\\x y") === "conv-.._x_y" || motorSessionIdFor("conv/..\\x y").startsWith("ui-"),
     motorSessionIdFor("conv/..\\x y"));
+}
+
+async function main() {
+  const state: FlowState = { threw: "" };
+
+  console.log("[1] parseSseFrame");
+  scenarioParseurSse();
+
+  console.log("[2] runRestTurn : séquence amont complète");
+  await scenarioSequenceAmont();
+
+  console.log("[3] runRestTurn : HTTP 500 → exception (repli WS côté connector)");
+  await scenarioHttp500(state);
+
+  console.log("[4] flux tronqué sans terminal → exception");
+  await scenarioFluxTronque(state);
+
+  console.log("[5] stop utilisateur en plein flux → partiel rendu");
+  await scenarioStopUtilisateur();
+
+  console.log("[6] ensureMotorSession : 409 (déjà là) = session garante");
+  await scenarioSessionDejaPresente();
+
+  console.log("[7] ensureConversationMotorLink : liaison idempotente");
+  await scenarioLiaisonIdempotente();
+
+  console.log("[8] liaison en échec → null, base intacte");
+  await scenarioLiaisonEchec();
+
+  console.log("[9] motorSessionIdFor : sûr pour le chemin amont");
+  scenarioIdSansCheminHostile();
 
   console.log(failed === 0 ? `\nbascule REST : ${passed} vérifications passées, 0 échec` : `\nbascule REST : ${failed} échec(s)`);
   process.exit(failed === 0 ? 0 : 1);

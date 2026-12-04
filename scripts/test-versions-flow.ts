@@ -133,6 +133,36 @@ function partB(): Promise<void> {
     };
 
     socket.on("connect", () => {
+      seedJournal({ socket, broadcasts, finish });
+    });
+
+    socket.on("connect_error", (e: Error) => {
+      console.error("connexion service impossible :", e.message);
+      done(1);
+    });
+    setTimeout(() => {
+      console.error("TIMEOUT partie B");
+      done(1);
+    }, 30000);
+  });
+}
+
+/** Dépendances du semis : socket, diffusions collectées, verdict final. */
+interface PartBCtx {
+  socket: ReturnType<typeof io>;
+  broadcasts: string[];
+  finish: () => void;
+}
+
+/** État de la chaîne d'ack : semis créé, lu par chaque étape. */
+interface PartBState extends PartBCtx {
+  store: import("../mini-services/hermes-chat/store").Store;
+  convId: string;
+  v1: import("../mini-services/hermes-chat/store").ArtifactRow;
+}
+
+function seedJournal(ctx: PartBCtx): void {
+  const { socket, broadcasts, finish } = ctx;
       // Semis direct dans la base du service (même SQLite) — sans tour LLM.
       import("../mini-services/hermes-chat/store").then(({ Store }) => {
         const store = new Store();
@@ -156,6 +186,12 @@ function partB(): Promise<void> {
         const v3 = mk("<h1>Trois</h1>");
 
         // 10. Journal lisible par le service (wire complet)
+        journalWire({ socket, broadcasts, finish, store, convId, v1 });
+      });
+}
+
+function journalWire(state: PartBState): void {
+  const { socket, convId } = state;
         socket.emit(
           "artifact:versions",
           { conversationId: convId, key: "maquette.html" },
@@ -164,6 +200,13 @@ function partB(): Promise<void> {
             check("wire sans contenu mais avec urls", !!res.versions?.[0]?.url && !("content" in (res.versions?.[0] ?? {})));
 
             // 11. Étiqueter v1 (ack + broadcast)
+            labelVersion(state);
+          }
+        );
+}
+
+function labelVersion(state: PartBState): void {
+  const { socket, v1 } = state;
             socket.emit(
               "artifact:label",
               { artifactId: v1.id, label: "version client" },
@@ -172,6 +215,13 @@ function partB(): Promise<void> {
                 // (la diffusion est vérifiée à la fin — elle arrive après l'ack)
 
                 // 12. Épingler v1
+                pinVersion(state);
+              }
+            );
+}
+
+function pinVersion(state: PartBState): void {
+  const { socket, v1 } = state;
                 socket.emit(
                   "artifact:pin",
                   { artifactId: v1.id, pinned: true },
@@ -179,6 +229,13 @@ function partB(): Promise<void> {
                     check("épinglée (ack)", res.artifact?.pinned === true);
 
                     // 13. Restaurer v1 → v4, marqueur + libellé auto
+                    restoreVersion(state);
+                  }
+                );
+}
+
+function restoreVersion(state: PartBState): void {
+  const { socket, convId, store, v1 } = state;
                     socket.emit(
                       "artifact:restore",
                       { conversationId: convId, key: "maquette.html", version: 1 },
@@ -197,6 +254,13 @@ function partB(): Promise<void> {
                         );
 
                         // 14. Journal final : 4 versions
+                        finalJournal(state);
+                      }
+                    );
+}
+
+function finalJournal(state: PartBState): void {
+  const { socket, convId } = state;
                         socket.emit(
                           "artifact:versions",
                           { conversationId: convId, key: "maquette.html" },
@@ -204,6 +268,13 @@ function partB(): Promise<void> {
                             const vs = res.versions ?? [];
                             check("journal final : 4 versions", vs.length === 4);
                             // 15. Nettoyage : la conversation purge ses versions
+                            purgeAndReport(state);
+                          }
+                        );
+}
+
+function purgeAndReport(state: PartBState): void {
+  const { socket, convId, broadcasts, finish } = state;
                             socket.emit(
                               "conversations:delete",
                               { id: convId },
@@ -227,28 +298,6 @@ function partB(): Promise<void> {
                                 );
                               }
                             );
-                          }
-                        );
-                      }
-                    );
-                  }
-                );
-              }
-            );
-          }
-        );
-      });
-    });
-
-    socket.on("connect_error", (e: Error) => {
-      console.error("connexion service impossible :", e.message);
-      done(1);
-    });
-    setTimeout(() => {
-      console.error("TIMEOUT partie B");
-      done(1);
-    }, 30000);
-  });
 }
 
 (async () => {

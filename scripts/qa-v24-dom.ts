@@ -31,14 +31,16 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const auth = req.headers.authorization ?? "";
-  const good = auth === `Bearer ${MOCK_SECRET}`;
-  const send = (status: number, json: unknown) => {
-    res.writeHead(status, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(json));
-  };
-  if (req.url === "/models") {
+// ── État de la requête, passé par référence à chaque route ─────────────
+interface RouteCtx {
+  req: IncomingMessage;
+  res: ServerResponse;
+  good: boolean;
+  send: (status: number, json: unknown) => void;
+}
+
+function repondreModeles(ctx: RouteCtx): void {
+    const { good, send } = ctx;
     if (!good) return send(401, { error: { message: "Invalid API key" } });
     return send(200, {
       data: [
@@ -46,30 +48,19 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         { id: "mock-vision", display_name: "Mock Vision" },
       ],
     });
-  }
-  if (req.url === "/chat/completions" && req.method === "POST") {
-    if (!good) return send(401, { error: { message: "Invalid API key for this model" } });
+}
+
+async function lireCorpsChat(ctx: RouteCtx): Promise<{ body: any; msgs: any; text: string }> {
+    const { req } = ctx;
     const body = JSON.parse((await readBody(req)) || "{}") as any;
     const msgs = Array.isArray(body.messages) ? body.messages : [];
     const last = msgs[msgs.length - 1];
     const text = typeof last?.content === "string" ? last.content : "";
-    const entry = {
-      i: requests.length + 1,
-      url: "/chat/completions",
-      stream: body.stream === true,
-      first: String(msgs[0]?.content ?? ""),
-      second: String(msgs[1]?.content ?? ""),
-      last: text.slice(0, 60),
-      model: String(body.model ?? ""),
-    };
-    requests.push(entry);
-    if (!body.stream) {
-      // Synthèse (compaction) : réponse non streamée
-      return send(200, {
-        choices: [{ message: { content: "Résumé mock de la conversation de test, couvrant les onze échanges." } }],
-        usage: { prompt_tokens: 40, completion_tokens: 12 },
-      });
-    }
+    return { body, msgs, text };
+}
+
+async function diffuserTourSse(ctx: RouteCtx, body: any, text: string): Promise<void> {
+    const { res } = ctx;
     const perChunk = /TRESLENT/.test(text) ? 1400 : /LENTEUR/.test(text) ? 400 : 0;
     const chunks = [
       "Voici une première phrase suffisamment longue pour la lecture continue. ",
@@ -90,6 +81,45 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     res.write("data: [DONE]\n\n");
     res.end();
     return;
+}
+
+async function repondreChatCompletions(ctx: RouteCtx): Promise<void> {
+    const { good, send } = ctx;
+    if (!good) return send(401, { error: { message: "Invalid API key for this model" } });
+    const { body, msgs, text } = await lireCorpsChat(ctx);
+    const entry = {
+      i: requests.length + 1,
+      url: "/chat/completions",
+      stream: body.stream === true,
+      first: String(msgs[0]?.content ?? ""),
+      second: String(msgs[1]?.content ?? ""),
+      last: text.slice(0, 60),
+      model: String(body.model ?? ""),
+    };
+    requests.push(entry);
+    if (!body.stream) {
+      // Synthèse (compaction) : réponse non streamée
+      return send(200, {
+        choices: [{ message: { content: "Résumé mock de la conversation de test, couvrant les onze échanges." } }],
+        usage: { prompt_tokens: 40, completion_tokens: 12 },
+      });
+    }
+    await diffuserTourSse(ctx, body, text);
+}
+
+async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const auth = req.headers.authorization ?? "";
+  const good = auth === `Bearer ${MOCK_SECRET}`;
+  const send = (status: number, json: unknown) => {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(json));
+  };
+  const ctx: RouteCtx = { req, res, good, send };
+  if (req.url === "/models") {
+    return repondreModeles(ctx);
+  }
+  if (req.url === "/chat/completions" && req.method === "POST") {
+    return repondreChatCompletions(ctx);
   }
   send(404, { error: { message: "not found" } });
 }

@@ -10,6 +10,7 @@ import { io } from "socket.io-client";
 const socket = io("http://localhost:3003", { transports: ["websocket"] });
 let failures = 0;
 const createdConversationIds: string[] = [];
+const MEMORY = "Je m'appelle Z. Je préfère les réponses en français.";
 
 function log(s: string) {
   console.log("  " + s);
@@ -57,13 +58,22 @@ function waitTurnEnd(conversationId: string, timeoutMs = 60_000): Promise<{ done
   });
 }
 
-async function main() {
+/** État partagé : conversations créées et dernier broadcast reçu. */
+interface MemoryFlowState {
+  broadcast: any;
+  convId: string;
+  conv2Id: string;
+}
+
+async function scenarioInitialCleanup() {
   // ── 0. Nettoyage préalable : l'état initial doit être propre ───────
   // (des tests manuels antérieurs peuvent avoir laissé des notes)
   await emit("memory:set-notes", { value: "" });
   await emit("memory:set-enabled", { enabled: true });
   await emit("memory:set-auto", { autoLearn: false });
+}
 
+async function scenarioDefaultState() {
   // ── 1. État par défaut ────────────────────────────────────────────
   const initial = await emit("memory:get");
   check(
@@ -75,9 +85,10 @@ async function main() {
     "maxChars annoncé = 12 000",
     initial.maxChars === 12_000
   );
+}
 
+async function scenarioSetAndReadNotes() {
   // ── 2. Pose + lecture des notes ───────────────────────────────────
-  const MEMORY = "Je m'appelle Z. Je préfère les réponses en français.";
   const set = await emit("memory:set-notes", { value: MEMORY });
   check("set-notes", set.ok === true && set.value === MEMORY);
   const get1 = await emit("memory:get");
@@ -90,30 +101,36 @@ async function main() {
     hello.memoryChars === MEMORY.length,
     `${hello.memoryChars} car.`
   );
+}
 
+async function scenarioGuardRails() {
   // ── 3. Garde-fous ─────────────────────────────────────────────────
   const tooLong = await emit("memory:set-notes", { value: "x".repeat(12_001) });
   check("notes > 12 000 refusées", !!tooLong.error, tooLong.error);
   const still = await emit("memory:get");
   check("notes inchangées après refus", still.notes === MEMORY);
+}
 
+async function scenarioBroadcasts(state: MemoryFlowState) {
   // ── 4. Broadcasts ────────────────────────────────────────────────
-  let broadcast: any = null;
+  state.broadcast = null;
   socket.on("memory:changed", (p) => {
-    broadcast = p;
+    state.broadcast = p;
   });
   const set2 = await emit("memory:set-notes", { value: MEMORY + " Test." });
   await new Promise((r) => setTimeout(r, 150));
-  check("broadcast memory:changed (notes)", broadcast?.notes === MEMORY + " Test.", "reçu");
-  broadcast = null;
+  check("broadcast memory:changed (notes)", state.broadcast?.notes === MEMORY + " Test.", "reçu");
+  state.broadcast = null;
   await emit("memory:set-enabled", { enabled: false });
   await new Promise((r) => setTimeout(r, 150));
-  check("broadcast memory:changed (enabled)", broadcast?.enabled === false, "reçu");
-  broadcast = null;
+  check("broadcast memory:changed (enabled)", state.broadcast?.enabled === false, "reçu");
+  state.broadcast = null;
   await emit("memory:set-auto", { autoLearn: true });
   await new Promise((r) => setTimeout(r, 150));
-  check("broadcast memory:changed (autoLearn)", broadcast?.autoLearn === true, "reçu");
+  check("broadcast memory:changed (autoLearn)", state.broadcast?.autoLearn === true, "reçu");
+}
 
+async function scenarioMemoryCitation(state: MemoryFlowState) {
   // ── 5. Comportement : le moteur local cite la mémoire ─────────────
   // La note « Z » est remise seule pour la vérification comportementale
   // (le LLM local est réel : une question directe garantit une citation).
@@ -121,41 +138,45 @@ async function main() {
   await emit("memory:set-enabled", { enabled: true });
   await emit("memory:set-notes", { value: "Je m'appelle Z." });
   const conv = await emit("conversations:create", { projectId: null });
-  const convId = conv.conversation?.id;
-  if (convId) createdConversationIds.push(convId);
-  const turn1 = waitTurnEnd(convId);
+  state.convId = conv.conversation?.id;
+  if (state.convId) createdConversationIds.push(state.convId);
+  const turn1 = waitTurnEnd(state.convId);
   socket.emit("chat:send", {
-    conversationId: convId,
+    conversationId: state.convId,
     content: "Comment je m'appelle, d'après ta mémoire ?",
   });
   const r1 = await turn1;
   check("tour avec mémoire active terminé", !!r1.done, r1.error ?? "");
-  const opened1 = await emit("conversations:open", { id: convId });
+  const opened1 = await emit("conversations:open", { id: state.convId });
   const a1 = (opened1.messages ?? []).find((m: any) => m.role === "assistant");
   check("la réponse cite la mémoire ('Z')", (a1?.content ?? "").includes("Z"));
+}
 
+async function scenarioMemoryDisabled(state: MemoryFlowState) {
   // ── 6. Désactivation : la mémoire n'est plus injectée ─────────────
   await emit("memory:set-notes", { value: "IGNOREMOI" });
   await emit("memory:set-enabled", { enabled: false });
   const helloOff: any = await emit("hello");
   check("hello.memoryChars = 0 mémoire désactivée", helloOff.memoryChars === 0);
   const conv2 = await emit("conversations:create", { projectId: null });
-  const conv2Id = conv2.conversation?.id;
-  if (conv2Id) createdConversationIds.push(conv2Id);
-  const turn2 = waitTurnEnd(conv2Id);
+  state.conv2Id = conv2.conversation?.id;
+  if (state.conv2Id) createdConversationIds.push(state.conv2Id);
+  const turn2 = waitTurnEnd(state.conv2Id);
   socket.emit("chat:send", {
-    conversationId: conv2Id,
+    conversationId: state.conv2Id,
     content: "Réponds exactement : Je n'ai aucune mémoire de ça.",
   });
   const r2 = await turn2;
   check("tour mémoire désactivée terminé", !!r2.done, r2.error ?? "");
-  const opened2 = await emit("conversations:open", { id: conv2Id });
+  const opened2 = await emit("conversations:open", { id: state.conv2Id });
   const a2 = (opened2.messages ?? []).find((m: any) => m.role === "assistant");
   check(
     "la réponse ne cite pas le contenu désactivé ('IGNOREMOI' absent)",
     !(a2?.content ?? "").includes("IGNOREMOI")
   );
+}
 
+async function scenarioPersistenceAndErase() {
   // ── 7. Réactivation + persistance ─────────────────────────────────
   await emit("memory:set-enabled", { enabled: true });
   const persisted = await emit("memory:get");
@@ -165,6 +186,19 @@ async function main() {
   const erased = await emit("memory:set-notes", { value: "" });
   const afterErase = await emit("memory:get");
   check("effacement complet", erased.ok && afterErase.notes === "" && afterErase.enabled === true);
+}
+
+async function main() {
+  const state: MemoryFlowState = { broadcast: null, convId: "", conv2Id: "" };
+
+  await scenarioInitialCleanup();
+  await scenarioDefaultState();
+  await scenarioSetAndReadNotes();
+  await scenarioGuardRails();
+  await scenarioBroadcasts(state);
+  await scenarioMemoryCitation(state);
+  await scenarioMemoryDisabled(state);
+  await scenarioPersistenceAndErase();
 
   // ── Nettoyage ─────────────────────────────────────────────────────
   for (const id of createdConversationIds) {

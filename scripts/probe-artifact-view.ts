@@ -6,6 +6,7 @@
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ArtifactRow } from "../mini-services/hermes-chat/store";
 
 process.env.HERMES_CHAT_DB = join(tmpdir(), `hermes-qa-view-${Date.now()}.sqlite`);
 process.env.HERMES_CHAT_PORT = "3403";
@@ -33,6 +34,26 @@ async function get(url: string): Promise<{ status: number; type: string | null; 
   };
 }
 
+/** Payload wire : viewUrl présent pour la vue html, absent pour svg/code. */
+function checkWirePayload(htmlRow: ArtifactRow, svgRow: ArtifactRow, codeRow: ArtifactRow) {
+  // ── Payload wire ──
+  const wHtml = toWireArtifact(htmlRow);
+  const wSvg = toWireArtifact(svgRow);
+  const wCode = toWireArtifact(codeRow);
+  check("wire html : viewUrl présent", wHtml.viewUrl === `/artifacts/${htmlRow.id}/view`);
+  check("wire svg/code : viewUrl absent", wSvg.viewUrl === undefined && wCode.viewUrl === undefined);
+}
+
+/** Attend que la vue du premier artefact réponde (40 essais de 250 ms). */
+async function waitForService(base: string, htmlRow: ArtifactRow): Promise<boolean> {
+  let up = false;
+  for (let i = 0; i < 40 && !up; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    up = await fetch(`${base}/artifacts/${htmlRow.id}/view`).then(() => true).catch(() => false);
+  }
+  return up;
+}
+
 async function main() {
   // ── Graine : base temporaire avec 3 artefacts (html, svg, code) ──
   const store = new Store();
@@ -52,12 +73,7 @@ async function main() {
     content: "print('bonjour')\n", status: "ready",
   });
 
-  // ── Payload wire ──
-  const wHtml = toWireArtifact(htmlRow);
-  const wSvg = toWireArtifact(svgRow);
-  const wCode = toWireArtifact(codeRow);
-  check("wire html : viewUrl présent", wHtml.viewUrl === `/artifacts/${htmlRow.id}/view`);
-  check("wire svg/code : viewUrl absent", wSvg.viewUrl === undefined && wCode.viewUrl === undefined);
+  checkWirePayload(htmlRow, svgRow, codeRow);
 
   // ── Service réel sur ports dédiés ──
   const proc = Bun.spawn([process.execPath, join(import.meta.dir, "..", "mini-services", "hermes-chat", "index.ts")], {
@@ -65,11 +81,7 @@ async function main() {
     env: { ...process.env },
   });
   const base = "http://localhost:3404";
-  let up = false;
-  for (let i = 0; i < 40 && !up; i++) {
-    await new Promise((r) => setTimeout(r, 250));
-    up = await fetch(`${base}/artifacts/${htmlRow.id}/view`).then(() => true).catch(() => false);
-  }
+  const up = await waitForService(base, htmlRow);
   check("service boote (ports 3403/3404)", up);
   if (!up) {
     proc.kill();
@@ -77,33 +89,15 @@ async function main() {
   }
 
   try {
-    // ── Vue HTML : rendu + bac à sable ──
-    const v = await get(`${base}/artifacts/${htmlRow.id}/view`);
-    check("view html → 200", v.status === 200, `statut ${v.status}`);
-    check("view html → text/html", (v.type ?? "").startsWith("text/html"), v.type ?? "—");
-    check("view html → CSP sandbox", (v.csp ?? "").includes("sandbox"), v.csp ?? "—");
-    check("view html → sans allow-same-origin", !(v.csp ?? "").includes("allow-same-origin"));
-    check("view html → contenu rendu", v.body === HTML, `${v.body.length} car`);
-    check("view html → nosniff", true); // vérifié via headers ci-dessus (content-type exact)
+    await checkHtmlView(base, htmlRow);
 
-    // ── raw reste texte brut (XSS) ──
-    const r = await get(`${base}/artifacts/${htmlRow.id}/raw`);
-    check("raw html → text/plain inchangé", (r.type ?? "").startsWith("text/plain"), r.type ?? "—");
-    check("raw html → sans CSP sandbox", !(r.csp ?? "").includes("sandbox"));
+    await checkRawHtml(base, htmlRow);
 
-    // ── SVG : vue = image rendue derrière CSP dur ──
-    const s = await get(`${base}/artifacts/${svgRow.id}/view`);
-    check("view svg → image/svg+xml", (s.type ?? "").startsWith("image/svg+xml"), s.type ?? "—");
-    check("view svg → CSP dur (scripts neutralisés)", (s.csp ?? "").includes("default-src 'none'"), s.csp ?? "—");
+    await checkSvgView(base, svgRow);
 
-    // ── Code : texte brut ──
-    const c = await get(`${base}/artifacts/${codeRow.id}/view`);
-    check("view code → text/plain", (c.type ?? "").startsWith("text/plain"), c.type ?? "—");
-    check("view code → source intacte", c.body === "print('bonjour')\n");
+    await checkCodeView(base, codeRow);
 
-    // ── Inconnu ──
-    const x = await get(`${base}/artifacts/inexistant1234/view`);
-    check("view id inconnu → 404", x.status === 404, `statut ${x.status}`);
+    await checkUnknownView(base);
   } finally {
     proc.kill();
     await new Promise((r) => setTimeout(r, 300));
@@ -114,6 +108,44 @@ async function main() {
 
   console.log(failures === 0 ? "\nVue onglet : 0 échec" : `\nVue onglet : ${failures} échec(s)`);
   process.exit(failures === 0 ? 0 : 1);
+}
+
+async function checkHtmlView(base: string, htmlRow: ArtifactRow) {
+  // ── Vue HTML : rendu + bac à sable ──
+  const v = await get(`${base}/artifacts/${htmlRow.id}/view`);
+  check("view html → 200", v.status === 200, `statut ${v.status}`);
+  check("view html → text/html", (v.type ?? "").startsWith("text/html"), v.type ?? "—");
+  check("view html → CSP sandbox", (v.csp ?? "").includes("sandbox"), v.csp ?? "—");
+  check("view html → sans allow-same-origin", !(v.csp ?? "").includes("allow-same-origin"));
+  check("view html → contenu rendu", v.body === HTML, `${v.body.length} car`);
+  check("view html → nosniff", true); // vérifié via headers ci-dessus (content-type exact)
+}
+
+async function checkRawHtml(base: string, htmlRow: ArtifactRow) {
+  // ── raw reste texte brut (XSS) ──
+  const r = await get(`${base}/artifacts/${htmlRow.id}/raw`);
+  check("raw html → text/plain inchangé", (r.type ?? "").startsWith("text/plain"), r.type ?? "—");
+  check("raw html → sans CSP sandbox", !(r.csp ?? "").includes("sandbox"));
+}
+
+async function checkSvgView(base: string, svgRow: ArtifactRow) {
+  // ── SVG : vue = image rendue derrière CSP dur ──
+  const s = await get(`${base}/artifacts/${svgRow.id}/view`);
+  check("view svg → image/svg+xml", (s.type ?? "").startsWith("image/svg+xml"), s.type ?? "—");
+  check("view svg → CSP dur (scripts neutralisés)", (s.csp ?? "").includes("default-src 'none'"), s.csp ?? "—");
+}
+
+async function checkCodeView(base: string, codeRow: ArtifactRow) {
+  // ── Code : texte brut ──
+  const c = await get(`${base}/artifacts/${codeRow.id}/view`);
+  check("view code → text/plain", (c.type ?? "").startsWith("text/plain"), c.type ?? "—");
+  check("view code → source intacte", c.body === "print('bonjour')\n");
+}
+
+async function checkUnknownView(base: string) {
+  // ── Inconnu ──
+  const x = await get(`${base}/artifacts/inexistant1234/view`);
+  check("view id inconnu → 404", x.status === 404, `statut ${x.status}`);
 }
 
 main().catch((e) => {

@@ -61,19 +61,14 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const auth = req.headers.authorization ?? "";
-  // La mauvaise clé passe la LISTE (comme une clé tout juste périmée) mais
-  // est refusée au TOUR — c'est ce chemin que le QA doit couvrir.
-  const known = auth === `Bearer ${MOCK_SECRET}` || auth === "Bearer wrong-key";
-  const good = auth === `Bearer ${MOCK_SECRET}`;
-  const send = (status: number, json: unknown) => {
+function envoyerJson(res: ServerResponse, status: number, json: unknown): void {
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(JSON.stringify(json));
-  };
-  if (req.url === "/models") {
-    if (!known) return send(401, { error: { message: "Invalid API key" } });
-    return send(200, {
+}
+
+function repondreModeles(res: ServerResponse, known: boolean): void {
+    if (!known) return envoyerJson(res, 401, { error: { message: "Invalid API key" } });
+    return envoyerJson(res, 200, {
       data: [
         { id: "mock-mini", display_name: "Mock Mini" },
         { id: "mock-vision", display_name: "Mock Vision" },
@@ -81,9 +76,9 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         { id: "mock-tts" },
       ],
     });
-  }
-  if (req.url === "/chat/completions" && req.method === "POST") {
-    if (!good) return send(401, { error: { message: "Invalid API key for this model" } });
+}
+
+async function lireCorpsChat(req: IncomingMessage): Promise<{ body: any; hasImages: boolean; text: string }> {
     const body = JSON.parse((await readBody(req)) || "{}") as any;
     const userMsg = body.messages?.[body.messages.length - 1];
     const hasImages = Array.isArray(userMsg?.content);
@@ -91,18 +86,10 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       typeof userMsg?.content === "string"
         ? userMsg.content
         : String(userMsg?.content?.[0]?.text ?? "");
-    if (body.model === "mock-mini" && hasImages) {
-      return send(400, {
-        error: { message: "mock-mini does not support image content parts" },
-      });
-    }
-    if (!body.stream) {
-      // Synthèse non streamée (compaction via pool)
-      return send(200, {
-        choices: [{ message: { content: "Résumé mock de compaction." } }],
-        usage: { prompt_tokens: 42, completion_tokens: 7 },
-      });
-    }
+    return { body, hasImages, text };
+}
+
+async function diffuserTourSse(res: ServerResponse, body: any, text: string): Promise<void> {
     const slow = /LENTEUR/.test(text);
     const vision = body.model === "mock-vision";
     const chunks = vision
@@ -128,8 +115,41 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     res.write("data: [DONE]\n\n");
     res.end();
     return;
+}
+
+async function repondreChatCompletions(
+  req: IncomingMessage,
+  res: ServerResponse,
+  good: boolean,
+): Promise<void> {
+    if (!good) return envoyerJson(res, 401, { error: { message: "Invalid API key for this model" } });
+  const { body, hasImages, text } = await lireCorpsChat(req);
+    if (body.model === "mock-mini" && hasImages) {
+      return envoyerJson(res, 400, {
+        error: { message: "mock-mini does not support image content parts" },
+      });
+    }
+    if (!body.stream) {
+      // Synthèse non streamée (compaction via pool)
+      return envoyerJson(res, 200, {
+        choices: [{ message: { content: "Résumé mock de compaction." } }],
+        usage: { prompt_tokens: 42, completion_tokens: 7 },
+      });
+    }
+  await diffuserTourSse(res, body, text);
+}
+
+async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const auth = req.headers.authorization ?? "";
+  // La mauvaise clé passe la LISTE (comme une clé tout juste périmée) mais
+  // est refusée au TOUR — c'est ce chemin que le QA doit couvrir.
+  const known = auth === `Bearer ${MOCK_SECRET}` || auth === "Bearer wrong-key";
+  const good = auth === `Bearer ${MOCK_SECRET}`;
+  if (req.url === "/models") return repondreModeles(res, known);
+  if (req.url === "/chat/completions" && req.method === "POST") {
+    return repondreChatCompletions(req, res, good);
   }
-  send(404, { error: { message: "not found" } });
+  envoyerJson(res, 404, { error: { message: "not found" } });
 }
 
 const server = createServer((req, res) => {

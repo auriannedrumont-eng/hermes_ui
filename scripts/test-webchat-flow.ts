@@ -155,6 +155,74 @@ async function unitTests() {
   testContratPilote();
 }
 
+/** Contexte des scénarios du flux service : socket live et fermeture emit (ack). */
+interface ServiceCtx {
+  socket: ReturnType<typeof io>;
+  emit: (event: string, payload?: unknown) => Promise<any>;
+}
+
+/** État partagé : conversation créée par le scénario du tour, supprimée par le nettoyage. */
+interface ServiceState {
+  conversationId: any;
+}
+
+/** Contrôles du groupe webchat dans models:list. */
+async function scenarioModelsList(ctx: ServiceCtx) {
+  // models:list : le groupe « Chats IA web » est à part, toujours proposé.
+  // Fusion : UNE entrée par site (la forme de la réponse est observée).
+  const ml = await ctx.emit("models:list");
+  const webchat = (ml.models ?? []).filter((m: any) => m.webchat === true);
+  check("models:list : groupe webchat présent", webchat.length >= 3, `${webchat.length} entrée(s)`);
+  check("models:list : provider « Chats IA web »", webchat.every((m: any) => m.provider === "Chats IA web"));
+  check("models:list : gemini-app indisponible", webchat.some((m: any) => m.id === "webchat:gemini-app" && m.available === false));
+  check("models:list : z.ai en entrée unique", webchat.some((m: any) => m.id === "webchat:zai" && m.available !== false));
+  check("models:list : aistudio en entrée unique", webchat.some((m: any) => m.id === "webchat:aistudio" && m.available !== false));
+  check("models:list : plus d'entrée par mode", !webchat.some((m: any) => /webchat:[a-z-]+:(answer|build)$/.test(m.id)));
+}
+
+/** Roundtrip settings:set / settings:get de fork.webchat.port. */
+async function scenarioReglagesRoundtrip(ctx: ServiceCtx) {
+  // Réglages serveur roundtrip (clés du volet « Chats web »).
+  const setPort = await ctx.emit("settings:set", { key: "fork.webchat.port", value: 9223 });
+  check("settings:set fork.webchat.port", setPort.ok === true);
+  const getPort = await ctx.emit("settings:get", { key: "fork.webchat.port" });
+  check("settings:get roundtrip", Number(getPort.value) === 9223, String(getPort.value));
+}
+
+/** Contrôles de webchat:status. */
+async function scenarioWebchatStatus(ctx: ServiceCtx) {
+  // webchat:status : sondes réelles (sans navigateur ici).
+  const st = await ctx.emit("webchat:status");
+  check("webchat:status : sites", Array.isArray(st.sites) && st.sites.length === 3);
+  check("webchat:status : config avec défauts", Number(st.config?.port) === 9223 || Number(st.config?.port) === 9222, `port ${st.config?.port}`);
+  check("webchat:status : browserFound honnête", typeof st.config?.browserFound === "string");
+}
+
+/** Tour refusé sur site non vérifié ; écrit la conversation d'essai dans l'état. */
+async function scenarioTourRefuse(ctx: ServiceCtx, state: ServiceState) {
+  // Tour sur un site non vérifié : refus explicite qui dit quoi faire.
+  const conv = await ctx.emit("conversations:create", {});
+  state.conversationId = conv.conversation?.id;
+  const errEvent: any = await new Promise((resolve) => {
+    const t = setTimeout(() => resolve({ error: "timeout stream:error" }), 15000);
+    ctx.socket.on("stream:error", (p: any) => { clearTimeout(t); resolve(p); });
+    ctx.socket.emit("chat:send", { conversationId: state.conversationId, content: "bonjour", model: "webchat:gemini-app" }, () => {});
+  });
+  check("tour gemini-app : stream:error explicite", typeof errEvent.error === "string" && errEvent.error.includes("indisponible"), errEvent.error?.slice(0, 70));
+  const noTool: any = await new Promise((resolve) => {
+    const t = setTimeout(() => resolve({}), 3000);
+    ctx.socket.on("stream:error", (p: any) => { clearTimeout(t); resolve(p); });
+  });
+  check("tour gemini-app : aucun outil simulé", !noTool.toolEvents || noTool.toolEvents.length === 0);
+}
+
+/** Contrôle de webchat:close sans navigateur. */
+async function scenarioWebchatClose(ctx: ServiceCtx) {
+  // webchat:close sans navigateur lancé : ok, sans rien casser.
+  const closed = await ctx.emit("webchat:close");
+  check("webchat:close sans navigateur", closed.ok === true && closed.closed === false, JSON.stringify(closed));
+}
+
 async function serviceTests() {
   console.log("2. Flux service (mini-service sur 3003)");
   const socket = io("http://localhost:3003", { transports: ["websocket"], timeout: 4000 });
@@ -172,51 +240,18 @@ async function serviceTests() {
     return;
   }
 
-  // models:list : le groupe « Chats IA web » est à part, toujours proposé.
-  // Fusion : UNE entrée par site (la forme de la réponse est observée).
-  const ml = await emit("models:list");
-  const webchat = (ml.models ?? []).filter((m: any) => m.webchat === true);
-  check("models:list : groupe webchat présent", webchat.length >= 3, `${webchat.length} entrée(s)`);
-  check("models:list : provider « Chats IA web »", webchat.every((m: any) => m.provider === "Chats IA web"));
-  check("models:list : gemini-app indisponible", webchat.some((m: any) => m.id === "webchat:gemini-app" && m.available === false));
-  check("models:list : z.ai en entrée unique", webchat.some((m: any) => m.id === "webchat:zai" && m.available !== false));
-  check("models:list : aistudio en entrée unique", webchat.some((m: any) => m.id === "webchat:aistudio" && m.available !== false));
-  check("models:list : plus d'entrée par mode", !webchat.some((m: any) => /webchat:[a-z-]+:(answer|build)$/.test(m.id)));
+  const ctx: ServiceCtx = { socket, emit };
+  const state: ServiceState = { conversationId: undefined };
 
-  // Réglages serveur roundtrip (clés du volet « Chats web »).
-  const setPort = await emit("settings:set", { key: "fork.webchat.port", value: 9223 });
-  check("settings:set fork.webchat.port", setPort.ok === true);
-  const getPort = await emit("settings:get", { key: "fork.webchat.port" });
-  check("settings:get roundtrip", Number(getPort.value) === 9223, String(getPort.value));
-
-  // webchat:status : sondes réelles (sans navigateur ici).
-  const st = await emit("webchat:status");
-  check("webchat:status : sites", Array.isArray(st.sites) && st.sites.length === 3);
-  check("webchat:status : config avec défauts", Number(st.config?.port) === 9223 || Number(st.config?.port) === 9222, `port ${st.config?.port}`);
-  check("webchat:status : browserFound honnête", typeof st.config?.browserFound === "string");
-
-  // Tour sur un site non vérifié : refus explicite qui dit quoi faire.
-  const conv = await emit("conversations:create", {});
-  const conversationId = conv.conversation?.id;
-  const errEvent: any = await new Promise((resolve) => {
-    const t = setTimeout(() => resolve({ error: "timeout stream:error" }), 15000);
-    socket.on("stream:error", (p: any) => { clearTimeout(t); resolve(p); });
-    socket.emit("chat:send", { conversationId, content: "bonjour", model: "webchat:gemini-app" }, () => {});
-  });
-  check("tour gemini-app : stream:error explicite", typeof errEvent.error === "string" && errEvent.error.includes("indisponible"), errEvent.error?.slice(0, 70));
-  const noTool: any = await new Promise((resolve) => {
-    const t = setTimeout(() => resolve({}), 3000);
-    socket.on("stream:error", (p: any) => { clearTimeout(t); resolve(p); });
-  });
-  check("tour gemini-app : aucun outil simulé", !noTool.toolEvents || noTool.toolEvents.length === 0);
-
-  // webchat:close sans navigateur lancé : ok, sans rien casser.
-  const closed = await emit("webchat:close");
-  check("webchat:close sans navigateur", closed.ok === true && closed.closed === false, JSON.stringify(closed));
+  await scenarioModelsList(ctx);
+  await scenarioReglagesRoundtrip(ctx);
+  await scenarioWebchatStatus(ctx);
+  await scenarioTourRefuse(ctx, state);
+  await scenarioWebchatClose(ctx);
 
   // Nettoyage : réglage de test + conversation.
   await emit("settings:set", { key: "fork.webchat.port", value: 9222 });
-  await emit("conversations:delete", { id: conversationId });
+  await emit("conversations:delete", { id: state.conversationId });
   socket.close();
 }
 

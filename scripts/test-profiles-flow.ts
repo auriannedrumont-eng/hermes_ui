@@ -148,7 +148,8 @@ function libTests() {
   );
 }
 
-async function serviceTests() {
+/** SERVICE : aller-retour settings hermes.profiles + broadcast (restaure l'état d'avant). */
+async function scenarioProfilsSettings() {
   console.log("— SERVICE : hermes.profiles (settings) —");
   const before = await emit("settings:get", { key: PROFILES_STORAGE_KEY });
   const list = [
@@ -168,32 +169,38 @@ async function serviceTests() {
   const broad = await waitBroadcast;
   check(
     "broadcast settings:changed porte la clé",
-    broad?.key === PROFILES_STORAGE_KEY && Array.isArray(JSON.parse(broad?.value ?? "[]")),
+    broadcastPorteLaCle(broad),
   );
   const after = await emit("settings:get", { key: PROFILES_STORAGE_KEY });
-  check("aller-retour : la liste relue est identique", JSON.parse(after.value ?? "[]")[0]?.name === "QA Profil");
+  check("aller-retour : la liste relue est identique", listeRelueEstIdentique(after));
   // Restaure l'état d'avant (ou efface)
   await emit("settings:set", { key: PROFILES_STORAGE_KEY, value: before.value ?? "" });
+}
 
+/** SERVICE : system:renderCache puis system:clearRenderCache. */
+async function scenarioSystemeRendu() {
   console.log("— SERVICE : système / rendu —");
   const stats = await emit("system:renderCache");
   check(
     "system:renderCache → { count, bytes }",
-    typeof stats?.count === "number" && typeof stats?.bytes === "number",
+    renderCacheStatsValides(stats),
     `count=${stats?.count} bytes=${stats?.bytes}`,
   );
   const cleared = await emit("system:clearRenderCache");
   check(
     "system:clearRenderCache → removed/kept + stats fraîches",
-    typeof cleared?.removed === "number" && typeof cleared?.kept === "number" && cleared.count <= (stats.count ?? 0),
+    clearRenderCacheEstValide(cleared, stats),
     `removed=${cleared?.removed} kept=${cleared?.kept}`,
   );
+}
 
+/** SERVICE : champs hello appRevision / chromeHeadless (sondes v2.4). */
+async function scenarioHello() {
   console.log("— SERVICE : hello (sondes v2.4) —");
   const hello = await new Promise<any>((resolve) => socket.emit("hello", (res: any) => resolve(res ?? {})));
   check(
     "hello.appRevision : string 7 car. ou null (installation sans git)",
-    hello.appRevision === null || (/^[0-9a-f]{7}$/.test(hello.appRevision) ? true : false),
+    appRevisionEstValide(hello),
     `appRevision=${hello.appRevision}`,
   );
   check(
@@ -201,6 +208,37 @@ async function serviceTests() {
     hello.chromeHeadless === "present" || hello.chromeHeadless === "absent",
     `chromeHeadless=${hello.chromeHeadless}`,
   );
+}
+
+/** broadcast settings:changed : porte la clé et une liste. */
+function broadcastPorteLaCle(broad: any): boolean {
+  return broad?.key === PROFILES_STORAGE_KEY && Array.isArray(JSON.parse(broad?.value ?? "[]"));
+}
+
+/** La liste relue rend le premier profil écrit. */
+function listeRelueEstIdentique(after: any): boolean {
+  return JSON.parse(after.value ?? "[]")[0]?.name === "QA Profil";
+}
+
+/** system:renderCache : count et bytes numériques. */
+function renderCacheStatsValides(stats: any): boolean {
+  return typeof stats?.count === "number" && typeof stats?.bytes === "number";
+}
+
+/** system:clearRenderCache : removed/kept numériques, count ≤ celui lu avant. */
+function clearRenderCacheEstValide(cleared: any, stats: any): boolean {
+  return typeof cleared?.removed === "number" && typeof cleared?.kept === "number" && cleared.count <= (stats.count ?? 0);
+}
+
+/** hello.appRevision : null ou une révision courte de 7 car. */
+function appRevisionEstValide(hello: any): boolean {
+  return hello.appRevision === null || (/^[0-9a-f]{7}$/.test(hello.appRevision) ? true : false);
+}
+
+async function serviceTests() {
+  await scenarioProfilsSettings();
+  await scenarioSystemeRendu();
+  await scenarioHello();
 }
 
 async function main() {
