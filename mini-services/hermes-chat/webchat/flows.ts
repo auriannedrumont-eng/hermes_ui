@@ -133,11 +133,8 @@ const ZAI_FETCH_FILES_EXPR = `(async () => {
   return out;
 })()`;
 
-export async function runZai(ctx: FlowCtx): Promise<FlowResult> {
+async function envoyerConsigneZai(ctx: FlowCtx): Promise<void> {
   const { page, fiche } = ctx;
-  ctx.onStep("Attente du compositeur (accueil = nouvelle tâche — jamais « New Chat »)");
-  await waitFor(ctx, `!!(${fiche.compositeur_pret})`, "compositeur z.ai prêt", 40_000);
-
   // B. Taper et envoyer — vérifier le vidage du compositeur (≤ 12 essais).
   ctx.onStep("Insertion de la consigne et envoi");
   let sent = false;
@@ -169,7 +166,10 @@ export async function runZai(ctx: FlowCtx): Promise<FlowResult> {
   if (!sent) {
     throw new Error("envoi refusé : le compositeur z.ai ne se vide pas après 12 essais");
   }
+}
 
+async function attendreGenerationZai(ctx: FlowCtx): Promise<boolean> {
+  const { page } = ctx;
   // C. Savoir où en est la génération — un état, pas une durée. La FORME de
   //  la réponse est OBSERVÉE, jamais décidée à l'avance (fusion : une seule
   //  entrée par site) : le site répond en texte (question) ou pose ses
@@ -215,9 +215,12 @@ export async function runZai(ctx: FlowCtx): Promise<FlowResult> {
     }
     lastLen = st.lastLen;
   }
+  return producedFiles;
+}
 
-  // D/E. Récupérer ce que le site a produit : ses fichiers, sinon son texte.
-  if (producedFiles) {
+/** z.ai — D. Récupérer les fichiers produits : crochet fetch dans la page, clic réel sur chaque bouton de téléchargement. */
+async function recupererFichiersZai(ctx: FlowCtx): Promise<FlowResult> {
+  const { page, fiche } = ctx;
     ctx.onStep("Récupération des fichiers produits (crochet fetch dans la page)");
     await page.evaluate(ZAI_HOOK_EXPR);
     // Cliquer CHAQUE bouton de téléchargement (jusqu'à 3 passes, en
@@ -270,8 +273,11 @@ export async function runZai(ctx: FlowCtx): Promise<FlowResult> {
     }
     const url = await page.evaluate("location.href");
     return { url: String(url ?? fiche.url_accueil), files };
-  }
+}
 
+/** z.ai — E. Lire le texte de réponse ; échec franc si vide. */
+async function lireTexteZai(ctx: FlowCtx): Promise<FlowResult> {
+  const { page, fiche } = ctx;
   ctx.onStep("Lecture du texte de réponse");
   const text = String((await page.evaluate(ZAI_TEXT_EXPR)) ?? "").trim();
   if (!text) {
@@ -279,6 +285,21 @@ export async function runZai(ctx: FlowCtx): Promise<FlowResult> {
   }
   const url = await page.evaluate("location.href");
   return { url: String(url ?? fiche.url_accueil), text };
+}
+
+export async function runZai(ctx: FlowCtx): Promise<FlowResult> {
+  const { fiche } = ctx;
+  ctx.onStep("Attente du compositeur (accueil = nouvelle tâche — jamais « New Chat »)");
+  await waitFor(ctx, `!!(${fiche.compositeur_pret})`, "compositeur z.ai prêt", 40_000);
+
+  await envoyerConsigneZai(ctx);
+
+  const producedFiles = await attendreGenerationZai(ctx);
+
+  // D/E. Récupérer ce que le site a produit : ses fichiers, sinon son texte.
+  if (producedFiles) return recupererFichiersZai(ctx);
+
+  return lireTexteZai(ctx);
 }
 
 // ── Google AI Studio — Annexe B (vérifié) ───────────────────────────────
@@ -340,7 +361,8 @@ function aiExtractExpr(noise: string[]): string {
   })()`;
 }
 
-export async function runAiStudio(ctx: FlowCtx): Promise<FlowResult> {
+/** AI Studio — A. Discussion neuve : about:blank, accueil, bandeau de consentement, 0 tour (rechargement sans cache sinon). */
+async function ouvrirDiscussionNeuveAiStudio(ctx: FlowCtx): Promise<void> {
   const { page, fiche } = ctx;
   ctx.onStep("Discussion neuve : about:blank, puis l'accueil, puis 0 tour");
   await page.navigate("about:blank");
@@ -378,7 +400,10 @@ export async function runAiStudio(ctx: FlowCtx): Promise<FlowResult> {
       throw new Error(`discussion AI Studio non neuve (${turns} tours) après rechargement`);
     }
   }
+}
 
+async function choisirModeleAiStudio(ctx: FlowCtx): Promise<void> {
+  const { page, fiche } = ctx;
   // B. Choisir le modèle demandé — vérifier le sous-titre après le clic.
   const sel = fiche.selecteur_modele!;
   const slug = fiche.modele ?? null;
@@ -481,7 +506,10 @@ export async function runAiStudio(ctx: FlowCtx): Promise<FlowResult> {
       }
     }
   }
+}
 
+async function envoyerConsigneAiStudio(ctx: FlowCtx): Promise<void> {
+  const { page, fiche } = ctx;
   // C. Taper et envoyer — double vérification (textarea vidé + 30 premiers
   // caractères réapparus dans le dernier tour utilisateur), ≤ 10 essais.
   ctx.onStep("Insertion de la consigne et envoi");
@@ -515,7 +543,10 @@ export async function runAiStudio(ctx: FlowCtx): Promise<FlowResult> {
   if (!sent) {
     throw new Error("envoi refusé : AI Studio n'a pas pris la consigne après 10 essais");
   }
+}
 
+async function attendreGenerationAiStudio(ctx: FlowCtx): Promise<void> {
+  const { page } = ctx;
   // D. Attendre la fin — un état, pas une durée.
   ctx.onStep("Attente de la génération (bouton Stop + texte stable)");
   const deadline = Date.now() + ctx.timeoutMs;
@@ -547,7 +578,10 @@ export async function runAiStudio(ctx: FlowCtx): Promise<FlowResult> {
     }
     lastLen = len;
   }
+}
 
+async function lireTexteAiStudio(ctx: FlowCtx): Promise<FlowResult> {
+  const { page, fiche } = ctx;
   // E. Extraire le texte.
   ctx.onStep("Lecture du texte de réponse");
   const text = String(
@@ -558,6 +592,18 @@ export async function runAiStudio(ctx: FlowCtx): Promise<FlowResult> {
   }
   const url = await page.evaluate("location.href");
   return { url: String(url ?? fiche.url_accueil), text };
+}
+
+export async function runAiStudio(ctx: FlowCtx): Promise<FlowResult> {
+  await ouvrirDiscussionNeuveAiStudio(ctx);
+
+  await choisirModeleAiStudio(ctx);
+
+  await envoyerConsigneAiStudio(ctx);
+
+  await attendreGenerationAiStudio(ctx);
+
+  return lireTexteAiStudio(ctx);
 }
 
 // ── gemini.google.com — Annexe C (à relever) ────────────────────────────

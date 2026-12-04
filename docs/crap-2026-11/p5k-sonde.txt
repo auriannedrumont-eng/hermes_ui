@@ -1,0 +1,11 @@
+=== SONDE P5-k — 2026-12-04 04:42:13 — pile relancee 04:41 (bun 3003 PID 7312 ne a 04:41:38, apres webchat/flows.ts 04:32:39) ===
+relance : arret par hermes-ui.ps1 -Action stop lance DETACHE (WMI) — le balayage par marqueur tue le shell de la session Hermes quand sa ligne de commande porte un marqueur ; 0 port, 0 superviseur, state.env + arret-propre.flag absents avant le start
+OK    hello repond — hermes-web 1.3.0
+OK    webchat:status -> sites (z.ai et AI Studio, ceux des feuilles) — 3 site(s) : zai(z.ai) | aistudio(Google AI Studio) | gemini-app(gemini.google.com, non vérifié)
+OK    chaque site porte id + label + verifie + modes + browserUp — navigateur pilote leve : false
+OK    webchat:status -> config (port, timeoutS, idleMin, browserFound, outDirExists) — port 9222, timeout 240 s, navigateur trouve, dossier de sortie absent
+OK    webchat:status identique avant/apres la sonde — 3 puis 3 site(s)
+
+5/5 verifications OK
+Non exerce par la sonde (effet de bord sur un site tiers) : le tour reel runZai / runAiStudio et ses 9 feuilles.
+sonde exit=0

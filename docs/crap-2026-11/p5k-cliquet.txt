@@ -1,0 +1,17 @@
+avant : 6 fonctions, max 48 ; après : 15 fonctions, max 18
+GROSSIES (0) :
+BAISSES (2) :
+    48 ->    1  (-47)  runAiStudio
+    34 ->    2  (-32)  runZai
+NOUVELLES (9) :
+    18              choisirModeleAiStudio
+    14              attendreGenerationZai
+    13              attendreGenerationAiStudio
+    10              recupererFichiersZai
+     8              envoyerConsigneAiStudio
+     8              envoyerConsigneZai
+     8              ouvrirDiscussionNeuveAiStudio
+     5              lireTexteAiStudio
+     4              lireTexteZai
+
+CLIQUET : aucune fonction existante n'a grossi — OK

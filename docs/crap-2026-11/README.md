@@ -1041,6 +1041,9 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   `p5j_store_settings_feuilles.py` + `preuve_p5j_verbatim.py` (P5-j 04/12 — la fabrique des
   reglages du store (buildSettings 36) en 37 feuilles `this: Store`, docblock orphelin de fin garde ;
   preuve par rejeu ; sonde socket reelle, 15 verifications sans ecriture, vue des cles masquee).
+  `p5k_webchat_flows_feuilles.py` + `preuve_p5k_verbatim.py` (P5-k 04/12 — les deux flux de
+  pilotage par site (runAiStudio 48, runZai 34) en 9 feuilles `ctx: FlowCtx` par tranches d'indices ;
+  preuve par rejeu ; sonde socket reelle `webchat:status`, tour reel sur site tiers non exerce).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

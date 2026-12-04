@@ -1,0 +1,13 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                                               CC    Cov%     CRAP
+----------------------------------------------------------------------------------------------------------
+runAiStudio                    F:.hermes_web.mini-services.hermes-chat.webchat.flows   48   N/A       N/A
+runZai                         F:.hermes_web.mini-services.hermes-chat.webchat.flows   34   N/A       N/A
+waitFor                        F:.hermes_web.mini-services.hermes-chat.webchat.flows    4   N/A       N/A
+aiExtractExpr                  F:.hermes_web.mini-services.hermes-chat.webchat.flows    1   N/A       N/A
+norm                           F:.hermes_web.mini-services.hermes-chat.webchat.flows    1   N/A       N/A
+runGeminiApp                   F:.hermes_web.mini-services.hermes-chat.webchat.flows    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

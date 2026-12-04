@@ -3409,3 +3409,51 @@ conversation ») est gardé tel quel à la fin de la table, jamais perdu.
 Reste, par taille : `runAiStudio` 48, `main` (webchat/driver) 36, `main`
 (preuve-debat-parallele) 35, `runWebchatTurn` 34, `runZai` 34, `testZaiSurface`
 30 (au seuil). Hors périmètre : `startFakeGateway` 56.
+## 58 — Séance du 2026-12-04 : P5-k — les deux flux de pilotage par site (48 → 1, 34 → 2)
+
+Onzième lot du chantier SERVICE. `webchat/flows.ts` gardait deux fonctions
+au-dessus de 30 : `runAiStudio` 48 et `runZai` 34 (phases A à E des annexes A
+et B du pilotage par site).
+
+### A. Chirurgie (patron P5-c : tranches par indices relus une à une)
+
+Ni l'une ni l'autre n'est une fabrique d'objet littéral : le gabarit P5-d/P5-h
+ne s'applique pas. `p5k_webchat_flows_feuilles.py` découpe par INDICES 1-based
+vérifiés avant toute écriture (première ligne, dernière ligne, ligne d'après) ;
+chaque phase devient une feuille `async function xxx(ctx: FlowCtx)` qui
+destructure le contexte sous les mêmes noms — corps verbatim, commentaires de
+phase emportés avec leur bloc. Un écart avorté sans écrire, dit (une parenthèse
+manquante dans une chaîne attendue).
+
+9 feuilles : `choisirModeleAiStudio` 18, `attendreGenerationZai` 14,
+`attendreGenerationAiStudio` 13, `recupererFichiersZai` 10,
+`envoyerConsigneZai` 8, `envoyerConsigneAiStudio` 8,
+`ouvrirDiscussionNeuveAiStudio` 8, `lireTexteAiStudio` 5, `lireTexteZai` 4.
+
+### B. Résultat crapper (--no-coverage ; `p5k-avant.txt`, `p5k-apres.txt`, `p5k-cliquet.txt`)
+
+   runAiStudio   48 → 1
+   runZai        34 → 2
+   GROSSIES 0, BAISSES 2, NOUVELLES 9 (feuilles de 4 à 18). Plafond du fichier
+   48 → 18. Zone SERVICE : 681 fonctions, 4 au-dessus de 30 (dont
+   `startFakeGateway` 56, hors périmètre) — contre 24 au début du chantier P5.
+
+### C. Vérification (`p5k-verifs.txt`, `p5k-sonde.txt`, `p5k-suite.txt`,
+`p5k-preuve-verbatim.txt`)
+
+- Rejeu sur `git show HEAD:…webchat/flows.ts` : 618 lignes identiques, 100 % CRLF.
+- tsc ×3 : 0 erreur. eslint : 0/0 identique au HEAD. Vitest 144/144 (aucun test
+  ne couvre flows.ts, dit). Suite autonome : 24/38, les 13 mêmes noms d'échec.
+- Piège de relance payé, dit : lancé depuis le shell de la session Hermes,
+  `hermes-ui.ps1 -Action stop` tue ce shell (balayage par marqueur). Forme qui
+  tient : arrêt DÉTACHÉ par WMI, journal relu dans un appel séparé. Pile
+  relancée (5 ports à +15 s, bun 3003 né après la modification).
+- Sonde socket RÉELLE, 5/5 : `webchat:status` (sites des FICHES + config du
+  navigateur pilote). NON exercé : le tour réel sur un site tiers (effet de
+  bord) — les feuilles sont prouvées par le rejeu et tsc.
+
+### D. Suite
+
+Reste, par taille : `main` (webchat/driver) 36, `main` (preuve-debat-parallele)
+35, `runWebchatTurn` 34, `testZaiSurface` 30 (au seuil). Hors périmètre :
+`startFakeGateway` 56.

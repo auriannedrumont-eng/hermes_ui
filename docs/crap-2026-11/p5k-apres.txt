@@ -1,0 +1,22 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                                               CC    Cov%     CRAP
+----------------------------------------------------------------------------------------------------------
+choisirModeleAiStudio          F:.hermes_web.mini-services.hermes-chat.webchat.flows   18   N/A       N/A
+attendreGenerationZai          F:.hermes_web.mini-services.hermes-chat.webchat.flows   14   N/A       N/A
+attendreGenerationAiStudio     F:.hermes_web.mini-services.hermes-chat.webchat.flows   13   N/A       N/A
+recupererFichiersZai           F:.hermes_web.mini-services.hermes-chat.webchat.flows   10   N/A       N/A
+envoyerConsigneAiStudio        F:.hermes_web.mini-services.hermes-chat.webchat.flows    8   N/A       N/A
+envoyerConsigneZai             F:.hermes_web.mini-services.hermes-chat.webchat.flows    8   N/A       N/A
+ouvrirDiscussionNeuveAiStudio  F:.hermes_web.mini-services.hermes-chat.webchat.flows    8   N/A       N/A
+lireTexteAiStudio              F:.hermes_web.mini-services.hermes-chat.webchat.flows    5   N/A       N/A
+lireTexteZai                   F:.hermes_web.mini-services.hermes-chat.webchat.flows    4   N/A       N/A
+waitFor                        F:.hermes_web.mini-services.hermes-chat.webchat.flows    4   N/A       N/A
+runZai                         F:.hermes_web.mini-services.hermes-chat.webchat.flows    2   N/A       N/A
+aiExtractExpr                  F:.hermes_web.mini-services.hermes-chat.webchat.flows    1   N/A       N/A
+norm                           F:.hermes_web.mini-services.hermes-chat.webchat.flows    1   N/A       N/A
+runAiStudio                    F:.hermes_web.mini-services.hermes-chat.webchat.flows    1   N/A       N/A
+runGeminiApp                   F:.hermes_web.mini-services.hermes-chat.webchat.flows    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn
