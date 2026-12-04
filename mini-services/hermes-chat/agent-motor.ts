@@ -328,7 +328,7 @@ function runLogged(
   commande: CommandeMoteur,
   opts: { timeoutMs: number; quiet?: boolean } = { timeoutMs: 30_000 }
 ): Promise<{ code: number; output: string }> {
-  const { cmd, args, cwd, env } = commande;
+  const { cmd, args } = commande;
   return new Promise((resolve) => {
     if (!opts.quiet) logLine(deps, `$ ${cmd} ${args.join(" ")}`);
     let output = "";
@@ -568,6 +568,36 @@ async function entetesDeSonde(token: string | null): Promise<Record<string, stri
   return Object.keys(headers).length ? headers : undefined;
 }
 
+/** Sonde REST du moteur : /api/model/options avec le jeton et le ticket
+ *  natif. PARTAGÉE par le contrôle à la demande et par le contrôle muet
+ *  d'après mise à jour — la copie muette avait gardé le seul en-tête
+ *  Authorization et recevait 401, d'où « CONTRÔLE ÉCHOUÉ » et un retour
+ *  arrière proposé après une mise à jour RÉUSSIE ((183), 04/12). */
+export async function sondeModeles(
+  deps: MotorDeps
+): Promise<{ liaison: "ok" | "echec"; modeles: "ok" | "echec"; detail: string }> {
+  const url = deps.connector.gatewayUrl;
+  if (!url) return { liaison: "echec", modeles: "echec", detail: "la gateway ne répond pas" };
+  try {
+    const res = await fetch(`${toHttpBase(url)}/api/model/options?include_unconfigured=1`, {
+      redirect: "error",
+      signal: AbortSignal.timeout(4_000),
+      headers: await entetesDeSonde(deps.connector.gatewayToken),
+    });
+    if (!res.ok) {
+      return { liaison: "echec", modeles: "echec", detail: `la gateway répond mal (code ${res.status})` };
+    }
+    const verdict = verdictInventaire(inventaireModeles(await res.json()));
+    return { liaison: "ok", modeles: verdict.modeles, detail: verdict.detail };
+  } catch (err) {
+    return {
+      liaison: "echec",
+      modeles: "echec",
+      detail: err instanceof Error ? `liaison impossible : ${err.message}` : "liaison impossible",
+    };
+  }
+}
+
 /** Sonde la gateway (REST /api/model/options — le vrai point de contact de
  *  l'interface) et relit la version. Aucun tour n'est lancé : rien n'est
  *  envoyé au modèle, aucun coût.
@@ -577,38 +607,16 @@ async function entetesDeSonde(token: string | null): Promise<Record<string, stri
  *  x-hermes-gateway-ticket). Sans lui, la route répond 401 et le contrôle
  *  affichait ✕ en permanence alors que le moteur répondait ((181)). */
 export async function runSensesCheck(deps: MotorDeps): Promise<MotorControl> {
-  const url = deps.connector.gatewayUrl;
-  let liaison: "ok" | "echec" = "echec";
-  let modeles: "ok" | "echec" = "echec";
-  let detail = "la gateway ne répond pas";
-  if (url) {
-    try {
-      const res = await fetch(`${toHttpBase(url)}/api/model/options?include_unconfigured=1`, {
-        redirect: "error",
-        signal: AbortSignal.timeout(4_000),
-        headers: await entetesDeSonde(deps.connector.gatewayToken),
-      });
-      if (res.ok) {
-        const verdict = verdictInventaire(inventaireModeles(await res.json()));
-        liaison = "ok";
-        modeles = verdict.modeles;
-        detail = verdict.detail;
-      } else {
-        detail = `la gateway répond mal (code ${res.status})`;
-      }
-    } catch (err) {
-      detail = err instanceof Error ? `liaison impossible : ${err.message}` : "liaison impossible";
-    }
-  }
+  const sonde = await sondeModeles(deps);
+  const ok = sonde.liaison === "ok" && sonde.modeles === "ok";
   const versionLue = await hermesVersion();
-  const ok = liaison === "ok" && modeles === "ok";
   const control: MotorControl = {
     at: new Date().toISOString(),
     ok,
-    liaison,
-    modeles,
+    liaison: sonde.liaison,
+    modeles: sonde.modeles,
     versionLue,
-    detail: `${detail} · version lue : ${versionLue ?? "inconnue"}`,
+    detail: `${sonde.detail} · version lue : ${versionLue ?? "inconnue"}`,
   };
   setState({ lastControl: control }, deps);
   journalAppend(deps.store, {
@@ -729,35 +737,15 @@ export async function startAgentUpdate(deps: MotorDeps): Promise<{ ok: boolean; 
  *  sur une gateway authentifiée, la sonde muette recevait 401 et
  *  proposait à tort un retour arrière après une mise à jour réussie. */
 async function runSensesCheckSilent(deps: MotorDeps): Promise<MotorControl> {
-  const url = deps.connector.gatewayUrl;
-  let liaison: "ok" | "echec" = "echec";
-  let modeles: "ok" | "echec" = "echec";
-  let detail = "la gateway ne répond pas";
-  if (url) {
-    try {
-      const res = await fetch(`${toHttpBase(url)}/api/model/options?include_unconfigured=1`, {
-        redirect: "error",
-        signal: AbortSignal.timeout(4_000),
-        headers: deps.connector.gatewayToken
-          ? { Authorization: `Bearer ${deps.connector.gatewayToken}` }
-          : undefined,
-      });
-      if (res.ok) {
-        liaison = "ok";
-        modeles = "ok";
-        detail = "gateway répond";
-      } else detail = `code ${res.status}`;
-    } catch (err) {
-      detail = err instanceof Error ? err.message : "liaison impossible";
-    }
-  }
+  const sonde = await sondeModeles(deps);
+  const versionLue = await hermesVersion();
   const control: MotorControl = {
     at: new Date().toISOString(),
-    ok: liaison === "ok" && modeles === "ok",
-    liaison,
-    modeles,
-    versionLue: await hermesVersion(),
-    detail: `${detail} · version lue : ${versionCache?.value ?? "inconnue"}`,
+    ok: sonde.liaison === "ok" && sonde.modeles === "ok",
+    liaison: sonde.liaison,
+    modeles: sonde.modeles,
+    versionLue,
+    detail: `${sonde.detail} · version lue : ${versionLue ?? "inconnue"}`,
   };
   setState({ lastControl: control }, deps);
   return control;
@@ -873,6 +861,31 @@ export async function startAgentRollback(deps: MotorDeps): Promise<{ ok: boolean
 
 // ── Veille : vérifier au démarrage puis toutes les 6 h (comme la carte
 //    Mise à jour de l'application) — désactivable au registre. ─────────────
+/** Une « cause connue » n'est valable que tant que le moteur est MUET : dès
+ *  qu'il répond, la cause est périmée (elle vient d'un boot raté antérieur).
+ *  Règle pure, pour être vérifiée sans pile. */
+export function causePerimee(cause: string | null, portOuvert: boolean): string | null {
+  if (!cause) return null;
+  return portOuvert ? null : cause;
+}
+
+/** Rattrapage de la cause périmée : au démarrage le moteur naît APRÈS le
+ *  mini-service, la première sonde le voit muet et la carte gardait ce
+ *  diagnostic jusqu'à la re-sonde de 6 h — « Cause connue : ModuleNotFoundError »
+ *  affiché alors que tout marchait. Sonde légère (port local, aucun réseau) :
+ *  dès que le port répond, la cause tombe. */
+function surveillerCausePerimee(deps: MotorDeps): void {
+  const run = () => {
+    if (!motorState.gatewayCause) return;
+    void gatewayPortOpen().then((ouvert) => {
+      if (causePerimee(motorState.gatewayCause, ouvert) === null) {
+        setState({ gatewayCause: null }, deps);
+      }
+    });
+  };
+  setInterval(run, 30_000).unref?.();
+}
+
 export function startAgentMotorWatchdog(deps: MotorDeps): void {
   const run = () => {
     if (!deps.store.getSettingBool(AGENT_AUTOCHECK_KEY, true)) return;
@@ -882,4 +895,5 @@ export function startAgentMotorWatchdog(deps: MotorDeps): void {
   };
   run();
   setInterval(run, 6 * 60 * 60 * 1000).unref?.();
+  surveillerCausePerimee(deps);
 }
