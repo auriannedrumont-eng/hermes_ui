@@ -1047,6 +1047,9 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   `p5l_webchat_engine_feuilles.py` + `preuve_p5l_verbatim.py` (P5-l 04/12 — le tour webchat
   (runWebchatTurn 34) en 4 feuilles a objet de dependances destructure, signature nommee ;
   preuve par rejeu ; sonde 10/10 : socket + refus executes par le vrai module, sans ecriture).
+  `p5m_deux_main_feuilles.py` + `preuve_p5m_verbatim.py` (P5-m 04/12 — les deux derniers `main`
+  (driver.ts 36, preuve-debat-parallele.ts 35) en 10 feuilles, une passe ; chantier SERVICE solde :
+  zone 695 fonctions, une seule au-dessus de 30, hors perimetre ; sonde : refus du pilote 3/3, socket 5/5).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

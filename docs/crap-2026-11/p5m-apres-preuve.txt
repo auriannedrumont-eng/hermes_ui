@@ -1,0 +1,16 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                        Namespace                                                                CC    Cov%     CRAP
+----------------------------------------------------------------------------------------------------------------------------
+main                            F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele   18   N/A       N/A
+rapporterChevauchementEtDeroule F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele    8   N/A       N/A
+lancerDebat                     F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele    6   N/A       N/A
+configurerFournisseurEtLongueur F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele    5   N/A       N/A
+emitAck                         F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele    4   N/A       N/A
+connecterSocket                 F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele    2   N/A       N/A
+at                              F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele    1   N/A       N/A
+lancerServiceJetable            F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele    1   N/A       N/A
+wait                            F:.hermes_web.mini-services.hermes-chat.scripts.preuve-debat-parallele    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

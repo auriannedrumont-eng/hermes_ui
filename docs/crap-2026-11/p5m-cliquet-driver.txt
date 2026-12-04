@@ -1,0 +1,12 @@
+avant : 4 fonctions, max 36 ; après : 9 fonctions, max 17
+GROSSIES (0) :
+BAISSES (1) :
+    36 ->    9  (-27)  main
+NOUVELLES (5) :
+    10              preparerOnglet
+     9              livrerResultatPilote
+     7              libererPilote
+     4              lancerFluxDuSite
+     2              finirSurErreur
+
+CLIQUET : aucune fonction existante n'a grossi — OK

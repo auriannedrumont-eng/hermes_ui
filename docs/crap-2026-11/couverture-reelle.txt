@@ -3502,3 +3502,49 @@ remis à HEAD avant de corriger, dite.
 
 Reste, par taille : `main` (webchat/driver) 36, `main` (preuve-debat-parallele)
 35, `testZaiSurface` 30 (au seuil). Hors périmètre : `startFakeGateway` 56.
+## 60 — Séance du 2026-12-04 : P5-m — les deux derniers `main` (36 → 9, 35 → 18) — le chantier SERVICE est soldé
+
+Treizième et dernier lot de la liste. `webchat/driver.ts` (le pilote par site)
+gardait `main` 36 ; `scripts/preuve-debat-parallele.ts` gardait `main` 35.
+
+### A. Chirurgie (patron P5-c, deux fichiers d'une passe)
+
+`p5m_deux_main_feuilles.py` : tranches par indices relues une à une, corps
+verbatim, indentation d'origine ; les `let` réassignés par des callbacks restent
+dans l'appelant. driver.ts : `preparerOnglet` 10, `livrerResultatPilote` 9,
+`libererPilote` 7, `lancerFluxDuSite` 4, `finirSurErreur` 2 ; deux imports typés,
+alias `FinishFn`. preuve : `rapporterChevauchementEtDeroule` 8, `lancerDebat` 6,
+`configurerFournisseurEtLongueur` 5, `connecterSocket` 2, `lancerServiceJetable` 1.
+Un écart avorté, dit : un avertissement eslint nouveau (`cid` sans usage) après
+la première écriture — fichiers remis à HEAD, `lancerDebat` rend void.
+
+### B. Résultat crapper (--no-coverage ; `p5m-avant-*.txt`, `p5m-apres-*.txt`, `p5m-cliquet-*.txt`)
+
+   main (driver)   36 → 9     plafond du fichier 36 → 17
+   main (preuve)   35 → 18    plafond du fichier 35 → 18
+   GROSSIES 0, BAISSES 2, NOUVELLES 10. Zone SERVICE : 695 fonctions, médiane 4,
+   UNE seule au-dessus de 30 — `startFakeGateway` 56, hors périmètre — et
+   `testZaiSurface` 30 au seuil. Contre 24 au-dessus de 30 (max 73) à l'ouverture
+   du chantier P5.
+
+### C. Vérification (`p5m-verifs.txt`, `p5m-sonde.txt`, `p5m-suite.txt`, `p5m-preuve-verbatim.txt`)
+
+- Rejeu sur `git show HEAD:<fichier>` pour les deux fichiers : 286 et 246 lignes
+  identiques, 100 % CRLF.
+- tsc ×3 : 0 erreur. eslint identique au HEAD. Trouvaille dite : la preuve
+  n'appartient à aucun projet tsc — contrôle ciblé par tsconfig temporaire : elle
+  porte exactement l'erreur unique que HEAD porte déjà (`mock.listen`, TS2769),
+  préexistante, laissée et signalée.
+- Vitest 144/144. Suite autonome 24/38, les 13 mêmes noms, gardes identiques.
+- Pile relancée (arrêt détaché, 5 ports à +21 s). Sonde sans écriture : refus
+  de `driver.ts` exécutés par le vrai fichier (3/3 : codes de sortie et ligne
+  JSON du contrat), socket `webchat:status` 5/5, aucun effet disque. NON
+  exercés : le tour réel, et la preuve entière (chemins Linux en dur, hors
+  runner). Piège payé, dit : un `.ts` sous db/ entre dans le type-check de
+  l'interface — la sonde P5-l est devenue `.mjs`.
+
+### D. Clôture du chantier SERVICE
+
+La liste du périmètre est vide. Hors périmètre, laissés tels quels :
+`startFakeGateway` 56 (faux serveur des scripts de test) et `testZaiSurface` 30
+(au seuil).

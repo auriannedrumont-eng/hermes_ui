@@ -1,0 +1,21 @@
+=== SONDE P5-m — 2026-12-04 04:57:11 — pile relancee 04:56 (bun 3003 PID 5284 ne a 04:56:26, apres driver.ts et preuve-debat-parallele.ts 04:55:01) ===
+relance : arret DETACHE par WMI (db/relance-stop.log 04:56 : Arret termine, 1 superviseur tue, RESTANTS=0, PORTS_OUVERTS=0, state.env + arret-propre.flag absents), Hermes-Web.exe, 5 ports a +21 s
+
+--- volet 1 : driver.ts (pilote, processus par tour) — chemins de REFUS executes par le VRAI fichier livre (bun direct), aucun navigateur, aucun verrou ---
+OK    driver.ts sans argument -> exit 2, JSON : {"ok":false,"error":"site inconnu : «  » (attendus : zai, aistudio, gemini-app)","elapsed_s":0}
+OK    driver.ts --site gemini-app --prompt x -> exit 1, JSON : {"elapsed_s":0,"ok":false,"site":"gemini-app","error":"gemini.google.com est indisponible : ses sélecteurs n'
+OK    driver.ts --site zai -> exit 2, JSON : {"ok":false,"error":"consigne manquante (--prompt ou --prompt-file)","elapsed_s":0}
+
+--- volet 2 : socket webchat:status (module engine.ts charge par le service ; driver.ts n'est importe par personne : spawned en sous-processus pendant un tour) ---
+OK    hello repond — hermes-web 1.3.0
+OK    webchat:status -> sites (z.ai et AI Studio, ceux des feuilles) — 3 site(s) : zai(z.ai) | aistudio(Google AI Studio) | gemini-app(gemini.google.com, non vérifié)
+OK    chaque site porte id + label + verifie + modes + browserUp — navigateur pilote leve : false
+OK    webchat:status -> config (port, timeoutS, idleMin, browserFound, outDirExists) — port 9222, timeout 240 s, navigateur trouve, dossier de sortie absent
+OK    webchat:status identique avant/apres la sonde — 3 puis 3 site(s)
+
+5/5 verifications OK
+
+--- volet 3 : aucun effet sur le disque ---
+OK    aucun dossier de profil / de sortie / fichier de consigne cree (1 puis 1)
+
+Non exerce, dit : le tour REEL (feuilles preparerOnglet, lancerFluxDuSite, livrerResultatPilote, libererPilote — navigateur pilote sur un site tiers) ; preuve-debat-parallele.ts (chemins Linux en dur /home/z/my-project, hors runner de tests, non executable sur cette machine).

@@ -13,11 +13,11 @@
 
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { CdpPage, closeTarget, findTab, listTargets, newTab, sleep } from "./cdp";
+import { CdpPage, closeTarget, findTab, listTargets, newTab, sleep, type TargetInfo } from "./cdp";
 import { ensureBrowser, launchWatchdog, touchActivity } from "./browser";
 import { DriverLock, type LockInfo } from "./lock";
 import { writeGuarded } from "./paths";
-import { FICHES, type WebchatSiteId } from "./fiches";
+import { FICHES, type SiteFiche, type WebchatSiteId } from "./fiches";
 import { runAiStudio, runGeminiApp, runZai, type FlowCtx, type FlowResult } from "./flows";
 
 interface Args {
@@ -134,6 +134,30 @@ async function main(): Promise<number> {
   let page: CdpPage | null = null;
   let targetId: string | null = null;
   try {
+    const tab = await preparerOnglet({ args, fiche, heartbeat });
+    if (!tab?.webSocketDebuggerUrl) {
+      throw new Error(`onglet ${fiche.label} introuvable et impossible à créer`);
+    }
+    targetId = tab.id;
+    page = await CdpPage.connect(tab.webSocketDebuggerUrl);
+    await page.send("Page.enable");
+    heartbeat();
+
+    const flow = await lancerFluxDuSite({ args, fiche, page, heartbeat });
+
+    return livrerResultatPilote({ args, flow, finish });
+  } catch (err) {
+    return finirSurErreur({ args, err, finish });
+  } finally {
+    await libererPilote({ args, fiche, page, targetId, lock });
+  }
+}
+
+/** Cloture d'un tour : UNE ligne JSON sur stdout, puis le code de sortie. */
+type FinishFn = (payload: Record<string, unknown>, code: number) => number;
+
+/** Navigateur du profil (lance sinon, veilleur arme), hygiene des onglets, onglet du site retrouve ou cree. */
+async function preparerOnglet({ args, fiche, heartbeat }: { args: Args; fiche: SiteFiche; heartbeat: () => void }): Promise<TargetInfo | null> {
     // 2. Le navigateur du profil tourne ; le lancer sinon (et armer le veilleur).
     const ensured = await ensureBrowser({
       port: args.port,
@@ -159,14 +183,11 @@ async function main(): Promise<number> {
     if (!tab) {
       tab = await newTab(args.port, "about:blank");
     }
-    if (!tab?.webSocketDebuggerUrl) {
-      throw new Error(`onglet ${fiche.label} introuvable et impossible à créer`);
-    }
-    targetId = tab.id;
-    page = await CdpPage.connect(tab.webSocketDebuggerUrl);
-    await page.send("Page.enable");
-    heartbeat();
+  return tab;
+}
 
+/** URL d'accueil du site, contexte du flux, flux du site (z.ai, AI Studio ou gemini). */
+async function lancerFluxDuSite({ args, fiche, page, heartbeat }: { args: Args; fiche: SiteFiche; page: CdpPage; heartbeat: () => void }): Promise<FlowResult> {
     // 4. URL d'accueil (z.ai : l'ACCUEIL vaut nouvelle tâche — jamais « New
     //    Chat » ; AI Studio : son flux gère lui-même la discussion neuve).
     if (args.site !== "aistudio") {
@@ -187,7 +208,11 @@ async function main(): Promise<number> {
         : args.site === "aistudio"
           ? await runAiStudio(ctx)
           : await runGeminiApp(ctx);
+  return flow;
+}
 
+/** Fichiers produits (gardes de chemin, sorties refusées rapportées) ou texte — la ligne de contrat. */
+function livrerResultatPilote({ args, flow, finish }: { args: Args; flow: FlowResult; finish: FinishFn }): number {
     // 9/10. Récupération — la garde de chemin vérifie CHAQUE destination :
     // un nom venu du réseau qui sortirait du dossier est refusé et rapporté.
     // La forme est celle OBSERVÉE dans la page : des fichiers, sinon le texte.
@@ -217,7 +242,10 @@ async function main(): Promise<number> {
       { ok: true, site: args.site, url: flow.url, text: flow.text, error: null },
       0
     );
-  } catch (err) {
+}
+
+/** Echec franc : ok:false + message qui dit quoi faire. */
+function finirSurErreur({ args, err, finish }: { args: Args; err: unknown; finish: FinishFn }): number {
     // Échec franc : ok:false + message qui dit quoi faire (jamais de succès
     // silencieux, jamais de texte tronqué présenté comme complet).
     return finish(
@@ -228,7 +256,10 @@ async function main(): Promise<number> {
       },
       1
     );
-  } finally {
+}
+
+/** Liberation du verrou et fermeture des onglets about:blank sortants (hygiene au mieux). */
+async function libererPilote({ args, fiche, page, targetId, lock }: { args: Args; fiche: SiteFiche; page: CdpPage | null; targetId: string | null; lock: DriverLock }): Promise<void> {
     // 11. Libérer le verrou, nettoyer les onglets (about:blank sortants).
     page?.close();
     if (targetId) {
@@ -245,7 +276,6 @@ async function main(): Promise<number> {
       }
     }
     lock.release();
-  }
 }
 
 process.on("unhandledRejection", (err) => {

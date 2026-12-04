@@ -1,0 +1,4 @@
+PREUVE OK : mini-services/hermes-chat/webchat/driver.ts — 10983 octets, 286 lignes identiques
+  aux lignes du rejeu sur HEAD (fins de ligne normalisees ; livre 100 % CRLF)
+PREUVE OK : mini-services/hermes-chat/scripts/preuve-debat-parallele.ts — 9624 octets, 246 lignes identiques
+  aux lignes du rejeu sur HEAD (fins de ligne normalisees ; livre 100 % CRLF)

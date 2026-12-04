@@ -1,0 +1,11 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                                                CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------------------------
+main                           F:.hermes_web.mini-services.hermes-chat.webchat.driver   36   N/A       N/A
+parseArgs                      F:.hermes_web.mini-services.hermes-chat.webchat.driver   17   N/A       N/A
+argOf                          F:.hermes_web.mini-services.hermes-chat.webchat.driver    3   N/A       N/A
+step                           F:.hermes_web.mini-services.hermes-chat.webchat.driver    2   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

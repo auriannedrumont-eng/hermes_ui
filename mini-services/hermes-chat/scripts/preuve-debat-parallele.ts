@@ -6,7 +6,7 @@
 //   4. preuve B (déroulé) : un instantané mode:flow montre 3 lignes « running »,
 //   5. le verdict arrive (stream:done) — débat complet, pas de blocage.
 import { io } from "socket.io-client";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -75,56 +75,9 @@ const mock = createServer((req, res) => {
 });
 
 async function main() {
-  await new Promise((r) => mock.listen(MOCK_PORT, "127.0.0.1", r));
-  mkdirSync(DB_DIR, { recursive: true });
-  const service = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
-    cwd: "/home/z/my-project/hermes_ui",
-    env: {
-      ...process.env,
-      HERMES_SERVICE_TOKEN: TOKEN,
-      HERMES_CHAT_PORT: "3345",
-      HERMES_CHAT_FILES_PORT: "3346",
-      HERMES_GATEWAY_URL: "",
-      HERMES_CHAT_DB: join(DB_DIR, "hermes-chat.sqlite"),
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  service.stdout!.on("data", (d: Buffer) => console.log(`  [SVC] ${d.toString().trim()}`));
-  service.stderr!.on("data", (d: Buffer) => console.log(`  [SVC:err] ${d.toString().trim()}`));
-  await wait(2500);
-
-  const s = await new Promise<any>((resolve, reject) => {
-    const sock = io(SOCK_URL, {
-      path: "/",
-      transports: ["websocket"],
-      timeout: 6000,
-      auth: { token: TOKEN },
-    });
-    sock.on("connect", () => resolve(sock));
-    sock.on("connect_error", (e: any) => reject(new Error(e?.message)));
-  });
-
-  const add = await emitAck(s, "providers:add", {
-    name: "z.ai",
-    kind: "llm",
-    baseUrl: `http://127.0.0.1:${MOCK_PORT}/v1`,
-  });
-  const providerId = add?.provider?.id;
-  await emitAck(s, "providers:add-key", {
-    providerId,
-    label: "Clé preuve",
-    secret: "cle-parallele",
-  });
-  // F-58 — réglage de longueur NON STANDARD (1200 au lieu du défaut 2000) :
-  // si la note du fournisseur dit « 1200 caractères », la chaîne entière
-  // (Paramètres → settings → résolveur → orchestrateur → prompt) fonctionne.
-  const setChars = await emitAck(s, "settings:set", {
-    key: "hermes.modes.voiceChars",
-    value: "1200",
-  });
-  console.log(
-    `${at()} settings:set voiceChars=1200 → ${setChars?.ok ? "accepté" : "REFUSÉ ✗"}`,
-  );
+  const service = await lancerServiceJetable();
+  const s = await connecterSocket();
+  await configurerFournisseurEtLongueur(s);
 
   let maxRunning = 0;
   let rowsSeen: any[] = [];
@@ -147,6 +100,95 @@ async function main() {
     done = true;
   });
 
+  await lancerDebat(s);
+
+  // Attente de la fin (3 voix + verdict ≈ 5 flux × ~1 s) — plafond de sûreté 45 s.
+  for (let i = 0; i < 90 && !done; i++) await wait(500);
+
+  const overlap = rapporterChevauchementEtDeroule({ maxRunning, rowsSeen, done, finalContent });
+
+  // Preuve C (F-58) — la longueur réglée (1200) est arrivée dans le prompt.
+  console.log(
+    `${at()} note de longueur vue par le fournisseur : ${
+      capSeen ? `« ${capSeen} caractères maximum » ${capSeen === "1200" ? "✓" : "✗ (valeur inattendue)"}` : "ABSENTE ✗"
+    }`,
+  );
+
+  s.close();
+  service.kill("SIGKILL");
+  mock.close();
+  try {
+    rmSync(DB_DIR, { recursive: true, force: true });
+  } catch {}
+  const ok = overlap && maxRunning === 3 && done && capSeen === "1200";
+  console.log(`${at()} === PREUVE DÉBAT PARALLÈLE ${ok ? "RÉUSSIE ✓" : "ÉCHOUÉE ✗"} ===`);
+  process.exit(ok ? 0 : 1);
+}
+
+/** Service jetable sur 3345/3346, base jetable, journal du service recopie. */
+async function lancerServiceJetable(): Promise<ChildProcess> {
+  await new Promise((r) => mock.listen(MOCK_PORT, "127.0.0.1", r));
+  mkdirSync(DB_DIR, { recursive: true });
+  const service = spawn("bun", ["mini-services/hermes-chat/index.ts"], {
+    cwd: "/home/z/my-project/hermes_ui",
+    env: {
+      ...process.env,
+      HERMES_SERVICE_TOKEN: TOKEN,
+      HERMES_CHAT_PORT: "3345",
+      HERMES_CHAT_FILES_PORT: "3346",
+      HERMES_GATEWAY_URL: "",
+      HERMES_CHAT_DB: join(DB_DIR, "hermes-chat.sqlite"),
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  service.stdout!.on("data", (d: Buffer) => console.log(`  [SVC] ${d.toString().trim()}`));
+  service.stderr!.on("data", (d: Buffer) => console.log(`  [SVC:err] ${d.toString().trim()}`));
+  await wait(2500);
+  return service;
+}
+
+/** Socket du service avec le jeton de la preuve. */
+async function connecterSocket(): Promise<any> {
+  const s = await new Promise<any>((resolve, reject) => {
+    const sock = io(SOCK_URL, {
+      path: "/",
+      transports: ["websocket"],
+      timeout: 6000,
+      auth: { token: TOKEN },
+    });
+    sock.on("connect", () => resolve(sock));
+    sock.on("connect_error", (e: any) => reject(new Error(e?.message)));
+  });
+  return s;
+}
+
+/** Fournisseur sur le faux serveur, cle, et reglage de longueur non standard (F-58). */
+async function configurerFournisseurEtLongueur(s: any): Promise<void> {
+  const add = await emitAck(s, "providers:add", {
+    name: "z.ai",
+    kind: "llm",
+    baseUrl: `http://127.0.0.1:${MOCK_PORT}/v1`,
+  });
+  const providerId = add?.provider?.id;
+  await emitAck(s, "providers:add-key", {
+    providerId,
+    label: "Clé preuve",
+    secret: "cle-parallele",
+  });
+  // F-58 — réglage de longueur NON STANDARD (1200 au lieu du défaut 2000) :
+  // si la note du fournisseur dit « 1200 caractères », la chaîne entière
+  // (Paramètres → settings → résolveur → orchestrateur → prompt) fonctionne.
+  const setChars = await emitAck(s, "settings:set", {
+    key: "hermes.modes.voiceChars",
+    value: "1200",
+  });
+  console.log(
+    `${at()} settings:set voiceChars=1200 → ${setChars?.ok ? "accepté" : "REFUSÉ ✗"}`,
+  );
+}
+
+/** Conversation en mode debat (1 tour, quatre voix sur le modele du faux fournisseur) et envoi. */
+async function lancerDebat(s: any): Promise<void> {
   // SANS champ debateParallel : le DÉFAUT doit être parallèle (F-57) — c'est
   // le chemin exact d'une conversation existante créée avant l'option.
   const conv = await emitAck(s, "conversations:create", {
@@ -171,10 +213,10 @@ async function main() {
     console.log(`${at()} chat:send refusé : ${JSON.stringify(ack).slice(0, 160)}`);
     process.exit(1);
   }
+}
 
-  // Attente de la fin (3 voix + verdict ≈ 5 flux × ~1 s) — plafond de sûreté 45 s.
-  for (let i = 0; i < 90 && !done; i++) await wait(500);
-
+/** Preuves A et B : chevauchement reseau des trois premieres voix, derive a 3 « running » ; rend le chevauchement. */
+function rapporterChevauchementEtDeroule({ maxRunning, rowsSeen, done, finalContent }: { maxRunning: number; rowsSeen: any[]; done: boolean; finalContent: string }): boolean {
   // Preuve A — chevauchement réseau des voix du tour 1 (les 3 premières
   // requêtes ; le verdict part après, il ne doit pas compter).
   const tour1 = calls.slice(0, 3);
@@ -199,22 +241,6 @@ async function main() {
   console.log(
     `${at()} tour terminé : stream:done ${done ? "reçu ✓" : "ABSENT ✗"}, verdict ${finalContent.length} car.`,
   );
-
-  // Preuve C (F-58) — la longueur réglée (1200) est arrivée dans le prompt.
-  console.log(
-    `${at()} note de longueur vue par le fournisseur : ${
-      capSeen ? `« ${capSeen} caractères maximum » ${capSeen === "1200" ? "✓" : "✗ (valeur inattendue)"}` : "ABSENTE ✗"
-    }`,
-  );
-
-  s.close();
-  service.kill("SIGKILL");
-  mock.close();
-  try {
-    rmSync(DB_DIR, { recursive: true, force: true });
-  } catch {}
-  const ok = overlap && maxRunning === 3 && done && capSeen === "1200";
-  console.log(`${at()} === PREUVE DÉBAT PARALLÈLE ${ok ? "RÉUSSIE ✓" : "ÉCHOUÉE ✗"} ===`);
-  process.exit(ok ? 0 : 1);
+  return overlap;
 }
 main();
