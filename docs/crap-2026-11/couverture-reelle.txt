@@ -3116,3 +3116,54 @@ Reste, par taille : `createLlmPool` 69, `parseModelOptions` 68,
 `streamAnthropicTurn` 57, `buildArtifacts` 49, `runAiStudio` 48,
 `streamOpenAiTurn` 47 ; puis `buildMessagesCoreMethods` 41 et
 `buildConversationMethods` 40, mêmes fabriques de store — même patron que P5-d.
+## 52 — Séance du 2026-12-04 : P5-e — le pool LLM soldé (69 → 1, 35 → 1)
+
+Cinquième lot du chantier SERVICE. `llm-pool.ts` portait les deux dernières
+grosses fabriques : `createLlmPool` 69 (closure qui capturait `store`, le
+catalogue, le garde de flux, et portait `runTurn` + `summarize`) et
+`createPoolCatalog` 35 (clé, fournisseurs actifs, liste des modèles, cache).
+
+### A. Chirurgie (trois passes calculées, bornes relues avant écriture)
+
+1. `p5e_llm_pool_feuilles.py` — `selectionnerPourLeTour` 12,
+   `modeleVisionDeRepli` 8, `executerTourDuPool` 21, `resumerParLePool` 15,
+   `instantaneDesFlux` 1 ; `createLlmPool` 69 → 1. Les feuilles reçoivent sous
+   le même nom ce que la closure capturait (`store`, catalogue, garde, requête),
+   d'où des corps copiables tels quels.
+2. `p5e2_resume_feuilles.py` — la compaction restait à 33 (somme) :
+   `promptDeCompaction` 2, `entetesDeCompaction` 6, `compacterSurSurface` 13,
+   `resumerParLePool` 15.
+3. `p5e3_catalogue_feuilles.py` — `clesCandidates` 1, `choisirCle` 2,
+   `fournisseursLlmActifs` 7, `modelesDuFournisseur` 24, `listeDesModeles` 4,
+   `nomsDesFournisseursActifs` 2 ; `createPoolCatalog` 35 → 1, la fabrique ne
+   garde que l'état (cache des listes, adresses signalées) et rend une table.
+
+### B. Résultat crapper (--no-coverage ; `p5e-avant.txt`, `p5e-apres.txt`, `p5e-cliquet.txt`)
+
+   createLlmPool        69 → 1
+   createPoolCatalog    35 → 1
+   GROSSIES 0, BAISSES 2, NOUVELLES 14 (feuilles de 1 à 24). llm-pool.ts
+   entièrement sous 30. Zone SERVICE : 589 fonctions, 14 au-dessus de 30,
+   max 68 (parseModelOptions).
+
+### C. Vérification (`p5e-verifs.txt`, `p5e-sonde.txt`, `p5e-suite.txt`,
+`p5e-preuve-verbatim.txt`)
+
+- Les TROIS passes rejouées sur `git show HEAD:…llm-pool.ts` : 734 lignes
+  identiques, fichier 100 % CRLF.
+- tsc ×3 : 0 erreur. eslint : 0/0. Vitest : 144/144. Suite autonome : 24/38,
+  les 13 mêmes noms d'échec que la référence.
+- Sonde socket RÉELLE après redémarrage, 6/6, zéro appel sortant : `hello`
+  porte `engineProviders` (feuilles `nomsDesFournisseursActifs`,
+  `fournisseursLlmActifs`, `clesCandidates`), deux `hello` identiques, et
+  `GET /diagnostics` du 3004 porte `pool.streams` (`instantaneDesFlux`).
+- Incident de relance, dit : le premier démarrage a refusé de démarrer (« Pile
+  déjà démarrée ») parce que `state.env` portait un `LAUNCHER_PID` recyclé dont
+  la ligne de commande contenait `hermes-ui.ps1` ; état nettoyé, relance OK.
+
+### D. Suite
+
+Reste, par taille : `parseModelOptions` 68, `streamAnthropicTurn` 57,
+`startFakeGateway` 56 (outil de test), `buildArtifacts` 49, `runAiStudio` 48,
+`streamOpenAiTurn` 47, `buildMessagesCoreMethods` 41 et
+`buildConversationMethods` 40 (mêmes fabriques de store : patron P5-d).

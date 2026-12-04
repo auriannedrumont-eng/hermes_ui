@@ -1,0 +1,15 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+createLlmPool                  mini-services.hermes-chat.llm-pool    69   N/A       N/A
+createPoolCatalog              mini-services.hermes-chat.llm-pool    35   N/A       N/A
+parseModelList                 mini-services.hermes-chat.llm-pool    20   N/A       N/A
+resolveLlmEndpoint             mini-services.hermes-chat.llm-pool    16   N/A       N/A
+routeZaiCoding                 mini-services.hermes-chat.llm-pool     7   N/A       N/A
+safeBase                       mini-services.hermes-chat.llm-pool     7   N/A       N/A
+isVisionModel                  mini-services.hermes-chat.llm-pool     1   N/A       N/A
+trimSlash                      mini-services.hermes-chat.llm-pool     1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn

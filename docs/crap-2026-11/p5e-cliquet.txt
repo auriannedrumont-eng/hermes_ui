@@ -1,0 +1,22 @@
+avant : 8 fonctions, max 69 ; après : 22 fonctions, max 24
+GROSSIES (0) :
+BAISSES (2) :
+    69 ->    1  (-68)  createLlmPool
+    35 ->    1  (-34)  createPoolCatalog
+NOUVELLES (14) :
+    24              modelesDuFournisseur
+    21              executerTourDuPool
+    15              resumerParLePool
+    13              compacterSurSurface
+    12              selectionnerPourLeTour
+     8              modeleVisionDeRepli
+     7              fournisseursLlmActifs
+     6              entetesDeCompaction
+     4              listeDesModeles
+     2              choisirCle
+     2              nomsDesFournisseursActifs
+     2              promptDeCompaction
+     1              clesCandidates
+     1              instantaneDesFlux
+
+CLIQUET : aucune fonction existante n'a grossi — OK

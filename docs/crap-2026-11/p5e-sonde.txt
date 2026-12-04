@@ -1,0 +1,8 @@
+OK    hello repond — hermes-web 1.3.0
+OK    hello.engineProviders est un tableau (activeProviderNames) — ["z.ai Coding Plan"]
+OK    deux hello donnent la meme liste (lecture stable) — ["z.ai Coding Plan"]
+OK    /diagnostics repond 200 — HTTP 200
+OK    /diagnostics porte pool.streams (instantaneDesFlux) — {"streams":[]}
+OK    aucune conversation creee — 9 puis 9
+
+6/6 verifications OK

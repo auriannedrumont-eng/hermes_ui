@@ -1,0 +1,53 @@
+== P5-e 2026-12-04 — chantier SERVICE, lot 5 : llm-pool solde (createLlmPool 69 -> 1, createPoolCatalog 35 -> 1) ==
+
+Suite de P5-d. Le pool LLM portait les deux dernieres grosses fabriques du
+fichier : createLlmPool 69 (une closure qui capturait store, le catalogue, le
+garde de flux et portait runTurn + summarize) et createPoolCatalog 35 (le
+catalogue : cle, fournisseurs actifs, liste des modeles, cache).
+
+1) Trois passes CALCULEES, chacune avec bornes relues avant ecriture :
+   a) p5e_llm_pool_feuilles.py — selectionnerPourLeTour 12, modeleVisionDeRepli
+      8, executerTourDuPool 21, resumerParLePool 15, instantaneDesFlux 1 ;
+      createLlmPool 69 -> 1. Les feuilles recoivent SOUS LE MEME NOM ce que la
+      closure capturait (store, catalogue, stallGuard, req), d'ou des corps
+      copiables tels quels.
+   b) p5e2_resume_feuilles.py — la compaction restait a 33 (SOMME) :
+      promptDeCompaction 2, entetesDeCompaction 6, compacterSurSurface 13,
+      resumerParLePool 15.
+   c) p5e3_catalogue_feuilles.py — le catalogue : clesCandidates 1, choisirCle
+      2, fournisseursLlmActifs 7, modelesDuFournisseur 24, listeDesModeles 4,
+      nomsDesFournisseursActifs 2 ; createPoolCatalog 35 -> 1, la fabrique ne
+      garde que l'etat (cache des listes, adresses signalees) et rend une table
+      de lambdas.
+
+2) Preuve VERBATIM (preuve_p5e_verbatim.py, p5e-preuve-verbatim.txt) : les TROIS
+   passes sont rejouees sur `git show HEAD:...llm-pool.ts`, resultat compare
+   LIGNE A LIGNE au fichier livre — 734 lignes identiques, livre 100 % CRLF.
+
+3) tsc x3 : 0 erreur. eslint du fichier : 0 erreur, 0 avertissement (un
+   `errMsg` inutile a ete vu et retire en cours de route).
+
+4) Vitest (mini-services/hermes-chat/test) : 7 fichiers, 144/144.
+
+5) Suite autonome (p5e-suite.txt) : 24/38, 1 ignore, 13 echecs — les 13 MEMES
+   noms que la reference p5a-suite.txt (aucun nouveau, aucun disparu).
+
+6) Sonde socket REELLE apres redemarrage (db/sonde-p5e-pool.mjs, p5e-sonde.txt,
+   6/6) : hello porte engineProviders (feuilles nomsDesFournisseursActifs +
+   fournisseursLlmActifs + clesCandidates), deux hello identiques, et
+   GET /diagnostics du 3004 porte pool.streams (feuille instantaneDesFlux).
+   Aucun appel sortant, aucune ecriture, liste des conversations identique.
+   INCIDENT DE RELANCE, dit : le premier demarrage a echoue (« Pile deja
+   demarree ») parce que state.env portait un LAUNCHER_PID recycle dont la ligne
+   de commande contenait hermes-ui.ps1 ; nettoye (state.env absent, drapeau
+   arret-propre retire), relance OK, 5 ports en 15 s.
+
+7) crapper (--no-coverage ; p5e-avant.txt, p5e-apres.txt, p5e-cliquet.txt) :
+   GROSSIES 0, BAISSES 2 (69 -> 1 et 35 -> 1), NOUVELLES 14 (feuilles de 1 a 24).
+   llm-pool.ts entierement sous 30 (max 24). Zone SERVICE apres le lot
+   (p5e-service-apres.txt) : 589 fonctions, 14 au-dessus de 30, max 68
+   (parseModelOptions).
+
+8) Reste, par taille : parseModelOptions 68, streamAnthropicTurn 57,
+   startFakeGateway 56 (outil de test), buildArtifacts 49, runAiStudio 48,
+   streamOpenAiTurn 47, buildMessagesCoreMethods 41, buildConversationMethods 40.

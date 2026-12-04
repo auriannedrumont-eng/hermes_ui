@@ -1025,6 +1025,9 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   `p5d_store_versions_feuilles.py` + `preuve_p5d_verbatim.py` (P5-d 04/12 — la fabrique de
   versions du store rend une table de 10 feuilles (`this: Store` en premier parametre) ;
   preuve par rejeu ; sonde socket reelle, 6 verifications sur les chemins de refus).
+  `p5e_llm_pool_feuilles.py` + `p5e2_resume_feuilles.py` + `p5e3_catalogue_feuilles.py` +
+  `preuve_p5e_verbatim.py` (P5-e 04/12 — le pool LLM en 14 feuilles : selection, tour,
+  repli vision, compaction, catalogue ; preuve par rejeu des TROIS passes ; sonde 6/6).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

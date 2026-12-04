@@ -287,19 +287,19 @@ function isVisionModel(id: string): boolean {
 // cache des listes de modèles, résolution de clé par stratégie, listes
 // vivantes. Les tours (runTurn/summarize) restent dans createLlmPool et
 // consomment ce catalogue par déstructuration — corps inchangés.
-function createPoolCatalog(store: Store) {
-  // Cache des listes par fournisseur (vidé par invalidate()).
-  const modelsCache = new Map<string, ModelOption[] | null>();
-  // Adresses déjà signalées (évite les logs en boucle).
-  const warned = new Set<string>();
 
-  /** Lignes de clés adaptées au contrat de pickActiveKey (providers.ts). */
-  function keyCandidates(row: ProviderRow): KeyRow[] {
+// ── Feuilles du catalogue (P5-e, 3/3) ────────────────────────────────
+// Corps repris tels quels de createPoolCatalog ; l'etat du catalogue
+// (cache des listes, adresses deja signalees) reste dans la fabrique et
+// arrive ici en parametres de meme nom.
+
+/** Lignes de cles adaptees au contrat de pickActiveKey (providers.ts). */
+function clesCandidates(store: Store, row: ProviderRow): KeyRow[] {
     return store.listKeyRows(row.id);
-  }
+}
 
-  function pickKey(row: ProviderRow): KeyRow | null {
-    const keys = keyCandidates(row).map((k) => ({
+function choisirCle(store: Store, row: ProviderRow): KeyRow | null {
+    const keys = clesCandidates(store, row).map((k) => ({
       id: k.id,
       status: k.status as import("./types").KeyStatus,
       position: k.position,
@@ -308,10 +308,10 @@ function createPoolCatalog(store: Store) {
     }));
     const picked = pickActiveKey(row.id, row.strategy as ProviderStrategy, keys);
     return picked ? picked.raw : null;
-  }
+}
 
-  /** Fournisseurs LLM actionnables : endpoint résolu + clé dispo (ou keyless). */
-  function activeLlmProviders(): { row: ProviderRow; endpoint: LlmEndpoint }[] {
+/** Fournisseurs LLM actionnables : endpoint resolu + cle dispo (ou keyless). */
+function fournisseursLlmActifs(store: Store): { row: ProviderRow; endpoint: LlmEndpoint }[] {
     const out: { row: ProviderRow; endpoint: LlmEndpoint }[] = [];
     for (const row of store.listProviderRows()) {
       if (row.kind !== "llm") continue;
@@ -321,25 +321,25 @@ function createPoolCatalog(store: Store) {
         out.push({ row, endpoint });
         continue;
       }
-      const keys = keyCandidates(row);
+      const keys = clesCandidates(store, row);
       const available = keys.some((k) => k.status === "ok" || k.status === "untested");
       if (available) out.push({ row, endpoint });
     }
     return out;
-  }
+}
 
-  /** Liste des modèles d'un fournisseur (cache, GET /models, 8 s). Les
-   *  clés Coding Plan de z.ai interrogent la surface coding ; si elle
-   *  n'expose pas de liste, le repli documenté sert de liste vivante. */
-  async function providerModels(
-    row: ProviderRow,
-    endpoint: LlmEndpoint,
-  ): Promise<ModelOption[] | null> {
+async function modelesDuFournisseur(
+  store: Store,
+  modelsCache: Map<string, ModelOption[] | null>,
+  warned: Set<string>,
+  row: ProviderRow,
+  endpoint: LlmEndpoint,
+): Promise<ModelOption[] | null> {
     const cached = modelsCache.get(row.id);
     if (cached !== undefined) return cached;
     let result: ModelOption[] | null = null;
     try {
-      const key = endpoint.keyless ? null : pickKey(row);
+      const key = endpoint.keyless ? null : choisirCle(store, row);
       const routed = routeZaiCoding(endpoint, key?.secret ?? null);
       const res = await fetch(`${routed.base}/models`, { redirect: "error",
         headers: {
@@ -373,7 +373,7 @@ function createPoolCatalog(store: Store) {
     // v2.5 : la surface coding se reconnaît à la base routée (preset
     // « z.ai Coding Plan », bascule du test de clé, ou jeton JWT).
     if (!result || result.length === 0) {
-      const keyForFallback = endpoint.keyless ? null : pickKey(row);
+      const keyForFallback = endpoint.keyless ? null : choisirCle(store, row);
       const routedForFallback = routeZaiCoding(endpoint, keyForFallback?.secret ?? null);
       const codingSurface =
         routedForFallback.providerLabel === "z.ai Coding Plan" ||
@@ -400,62 +400,67 @@ function createPoolCatalog(store: Store) {
     if (result === null) return null;
     modelsCache.set(row.id, result);
     return result;
-  }
+}
 
-  // ── listModels : listes vivantes des fournisseurs actifs ─────────────
-
-  async function listModels(): Promise<ModelsResult | null> {
-    const actives = activeLlmProviders();
+async function listeDesModeles(
+  store: Store,
+  modelsCache: Map<string, ModelOption[] | null>,
+  warned: Set<string>,
+): Promise<ModelsResult | null> {
+    const actives = fournisseursLlmActifs(store);
     const models: ModelOption[] = [];
     for (const a of actives) {
-      const list = await providerModels(a.row, a.endpoint);
+      const list = await modelesDuFournisseur(store, modelsCache, warned, a.row, a.endpoint);
       if (list) models.push(...list);
     }
     if (models.length === 0) return null;
     return { models, defaultModel: models[0].id, source: "providers" };
-  }
-
-  function activeProviderNames(): string[] {
-    const names = new Set<string>();
-    for (const { endpoint } of activeLlmProviders()) names.add(endpoint.providerLabel);
-    return [...names];
-  }
-
-  function invalidate(): void {
-    modelsCache.clear();
-  }
-
-  return { pickKey, activeLlmProviders, providerModels, listModels, activeProviderNames, invalidate };
 }
 
-export function createLlmPool(store: Store): LlmPoolApi {
-  const {
-    pickKey,
-    activeLlmProviders,
-    providerModels,
-    listModels,
-    activeProviderNames,
-    invalidate,
-  } = createPoolCatalog(store);
-  // Tours LLM en vol — rempli par stallGuard à chaque lancement, vidé en
-  // finally à chaque fin ; alimente la section pool de /diagnostics (F-31ter).
-  const activeStreamEntries = new Set<StreamTraceEntry>();
-  // Garde d'inactivité de ce pool, liée au vivier ci-dessus (llm-streams.ts) :
-  // la mécanique de streaming est extraite, la fabrique reçoit le suivi live.
-  const stallGuard = stallGuardFor(activeStreamEntries);
+function nomsDesFournisseursActifs(store: Store): string[] {
+    const names = new Set<string>();
+    for (const { endpoint } of fournisseursLlmActifs(store)) names.add(endpoint.providerLabel);
+    return [...names];
+}
 
-  // buildUserPayload et les deux tours streaming (openai + anthropic) vivent
-  // dans llm-streams.ts depuis la vague 2.
+function createPoolCatalog(store: Store) {
+  // Cache des listes par fournisseur (vidé par invalidate()).
+  const modelsCache = new Map<string, ModelOption[] | null>();
+  // Adresses déjà signalées (évite les logs en boucle).
+  const warned = new Set<string>();
 
-  // ── runTurn : résolution fournisseur + porte-clés ────────────────────
+  return {
+    pickKey: (row: ProviderRow) => choisirCle(store, row),
+    activeLlmProviders: () => fournisseursLlmActifs(store),
+    providerModels: (row: ProviderRow, endpoint: LlmEndpoint) =>
+      modelesDuFournisseur(store, modelsCache, warned, row, endpoint),
+    listModels: () => listeDesModeles(store, modelsCache, warned),
+    activeProviderNames: () => nomsDesFournisseursActifs(store),
+    invalidate: () => modelsCache.clear(),
+  };
+}
 
-  async function runTurn(
-    req: TurnRequest,
-    cb: TurnCallbacks,
-  ): Promise<PoolTurnResult | null> {
-    const actives = activeLlmProviders();
-    if (actives.length === 0) return null;
 
+// ── Feuilles du pool LLM (P5-e) ──────────────────────────────────────
+// Corps repris tels quels des closures de createLlmPool : chaque feuille
+// recoit sous le MEME NOM ce que la closure capturait (store, catalogue,
+// garde de flux, requete), d'ou l'absence de renommage.
+
+type CatalogueDuPool = ReturnType<typeof createPoolCatalog>;
+type GardeDuPool = ReturnType<typeof stallGuardFor>;
+type FournisseurActif = ReturnType<CatalogueDuPool["activeLlmProviders"]>[number];
+
+type SelectionDeTour = {
+  chosen: FournisseurActif;
+  modelId: string;
+  chosenList: ModelOption[] | null;
+};
+
+async function selectionnerPourLeTour(
+  actives: FournisseurActif[],
+  req: TurnRequest,
+  providerModels: CatalogueDuPool["providerModels"],
+): Promise<SelectionDeTour | null> {
     // 1. Le modèle demandé appartient-il à un fournisseur actif ?
     let chosen: { row: ProviderRow; endpoint: LlmEndpoint } | null = null;
     let modelId: string | null = null;
@@ -488,6 +493,52 @@ export function createLlmPool(store: Store): LlmPoolApi {
       }
     }
     if (!chosen || !modelId) return null;
+    return { chosen, modelId, chosenList };
+}
+
+/** Repli « modele non vision » : renvoie l'id du modele vision a
+ *  retenter, ou null quand l'erreur ne s'y prete pas. */
+function modeleVisionDeRepli(
+  err: unknown,
+  req: TurnRequest,
+  modelId: string,
+  chosenList: ModelOption[] | null,
+): string | null {
+        // Modèle non vision alors que le tour porte des images : une seule
+        // retente sur un modèle vision de la liste, si elle en expose un.
+        const hasImages = (req.attachments ?? []).some((a) => a.kind === "image");
+        const msg = err instanceof Error ? err.message : String(err);
+        if (
+          hasImages &&
+          !isVisionModel(modelId) &&
+          /image|vision|multimodal|content.?parts/i.test(msg) &&
+          chosenList?.some((m) => isVisionModel(m.id))
+        ) {
+          const vision = chosenList.find((m) => isVisionModel(m.id))!;
+          console.warn(
+            `[hermes-chat] ${modelId} ne supporte pas les images — retente sur ${vision.id}`
+          );
+    return vision.id;
+        }
+  return null;
+}
+
+async function executerTourDuPool(
+  catalogue: CatalogueDuPool,
+  store: Store,
+  stallGuard: GardeDuPool,
+  req: TurnRequest,
+  cb: TurnCallbacks,
+): Promise<PoolTurnResult | null> {
+  const { pickKey, activeLlmProviders, providerModels } = catalogue;
+    const actives = activeLlmProviders();
+    if (actives.length === 0) return null;
+
+    const selection = await selectionnerPourLeTour(actives, req, providerModels);
+    if (!selection) return null;
+    const chosen = selection.chosen;
+    let modelId: string = selection.modelId;
+    const chosenList = selection.chosenList;
 
     // 3. Porte-clés : jusqu'à 3 tentatives (la clé fautive est déclassée,
     //    la stratégie propose la suivante). Ollama (keyless) passe sans clé.
@@ -523,21 +574,9 @@ export function createLlmPool(store: Store): LlmPoolApi {
           console.warn(`[hermes-chat] ${err.message} — clé « ${key?.label ?? "?"} » déclassée`);
           continue; // retente avec la clé suivante
         }
-        // Modèle non vision alors que le tour porte des images : une seule
-        // retente sur un modèle vision de la liste, si elle en expose un.
-        const hasImages = (req.attachments ?? []).some((a) => a.kind === "image");
-        const msg = err instanceof Error ? err.message : String(err);
-        if (
-          hasImages &&
-          !isVisionModel(modelId) &&
-          /image|vision|multimodal|content.?parts/i.test(msg) &&
-          chosenList?.some((m) => isVisionModel(m.id))
-        ) {
-          const vision = chosenList.find((m) => isVisionModel(m.id))!;
-          console.warn(
-            `[hermes-chat] ${modelId} ne supporte pas les images — retente sur ${vision.id}`
-          );
-          modelId = vision.id;
+        const vision = modeleVisionDeRepli(err, req, modelId, chosenList);
+        if (vision) {
+          modelId = vision;
           continue;
         }
         throw err;
@@ -550,21 +589,12 @@ export function createLlmPool(store: Store): LlmPoolApi {
     );
   }
 
-  // ── summarize : compaction via le pool (repli SDK sinon) ─────────────
 
-  async function summarize(
-    history: { role: "user" | "assistant"; content: string }[],
-  ): Promise<string | null> {
-    const actives = activeLlmProviders();
-    if (actives.length === 0) return null;
-    // Premier fournisseur actif exposant des modèles.
-    for (const a of actives) {
-      const list = await providerModels(a.row, a.endpoint);
-      if (!list || list.length === 0) continue;
-      const key = a.endpoint.keyless ? null : pickKey(a.row);
-      if (!a.endpoint.keyless && !key) continue;
-      const secret = key?.secret ?? null;
-      const sumEndpoint = routeZaiCoding(a.endpoint, secret);
+// ── Feuilles de la compaction (P5-e, 2/2) ────────────────────────────
+
+function promptDeCompaction(
+  history: { role: "user" | "assistant"; content: string }[],
+): string {
       const prompt =
         "Résume la conversation suivante pour la suite d'une session de chat avec un agent. " +
         "Conserve : le sujet et l'objectif, les décisions prises, les fichiers/artefacts produits " +
@@ -574,13 +604,28 @@ export function createLlmPool(store: Store): LlmPoolApi {
           .map((m) => `${m.role === "user" ? "Utilisateur" : "Hermes"} : ${m.content}`)
           .join("\n\n")
           .slice(0, 60_000);
-      try {
+  return prompt;
+}
+
+function entetesDeCompaction(
+  a: FournisseurActif,
+  secret: string | null,
+): Record<string, string> {
         const headers: Record<string, string> = {
           "Content-Type": "application/json",
           ...(a.endpoint.auth === "bearer" && secret ? { Authorization: `Bearer ${secret}` } : {}),
           ...(a.endpoint.auth === "x-api-key" && secret ? { "x-api-key": secret } : {}),
           ...(a.endpoint.extraHeaders ?? {}),
         };
+  return headers;
+}
+
+async function compacterSurSurface(
+  sumEndpoint: LlmEndpoint,
+  list: ModelOption[],
+  prompt: string,
+  headers: Record<string, string>,
+): Promise<string> {
         let text = "";
         if (sumEndpoint.style === "anthropic") {
           const res = await fetch(`${sumEndpoint.base}/messages`, { redirect: "error",
@@ -613,6 +658,29 @@ export function createLlmPool(store: Store): LlmPoolApi {
           const j = (await res.json()) as any;
           text = String(j?.choices?.[0]?.message?.content ?? "").trim();
         }
+  return text;
+}
+
+async function resumerParLePool(
+  catalogue: CatalogueDuPool,
+  store: Store,
+  history: { role: "user" | "assistant"; content: string }[],
+): Promise<string | null> {
+  const { pickKey, activeLlmProviders, providerModels } = catalogue;
+  const actives = activeLlmProviders();
+  if (actives.length === 0) return null;
+  // Premier fournisseur actif exposant des modèles.
+  for (const a of actives) {
+    const list = await providerModels(a.row, a.endpoint);
+    if (!list || list.length === 0) continue;
+    const key = a.endpoint.keyless ? null : pickKey(a.row);
+    if (!a.endpoint.keyless && !key) continue;
+    const secret = key?.secret ?? null;
+    const sumEndpoint = routeZaiCoding(a.endpoint, secret);
+    const prompt = promptDeCompaction(history);
+    try {
+      const headers = entetesDeCompaction(a, secret);
+      const text = await compacterSurSurface(sumEndpoint, list, prompt, headers);
         if (key) store.markKeyUsed(key.id);
         if (text) {
           console.log(
@@ -627,12 +695,14 @@ export function createLlmPool(store: Store): LlmPoolApi {
           err instanceof Error ? err.message : err
         );
       }
-    }
-    return null;
   }
+  return null;
+}
 
-  /** Instantané des tours LLM en vol (F-31ter) — vide une fois le vol fini. */
-  function activeStreams(): PoolStreamSnapshot[] {
+/** Instantane des tours LLM en vol (F-31ter) — vide une fois le vol fini. */
+function instantaneDesFlux(
+  activeStreamEntries: Set<StreamTraceEntry>,
+): PoolStreamSnapshot[] {
     const now = Date.now();
     return [...activeStreamEntries].map((e) => ({
       provider: e.provider,
@@ -641,7 +711,24 @@ export function createLlmPool(store: Store): LlmPoolApi {
       lastByteAgeS: Math.round((now - e.lastByteAt) / 1000),
       bytes: e.bytes,
     }));
-  }
+}
 
-  return { listModels, runTurn, summarize, invalidate, activeProviderNames, activeStreams };
+export function createLlmPool(store: Store): LlmPoolApi {
+  const catalogue = createPoolCatalog(store);
+  const { listModels, activeProviderNames, invalidate } = catalogue;
+  // Tours LLM en vol — rempli par stallGuard à chaque lancement, vidé en
+  // finally à chaque fin ; alimente la section pool de /diagnostics (F-31ter).
+  const activeStreamEntries = new Set<StreamTraceEntry>();
+  // Garde d'inactivité de ce pool, lié au vivier ci-dessus (llm-streams.ts) :
+  // la mécanique de streaming est extraite, la fabrique reçoit le suivi live.
+  const stallGuard = stallGuardFor(activeStreamEntries);
+
+  return {
+    listModels,
+    runTurn: (req, cb) => executerTourDuPool(catalogue, store, stallGuard, req, cb),
+    summarize: (history) => resumerParLePool(catalogue, store, history),
+    invalidate,
+    activeProviderNames,
+    activeStreams: () => instantaneDesFlux(activeStreamEntries),
+  };
 }

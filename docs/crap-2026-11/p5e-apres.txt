@@ -1,0 +1,29 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+modelesDuFournisseur           mini-services.hermes-chat.llm-pool    24   N/A       N/A
+executerTourDuPool             mini-services.hermes-chat.llm-pool    21   N/A       N/A
+parseModelList                 mini-services.hermes-chat.llm-pool    20   N/A       N/A
+resolveLlmEndpoint             mini-services.hermes-chat.llm-pool    16   N/A       N/A
+resumerParLePool               mini-services.hermes-chat.llm-pool    15   N/A       N/A
+compacterSurSurface            mini-services.hermes-chat.llm-pool    13   N/A       N/A
+selectionnerPourLeTour         mini-services.hermes-chat.llm-pool    12   N/A       N/A
+modeleVisionDeRepli            mini-services.hermes-chat.llm-pool     8   N/A       N/A
+fournisseursLlmActifs          mini-services.hermes-chat.llm-pool     7   N/A       N/A
+routeZaiCoding                 mini-services.hermes-chat.llm-pool     7   N/A       N/A
+safeBase                       mini-services.hermes-chat.llm-pool     7   N/A       N/A
+entetesDeCompaction            mini-services.hermes-chat.llm-pool     6   N/A       N/A
+listeDesModeles                mini-services.hermes-chat.llm-pool     4   N/A       N/A
+choisirCle                     mini-services.hermes-chat.llm-pool     2   N/A       N/A
+nomsDesFournisseursActifs      mini-services.hermes-chat.llm-pool     2   N/A       N/A
+promptDeCompaction             mini-services.hermes-chat.llm-pool     2   N/A       N/A
+clesCandidates                 mini-services.hermes-chat.llm-pool     1   N/A       N/A
+createLlmPool                  mini-services.hermes-chat.llm-pool     1   N/A       N/A
+createPoolCatalog              mini-services.hermes-chat.llm-pool     1   N/A       N/A
+instantaneDesFlux              mini-services.hermes-chat.llm-pool     1   N/A       N/A
+isVisionModel                  mini-services.hermes-chat.llm-pool     1   N/A       N/A
+trimSlash                      mini-services.hermes-chat.llm-pool     1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn
