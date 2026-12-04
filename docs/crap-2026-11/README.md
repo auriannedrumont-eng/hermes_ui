@@ -1028,6 +1028,8 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   `p5e_llm_pool_feuilles.py` + `p5e2_resume_feuilles.py` + `p5e3_catalogue_feuilles.py` +
   `preuve_p5e_verbatim.py` (P5-e 04/12 — le pool LLM en 14 feuilles : selection, tour,
   repli vision, compaction, catalogue ; preuve par rejeu des TROIS passes ; sonde 6/6).
+  `p5f_parse_model_options.py` + `preuve_p5f_verbatim.py` (P5-f 04/12 — l'extraction des
+  modeles en 6 feuilles, expressions recopiees telles quelles ; 14 tests Vitest dedies).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

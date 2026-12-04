@@ -1,0 +1,44 @@
+== P5-f 2026-12-04 — chantier SERVICE, lot 6 : parseModelOptions 68 -> 1 (6 feuilles) ==
+
+Suite de P5-e. parseModelOptions comptait 68 pour une cinquantaine de lignes :
+le compteur additionne les `??` et les `?:` d'une extraction tolerante. Le corps
+sort en six feuilles, expressions recopiees telles quelles.
+
+1) Chirurgie CALCULEE (docs/crap-2026-11/scripts/p5f_parse_model_options.py) :
+   bornes relues avant ecriture, tranches de lignes verbatim. Seule l'enveloppe
+   change : la closure pushModel devient une fonction a parametres, et
+   `out.push({ ... })` devient `return { ... }` (les sept champs restent
+   identiques au caractere pres).
+     effortsDeModele 11, fenetreDeContexte 8, optionDeModele 16,
+     ajouterModele 12, ajouterModelesDesFournisseurs 17, ajouterModelesPlats 9.
+   parseModelOptions : 68 -> 1.
+
+2) Preuve VERBATIM (preuve_p5f_verbatim.py, p5f-preuve-verbatim.txt) : rejeu du
+   script sur `git show HEAD:...hermes-connector.ts`, comparaison LIGNE A LIGNE
+   au fichier livre — 1001 lignes identiques, livre 100 % CRLF.
+
+3) tsc x3 : 0 erreur. eslint du fichier : 0 erreur, 0 avertissement.
+
+4) Vitest (mini-services/hermes-chat/test) : 7 fichiers, 144/144 — dont les 14
+   tests de test/hermes-connector-models.test.ts, qui appellent directement
+   parseModelOptions (formes chaine, id/name/model, dedoublonnage, efforts,
+   fenetre de contexte).
+
+5) Suite autonome (p5f-suite.txt) : 24/38, 1 ignore, 13 echecs — les 13 MEMES
+   noms que la reference p5a-suite.txt.
+
+6) Sonde socket REELLE apres redemarrage (db/sonde-p5f-modeles.mjs,
+   p5f-sonde.txt, 5/5) : hello, models:list rend 16 modeles, chaque option a
+   id/label/provider, aucun id en double, deux appels identiques.
+   LIMITE DITE : la gateway n'est pas branchee ici, la reponse vient du pool
+   (source=providers) — parseModelOptions n'est donc PAS exerce en direct par la
+   sonde ; sa preuve vivante est la suite Vitest dediee, qui appelle la fonction
+   reelle avec ses cas limites.
+
+7) crapper (--no-coverage ; p5f-avant.txt, p5f-apres.txt, p5f-cliquet.txt) :
+   GROSSIES 0, BAISSES 1 (68 -> 1), NOUVELLES 6 (feuilles de 8 a 17).
+   hermes-connector.ts : plafond 68 -> 17.
+
+8) Reste, par taille : streamAnthropicTurn 57, startFakeGateway 56 (outil de
+   test), buildArtifacts 49, runAiStudio 48, streamOpenAiTurn 47,
+   buildMessagesCoreMethods 41, buildConversationMethods 40.

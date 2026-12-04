@@ -3167,3 +3167,44 @@ Reste, par taille : `parseModelOptions` 68, `streamAnthropicTurn` 57,
 `startFakeGateway` 56 (outil de test), `buildArtifacts` 49, `runAiStudio` 48,
 `streamOpenAiTurn` 47, `buildMessagesCoreMethods` 41 et
 `buildConversationMethods` 40 (mêmes fabriques de store : patron P5-d).
+## 53 — Séance du 2026-12-04 : P5-f — parseModelOptions 68 → 1 (six feuilles)
+
+Sixième lot du chantier SERVICE. `parseModelOptions` comptait 68 pour une
+cinquantaine de lignes : le compteur additionne les `??` et les `?:` d'une
+extraction tolérante. Le corps sort en six feuilles ; chaque expression est
+recopiée telle quelle, seule l'enveloppe change (la closure `pushModel` devient
+une fonction à paramètres, `out.push({…})` devient `return {…}`).
+
+### A. Chirurgie (une passe calculée, tranches vérifiées)
+
+`p5f_parse_model_options.py` : `effortsDeModele` 11 (échelle d'effort, recopie
+« budget » comprise), `fenetreDeContexte` 8, `optionDeModele` 16 (les sept
+champs), `ajouterModele` 12 (id + dédoublonnage + cas chaîne),
+`ajouterModelesDesFournisseurs` 17, `ajouterModelesPlats` 9.
+`parseModelOptions` 68 → 1.
+
+### B. Résultat crapper (--no-coverage ; `p5f-avant.txt`, `p5f-apres.txt`, `p5f-cliquet.txt`)
+
+   parseModelOptions   68 → 1
+   GROSSIES 0, BAISSES 1, NOUVELLES 6 (feuilles de 8 à 17), plafond du fichier
+   68 → 17.
+
+### C. Vérification (`p5f-verifs.txt`, `p5f-sonde.txt`, `p5f-suite.txt`,
+`p5f-preuve-verbatim.txt`)
+
+- Rejeu sur `git show HEAD:…hermes-connector.ts` comparé au fichier livré :
+  1 001 lignes identiques, fichier 100 % CRLF.
+- tsc ×3 : 0 erreur. eslint : 0/0. Vitest : 144/144 — dont les 14 tests dédiés
+  `test/hermes-connector-models.test.ts` qui pincent précisément
+  `parseModelOptions` (formes chaîne, id/name/model, dédoublonnage, efforts).
+- Suite autonome : 24/38, les 13 mêmes noms d'échec que la référence.
+- Sonde socket RÉELLE, 5/5, zéro écriture : `models:list` répond 16 modèles,
+  `source=providers`. LIMITE DITE : la gateway n'étant pas branchée ici, la
+  réponse vient du pool et `parseModelOptions` n'est PAS exercé en direct — sa
+  preuve vivante est la suite Vitest dédiée, qui appelle la fonction réelle.
+
+### D. Suite
+
+Reste, par taille : `streamAnthropicTurn` 57, `startFakeGateway` 56 (outil de
+test), `buildArtifacts` 49, `runAiStudio` 48, `streamOpenAiTurn` 47,
+`buildMessagesCoreMethods` 41, `buildConversationMethods` 40 (patron P5-d).

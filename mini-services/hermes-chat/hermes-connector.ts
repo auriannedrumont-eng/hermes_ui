@@ -204,15 +204,14 @@ export function toHttpBase(url: string): string {
  *  Exporté (audit CRAP 2026-11) pour être pincé par des tests unitaires Vitest. */
 export function parseModelOptions(data: any): ModelOption[] {
   const out: ModelOption[] = [];
-  const pushModel = (m: any, provider?: string) => {
-    const id = typeof m === "string" ? m : (m?.id ?? m?.name ?? m?.model);
-    if (!id || typeof id !== "string") return;
-    if (out.some((x) => x.id === id)) return;
-    if (typeof m === "string") {
-      out.push({ id, label: id, provider: provider ?? "Gateway" });
-      return;
-    }
-    // Échelle d'effort : tableau de crans (off, low…), booléen (budget) ou rien
+  ajouterModelesDesFournisseurs(data, out);
+  ajouterModelesPlats(data, out);
+  return out;
+}
+
+/** Échelle d'effort d'un modèle : tableau de crans (off, low…), booléen
+ *  (budget) ou rien. Rend le modèle éventuellement recopié avec son libellé. */
+function effortsDeModele(m: any): { efforts: string[] | undefined; m: any } {
     let efforts: string[] | undefined;
     const rawEfforts = m?.efforts ?? m?.effort_options ?? m?.reasoning_efforts;
     if (Array.isArray(rawEfforts) && rawEfforts.length > 0) {
@@ -222,11 +221,21 @@ export function parseModelOptions(data: any): ModelOption[] {
       // étiquette « budget » quand le provider expose un simple interrupteur
       m = { ...m, effortLabel: m?.effortLabel ?? "budget" };
     }
-    // Fenêtre de contexte si exposée
+  return { efforts, m };
+}
+
+/** Fenêtre de contexte si exposée. */
+function fenetreDeContexte(m: any): number | undefined {
     const rawWindow = m?.context_window ?? m?.contextWindow ?? m?.context_length;
-    const contextWindow =
-      typeof rawWindow === "number" && rawWindow > 0 ? rawWindow : undefined;
-    out.push({
+  return typeof rawWindow === "number" && rawWindow > 0 ? rawWindow : undefined;
+}
+
+function optionDeModele(m: any, id: string, provider: string | undefined): ModelOption {
+  const normalise = effortsDeModele(m);
+  const efforts = normalise.efforts;
+  m = normalise.m;
+  const contextWindow = fenetreDeContexte(m);
+  return {
       id,
       label: m?.label ?? m?.display_name ?? id,
       provider: m?.provider ?? provider ?? "Gateway",
@@ -234,8 +243,21 @@ export function parseModelOptions(data: any): ModelOption[] {
       efforts,
       effortLabel: m?.effortLabel ?? m?.effort_label ?? undefined,
       contextWindow,
-    });
   };
+}
+
+function ajouterModele(out: ModelOption[], m: any, provider?: string): void {
+    const id = typeof m === "string" ? m : (m?.id ?? m?.name ?? m?.model);
+    if (!id || typeof id !== "string") return;
+    if (out.some((x) => x.id === id)) return;
+    if (typeof m === "string") {
+      out.push({ id, label: id, provider: provider ?? "Gateway" });
+      return;
+    }
+  out.push(optionDeModele(m, id, provider));
+}
+
+function ajouterModelesDesFournisseurs(data: any, out: ModelOption[]): void {
     const providers = data?.providers ?? data?.result?.providers;
     if (Array.isArray(providers)) {
       for (const p of providers) {
@@ -244,15 +266,17 @@ export function parseModelOptions(data: any): ModelOption[] {
           // Journal 19 : le moteur appaire model_override.provider aux SLUGS
           // du config (user_providers) — « mock », pas le nom affiché
           // « Mock » (gateway/session_cli_turn.py).
-          for (const m of models) pushModel(m, p?.slug ?? p?.name ?? p?.id);
+          for (const m of models) ajouterModele(out, m, p?.slug ?? p?.name ?? p?.id);
         }
       }
     }
+}
+
+function ajouterModelesPlats(data: any, out: ModelOption[]): void {
   const flat = data?.models ?? data?.result?.models ?? data?.options;
   if (Array.isArray(flat)) {
-    for (const m of flat) pushModel(m);
+    for (const m of flat) ajouterModele(out, m);
   }
-  return out;
 }
 
 /** Erreur claire quand la gateway ne répond pas : UNE seule voix dans le

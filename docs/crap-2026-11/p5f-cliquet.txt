@@ -1,0 +1,13 @@
+avant : 31 fonctions, max 68 ; après : 37 fonctions, max 17
+GROSSIES (0) :
+BAISSES (1) :
+    68 ->    1  (-67)  parseModelOptions
+NOUVELLES (6) :
+    17              ajouterModelesDesFournisseurs
+    16              optionDeModele
+    12              ajouterModele
+    11              effortsDeModele
+     9              ajouterModelesPlats
+     8              fenetreDeContexte
+
+CLIQUET : aucune fonction existante n'a grossi — OK

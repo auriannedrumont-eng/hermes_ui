@@ -1,0 +1,44 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                                                    CC    Cov%     CRAP
+---------------------------------------------------------------------------------------------------------------
+ajouterModelesDesFournisseurs  mini-services.hermes-chat.hermes-connector                   17   N/A       N/A
+deleteMotorSessionById         mini-services.hermes-chat.hermes-connector.HermesConnector   17   N/A       N/A
+optionDeModele                 mini-services.hermes-chat.hermes-connector                   16   N/A       N/A
+runTurn                        mini-services.hermes-chat.hermes-connector.HermesConnector   15   N/A       N/A
+ensureWireSession              mini-services.hermes-chat.hermes-connector.HermesConnector   14   N/A       N/A
+ajouterModele                  mini-services.hermes-chat.hermes-connector                   12   N/A       N/A
+fetchGatewayModels             mini-services.hermes-chat.hermes-connector.HermesConnector   12   N/A       N/A
+runGatewayTurn                 mini-services.hermes-chat.hermes-connector.HermesConnector   12   N/A       N/A
+effortsDeModele                mini-services.hermes-chat.hermes-connector                   11   N/A       N/A
+listModels                     mini-services.hermes-chat.hermes-connector.HermesConnector   10   N/A       N/A
+modelOverrideFor               mini-services.hermes-chat.hermes-connector.HermesConnector   10   N/A       N/A
+setGateway                     mini-services.hermes-chat.hermes-connector.HermesConnector   10   N/A       N/A
+ajouterModelesPlats            mini-services.hermes-chat.hermes-connector                    9   N/A       N/A
+hasRestContract                mini-services.hermes-chat.hermes-connector.HermesConnector    9   N/A       N/A
+fenetreDeContexte              mini-services.hermes-chat.hermes-connector                    8   N/A       N/A
+mintGatewayAttach              mini-services.hermes-chat.hermes-connector                    8   N/A       N/A
+summarize                      mini-services.hermes-chat.hermes-connector.HermesConnector    8   N/A       N/A
+attachFromStdout               mini-services.hermes-chat.hermes-connector                    7   N/A       N/A
+parseSeamAttach                mini-services.hermes-chat.hermes-connector                    7   N/A       N/A
+applyAttachUrl                 mini-services.hermes-chat.hermes-connector.HermesConnector    7   N/A       N/A
+settleUnknownAdmission         mini-services.hermes-chat.hermes-connector.HermesConnector    7   N/A       N/A
+ticketPythonCandidates         mini-services.hermes-chat.hermes-connector                    6   N/A       N/A
+restTurnCandidate              mini-services.hermes-chat.hermes-connector.HermesConnector    6   N/A       N/A
+reprobeIfOffline               mini-services.hermes-chat.hermes-connector.HermesConnector    5   N/A       N/A
+seamAttachInfo                 mini-services.hermes-chat.hermes-connector                    3   N/A       N/A
+gatewayChannel                 mini-services.hermes-chat.hermes-connector.HermesConnector    3   N/A       N/A
+init                           mini-services.hermes-chat.hermes-connector.HermesConnector    3   N/A       N/A
+probe                          mini-services.hermes-chat.hermes-connector.HermesConnector    3   N/A       N/A
+closeQuietly                   mini-services.hermes-chat.hermes-connector                    2   N/A       N/A
+toHttpBase                     mini-services.hermes-chat.hermes-connector                    2   N/A       N/A
+toWsUrl                        mini-services.hermes-chat.hermes-connector                    2   N/A       N/A
+invalidateModels               mini-services.hermes-chat.hermes-connector.HermesConnector    2   N/A       N/A
+hermesHome                     mini-services.hermes-chat.hermes-connector                    1   N/A       N/A
+noEngineError                  mini-services.hermes-chat.hermes-connector                    1   N/A       N/A
+parseModelOptions              mini-services.hermes-chat.hermes-connector                    1   N/A       N/A
+attachPool                     mini-services.hermes-chat.hermes-connector.HermesConnector    1   N/A       N/A
+probeNow                       mini-services.hermes-chat.hermes-connector.HermesConnector    1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn
