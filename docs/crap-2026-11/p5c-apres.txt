@@ -1,0 +1,38 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+testZaiSurface                 mini-services.hermes-chat.providers   30   N/A       N/A
+fetchRepoSnapshotUncached      mini-services.hermes-chat.providers   18   N/A       N/A
+gitLsRemoteSnapshot            mini-services.hermes-chat.providers   15   N/A       N/A
+probeGeneration                mini-services.hermes-chat.providers   14   N/A       N/A
+resultatHttp200DeTest          mini-services.hermes-chat.providers   13   N/A       N/A
+lancerAppelDeTest              mini-services.hermes-chat.providers   12   N/A       N/A
+testerSurfacesZaiDeTest        mini-services.hermes-chat.providers   12   N/A       N/A
+appliquerAdresseDeTest         mini-services.hermes-chat.providers   11   N/A       N/A
+refusDansLeCorps200            mini-services.hermes-chat.providers   11   N/A       N/A
+modelIds                       mini-services.hermes-chat.providers   10   N/A       N/A
+testProviderKey                mini-services.hermes-chat.providers    9   N/A       N/A
+applyExplicitBase              mini-services.hermes-chat.providers    7   N/A       N/A
+countModels                    mini-services.hermes-chat.providers    7   N/A       N/A
+pickActiveKey                  mini-services.hermes-chat.providers    7   N/A       N/A
+explainQuotaError              mini-services.hermes-chat.providers    6   N/A       N/A
+resolveKnownProvider           mini-services.hermes-chat.providers    6   N/A       N/A
+resultatHttpErreurDeTest       mini-services.hermes-chat.providers    6   N/A       N/A
+authHeaders                    mini-services.hermes-chat.providers    5   N/A       N/A
+compareTags                    mini-services.hermes-chat.providers    5   N/A       N/A
+parseRepoInput                 mini-services.hermes-chat.providers    5   N/A       N/A
+adresseDeTest                  mini-services.hermes-chat.providers    4   N/A       N/A
+fetchRepoSnapshot              mini-services.hermes-chat.providers    4   N/A       N/A
+refuserAdresseDeTest           mini-services.hermes-chat.providers    4   N/A       N/A
+echecReseauDeTest              mini-services.hermes-chat.providers    3   N/A       N/A
+knownProviderCatalog           mini-services.hermes-chat.providers    3   N/A       N/A
+providerCapabilities           mini-services.hermes-chat.providers    3   N/A       N/A
+readBodySnippet                mini-services.hermes-chat.providers    3   N/A       N/A
+toKeyView                      mini-services.hermes-chat.providers    3   N/A       N/A
+frModels                       mini-services.hermes-chat.providers    2   N/A       N/A
+maskSecret                     mini-services.hermes-chat.providers    2   N/A       N/A
+looksLikeZaiJwt                mini-services.hermes-chat.providers    1   N/A       N/A
+Wrote F:\hermes_web\.metrics\crap.edn

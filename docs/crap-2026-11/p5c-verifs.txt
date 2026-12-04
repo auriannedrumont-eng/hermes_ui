@@ -1,0 +1,73 @@
+== P5-c 2026-12-04 — chantier SERVICE, lot 3 : testProviderKey 73 -> 9 (9 feuilles) ==
+
+Suite de P5-b. La plus grosse fonction du service encore en place etait le test de
+cle : testProviderKey 73, qui melangeait garde d'adresse, construction d'URL,
+portefeuilles z.ai, appel reseau et quatre verdicts HTTP. Le corps est sorti en
+FEUILLES de module ; le test ne fait plus que l'enchainement.
+
+1) Chirurgie CALCULEE (docs/crap-2026-11/scripts/p5c_test_provider_key_feuilles.py) :
+   le script tranche par INDICES 1-based verifies un par un (chaque borne est relue
+   avant toute ecriture, un ecart avorte AVANT d'ecrire), puis compose les feuilles
+   avec les corps copiés TELS QUELS. Neuf feuilles :
+     refuserAdresseDeTest     4   (https requis, http local seulement)
+     adresseDeTest            4   (canon du fournisseur ou convention /models)
+     appliquerAdresseDeTest  11   (adresse explicite : canon / base complete / origine)
+     testerSurfacesZaiDeTest 12   (deux portefeuilles etanches, bascule migrateBaseUrl)
+     refusDansLeCorps200     11   (200 portant {"code":401,"success":false})
+     lancerAppelDeTest       12   (fetch : methode, entetes, corps, delai 7 s)
+     resultatHttp200DeTest   13   (lecture JSON, modeles, sonde opencode, retour ok)
+     resultatHttpErreurDeTest 6   (429 traduit, 401/403, inattendu)
+     echecReseauDeTest        3   (panne reseau, delai depasse)
+   testProviderKey : 73 -> 9. Les commentaires qui precedent un bloc restent au
+   site d'appel ; le docblock d'origine du test est inchange.
+
+2) Preuve VERBATIM par rejeu (docs/crap-2026-11/scripts/preuve_p5c_verbatim.py,
+   p5c-preuve-verbatim.txt) : le script de chirurgie est rejoue sur
+   `git show HEAD:mini-services/hermes-chat/providers.ts` et le resultat est compare
+   LIGNE A LIGNE au fichier livre — 1185 lignes identiques, fichier livre 100 % CRLF
+   (lignes normalisees pour la comparaison, git stockant le blob en LF).
+
+3) tsc x3 (mini-service, front, scripts) : 0 erreur (exit 0 x3).
+   eslint mini-services/hermes-chat/providers.ts : 0 erreur / 0 avertissement.
+
+4) Tests qui exercent le chemin touche :
+   - bun scripts/test-providers-quota.ts  : 12/12 OK (faux serveur : 200 liste,
+     429 traduit, 200 portant une erreur, 401, sonde tombee, deux portefeuilles).
+   - bun scripts/test-providers-wallets.ts : ECHEC « EPERM mkdir 'F:' » au boot des
+     faux services — echec ANTERIEUR connu (meme message que dans la suite de
+     reference), pas impute a la modification.
+   - bun scripts/test-audit-passe3.ts (dont testProviderKey « perso » http public ->
+     refus) : 17/17 OK.
+   - Vitest (mini-services/hermes-chat/test) : 7 fichiers, 144/144.
+
+5) Suite autonome (bun scripts/run-tests.ts, p5c-suite.txt) : 24/38, 1 ignore,
+   13 echecs — les 13 MEMES NOMS que la reference p5a-suite.txt (compare par script,
+   aucun nom nouveau, aucun disparu).
+
+6) Sonde socket REELLE apres redemarrage (db/sonde-p5c-test-key.mjs, p5c-sonde.txt,
+   14/14, deux passes identiques). Le service redemarre est celui du nouveau code
+   (bun sert son TypeScript directement) : superviseur 19288 + arbre tue, 5 ports
+   verifies fermes, relance par Hermes-Web.exe, 5 ports ouverts. La sonde cree deux
+   fournisseurs de sonde, les teste, les supprime, et compare la liste avant/apres
+   (1 avant / 1 apres). Chemins de feuille exerces, servis par de petits serveurs
+   HTTP locaux (http admis en local par la garde) :
+     200 + 2 modeles            -> statut ok, « 2 modeles »   (resultatHttp200DeTest)
+     401                        -> « cle refusee »            (resultatHttpErreurDeTest)
+     429 solde nul              -> « solde insuffisant... »   (resultatHttpErreurDeTest)
+     200 portant {"code":401}   -> « cle refusee »            (refusDansLeCorps200)
+     hote .invalid en https     -> « service injoignable »    (echecReseauDeTest)
+   NON exerce par la socket, dit : refuserAdresseDeTest (une adresse http PUBLIQUE
+   est deja refusee a l'ajout du fournisseur — prouvee par test-audit-passe3.ts, qui
+   appelle le module reel) et appliquerAdresseDeTest / testerSurfacesZaiDeTest
+   (adresses canoniques z.ai : la sonde ne joint aucun fournisseur reel).
+
+7) crapper (--no-coverage ; p5c-avant.txt, p5c-apres.txt, p5c-cliquet.txt) :
+   GROSSIES 0, BAISSES 1 (73 -> 9), NOUVELLES 9 (feuilles de 3 a 13).
+   Zone SERVICE entiere apres le lot (p5c-service-apres.txt, mini-services/) :
+   565 fonctions, 17 au-dessus de 30, max 73 (buildMessageVersionsMethods, non
+   touche). Contre 545 / 24 au-dessus avant P5-a.
+
+8) Etat des registres tiedes (releve dans p5c-service-apres.txt) : le script
+   p5b_sortir_handlers.py reste l'outil des registres restants ; apres ce lot, le
+   plafond de la zone est tenu par buildMessageVersionsMethods 73, createLlmPool 69,
+   parseModelOptions 68, streamAnthropicTurn 57, buildArtifacts 49, runAiStudio 48.

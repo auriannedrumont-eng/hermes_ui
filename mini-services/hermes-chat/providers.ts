@@ -642,20 +642,14 @@ async function testZaiSurface(
   }
 }
 
-/** Teste une clé : appel réseau réel, timeout court, résultat honnête.
- *  v2.5 — z.ai : les deux portefeuilles (API standard / GLM Coding Plan)
- *  sont étanches ; le test essaie la surface attendue puis, si la clé y
- *  est refusée (401/403/429), l'AUTRE surface — quand elle répond, le
- *  fournisseur est basculé dessus (migrateBaseUrl) et le libellé le dit. */
-export async function testProviderKey(
-  name: string,
+// ── Feuilles du test de clé (P5-c) ────────────────────────────────────
+// Le test, plus bas, n'enchaîne plus que ces feuilles : garde d'adresse,
+// adresse de test, adresse explicite, surfaces z.ai, appel, verdicts.
+// Corps repris tels quels du test d'origine.
+
+function refuserAdresseDeTest(
   baseUrl: string | null | undefined,
-  secret: string | null,
-): Promise<KeyTestResult> {
-  const caps = providerCapabilities(name, baseUrl);
-  // Audit passe 3, F-06 : la baseUrl vient du client — le test de clé
-  // n'interroge que https, ou http strictement local (Ollama et compagnie).
-  // Interdit : http vers le réseau — le test ne doit pas servir de sonde.
+): KeyTestResult | null {
   if (baseUrl) {
     try {
       const u = new URL(baseUrl);
@@ -669,26 +663,25 @@ export async function testProviderKey(
       return { status: "error", statusLabel: "adresse de base invalide" };
     }
   }
-  const zaiJwt = Boolean(caps?.name === "z.ai" && secret && looksLikeZaiJwt(secret));
-  // Test canonique du fournisseur, ou convention /models (fournisseur
-  // personnalisé — adresse collée).
+  return null;
+}
+
+function adresseDeTest(
+  caps: KnownProvider | null,
+  baseUrl: string | null | undefined,
+): string | null {
   let testUrl: string | null = caps ? caps.test.url : null;
   if (!testUrl && baseUrl) {
     testUrl = `${baseUrl.replace(/\/+$/, "")}/models`;
   }
-  if (!testUrl) {
-    return {
-      status: "error",
-      statusLabel: "aucun test connu pour ce fournisseur",
-    };
-  }
-  // Adresse explicite (champ « endpoint » éditable, v2.5) :
-  //  • fournisseur LLM connu avec base d'appel — règle complète : adresse
-  //    inchangée = canon ; avec chemin = base COMPLÈTE ; origine seule =
-  //    hôte du canon (applyExplicitBase). Le test interroge ce que le
-  //    moteur utilisera réellement ;
-  //  • services et cas sans base d'appel — règle d'origine : seule
-  //    l'origine du test canonique est remplacée, le chemin est conservé.
+  return testUrl;
+}
+
+function appliquerAdresseDeTest(
+  caps: KnownProvider | null,
+  baseUrl: string | null | undefined,
+  testUrl: string,
+): string {
   if (baseUrl && caps && caps.kind === "llm" && caps.defaultBaseUrl) {
     const canonicalTestBase = caps.testBase ?? caps.defaultBaseUrl;
     const suffix = caps.test.url.startsWith(canonicalTestBase)
@@ -706,9 +699,15 @@ export async function testProviderKey(
       /* baseUrl invalide : déjà signalé ci-dessus */
     }
   }
-  // z.ai : deux portefeuilles étanches — le test décide de la surface.
-  // Les surfaces sont dérivées de la MÊME origine que le test (adresse
-  // explicite / proxy respecté — la clé ne fuit jamais vers api.z.ai).
+  return testUrl;
+}
+
+async function testerSurfacesZaiDeTest(
+  caps: KnownProvider | null,
+  testUrl: string,
+  secret: string | null,
+  zaiJwt: boolean,
+): Promise<KeyTestResult | null> {
   if (caps && (caps.name === "z.ai" || caps.name === "z.ai Coding Plan")) {
     let zaiOrigin = "https://api.z.ai";
     try {
@@ -746,27 +745,10 @@ export async function testProviderKey(
     }
     return primary.result;
   }
-  try {
-    const res = await fetch(testUrl, { redirect: "error",
-      method: caps?.test.method ?? "GET",
-      headers: {
-        ...(caps?.test.body ? { "Content-Type": "application/json" } : {}),
-        ...(secret ? authHeaders(caps?.test.auth ?? "bearer", secret) : {}),
-        ...(caps?.test.extraHeaders ?? {}),
-      },
-      body: caps?.test.body ? JSON.stringify(caps.test.body) : undefined,
-      signal: AbortSignal.timeout(7000),
-    });
-    if (res.status === 200) {
-      let json: unknown = null;
-      try {
-        json = await res.json();
-      } catch {
-        /* corps non JSON — pas grave */
-      }
-      // Piège z.ai : certaines surfaces renvoient l'erreur d'authentification
-      // dans un corps JSON HTTP 200 ({"code":401,"success":false} observé sur
-      // la surface Anthropic) — un 200 n'est PAS une garantie de réussite.
+  return null;
+}
+
+function refusDansLeCorps200(json: unknown): KeyTestResult | null {
       if (
         json &&
         typeof json === "object" &&
@@ -783,6 +765,44 @@ export async function testProviderKey(
             code === 1001 || code === 401 ? "clé refusée" : `réponse inattendue (code ${code})`,
         };
       }
+  return null;
+}
+
+async function lancerAppelDeTest(
+  testUrl: string,
+  caps: KnownProvider | null,
+  secret: string | null,
+): Promise<Response> {
+    const res = await fetch(testUrl, { redirect: "error",
+      method: caps?.test.method ?? "GET",
+      headers: {
+        ...(caps?.test.body ? { "Content-Type": "application/json" } : {}),
+        ...(secret ? authHeaders(caps?.test.auth ?? "bearer", secret) : {}),
+        ...(caps?.test.extraHeaders ?? {}),
+      },
+      body: caps?.test.body ? JSON.stringify(caps.test.body) : undefined,
+      signal: AbortSignal.timeout(7000),
+    });
+  return res;
+}
+
+async function resultatHttp200DeTest(
+  res: Response,
+  caps: KnownProvider | null,
+  secret: string | null,
+  baseUrl: string | null | undefined,
+): Promise<KeyTestResult> {
+      let json: unknown = null;
+      try {
+        json = await res.json();
+      } catch {
+        /* corps non JSON — pas grave */
+      }
+      // Piège z.ai : certaines surfaces renvoient l'erreur d'authentification
+      // dans un corps JSON HTTP 200 ({"code":401,"success":false}) observé sur
+      // la surface Anthropic) — un 200 n'est PAS une garantie de réussite.
+      const refus = refusDansLeCorps200(json);
+      if (refus) return refus;
       const models = countModels(json);
       // Test approfondi opencode : la liste des modèles réussit même sur
       // un compte incapable de générer (quota gratuit épuisé — cas réel) ;
@@ -808,7 +828,9 @@ export async function testProviderKey(
         status: "ok",
         statusLabel: models !== null ? frModels(models) : "connecté",
       };
-    }
+}
+
+async function resultatHttpErreurDeTest(res: Response): Promise<KeyTestResult> {
     if (res.status === 429) {
       // La raison du 429 se lit dans le corps (solde nul, quota épuisé,
       // débit…) : « limite atteinte » seul est trompeur.
@@ -826,7 +848,9 @@ export async function testProviderKey(
       status: "error",
       statusLabel: `réponse inattendue (HTTP ${res.status})`,
     };
-  } catch (err) {
+}
+
+function echecReseauDeTest(err: unknown): KeyTestResult {
     const msg = err instanceof Error ? err.message : String(err);
     if (/timeout|abort/i.test(msg))
       return {
@@ -834,6 +858,53 @@ export async function testProviderKey(
         statusLabel: "service injoignable (délai dépassé)",
       };
     return { status: "error", statusLabel: "service injoignable" };
+}
+
+/** Teste une clé : appel réseau réel, timeout court, résultat honnête.
+ *  v2.5 — z.ai : les deux portefeuilles (API standard / GLM Coding Plan)
+ *  sont étanches ; le test essaie la surface attendue puis, si la clé y
+ *  est refusée (401/403/429), l'AUTRE surface — quand elle répond, le
+ *  fournisseur est basculé dessus (migrateBaseUrl) et le libellé le dit. */
+export async function testProviderKey(
+  name: string,
+  baseUrl: string | null | undefined,
+  secret: string | null,
+): Promise<KeyTestResult> {
+  const caps = providerCapabilities(name, baseUrl);
+  // Audit passe 3, F-06 : la baseUrl vient du client — le test de clé
+  // n'interroge que https, ou http strictement local (Ollama et compagnie).
+  // Interdit : http vers le réseau — le test ne doit pas servir de sonde.
+  const refusAdresse = refuserAdresseDeTest(baseUrl);
+  if (refusAdresse) return refusAdresse;
+  const zaiJwt = Boolean(caps?.name === "z.ai" && secret && looksLikeZaiJwt(secret));
+  // Test canonique du fournisseur, ou convention /models (fournisseur
+  // personnalisé — adresse collée).
+  let testUrl: string | null = adresseDeTest(caps, baseUrl);
+  if (!testUrl) {
+    return {
+      status: "error",
+      statusLabel: "aucun test connu pour ce fournisseur",
+    };
+  }
+  // Adresse explicite (champ « endpoint » éditable, v2.5) :
+  //  • fournisseur LLM connu avec base d'appel — règle complète : adresse
+  //    inchangée = canon ; avec chemin = base COMPLÈTE ; origine seule =
+  //    hôte du canon (applyExplicitBase). Le test interroge ce que le
+  //    moteur utilisera réellement ;
+  //  • services et cas sans base d'appel — règle d'origine : seule
+  //    l'origine du test canonique est remplacée, le chemin est conservé.
+  testUrl = appliquerAdresseDeTest(caps, baseUrl, testUrl);
+  // z.ai : deux portefeuilles étanches — le test décide de la surface.
+  // Les surfaces sont dérivées de la MÊME origine que le test (adresse
+  // explicite / proxy respecté — la clé ne fuit jamais vers api.z.ai).
+  const zai = await testerSurfacesZaiDeTest(caps, testUrl, secret, zaiJwt);
+  if (zai) return zai;
+  try {
+    const res = await lancerAppelDeTest(testUrl, caps, secret);
+    if (res.status === 200) return await resultatHttp200DeTest(res, caps, secret, baseUrl);
+    return await resultatHttpErreurDeTest(res);
+  } catch (err) {
+    return echecReseauDeTest(err);
   }
 }
 

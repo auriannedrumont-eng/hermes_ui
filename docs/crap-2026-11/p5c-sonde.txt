@@ -1,0 +1,16 @@
+OK    hello repond — hermes-web 1.3.0
+OK    providers:list lisible — 1 fournisseur(s) avant la sonde
+OK    fournisseur local : providers:add — 38c889b2
+OK    fournisseur local : providers:add-key — a242e3b7
+OK    fournisseur .invalid : providers:add — 446ed2e6
+OK    fournisseur .invalid : providers:add-key — a0298f97
+OK    200 liste -> ok + 2 modèles (resultatHttp200DeTest) — {"id":"a242e3b7-edbd-4437-993b-7ce45238ce89","label":"sonde p5c","masked":"son••••••••6789","status":"ok","statusLabel":"2 modèles","lastTestedAt":"2026-12-04T00:33:56.333Z"}
+OK    401 -> clé refusée (resultatHttpErreurDeTest) — {"id":"a242e3b7-edbd-4437-993b-7ce45238ce89","label":"sonde p5c","masked":"son••••••••6789","status":"error","statusLabel":"clé refusée","lastTestedAt":"2026-12-04T00:33:56.345Z"}
+OK    429 -> solde insuffisant traduit (resultatHttpErreurDeTest) — {"id":"a242e3b7-edbd-4437-993b-7ce45238ce89","label":"sonde p5c","masked":"son••••••••6789","status":"exhausted","statusLabel":"solde insuffisant (recharge requise)","lastTestedAt":"2026-12-04T00:33:56.356Z"}
+OK    200 portant code 401 -> clé refusée (refusDansLeCorps200) — {"id":"a242e3b7-edbd-4437-993b-7ce45238ce89","label":"sonde p5c","masked":"son••••••••6789","status":"error","statusLabel":"clé refusée","lastTestedAt":"2026-12-04T00:33:56.367Z"}
+OK    hote inexistant -> service injoignable (echecReseauDeTest) — {"id":"a0298f97-9b2c-43d0-a640-9843787d0739","label":"sonde p5c","masked":"son••••••••6789","status":"error","statusLabel":"service injoignable","lastTestedAt":"2026-12-04T00:33:56.390Z"}
+OK    providers:remove 446ed2e6 — {"ok":true}
+OK    providers:remove 38c889b2 — {"ok":true}
+OK    liste rendue a son etat d'origine — 1 avant / 1 apres
+
+14/14 verifications OK

@@ -1,0 +1,16 @@
+avant : 22 fonctions, max 73 ; après : 31 fonctions, max 30
+GROSSIES (0) :
+BAISSES (1) :
+    73 ->    9  (-64)  testProviderKey
+NOUVELLES (9) :
+    13              resultatHttp200DeTest
+    12              lancerAppelDeTest
+    12              testerSurfacesZaiDeTest
+    11              appliquerAdresseDeTest
+    11              refusDansLeCorps200
+     6              resultatHttpErreurDeTest
+     4              adresseDeTest
+     4              refuserAdresseDeTest
+     3              echecReseauDeTest
+
+CLIQUET : aucune fonction existante n'a grossi — OK
