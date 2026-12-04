@@ -30,6 +30,30 @@ function check(name: string, cond: boolean, detail?: string) {
 
 // ── A. Unitaires ────────────────────────────────────────────────────────
 
+interface SeenTurn {
+  label: string;
+  model: string | null;
+  prompt: string;
+  content: string;
+}
+
+type ModesModule = Awaited<typeof import("../mini-services/hermes-chat/modes")>;
+type OrchModule = Awaited<typeof import("../mini-services/hermes-chat/orchestrator")>;
+type StoreModule = Awaited<typeof import("../mini-services/hermes-chat/store")>;
+
+type StoreInstance = InstanceType<StoreModule["Store"]>;
+
+/** État partagé du volet A : base jetable, modules, faux moteur, déroulé capté. */
+interface UnitCtx {
+  store: StoreInstance;
+  conv?: ReturnType<StoreInstance["createConversation"]>;
+  modes: ModesModule;
+  orch: OrchModule;
+  seen: SeenTurn[];
+  fakeDeps: OrchestratorDeps;
+  signal: AbortSignal;
+}
+
 async function unitTests() {
   console.log("[qa] A — unitaires (modes.ts, orchestrator.ts, store)");
   // Isolation de la base : HERMES_CHAT_DB AVANT l'import du Store — sinon
@@ -42,43 +66,78 @@ async function unitTests() {
   const modes = await import("../mini-services/hermes-chat/modes");
   const orch = await import("../mini-services/hermes-chat/orchestrator");
 
-  // A1. resolveMode : valeur inconnue → chat (jamais d'écran cassé)
-  check("resolveMode('chat') = chat", modes.resolveMode("chat") === "chat");
-  check("resolveMode('nimportequoi') = chat", modes.resolveMode("nimportequoi") === "chat");
-  check("resolveMode(undefined) = chat", modes.resolveMode(undefined) === "chat");
-  check("resolveMode('council') = council", modes.resolveMode("council") === "council");
+  const seen: SeenTurn[] = [];
+  const ctx: UnitCtx = {
+    store: new Store(),
+    modes,
+    orch,
+    seen,
+    fakeDeps: makeFakeDeps(seen),
+    signal: new AbortController().signal,
+  };
 
-  // A2. Bornes revalidées à la saisie (jamais de refus muet — clamp)
-  const cfg = modes.normalizeModeConfig({
+  checkResolveMode(ctx);
+  checkModeConfigClamps(ctx);
+  checkModeModel(ctx);
+  checkInterpolation(ctx);
+  checkModePrompts(ctx);
+  checkModeVoices(ctx);
+  await runDebateSequential(ctx);
+  await checkDebateParallel(ctx);
+  await runCouncil(ctx);
+  await runAuto(ctx);
+  await runWebchatVoices(ctx);
+  checkTestFailed(ctx);
+  checkStorePersistence(ctx);
+  checkStoreFlowPersistence(ctx);
+  checkShortModel(ctx);
+  closeStore(ctx, tmpDir);
+}
+
+// A1. resolveMode : valeur inconnue → chat (jamais d'écran cassé)
+function checkResolveMode(ctx: UnitCtx) {
+  check("resolveMode('chat') = chat", ctx.modes.resolveMode("chat") === "chat");
+  check("resolveMode('nimportequoi') = chat", ctx.modes.resolveMode("nimportequoi") === "chat");
+  check("resolveMode(undefined) = chat", ctx.modes.resolveMode(undefined) === "chat");
+  check("resolveMode('council') = council", ctx.modes.resolveMode("council") === "council");
+}
+
+// A2. Bornes revalidées à la saisie (jamais de refus muet — clamp)
+function checkModeConfigClamps(ctx: UnitCtx) {
+  const cfg = ctx.modes.normalizeModeConfig({
     rounds: 99,
     members: 1,
     retries: 12,
     autoDebate: "pas un booléen",
     voices: { debate: { juge: "  " }, compare: { a: "m1", b: "m2" } },
   });
-  check("rounds 99 → clamp 10", cfg.rounds === modes.DEBATE_ROUNDS_MAX, String(cfg.rounds));
-  check("members 1 → clamp 2", cfg.members === modes.COUNCIL_MEMBERS_MIN, String(cfg.members));
-  check("retries 12 → clamp 3", cfg.retries === modes.AUTO_RETRIES_MAX, String(cfg.retries));
+  check("rounds 99 → clamp 10", cfg.rounds === ctx.modes.DEBATE_ROUNDS_MAX, String(cfg.rounds));
+  check("members 1 → clamp 2", cfg.members === ctx.modes.COUNCIL_MEMBERS_MIN, String(cfg.members));
+  check("retries 12 → clamp 3", cfg.retries === ctx.modes.AUTO_RETRIES_MAX, String(cfg.retries));
   check("autoDebate non booléen ignoré", cfg.autoDebate === undefined, String(cfg.autoDebate));
   check("voix vide → null (suit la conversation)", cfg.voices?.debate?.juge === null);
   check("voix compare conservée", cfg.voices?.compare?.a === "m1" && cfg.voices?.compare?.b === "m2");
+}
 
-  // A2.b Modèle du mode (F-30b) — chat/plan/code, moteur OU chat IA web.
-  // Fusion webchat : l'id historique webchat:<site>:<mode> est ramené à
-  // webchat:<site> à la normalisation (la forme de la réponse est observée).
-  const cfgModel = modes.normalizeModeConfig({
+// A2.b Modèle du mode (F-30b) — chat/plan/code, moteur OU chat IA web.
+// Fusion webchat : l'id historique webchat:<site>:<mode> est ramené à
+// webchat:<site> à la normalisation (la forme de la réponse est observée).
+function checkModeModel(ctx: UnitCtx) {
+  const cfgModel = ctx.modes.normalizeModeConfig({
     model: { chat: "webchat:zai:answer", plan: "  hermes-4-70b  ", code: 42 },
   });
   check("modèle du mode : chat web historique → fusionné", cfgModel.model?.chat === "webchat:zai", String(cfgModel.model?.chat));
-  check("modèle du mode : id déjà fusionné inchangé", modes.normalizeModeConfig({ model: { chat: "webchat:zai" } }).model?.chat === "webchat:zai");
+  check("modèle du mode : id déjà fusionné inchangé", ctx.modes.normalizeModeConfig({ model: { chat: "webchat:zai" } }).model?.chat === "webchat:zai");
   check("modèle du mode trimmé (plan)", cfgModel.model?.plan === "hermes-4-70b", String(cfgModel.model?.plan));
   check("modèle du mode invalide → null (code)", cfgModel.model?.code === null, String(cfgModel.model?.code));
-  check("modeModel lit le chat web", modes.modeModel(cfgModel, "chat") === "webchat:zai");
-  check("modeModel sans config → null (suit le fil)", modes.modeModel(null, "plan") === null);
-  check("model absent → undefined", modes.normalizeModeConfig({}).model === undefined);
+  check("modeModel lit le chat web", ctx.modes.modeModel(cfgModel, "chat") === "webchat:zai");
+  check("modeModel sans config → null (suit le fil)", ctx.modes.modeModel(null, "plan") === null);
+  check("model absent → undefined", ctx.modes.normalizeModeConfig({}).model === undefined);
+}
 
-  // A3. Interpolation des mots-clés au tour — jamais enregistrés remplacés
-  const txt = modes.interpolatePrompt(
+// A3. Interpolation des mots-clés au tour — jamais enregistrés remplacés
+function checkInterpolation(ctx: UnitCtx) {
+  const txt = ctx.modes.interpolatePrompt(
     "Débat de {tours} tours avec {membres} avis, {reprises} restantes, posture {angle}.",
     { tours: 5, membres: 3, reprises: 2, angle: "Sceptique" }
   );
@@ -89,46 +148,51 @@ async function unitTests() {
   );
   check(
     "valeur inconnue reste telle quelle (jamais de casse)",
-    modes.interpolatePrompt("{inconnu} reste", {}) === "{inconnu} reste"
+    ctx.modes.interpolatePrompt("{inconnu} reste", {}) === "{inconnu} reste"
   );
+}
 
-  // A4. Les 13 consignes par défaut + résolution surcharge/défaut
-  check("13 consignes par défaut", Object.keys(modes.DEFAULT_PROMPTS).length === 13, String(Object.keys(modes.DEFAULT_PROMPTS).length));
-  const store = new Store();
-  check("resolveModePrompt défaut (plan.main)", (modes.resolveModePrompt(store, "plan.main") ?? "").includes("chef de projet"));
-  check("resolveModePrompt vide (chat.main) → null", modes.resolveModePrompt(store, "chat.main") === null);
+// A4. Les 13 consignes par défaut + résolution surcharge/défaut
+function checkModePrompts(ctx: UnitCtx) {
+  check("13 consignes par défaut", Object.keys(ctx.modes.DEFAULT_PROMPTS).length === 13, String(Object.keys(ctx.modes.DEFAULT_PROMPTS).length));
+  const store = ctx.store;
+  check("resolveModePrompt défaut (plan.main)", (ctx.modes.resolveModePrompt(store, "plan.main") ?? "").includes("chef de projet"));
+  check("resolveModePrompt vide (chat.main) → null", ctx.modes.resolveModePrompt(store, "chat.main") === null);
   store.setSetting(
-    modes.MODE_PROMPTS_KEY,
+    ctx.modes.MODE_PROMPTS_KEY,
     JSON.stringify({ plan: { main: "Consigne modifiée {tours}." } })
   );
   check(
     "surcharge l'emporte + interpolation au tour",
-    modes.resolveModePrompt(store, "plan.main", { tours: 4 }) === "Consigne modifiée 4.",
-    modes.resolveModePrompt(store, "plan.main", { tours: 4 }) ?? ""
+    ctx.modes.resolveModePrompt(store, "plan.main", { tours: 4 }) === "Consigne modifiée 4.",
+    ctx.modes.resolveModePrompt(store, "plan.main", { tours: 4 }) ?? ""
   );
-  store.setSetting(modes.MODE_PROMPTS_KEY, "{json cassé");
-  check("charge invalide → défaut (jamais de plantage)", (modes.resolveModePrompt(store, "plan.main") ?? "").includes("chef de projet"));
-  store.setSetting(modes.MODE_PROMPTS_KEY, JSON.stringify({ plan: { main: "x".repeat(4001) } }));
-  check("surcharge > 4 000 car. rejetée", (modes.resolveModePrompt(store, "plan.main") ?? "").includes("chef de projet"));
-  store.setSetting(modes.MODE_PROMPTS_KEY, "");
+  store.setSetting(ctx.modes.MODE_PROMPTS_KEY, "{json cassé");
+  check("charge invalide → défaut (jamais de plantage)", (ctx.modes.resolveModePrompt(store, "plan.main") ?? "").includes("chef de projet"));
+  store.setSetting(ctx.modes.MODE_PROMPTS_KEY, JSON.stringify({ plan: { main: "x".repeat(4001) } }));
+  check("surcharge > 4 000 car. rejetée", (ctx.modes.resolveModePrompt(store, "plan.main") ?? "").includes("chef de projet"));
+  store.setSetting(ctx.modes.MODE_PROMPTS_KEY, "");
+}
 
-  // A5. Voix des modes (miroir de « qui travaille »)
-  check("débat = 3 conseillers + juge", modes.voicesFor("debate", null).length === 4);
-  check("conseil 2 membres minimum", modes.voicesFor("council", { members: 2 }).length === 3);
-  check("conseil 5 membres maximum", modes.voicesFor("council", { members: 5 }).length === 6);
-  check("auto sans débat préalable = 3 étapes", modes.voicesFor("auto", { autoDebate: false }).length === 3);
-  check("auto avec débat = 4 étapes", modes.voicesFor("auto", { autoDebate: true }).length === 4);
-  check("chat n'a pas de voix", modes.voicesFor("chat", null).length === 0);
-  const voicesCouncil = modes.voicesFor("council", { members: 2 });
+// A5. Voix des modes (miroir de « qui travaille »)
+function checkModeVoices(ctx: UnitCtx) {
+  check("débat = 3 conseillers + juge", ctx.modes.voicesFor("debate", null).length === 4);
+  check("conseil 2 membres minimum", ctx.modes.voicesFor("council", { members: 2 }).length === 3);
+  check("conseil 5 membres maximum", ctx.modes.voicesFor("council", { members: 5 }).length === 6);
+  check("auto sans débat préalable = 3 étapes", ctx.modes.voicesFor("auto", { autoDebate: false }).length === 3);
+  check("auto avec débat = 4 étapes", ctx.modes.voicesFor("auto", { autoDebate: true }).length === 4);
+  check("chat n'a pas de voix", ctx.modes.voicesFor("chat", null).length === 0);
+  const voicesCouncil = ctx.modes.voicesFor("council", { members: 2 });
   check(
     "membres identifiés membre-a/membre-b puis président",
     voicesCouncil[0].id === "membre-a" && voicesCouncil[1].id === "membre-b" && voicesCouncil[2].id === "president",
     JSON.stringify(voicesCouncil.map((v) => v.id))
   );
+}
 
-  // A6. Orchestrateur — faux moteur (aucun LLM) : ordre et contenu
-  const seen: { label: string; model: string | null; prompt: string; content: string }[] = [];
-  const fakeDeps: OrchestratorDeps = {
+// A6. Orchestrateur — faux moteur (aucun LLM) : ordre et contenu
+function makeFakeDeps(seen: SeenTurn[]): OrchestratorDeps {
+  return {
     runVoiceTurn: async (req) => {
       const label = `${req.content.match(/posture : (\w+)/)?.[1] ?? req.systemPrompt?.slice(0, 18) ?? "?"}`;
       seen.push({
@@ -147,15 +211,16 @@ async function unitTests() {
       return { content: `réponse de ${req.modelId ?? "fil"} (${label})`, reasoning: "", model: req.modelId ?? "fil" };
     },
   };
+}
 
-  // A6.a Débat — 3 conseillers qui se répondent, verdict à la fin
-  // (debateParallel: false → branche ENCHAÎNÉE : le test vérifie que le
-  // tour 2 lit le tour 1 ; la branche parallèle par défaut a son propre
-  // check de durée ci-dessous.)
-  seen.length = 0;
-  const signal = new AbortController().signal;
+// A6.a Débat — 3 conseillers qui se répondent, verdict à la fin
+// (debateParallel: false → branche ENCHAÎNÉE : le test vérifie que le
+// tour 2 lit le tour 1 ; la branche parallèle par défaut a son propre
+// check de durée ci-dessous.)
+async function runDebateSequential(ctx: UnitCtx) {
+  ctx.seen.length = 0;
   let debateRows: any[] = [];
-  const debateResult = await orch.runOrchestratedTurn(
+  const debateResult = await ctx.orch.runOrchestratedTurn(
     {
       conversationId: "c1",
       messageId: "m1",
@@ -166,35 +231,37 @@ async function unitTests() {
       userContent: "Faut-il migrer ?",
       history: [{ role: "user", content: "message antérieur" }],
       prompts: { conseiller: "Tu es conseiller ({angle}) — débat de {tours} tours.", juge: "Verdict après {tours} tours." },
-      signal,
+      signal: ctx.signal,
       onFlow: (rows) => (debateRows = rows),
       onFinalDelta: () => {},
       onFinalStatus: () => {},
     },
-    fakeDeps
+    ctx.fakeDeps
   );
-  check("débat = 3 tours × 3 conseillers + verdict (10 tours de voix)", seen.length === 10, String(seen.length));
+  check("débat = 3 tours × 3 conseillers + verdict (10 tours de voix)", ctx.seen.length === 10, String(ctx.seen.length));
   check(
     "le tour 2 voit le tour 1 (les conseillers se répondent)",
-    seen[4].content.includes("Tour 1 · Sceptique"),
-    seen[4].content.slice(0, 60)
+    ctx.seen[4].content.includes("Tour 1 · Sceptique"),
+    ctx.seen[4].content.slice(0, 60)
   );
   check(
     "{angle} et {tours} remplacés dans la consigne du conseiller",
-    seen[0].prompt === "Tu es conseiller (Sceptique) — débat de 3 tours.",
-    seen[0].prompt
+    ctx.seen[0].prompt === "Tu es conseiller (Sceptique) — débat de 3 tours.",
+    ctx.seen[0].prompt
   );
   check(
     "chaque voix porte son modèle, le juge suit la conversation",
-    seen[0].model === "hermes-4-405b" && seen[9].model === null,
-    `${seen[0].model}/${seen[9].model}`
+    ctx.seen[0].model === "hermes-4-405b" && ctx.seen[9].model === null,
+    `${ctx.seen[0].model}/${ctx.seen[9].model}`
   );
   check("une seule réponse conservée — le verdict", debateResult.tag.startsWith("Verdict · Débat — 3 tours"), debateResult.tag);
   check("le déroulé du débat est complet (10 lignes, toutes done)", debateRows.length === 10 && debateRows.every((r) => r.status === "done"), `${debateRows.length}`);
+}
 
-  // A6.a.bis Débat PARALLÈLE par défaut (F-57) : les 3 voix d'un même tour
-  // partent ensemble — un faux moteur de 15 ms par voix donne ~60 ms en
-  // parallèle, ~150 ms si les 9 tours de voix s'enchaînaient.
+// A6.a.bis Débat PARALLÈLE par défaut (F-57) : les 3 voix d'un même tour
+// partent ensemble — un faux moteur de 15 ms par voix donne ~60 ms en
+// parallèle, ~150 ms si les 9 tours de voix s'enchaînaient.
+async function checkDebateParallel(ctx: UnitCtx) {
   {
     const tPar = Date.now();
     const slowDeps: OrchestratorDeps = {
@@ -203,7 +270,7 @@ async function unitTests() {
         return { content: "avis", reasoning: "", model: "fake" };
       },
     };
-    await orch.runOrchestratedTurn(
+    await ctx.orch.runOrchestratedTurn(
       {
         conversationId: "c1p",
         messageId: "m1p",
@@ -214,7 +281,7 @@ async function unitTests() {
         userContent: "Faut-il migrer ?",
         history: [],
         prompts: { conseiller: "c", juge: "j" },
-        signal,
+        signal: ctx.signal,
         onFlow: () => {},
         onFinalDelta: () => {},
         onFinalStatus: () => {},
@@ -228,12 +295,14 @@ async function unitTests() {
       `${parMs} ms`
     );
   }
+}
 
-  // A6.b Conseil — membres en parallèle, anonymisés, président fusionne
-  seen.length = 0;
+// A6.b Conseil — membres en parallèle, anonymisés, président fusionne
+async function runCouncil(ctx: UnitCtx) {
+  ctx.seen.length = 0;
   let councilRows: any[] = [];
   const t0 = Date.now();
-  const councilResult = await orch.runOrchestratedTurn(
+  const councilResult = await ctx.orch.runOrchestratedTurn(
     {
       conversationId: "c2",
       messageId: "m2",
@@ -244,14 +313,14 @@ async function unitTests() {
       userContent: "Quel cap ?",
       history: [],
       prompts: { membre: "Tu es membre en lecture seule.", president: "{membres} avis anonymisés — fusionne." },
-      signal,
+      signal: ctx.signal,
       onFlow: (rows) => (councilRows = rows),
       onFinalDelta: () => {},
       onFinalStatus: () => {},
     },
-    fakeDeps
+    ctx.fakeDeps
   );
-  check("conseil = 3 membres + président", seen.length === 4, String(seen.length));
+  check("conseil = 3 membres + président", ctx.seen.length === 4, String(ctx.seen.length));
   check(
     "les membres partent en PARALLÈLE (temps < 2 tours séquentiels)",
     Date.now() - t0 < 40,
@@ -259,25 +328,27 @@ async function unitTests() {
   );
   check(
     "le président reçoit les avis ANONYMISÉS (A, B, C)",
-    seen[3].content.includes("Avis A :") && seen[3].content.includes("Avis B :") && !seen[3].content.includes("Membre"),
-    seen[3].content.slice(0, 80)
+    ctx.seen[3].content.includes("Avis A :") && ctx.seen[3].content.includes("Avis B :") && !ctx.seen[3].content.includes("Membre"),
+    ctx.seen[3].content.slice(0, 80)
   );
   check(
     "règle de lecture seule rappelée à chaque membre",
-    seen[0].prompt.includes("lecture seule"),
-    seen[0].prompt.slice(0, 40)
+    ctx.seen[0].prompt.includes("lecture seule"),
+    ctx.seen[0].prompt.slice(0, 40)
   );
   check(
     "{membres} remplacé pour le président",
-    seen[3].prompt.includes("3 avis anonymisés"),
-    seen[3].prompt
+    ctx.seen[3].prompt.includes("3 avis anonymisés"),
+    ctx.seen[3].prompt
   );
   check("une seule réponse conservée — la fusion", councilResult.tag.startsWith("Fusion · Conseil — 3 membres"), councilResult.tag);
+}
 
-  // A6.c Auto — débat → plan → code → test, reprises sur échec prouvé
-  seen.length = 0;
+// A6.c Auto — débat → plan → code → test, reprises sur échec prouvé
+async function runAuto(ctx: UnitCtx) {
+  ctx.seen.length = 0;
   let autoRows: any[] = [];
-  const autoResult = await orch.runOrchestratedTurn(
+  const autoResult = await ctx.orch.runOrchestratedTurn(
     {
       conversationId: "c3",
       messageId: "m3",
@@ -288,14 +359,14 @@ async function unitTests() {
       userContent: "Corrige le bug.",
       history: [],
       prompts: { debat: "Cadrage.", plan: "Plan.", code: "Applique.", test: "Prouve que ça tient.", reprise: "Cause racine — {reprises} restantes." },
-      signal,
+      signal: ctx.signal,
       onFlow: (rows) => (autoRows = rows),
       onFinalDelta: () => {},
       onFinalStatus: () => {},
     },
-    fakeDeps
+    ctx.fakeDeps
   );
-  const labels = seen.map((s) => (s.prompt.includes("Cadrage") ? "debat" : s.prompt.includes("Plan.") ? "plan" : s.prompt.includes("Applique") ? "code" : s.prompt.includes("Prouve") ? "test" : "reprise"));
+  const labels = ctx.seen.map((s) => (s.prompt.includes("Cadrage") ? "debat" : s.prompt.includes("Plan.") ? "plan" : s.prompt.includes("Applique") ? "code" : s.prompt.includes("Prouve") ? "test" : "reprise"));
   check(
     "auto : 1 débat + 1 plan + 1 code + 3 tests + 2 reprises (test initial, re-test après chaque reprise)",
     labels.filter((l) => l === "debat").length === 1 &&
@@ -307,8 +378,8 @@ async function unitTests() {
   );
   check(
     "{reprises} remplacé par le nombre restant",
-    seen.find((s) => s.prompt.includes("Cause racine"))?.prompt.includes("1 restantes") ?? false,
-    seen.find((s) => s.prompt.includes("Cause racine"))?.prompt
+    ctx.seen.find((s) => s.prompt.includes("Cause racine"))?.prompt.includes("1 restantes") ?? false,
+    ctx.seen.find((s) => s.prompt.includes("Cause racine"))?.prompt
   );
   check(
     "le bilan contient le code ET la preuve (une seule réponse)",
@@ -321,17 +392,19 @@ async function unitTests() {
     autoRows.some((r) => r.label.startsWith("Reprise 1/2")),
     JSON.stringify(autoRows.map((r) => r.label))
   );
+}
 
-  // A6.d Chats IA web dans les voix (F-30b) — id transmis tel quel au moteur,
-  // chip du déroulé = site (pas d'id brut ni de libellé long). Fusion : les
-  // ids fusionnés (webchat:<site>) et historiques (<site>:<mode>) pointent
-  // vers le même site.
-  check("shortModel webchat fusionné (« z.ai »)", orch.shortModel("webchat:zai") === "z.ai", orch.shortModel("webchat:zai"));
-  check("shortModel webchat historique (« z.ai »)", orch.shortModel("webchat:zai:answer") === "z.ai", orch.shortModel("webchat:zai:answer"));
-  check("shortModel webchat (« Google AI Studio »)", orch.shortModel("webchat:aistudio") === "Google AI Studio", orch.shortModel("webchat:aistudio"));
-  seen.length = 0;
+// A6.d Chats IA web dans les voix (F-30b) — id transmis tel quel au moteur,
+// chip du déroulé = site (pas d'id brut ni de libellé long). Fusion : les
+// ids fusionnés (webchat:<site>) et historiques (<site>:<mode>) pointent
+// vers le même site.
+async function runWebchatVoices(ctx: UnitCtx) {
+  check("shortModel webchat fusionné (« z.ai »)", ctx.orch.shortModel("webchat:zai") === "z.ai", ctx.orch.shortModel("webchat:zai"));
+  check("shortModel webchat historique (« z.ai »)", ctx.orch.shortModel("webchat:zai:answer") === "z.ai", ctx.orch.shortModel("webchat:zai:answer"));
+  check("shortModel webchat (« Google AI Studio »)", ctx.orch.shortModel("webchat:aistudio") === "Google AI Studio", ctx.orch.shortModel("webchat:aistudio"));
+  ctx.seen.length = 0;
   let wcRows: any[] = [];
-  await orch.runOrchestratedTurn(
+  await ctx.orch.runOrchestratedTurn(
     {
       conversationId: "c4",
       messageId: "m9",
@@ -342,22 +415,27 @@ async function unitTests() {
       userContent: "Question.",
       history: [],
       prompts: { conseiller: "c", juge: "j" },
-      signal,
+      signal: ctx.signal,
       onFlow: (rows) => (wcRows = rows),
       onFinalDelta: () => {},
       onFinalStatus: () => {},
     },
-    fakeDeps
+    ctx.fakeDeps
   );
-  check("voix webchat transmise telle quelle au moteur", seen.some((s) => s.model === "webchat:aistudio:answer"), JSON.stringify(seen.map((s) => s.model)));
+  check("voix webchat transmise telle quelle au moteur", ctx.seen.some((s) => s.model === "webchat:aistudio:answer"), JSON.stringify(ctx.seen.map((s) => s.model)));
   check("chip du déroulé = site du chat web", wcRows.some((r) => r.model === "Google AI Studio"), JSON.stringify(wcRows.map((r) => r.model)));
+}
 
-  // A7. testFailed — le contrat du prompt auto.test
-  check("testFailed détecte ÉCHEC", orch.testFailed("ÉCHEC : rien ne marche"));
-  check("testFailed détecte FAIL", orch.testFailed("FAIL — sortie vide"));
-  check("testFailed ne voit pas d'échec ailleurs", !orch.testFailed("Tout est OK — ÉCHEC absent"));
+// A7. testFailed — le contrat du prompt auto.test
+function checkTestFailed(ctx: UnitCtx) {
+  check("testFailed détecte ÉCHEC", ctx.orch.testFailed("ÉCHEC : rien ne marche"));
+  check("testFailed détecte FAIL", ctx.orch.testFailed("FAIL — sortie vide"));
+  check("testFailed ne voit pas d'échec ailleurs", !ctx.orch.testFailed("Tout est OK — ÉCHEC absent"));
+}
 
-  // A8. Store — persistance du mode (colonnes additives, migration douce)
+// A8. Store — persistance du mode (colonnes additives, migration douce)
+function checkStorePersistence(ctx: UnitCtx) {
+  const store = ctx.store;
   const conv = store.createConversation("QA modes", null, "debate", 5, { members: 4, voices: { debate: { juge: "hermes-4-70b" } } });
   const state = store.getConversationModeState(conv.id);
   check("mode persisté (débat)", state.mode === "debate", state.mode);
@@ -371,8 +449,14 @@ async function unitTests() {
   check("la liste des conversations porte le mode (meta client)", meta?.mode === "council", JSON.stringify(meta?.mode));
   check("mode_config exposé dans les meta", meta?.modeConfig?.members === 5, JSON.stringify(meta?.modeConfig));
 
-  // A9. Déroulé persisté dans le message (mode_tag + mode_flow)
-  // Fork AVANT la corruption : la branche hérite du mode courant (council).
+  ctx.conv = conv;
+}
+
+// A9. Déroulé persisté dans le message (mode_tag + mode_flow)
+// Fork AVANT la corruption : la branche hérite du mode courant (council).
+function checkStoreFlowPersistence(ctx: UnitCtx) {
+  const store = ctx.store;
+  const conv = ctx.conv!;
   const forked = store.forkConversation(conv.id);
   check("le fork hérite du mode", forked?.mode === "council", String(forked?.mode));
   const forkMeta = store.listConversations().find((c) => c.id === forked?.id);
@@ -394,24 +478,56 @@ async function unitTests() {
   const reloaded = store.getMessage(conv.id, msg.id);
   check("modeTag persisté et relu", reloaded?.modeTag === "Verdict · Débat — 3 tours", String(reloaded?.modeTag));
   check("modeFlow persisté et relu (1 ligne)", reloaded?.modeFlow?.length === 1 && reloaded?.modeFlow?.[0].id === "t1-sceptique", JSON.stringify(reloaded?.modeFlow));
+}
 
-  // A10. shortModel — étiquette courte du déroulé
-  check("shortModel Hermes 4 405B → H4 405B", orch.shortModel("hermes-4-405b") === "H4 405B", orch.shortModel("hermes-4-405b") ?? "");
-  check("shortModel null → undefined", orch.shortModel(null) === undefined);
+// A10. shortModel — étiquette courte du déroulé
+function checkShortModel(ctx: UnitCtx) {
+  check("shortModel Hermes 4 405B → H4 405B", ctx.orch.shortModel("hermes-4-405b") === "H4 405B", ctx.orch.shortModel("hermes-4-405b") ?? "");
+  check("shortModel null → undefined", ctx.orch.shortModel(null) === undefined);
+}
 
-  // Nettoyage : la base de test est jetable (fermeture propre + dossier
-  // temporaire retiré — le checkpoint WAL final évite les fichiers -wal
-  // orphelins).
-  store.close();
+// Nettoyage : la base de test est jetable (fermeture propre + dossier
+// temporaire retiré — le checkpoint WAL final évite les fichiers -wal
+// orphelins).
+function closeStore(ctx: UnitCtx, tmpDir: string) {
+  ctx.store.close();
   rmSync(tmpDir, { recursive: true, force: true });
 }
 
 // ── B. Service réel ─────────────────────────────────────────────────────
 
+type ClientSocket = ReturnType<typeof io>;
+
+/** Client du volet B : socket, ack avec délai de garde, conversation créée. */
+interface ServiceCtx {
+  socket: ClientSocket;
+  emitAck: (event: string, payload?: unknown) => Promise<any>;
+  convId?: string;
+  broadcast?: any;
+}
+
 async function serviceTests() {
   console.log("[qa] B — service réel (ports dédiés)");
   const SOCK_URL = process.env.QA_SOCK_URL ?? "http://localhost:3013";
   const socket = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 6000 });
+  await connectSocket(socket);
+
+  const ctx: ServiceCtx = { socket, emitAck: makeEmitAck(socket) };
+
+  await createWithMode(ctx);
+  await createUnknownMode(ctx);
+  await createClampedRounds(ctx);
+  await setConversationMode(ctx);
+  await checkModeBroadcast(ctx);
+  await setUnknownConversation(ctx);
+  await checkModePromptsRoundtrip(ctx);
+  await checkCompareConversation(ctx);
+  await checkModeModelRoundtrip(ctx);
+
+  socket.close();
+}
+
+async function connectSocket(socket: ClientSocket) {
   try {
     await new Promise<void>((resolve, reject) => {
       socket.on("connect", () => resolve());
@@ -424,50 +540,71 @@ async function serviceTests() {
       `service non lancé — démarrez : HERMES_CHAT_DB=/tmp/qa-f30/hermes.sqlite HERMES_CHAT_PORT=3013 HERMES_CHAT_FILES_PORT=3014 bun index.ts (${(err as Error).message})`
     );
   }
+}
 
-  function emitAck(event: string, payload?: unknown): Promise<any> {
+function makeEmitAck(socket: ClientSocket) {
+  return function emitAck(event: string, payload?: unknown): Promise<any> {
     return new Promise((resolve) => {
       const t = setTimeout(() => resolve(null), 8000);
       if (payload === undefined) socket.emit(event, (res: any) => { clearTimeout(t); resolve(res); });
       else socket.emit(event, payload, (res: any) => { clearTimeout(t); resolve(res); });
     });
-  }
+  };
+}
 
-  // B1. conversations:create avec mode — résolu et borné côté service
-  const created = await emitAck("conversations:create", {
+// B1. conversations:create avec mode — résolu et borné côté service
+async function createWithMode(ctx: ServiceCtx) {
+  const created = await ctx.emitAck("conversations:create", {
     mode: "debate",
     modeConfig: { rounds: 3, voices: { debate: { sceptique: "hermes-4-405b" } } },
   });
   check("conversations:create avec mode débat", created?.conversation?.mode === "debate", JSON.stringify(created?.conversation?.mode));
   check("la meta porte les tours et la config", created?.conversation?.modeRounds === 3 && created?.conversation?.modeConfig?.voices?.debate?.sceptique === "hermes-4-405b", JSON.stringify(created?.conversation?.modeConfig));
-  const created2 = await emitAck("conversations:create", { mode: "obsolète" });
-  check("mode inconnu à la création → chat (jamais d'écran cassé)", (created2?.conversation?.mode ?? "chat") === "chat", JSON.stringify(created2?.conversation?.mode));
-  const created3 = await emitAck("conversations:create", { mode: "debate", modeConfig: { rounds: 50 } });
-  check("bornes appliquées à la création (rounds 50 → 10)", created3?.conversation?.modeRounds === 10, JSON.stringify(created3?.conversation?.modeRounds));
 
-  // B2. conversations:setMode — ack + diffusion à toutes les sessions
-  const convId = created?.conversation?.id;
-  let broadcast: any = null;
-  socket.on("conversations:mode", (p: any) => {
-    if (p.conversationId === convId) broadcast = p;
+  ctx.convId = created?.conversation?.id;
+}
+
+async function createUnknownMode(ctx: ServiceCtx) {
+  const created2 = await ctx.emitAck("conversations:create", { mode: "obsolète" });
+  check("mode inconnu à la création → chat (jamais d'écran cassé)", (created2?.conversation?.mode ?? "chat") === "chat", JSON.stringify(created2?.conversation?.mode));
+}
+
+async function createClampedRounds(ctx: ServiceCtx) {
+  const created3 = await ctx.emitAck("conversations:create", { mode: "debate", modeConfig: { rounds: 50 } });
+  check("bornes appliquées à la création (rounds 50 → 10)", created3?.conversation?.modeRounds === 10, JSON.stringify(created3?.conversation?.modeRounds));
+}
+
+// B2. conversations:setMode — ack + diffusion à toutes les sessions
+async function setConversationMode(ctx: ServiceCtx) {
+  const convId = ctx.convId;
+  ctx.socket.on("conversations:mode", (p: any) => {
+    if (p.conversationId === convId) ctx.broadcast = p;
   });
-  const setMode = await emitAck("conversations:setMode", {
+  const setMode = await ctx.emitAck("conversations:setMode", {
     conversationId: convId,
     mode: "council",
     config: { members: 4, retries: 9 },
   });
   check("setMode → {ok, conversation}", setMode?.ok === true && setMode?.conversation?.mode === "council", JSON.stringify(setMode?.conversation?.mode));
   check("bornes revalidées au setMode (members 4, retries 9 → 3)", setMode?.conversation?.modeConfig?.members === 4 && setMode?.conversation?.modeConfig?.retries === 3, JSON.stringify(setMode?.conversation?.modeConfig));
-  await new Promise((r) => setTimeout(r, 150));
-  check("diffusion conversations:mode reçue", broadcast?.mode === "council", JSON.stringify(broadcast?.mode));
-  const setBad = await emitAck("conversations:setMode", { conversationId: "inexistant", mode: "chat" });
-  check("conversation inconnue → erreur propre", setBad?.ok !== true && typeof setBad?.error === "string", JSON.stringify(setBad));
+}
 
-  // B3. La consigne éditée est enregistrée côté service (clé unique JSON) ;
-  // la revalidation des 4 000 caractères à la résolution est prouvée en A4 —
-  // ici : roundtrip d'une surcharge valide, puis nettoyage.
-  await emitAck("settings:set", { key: "hermes.modes.prompts", value: JSON.stringify({ plan: { main: "Consigne QA {tours}." } }) });
-  const reloaded = await emitAck("settings:get", { key: "hermes.modes.prompts" });
+async function checkModeBroadcast(ctx: ServiceCtx) {
+  await new Promise((r) => setTimeout(r, 150));
+  check("diffusion conversations:mode reçue", ctx.broadcast?.mode === "council", JSON.stringify(ctx.broadcast?.mode));
+}
+
+async function setUnknownConversation(ctx: ServiceCtx) {
+  const setBad = await ctx.emitAck("conversations:setMode", { conversationId: "inexistant", mode: "chat" });
+  check("conversation inconnue → erreur propre", setBad?.ok !== true && typeof setBad?.error === "string", JSON.stringify(setBad));
+}
+
+// B3. La consigne éditée est enregistrée côté service (clé unique JSON) ;
+// la revalidation des 4 000 caractères à la résolution est prouvée en A4 —
+// ici : roundtrip d'une surcharge valide, puis nettoyage.
+async function checkModePromptsRoundtrip(ctx: ServiceCtx) {
+  await ctx.emitAck("settings:set", { key: "hermes.modes.prompts", value: JSON.stringify({ plan: { main: "Consigne QA {tours}." } }) });
+  const reloaded = await ctx.emitAck("settings:get", { key: "hermes.modes.prompts" });
   let kept = "";
   try {
     const parsed = JSON.parse(String(reloaded?.value ?? "{}"));
@@ -475,19 +612,24 @@ async function serviceTests() {
   } catch { /* rien */ }
   check("surcharge de consigne enregistrée côté service (settings:get/set)", kept === "Consigne QA {tours}.", String(reloaded?.value));
   check("les mots-clés partent non interpolés (remplacés au tour, jamais en base)", kept.includes("{tours}"), kept);
-  await emitAck("settings:set", { key: "hermes.modes.prompts", value: "" });
+  await ctx.emitAck("settings:set", { key: "hermes.modes.prompts", value: "" });
+}
 
-  // B4. chat:send en mode Comparer sans paire explicite : le service
-  // re-split selon le mode — le refus propre du tour concurrent reste intact.
-  // (pas de LLM réel ici : on vérifie uniquement l'ack « compare » du service
-  // avec une paire explicite — l'orchestration complète est couverte en A.)
-  const cmp = await emitAck("conversations:create", { mode: "compare", modeConfig: { voices: { compare: { a: "hermes-4-405b", b: "hermes-4-70b" } } } });
+// B4. chat:send en mode Comparer sans paire explicite : le service
+// re-split selon le mode — le refus propre du tour concurrent reste intact.
+// (pas de LLM réel ici : on vérifie uniquement l'ack « compare » du service
+// avec une paire explicite — l'orchestration complète est couverte en A.)
+async function checkCompareConversation(ctx: ServiceCtx) {
+  const cmp = await ctx.emitAck("conversations:create", { mode: "compare", modeConfig: { voices: { compare: { a: "hermes-4-405b", b: "hermes-4-70b" } } } });
   check("conversation Comparer créée avec ses voix", cmp?.conversation?.mode === "compare" && cmp?.conversation?.modeConfig?.voices?.compare?.a === "hermes-4-405b", JSON.stringify(cmp?.conversation?.modeConfig));
+}
 
-  // B5. Modèle du mode (F-30b) — la config.model roundtrippe via setMode :
-  // chat web normalisé au format fusionné (historique accepté), id invalide
-  // → null (jamais de plantage).
-  const setModel = await emitAck("conversations:setMode", {
+// B5. Modèle du mode (F-30b) — la config.model roundtrippe via setMode :
+// chat web normalisé au format fusionné (historique accepté), id invalide
+// → null (jamais de plantage).
+async function checkModeModelRoundtrip(ctx: ServiceCtx) {
+  const convId = ctx.convId;
+  const setModel = await ctx.emitAck("conversations:setMode", {
     conversationId: convId,
     mode: "plan",
     config: { model: { plan: "webchat:zai:answer", chat: 42 } },
@@ -502,8 +644,6 @@ async function serviceTests() {
     setModel?.conversation?.modeConfig?.model?.chat === null,
     JSON.stringify(setModel?.conversation?.modeConfig?.model)
   );
-
-  socket.close();
 }
 
 // ── Enchaînement ────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@
 //     requêtes du faux serveur), résumé injecté en tête du payload final.
 //     F-16 au passage : bouton « Lire en continu » pendant le stream.
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
 import { io } from "socket.io-client";
 import { authService } from "./qa-socket";
 
@@ -134,6 +134,363 @@ function check(label: string, ok: boolean, extra = "") {
 const BASE = "http://localhost:8181/";
 const bigMsg = (i: number) => `Contexte de test ${i} pour la conversation longue. ` + "a".repeat(22000 - 40);
 
+// ── État partagé du run, passé par référence à chaque phase ────────────
+type Contexte = {
+  page: Page;
+  pageErrors: string[];
+  providerId?: string | null;
+  bigConvId?: string | null;
+};
+
+// ── Phase A : le volet Paramètres, section par section ─────────────────
+async function verifierOutils(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  // Outils
+  await page.getByRole("button", { name: "Outils", exact: true }).click();
+  await page.waitForTimeout(300);
+  let pane = await page.locator("section").last().innerText();
+  check("Outils : recherche web listée", /Recherche web/.test(pane));
+  check("Outils : pastille « sans clé » (aucune clé Tavily/Exa dans cet env)", /sans clé/.test(pane));
+  check("Outils : voix présente", /Voix — dictée et lecture/.test(pane) && /présent/.test(pane));
+  check("Outils : génération d'images verrouillée gateway", /Génération d'images/.test(pane) && /gateway/.test(pane));
+  const manageBtn = page.getByRole("button", { name: "Gérer les clés" });
+  check("Outils : lien « Gérer les clés »", (await manageBtn.count()) === 1);
+  await manageBtn.click();
+  await page.waitForTimeout(300);
+  pane = await page.locator("section").last().innerText();
+  check("Outils → navigation vers Clés de services", /Tavily|service d'API|Clés/i.test(pane));
+}
+
+async function verifierSkills(ctx: Contexte): Promise<string> {
+  const page = ctx.page;
+  // Skills
+  await page.getByRole("button", { name: "Skills", exact: true }).click();
+  await page.waitForTimeout(300);
+  let pane = await page.locator("section").last().innerText();
+  check("Skills : état vide honnête", /Aucun skill pour l'instant/.test(pane));
+  check("Skills : rien de simulé (mention gateway)", /gateway/.test(pane));
+  await page.getByRole("button", { name: "Presets de prompt" }).click();
+  await page.waitForTimeout(300);
+  pane = await page.locator("section").last().innerText();
+  check("Skills → lien croisé vers Hermes (presets)", /Instructions personnalisées/.test(pane));
+  return pane;
+}
+
+async function verifierCarteHermes(ctx: Contexte, pane: string): Promise<void> {
+  const page = ctx.page;
+  // Hermes : carte Conversations longues
+  check("Hermes : carte « Conversations longues »", /Conversations longues/.test(pane));
+  check("Hermes : fenêtre du modèle affichée", /Fenêtre du modèle/.test(pane) && /jetons/.test(pane));
+  const autoSwitch = page.locator('button[role="switch"][aria-label*="résumé automatique"]');
+  check("Hermes : interrupteur résumé automatique", (await autoSwitch.count()) === 1);
+  await autoSwitch.click();
+  await page.waitForTimeout(300);
+  check(
+    "Hermes : activation persistée (hermes.compaction.auto)",
+    (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.compaction.auto"))) === "true",
+  );
+  check(
+    "Hermes : seuil visible après activation",
+    (await page.locator('input[aria-label="Seuil du résumé automatique"]').count()) === 1,
+  );
+}
+
+async function verifierProfils(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  // Profils — repartir d'une liste vide côté service (idempotence du QA :
+  // un run interrompu peut laisser des profils derrière lui).
+  await emit("settings:set", { key: "hermes.profiles", value: "[]" });
+  await page.getByRole("button", { name: "Profils", exact: true }).click();
+  await page.waitForTimeout(300);
+  let pane = await page.locator("section").last().innerText();
+  check("Profils : état vide au départ", /Aucun profil/.test(pane));
+  await page.getByRole("button", { name: "Créer un profil" }).click();
+  await page.waitForTimeout(200);
+  await page.getByLabel("Nom du profil").fill("QA Profil");
+  check("Profils : aperçu « Sera capturé »", /Sera capturé/.test(await page.locator("section").last().innerText()));
+  await page.getByRole("button", { name: "Créer", exact: true }).click();
+  await page.waitForTimeout(500);
+  pane = await page.locator("section").last().innerText();
+  check("Profils : ligne créée + résumé", /QA Profil/.test(pane) && /web coupé/.test(pane));
+  await page.getByRole("button", { name: "Appliquer", exact: true }).first().click();
+  await page.waitForTimeout(400);
+  pane = await page.locator("section").last().innerText();
+  check("Profils : flash « appliqué »", /appliqué — effet au prochain tour|appliqué/.test(pane));
+  check(
+    "Profils : marqueur appliqué persisté",
+    typeof (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.profiles.applied"))) === "string",
+  );
+  check(
+    "Profils : application écrit les réglages capturés (web=false)",
+    (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.tools.web"))) === "false",
+  );
+  // La liste vit côté service : elle survit à un rechargement.
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(2000);
+  await page.locator('button[aria-label="Ouvrir les paramètres"]').click();
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Profils", exact: true }).click();
+  await page.waitForTimeout(400);
+  check("Profils : liste servie par le service (reload)", /QA Profil/.test(await page.locator("section").last().innerText()));
+  // Nettoyage : dupliquer puis tout supprimer
+  await page.getByRole("button", { name: "Dupliquer QA Profil", exact: true }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Supprimer QA Profil", exact: true }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "Supprimer QA Profil (copie)", exact: true }).click();
+  await page.waitForTimeout(400);
+  check(
+    "Profils : marqueur appliqué retiré à la suppression",
+    (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.profiles.applied"))) === null,
+  );
+}
+
+async function verifierSysteme(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  // Système
+  await page.getByRole("button", { name: "Système", exact: true }).click();
+  await page.waitForTimeout(300);
+  let pane = await page.locator("section").last().innerText();
+  const rev = await page.evaluate(() => document.body.innerText.match(/[0-9a-f]{7}|inconnue/)?.[0] ?? "");
+  check("Système : révision git affichée (7 hex ou inconnue)", /^[0-9a-f]{7}$|^inconnue$/.test(rev), rev);
+  check("Système : chrome-headless présent", /Rendu \(chrome-headless\).*présent/s.test(pane) || /présent/.test(pane));
+  check("Système : profils de rendu + Nettoyer", /Profils de rendu/.test(pane) && /Nettoyer maintenant/.test(pane));
+  check("Système : moteur verrouillé gateway (jamais simulé)", /Moteur Hermes/.test(pane) && /gateway/.test(pane));
+}
+
+async function phaseParametres(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  try {
+    await page.locator('button[aria-label="Ouvrir les paramètres"]').click();
+    await page.waitForTimeout(400);
+
+    await verifierOutils(ctx);
+    const pane = await verifierSkills(ctx);
+    await verifierCarteHermes(ctx, pane);
+    await verifierProfils(ctx);
+    await verifierSysteme(ctx);
+
+    await page.getByRole("button", { name: "Fermer les paramètres" }).click();
+    await page.waitForTimeout(300);
+  } catch (e) {
+    check("Phase A (volet)", false, String(e).slice(0, 100));
+  } finally {
+    // Le volet doit être fermé quoi qu'il arrive (Phase B a besoin du composer).
+    await page
+      .getByRole("button", { name: "Fermer les paramètres" })
+      .click()
+      .catch(() => {});
+    await page.waitForTimeout(300);
+  }
+}
+
+// ── Phase B : fournisseur mock, F-16, compaction automatique ───────────
+async function installerFournisseur(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  // 1. Fournisseur mock + clé
+  const add = await emit("providers:add", { name: `http://127.0.0.1:${MOCK_PORT}`, kind: "llm" });
+  ctx.providerId = add.provider?.id ?? null;
+  check("providers:add mock v24", !!ctx.providerId, add.error ?? "");
+  const key = await emit("providers:add-key", {
+    providerId: ctx.providerId,
+    label: "Clé mock v24",
+    secret: MOCK_SECRET,
+  });
+  check("providers:add-key", !!key.key?.id);
+  await page.waitForTimeout(1200); // models:changed → sélecteur vivant
+}
+
+async function verifierLectureContinue(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  // 2. F-16 : un tour lent, bouton « Lire en continu » pendant le stream
+  const box = page.locator("textarea").last();
+  await box.click();
+  await box.fill("Réponds lentement TRESLENT en deux phrases assez longues.");
+  await box.press("Enter");
+  await page.waitForTimeout(2100); // premier delta à ~1 400 ms (TRESLENT)
+  const readBtn = page.getByRole("button", { name: "Lire en continu" });
+  check("F-16 : bouton « Lire en continu » pendant le stream", (await readBtn.count()) === 1);
+  if (await readBtn.count()) {
+    await readBtn.click();
+    await page.waitForTimeout(200);
+    const pressed = await page.getByRole("button", { name: "Couper la lecture" }).getAttribute("aria-pressed");
+    check("F-16 : lecture active (aria-pressed)", pressed === "true");
+    const voices = await page.evaluate(() =>
+      typeof speechSynthesis !== "undefined" ? speechSynthesis.getVoices().length : -1
+    );
+    const pending = await page.evaluate(() =>
+      typeof speechSynthesis !== "undefined"
+        ? speechSynthesis.pending || speechSynthesis.speaking
+        : false
+    );
+    // Headless Chromium est souvent livré sans voix : speak() est mis en
+    // file mais rien ne « parle » — l'absence de voix n'est pas un défaut
+    // du code, la file reste démontrée par pending.
+    check(
+      "F-16 : file speechSynthesis alimentée (headless sans voix admis)",
+      pending === true || voices === 0,
+      `voices=${voices} pending=${pending}`,
+    );
+    await page.getByRole("button", { name: "Couper la lecture" }).click();
+    await page.waitForTimeout(200);
+    const off = await page.evaluate(() => !speechSynthesis.speaking && !speechSynthesis.pending);
+    check("F-16 : coupure = silence immédiat", off === true);
+  }
+  await page.waitForTimeout(4500); // fin du tour lent
+}
+
+async function semerConversationLongue(ctx: Contexte): Promise<void> {
+  // 3. Conversation longue : 11 tours semés via le socket (service),
+  //    page ouverte dessus — le hook suivra par les broadcasts.
+  const conv = await emit("conversations:create", { title: null });
+  ctx.bigConvId = conv.conversation?.id ?? null;
+  check("conversation longue créée", !!ctx.bigConvId);
+  for (let i = 1; i <= 11; i++) {
+    const send = await emit("chat:send", {
+      conversationId: ctx.bigConvId,
+      content: bigMsg(i),
+      model: "mock-mini",
+    });
+    if (send?.error) {
+      check(`tour semé ${i}`, false, send.error);
+      continue;
+    }
+    await waitEvent(
+      "stream:done",
+      (p) => p?.conversationId === ctx.bigConvId,
+      15000,
+    ).catch(() => null);
+  }
+  check("11 tours semés via le service", true, `${requests.length} requêtes au mock`);
+}
+
+async function ouvrirEtArmerCompaction(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  // 4. Ouvrir la conversation dans l'UI + armer la compaction (50 %)
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(2000);
+  await page.getByText(/Contexte de test 1/).first().click();
+  await page.waitForTimeout(900);
+  await page.evaluate(() => {
+    localStorage.setItem("hermes-ui:hermes.compaction.auto", "true");
+    localStorage.setItem("hermes-ui:hermes.compaction.threshold", "50");
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(2000);
+  await page.getByText(/Contexte de test 1/).first().click();
+  await page.waitForTimeout(900);
+}
+
+async function verifierCompaction(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  // 5. Dernier envoi PAR L'UI : la décision doit déclencher le résumé.
+  // Le socket du script écoute aussi le broadcast (il va à tous les clients).
+  let broadcastSeen: any = null;
+  const onBroadcast = (p: any) => {
+    if (p?.conversationId === ctx.bigConvId) broadcastSeen = p;
+  };
+  socket.on("conversation:compacted", onBroadcast);
+  const before = requests.length;
+  // Sonde page : la jauge du composer (title de l'anneau) avant l'envoi.
+  const gaugeBefore = await page
+    .locator('[title^="Contexte :"]')
+    .first()
+    .getAttribute("title")
+    .catch(() => null);
+  const box2 = page.locator("textarea").last();
+  await box2.click();
+  await box2.fill(bigMsg(12));
+  await box2.press("Enter");
+  // Attendre le toast de confirmation (max 30 s) — le nôtre (v2.4) ou
+  // celui du hook existant (F-01, « Contexte compacté ») : l'un des deux
+  // prouve que la page a reçu le broadcast.
+  const toast = page.getByText(/Résumé automatique créé|Contexte compacté/);
+  let toasted = false;
+  try {
+    await toast.first().waitFor({ state: "visible", timeout: 30000 });
+    toasted = true;
+  } catch {
+    toasted = false;
+  }
+  check("auto-compact : toast de confirmation (v2.4 ou hook)", toasted);
+  await page.waitForTimeout(2500); // le tour part après le résumé
+
+  // Sonde page : la jauge doit avoir chuté (le résumé remplace l'historique).
+  const gaugeAfter = await page
+    .locator('[title^="Contexte :"]')
+    .first()
+    .getAttribute("title")
+    .catch(() => null);
+  check(
+    "auto-compact : la page a bien reçu le compact (jauge reçue)",
+    !!gaugeBefore && !!gaugeAfter && gaugeBefore !== gaugeAfter,
+    `avant="${gaugeBefore}" après="${gaugeAfter}"`,
+  );
+
+  const after = requests.slice(before);
+  const summarize = after.find((r) => !r.stream);
+  const finalTurn = [...after].reverse().find((r) => r.stream);
+  check("auto-compact : synthèse AVANT le tour (ordre au mock)", !!summarize && !!finalTurn,
+    `ordres: ${after.map((r) => (r.stream ? "S" : "Z")).join(",")}`);
+  check(
+    "auto-compact : le résumé est en tête de l'historique du tour (après le prompt système)",
+    !!finalTurn && /^\[Résumé des \d+ premiers messages/.test(finalTurn.second),
+    (finalTurn?.second ?? "").slice(0, 60),
+  );
+  check(
+    "auto-compact : le tour porte bien le nouveau message utilisateur",
+    !!finalTurn && /Contexte de test 12/.test(finalTurn.last),
+  );
+  socket.off("conversation:compacted", onBroadcast);
+  check(
+    "auto-compact : broadcast conversation:compacted vu par un 3e client",
+    !!broadcastSeen && !!broadcastSeen.compact,
+    broadcastSeen ? `summaryChars=${broadcastSeen.compact?.summaryChars}` : "jamais reçu",
+  );
+}
+
+async function journalFinDeRun(ctx: Contexte): Promise<void> {
+  const page = ctx.page;
+  // Diagnostic : journal du mock + dernier état du fil.
+  console.log(
+    "    journal mock (fin de run) :",
+    requests.slice(-4).map((r) => `#${r.i}${r.stream ? "S" : "Z"}`).join(" "),
+  );
+  const bodyTail = (await page.locator("body").innerText().catch(() => "")).slice(-300);
+  console.log("    fin du fil : " + JSON.stringify(bodyTail.slice(-160)));
+}
+
+async function nettoyerPhaseB(ctx: Contexte): Promise<void> {
+  // Nettoyage : conversations + fournisseur
+  if (ctx.bigConvId) await emit("conversations:delete", { id: ctx.bigConvId }).catch(() => {});
+  const convs = await emit("conversations:list");
+  for (const c of convs.conversations ?? []) {
+    if (/Contexte de test|TRESLENT|lentement/i.test(c.title ?? "")) {
+      await emit("conversations:delete", { id: c.id }).catch(() => {});
+    }
+  }
+  if (ctx.providerId) await emit("providers:remove", { id: ctx.providerId }).catch(() => {});
+  if (ctx.pageErrors.length) {
+    console.log("  ⚠ erreurs de page pendant le run :");
+    for (const e of ctx.pageErrors.slice(0, 8)) console.log("    " + e.slice(0, 160));
+  }
+}
+
+async function phaseCompaction(ctx: Contexte): Promise<void> {
+  try {
+    await installerFournisseur(ctx);
+    await verifierLectureContinue(ctx);
+    await semerConversationLongue(ctx);
+    await ouvrirEtArmerCompaction(ctx);
+    await verifierCompaction(ctx);
+    await journalFinDeRun(ctx);
+  } catch (e) {
+    check("Phase B (compaction automatique)", false, String(e).slice(0, 100));
+  } finally {
+    await nettoyerPhaseB(ctx);
+  }
+}
+
 async function main() {
   await new Promise<void>((resolve) => {
     if (socket.connected) resolve();
@@ -150,301 +507,15 @@ async function main() {
   await page.goto(BASE, { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
 
+  const ctx: Contexte = { page, pageErrors };
+
   // ════ Phase A — le volet Paramètres ════════════════════════════════
   console.log("— Phase A : volet, sections v2.4 —");
-  try {
-    await page.locator('button[aria-label="Ouvrir les paramètres"]').click();
-    await page.waitForTimeout(400);
-
-    // Outils
-    await page.getByRole("button", { name: "Outils", exact: true }).click();
-    await page.waitForTimeout(300);
-    let pane = await page.locator("section").last().innerText();
-    check("Outils : recherche web listée", /Recherche web/.test(pane));
-    check("Outils : pastille « sans clé » (aucune clé Tavily/Exa dans cet env)", /sans clé/.test(pane));
-    check("Outils : voix présente", /Voix — dictée et lecture/.test(pane) && /présent/.test(pane));
-    check("Outils : génération d'images verrouillée gateway", /Génération d'images/.test(pane) && /gateway/.test(pane));
-    const manageBtn = page.getByRole("button", { name: "Gérer les clés" });
-    check("Outils : lien « Gérer les clés »", (await manageBtn.count()) === 1);
-    await manageBtn.click();
-    await page.waitForTimeout(300);
-    pane = await page.locator("section").last().innerText();
-    check("Outils → navigation vers Clés de services", /Tavily|service d'API|Clés/i.test(pane));
-
-    // Skills
-    await page.getByRole("button", { name: "Skills", exact: true }).click();
-    await page.waitForTimeout(300);
-    pane = await page.locator("section").last().innerText();
-    check("Skills : état vide honnête", /Aucun skill pour l'instant/.test(pane));
-    check("Skills : rien de simulé (mention gateway)", /gateway/.test(pane));
-    await page.getByRole("button", { name: "Presets de prompt" }).click();
-    await page.waitForTimeout(300);
-    pane = await page.locator("section").last().innerText();
-    check("Skills → lien croisé vers Hermes (presets)", /Instructions personnalisées/.test(pane));
-
-    // Hermes : carte Conversations longues
-    check("Hermes : carte « Conversations longues »", /Conversations longues/.test(pane));
-    check("Hermes : fenêtre du modèle affichée", /Fenêtre du modèle/.test(pane) && /jetons/.test(pane));
-    const autoSwitch = page.locator('button[role="switch"][aria-label*="résumé automatique"]');
-    check("Hermes : interrupteur résumé automatique", (await autoSwitch.count()) === 1);
-    await autoSwitch.click();
-    await page.waitForTimeout(300);
-    check(
-      "Hermes : activation persistée (hermes.compaction.auto)",
-      (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.compaction.auto"))) === "true",
-    );
-    check(
-      "Hermes : seuil visible après activation",
-      (await page.locator('input[aria-label="Seuil du résumé automatique"]').count()) === 1,
-    );
-
-    // Profils — repartir d'une liste vide côté service (idempotence du QA :
-    // un run interrompu peut laisser des profils derrière lui).
-    await emit("settings:set", { key: "hermes.profiles", value: "[]" });
-    await page.getByRole("button", { name: "Profils", exact: true }).click();
-    await page.waitForTimeout(300);
-    pane = await page.locator("section").last().innerText();
-    check("Profils : état vide au départ", /Aucun profil/.test(pane));
-    await page.getByRole("button", { name: "Créer un profil" }).click();
-    await page.waitForTimeout(200);
-    await page.getByLabel("Nom du profil").fill("QA Profil");
-    check("Profils : aperçu « Sera capturé »", /Sera capturé/.test(await page.locator("section").last().innerText()));
-    await page.getByRole("button", { name: "Créer", exact: true }).click();
-    await page.waitForTimeout(500);
-    pane = await page.locator("section").last().innerText();
-    check("Profils : ligne créée + résumé", /QA Profil/.test(pane) && /web coupé/.test(pane));
-    await page.getByRole("button", { name: "Appliquer", exact: true }).first().click();
-    await page.waitForTimeout(400);
-    pane = await page.locator("section").last().innerText();
-    check("Profils : flash « appliqué »", /appliqué — effet au prochain tour|appliqué/.test(pane));
-    check(
-      "Profils : marqueur appliqué persisté",
-      typeof (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.profiles.applied"))) === "string",
-    );
-    check(
-      "Profils : application écrit les réglages capturés (web=false)",
-      (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.tools.web"))) === "false",
-    );
-    // La liste vit côté service : elle survit à un rechargement.
-    await page.reload({ waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
-    await page.locator('button[aria-label="Ouvrir les paramètres"]').click();
-    await page.waitForTimeout(300);
-    await page.getByRole("button", { name: "Profils", exact: true }).click();
-    await page.waitForTimeout(400);
-    check("Profils : liste servie par le service (reload)", /QA Profil/.test(await page.locator("section").last().innerText()));
-    // Nettoyage : dupliquer puis tout supprimer
-    await page.getByRole("button", { name: "Dupliquer QA Profil", exact: true }).click();
-    await page.waitForTimeout(300);
-    await page.getByRole("button", { name: "Supprimer QA Profil", exact: true }).click();
-    await page.waitForTimeout(300);
-    await page.getByRole("button", { name: "Supprimer QA Profil (copie)", exact: true }).click();
-    await page.waitForTimeout(400);
-    check(
-      "Profils : marqueur appliqué retiré à la suppression",
-      (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.profiles.applied"))) === null,
-    );
-
-    // Système
-    await page.getByRole("button", { name: "Système", exact: true }).click();
-    await page.waitForTimeout(300);
-    pane = await page.locator("section").last().innerText();
-    const rev = await page.evaluate(() => document.body.innerText.match(/[0-9a-f]{7}|inconnue/)?.[0] ?? "");
-    check("Système : révision git affichée (7 hex ou inconnue)", /^[0-9a-f]{7}$|^inconnue$/.test(rev), rev);
-    check("Système : chrome-headless présent", /Rendu \(chrome-headless\).*présent/s.test(pane) || /présent/.test(pane));
-    check("Système : profils de rendu + Nettoyer", /Profils de rendu/.test(pane) && /Nettoyer maintenant/.test(pane));
-    check("Système : moteur verrouillé gateway (jamais simulé)", /Moteur Hermes/.test(pane) && /gateway/.test(pane));
-    await page.getByRole("button", { name: "Fermer les paramètres" }).click();
-    await page.waitForTimeout(300);
-  } catch (e) {
-    check("Phase A (volet)", false, String(e).slice(0, 100));
-  } finally {
-    // Le volet doit être fermé quoi qu'il arrive (Phase B a besoin du composer).
-    await page
-      .getByRole("button", { name: "Fermer les paramètres" })
-      .click()
-      .catch(() => {});
-    await page.waitForTimeout(300);
-  }
+  await phaseParametres(ctx);
 
   // ════ Phase B — faux fournisseur, F-16, compaction automatique ═════
   console.log("— Phase B : fournisseur mock, F-16, compaction automatique —");
-  let providerId: string | null = null;
-  let bigConvId: string | null = null;
-  try {
-    // 1. Fournisseur mock + clé
-    const add = await emit("providers:add", { name: `http://127.0.0.1:${MOCK_PORT}`, kind: "llm" });
-    providerId = add.provider?.id ?? null;
-    check("providers:add mock v24", !!providerId, add.error ?? "");
-    const key = await emit("providers:add-key", {
-      providerId,
-      label: "Clé mock v24",
-      secret: MOCK_SECRET,
-    });
-    check("providers:add-key", !!key.key?.id);
-    await page.waitForTimeout(1200); // models:changed → sélecteur vivant
-
-    // 2. F-16 : un tour lent, bouton « Lire en continu » pendant le stream
-    const box = page.locator("textarea").last();
-    await box.click();
-    await box.fill("Réponds lentement TRESLENT en deux phrases assez longues.");
-    await box.press("Enter");
-    await page.waitForTimeout(2100); // premier delta à ~1 400 ms (TRESLENT)
-    const readBtn = page.getByRole("button", { name: "Lire en continu" });
-    check("F-16 : bouton « Lire en continu » pendant le stream", (await readBtn.count()) === 1);
-    if (await readBtn.count()) {
-      await readBtn.click();
-      await page.waitForTimeout(200);
-      const pressed = await page.getByRole("button", { name: "Couper la lecture" }).getAttribute("aria-pressed");
-      check("F-16 : lecture active (aria-pressed)", pressed === "true");
-      const voices = await page.evaluate(() =>
-        typeof speechSynthesis !== "undefined" ? speechSynthesis.getVoices().length : -1
-      );
-      const pending = await page.evaluate(() =>
-        typeof speechSynthesis !== "undefined"
-          ? speechSynthesis.pending || speechSynthesis.speaking
-          : false
-      );
-      // Headless Chromium est souvent livré sans voix : speak() est mis en
-      // file mais rien ne « parle » — l'absence de voix n'est pas un défaut
-      // du code, la file reste démontrée par pending.
-      check(
-        "F-16 : file speechSynthesis alimentée (headless sans voix admis)",
-        pending === true || voices === 0,
-        `voices=${voices} pending=${pending}`,
-      );
-      await page.getByRole("button", { name: "Couper la lecture" }).click();
-      await page.waitForTimeout(200);
-      const off = await page.evaluate(() => !speechSynthesis.speaking && !speechSynthesis.pending);
-      check("F-16 : coupure = silence immédiat", off === true);
-    }
-    await page.waitForTimeout(4500); // fin du tour lent
-
-    // 3. Conversation longue : 11 tours semés via le socket (service),
-    //    page ouverte dessus — le hook suivra par les broadcasts.
-    const conv = await emit("conversations:create", { title: null });
-    bigConvId = conv.conversation?.id ?? null;
-    check("conversation longue créée", !!bigConvId);
-    for (let i = 1; i <= 11; i++) {
-      const send = await emit("chat:send", {
-        conversationId: bigConvId,
-        content: bigMsg(i),
-        model: "mock-mini",
-      });
-      if (send?.error) {
-        check(`tour semé ${i}`, false, send.error);
-        continue;
-      }
-      await waitEvent(
-        "stream:done",
-        (p) => p?.conversationId === bigConvId,
-        15000,
-      ).catch(() => null);
-    }
-    check("11 tours semés via le service", true, `${requests.length} requêtes au mock`);
-
-    // 4. Ouvrir la conversation dans l'UI + armer la compaction (50 %)
-    await page.reload({ waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
-    await page.getByText(/Contexte de test 1/).first().click();
-    await page.waitForTimeout(900);
-    await page.evaluate(() => {
-      localStorage.setItem("hermes-ui:hermes.compaction.auto", "true");
-      localStorage.setItem("hermes-ui:hermes.compaction.threshold", "50");
-    });
-    await page.reload({ waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
-    await page.getByText(/Contexte de test 1/).first().click();
-    await page.waitForTimeout(900);
-
-    // 5. Dernier envoi PAR L'UI : la décision doit déclencher le résumé.
-    // Le socket du script écoute aussi le broadcast (il va à tous les clients).
-    let broadcastSeen: any = null;
-    const onBroadcast = (p: any) => {
-      if (p?.conversationId === bigConvId) broadcastSeen = p;
-    };
-    socket.on("conversation:compacted", onBroadcast);
-    const before = requests.length;
-    // Sonde page : la jauge du composer (title de l'anneau) avant l'envoi.
-    const gaugeBefore = await page
-      .locator('[title^="Contexte :"]')
-      .first()
-      .getAttribute("title")
-      .catch(() => null);
-    const box2 = page.locator("textarea").last();
-    await box2.click();
-    await box2.fill(bigMsg(12));
-    await box2.press("Enter");
-    // Attendre le toast de confirmation (max 30 s) — le nôtre (v2.4) ou
-    // celui du hook existant (F-01, « Contexte compacté ») : l'un des deux
-    // prouve que la page a reçu le broadcast.
-    const toast = page.getByText(/Résumé automatique créé|Contexte compacté/);
-    let toasted = false;
-    try {
-      await toast.first().waitFor({ state: "visible", timeout: 30000 });
-      toasted = true;
-    } catch {
-      toasted = false;
-    }
-    check("auto-compact : toast de confirmation (v2.4 ou hook)", toasted);
-    await page.waitForTimeout(2500); // le tour part après le résumé
-
-    // Sonde page : la jauge doit avoir chuté (le résumé remplace l'historique).
-    const gaugeAfter = await page
-      .locator('[title^="Contexte :"]')
-      .first()
-      .getAttribute("title")
-      .catch(() => null);
-    check(
-      "auto-compact : la page a bien reçu le compact (jauge reçue)",
-      !!gaugeBefore && !!gaugeAfter && gaugeBefore !== gaugeAfter,
-      `avant="${gaugeBefore}" après="${gaugeAfter}"`,
-    );
-
-    const after = requests.slice(before);
-    const summarize = after.find((r) => !r.stream);
-    const finalTurn = [...after].reverse().find((r) => r.stream);
-    check("auto-compact : synthèse AVANT le tour (ordre au mock)", !!summarize && !!finalTurn,
-      `ordres: ${after.map((r) => (r.stream ? "S" : "Z")).join(",")}`);
-    check(
-      "auto-compact : le résumé est en tête de l'historique du tour (après le prompt système)",
-      !!finalTurn && /^\[Résumé des \d+ premiers messages/.test(finalTurn.second),
-      (finalTurn?.second ?? "").slice(0, 60),
-    );
-    check(
-      "auto-compact : le tour porte bien le nouveau message utilisateur",
-      !!finalTurn && /Contexte de test 12/.test(finalTurn.last),
-    );
-    socket.off("conversation:compacted", onBroadcast);
-    check(
-      "auto-compact : broadcast conversation:compacted vu par un 3e client",
-      !!broadcastSeen && !!broadcastSeen.compact,
-      broadcastSeen ? `summaryChars=${broadcastSeen.compact?.summaryChars}` : "jamais reçu",
-    );
-    // Diagnostic : journal du mock + dernier état du fil.
-    console.log(
-      "    journal mock (fin de run) :",
-      requests.slice(-4).map((r) => `#${r.i}${r.stream ? "S" : "Z"}`).join(" "),
-    );
-    const bodyTail = (await page.locator("body").innerText().catch(() => "")).slice(-300);
-    console.log("    fin du fil : " + JSON.stringify(bodyTail.slice(-160)));
-  } catch (e) {
-    check("Phase B (compaction automatique)", false, String(e).slice(0, 100));
-  } finally {
-    // Nettoyage : conversations + fournisseur
-    if (bigConvId) await emit("conversations:delete", { id: bigConvId }).catch(() => {});
-    const convs = await emit("conversations:list");
-    for (const c of convs.conversations ?? []) {
-      if (/Contexte de test|TRESLENT|lentement/i.test(c.title ?? "")) {
-        await emit("conversations:delete", { id: c.id }).catch(() => {});
-      }
-    }
-    if (providerId) await emit("providers:remove", { id: providerId }).catch(() => {});
-    if (pageErrors.length) {
-      console.log("  ⚠ erreurs de page pendant le run :");
-      for (const e of pageErrors.slice(0, 8)) console.log("    " + e.slice(0, 160));
-    }
-  }
+  await phaseCompaction(ctx);
 
   await browser.close();
   socket.close();
