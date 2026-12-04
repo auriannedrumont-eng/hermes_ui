@@ -62,6 +62,9 @@ const IMAGE_NAME = "test-image-reel.png";
 const IMAGE_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const MARKER = "MOTEUR-RÉEL-OK";
 
+/** Attach rendu par `gateway attach --json` (ticket à usage unique + URL réelle). */
+type Attach = { url: string; ticket: string; protocols: string[] };
+
 let failures = 0;
 function check(label: string, ok: boolean, extra = "") {
   console.log(`  ${ok ? "OK" : "ÉCHEC"}  ${label}${extra ? ` — ${extra}` : ""}`);
@@ -282,7 +285,7 @@ async function hardKillEngine(): Promise<void> {
 }
 
 /** Mint d'un attach (ticket à usage unique + URL réelle) — comme le connecteur. */
-async function attachInfo(): Promise<{ url: string; ticket: string; protocols: string[] }> {
+async function attachInfo(): Promise<Attach> {
   const { execFile } = await import("node:child_process");
   const { promisify } = await import("node:util");
   const run = promisify(execFile);
@@ -291,7 +294,7 @@ async function attachInfo(): Promise<{ url: string; ticket: string; protocols: s
       const { stdout } = await run(ENGINE_PY, ["-m", "hermes_cli.main", "gateway", "attach", "--json"], {
         cwd: ENGINE_DIR, env: engineEnv(), timeout: 20_000, encoding: "utf-8", maxBuffer: 4 * 1024 * 1024,
       });
-      const parsed = JSON.parse(stdout.trim().split("\n").pop() as string) as { url: string; ticket: string; protocols: string[] };
+      const parsed = JSON.parse(stdout.trim().split("\n").pop() as string) as Attach;
       if (parsed?.url && parsed?.ticket) return parsed;
     } catch {
       await wait(1500);
@@ -379,200 +382,266 @@ function connectSocket(): Promise<any> {
   });
 }
 
-async function main() {
-  // SKIP neutre (convention du runner : exit 42) — journal §9 (20) : le kit
-  // exige un moteur hermes-agent RÉEL provisionné (résolu comme le
-  // connecteur : HERMES_AGENT_DIR ou hermes-agent/ à côté du dépôt, avec
-  // son runtime — recette (19) : clone + uv sync). Sans moteur (CI, bac à
-  // sable nu), le test s'annonce SKIP au lieu de peindre la suite en rouge
-  // : la validation moteur réel reste la barre du sandbox provisionné.
+/** État partagé du run : ce que le teardown doit retrouver même après un échec. */
+interface Harness {
+  service: ChildProcess | null;
+  socket: any;
+  provider: ChildProcess | null;
+  imageCleaned: boolean;
+}
+
+/** SKIP neutre (convention du runner : exit 42) — journal §9 (20) : le kit
+ *  exige un moteur hermes-agent RÉEL provisionné (résolu comme le
+ *  connecteur : HERMES_AGENT_DIR ou hermes-agent/ à côté du dépôt, avec
+ *  son runtime — recette (19) : clone + uv sync). Sans moteur (CI, bac à
+ *  sable nu), le test s'annonce SKIP au lieu de peindre la suite en rouge
+ *  : la validation moteur réel reste la barre du sandbox provisionné. */
+function assertEngineProvisioned(): void {
   if (!existsSync(join(ENGINE_DIR, "hermes_cli", "main.py"))) {
     console.log(
       `IGNORÉ : moteur hermes-agent non provisionné (${ENGINE_DIR} absent — cf. §9 (19)/(20))`
     );
     process.exit(42);
   }
-  let service: ChildProcess | null = null;
-  let socket: any = null;
-  let provider: ChildProcess | null = null;
-  let imageCleaned = false;
-  try {
-    console.log("[boot] provider mock (9351) + moteur RÉEL (gateway run -v, HERMES_HOME=data) + service hermes-chat (3356/3357)…");
-    writeHomeConfigIfNeeded();
-    rmSync(DB_DIR, { recursive: true, force: true });
-    mkdirSync(DB_DIR, { recursive: true });
-    rmSync(ENGINE_LOG, { force: true });
-    provider = await startProvider();
-    await startEngine();
-    console.log("[boot] moteur running — mint d'un attach pour apprendre l'URL réelle…");
-    const attach = await attachInfo();
-    console.log(`[boot] attach: ${attach.url}`);
-    service = await startService();
-    socket = await connectSocket();
+}
 
-    // ── [1] hello : mode gateway via le VRAI mint python ──────────────
-    // La sonde du connecteur est ASYNCHRONE : hello peut répondre « local »
-    // alors qu'elle est en vol (mint python + dial ~1 s). On sonde hello en
-    // boucle jusqu'à stabilisation (l'interface réelle rediffuse le hello
-    // au basculement).
-    let hello: any = null;
-    for (let i = 0; i < 20; i++) {
-      hello = await emitAck(socket, "hello");
-      if (hello?.mode === "gateway") break;
-      await wait(400);
-    }
-    check("[1] hello.mode = gateway (mint python réel)", hello?.mode === "gateway", `mode=${hello?.mode}`);
-    check("[1] hello.gatewayUrl = origine RÉELLE du moteur", hello?.gatewayUrl === attach.url, `${hello?.gatewayUrl} ≠ ${attach.url}`);
+/** Artefacts jetables du run : maison, base, journal moteur. */
+function resetRunArtifacts(): void {
+  writeHomeConfigIfNeeded();
+  rmSync(DB_DIR, { recursive: true, force: true });
+  mkdirSync(DB_DIR, { recursive: true });
+  rmSync(ENGINE_LOG, { force: true });
+}
 
-    // ── [2] Tour nominal à travers le moteur réel ─────────────────────
-    const conv = await emitAck(socket, "conversations:create");
-    const cid = conv?.conversation?.id;
-    check("conversation créée", Boolean(cid));
-    const t1 = awaitTurn(socket, cid);
-    await emitAck(socket, "chat:send", { conversationId: cid, content: "premier message du moteur réel" });
-    const r1 = await t1;
-    check("[2] tour 1 achevé en stream:done", r1.kind === "done", `${r1.kind}: ${r1.error.slice(0, 120)}`);
-    check(
-      "[2] texte final autoritaire porte le marqueur du provider (chaîne complète passée par le moteur)",
-      r1.kind === "done" && String(r1.message?.content ?? "").includes(MARKER),
-      JSON.stringify(String(r1.message?.content ?? "")).slice(0, 90)
-    );
+/** Boot : provider mock, moteur RÉEL, attach (URL réelle), service, socket. */
+async function bootStack(ctx: Harness): Promise<Attach> {
+  ctx.provider = await startProvider();
+  await startEngine();
+  console.log("[boot] moteur running — mint d'un attach pour apprendre l'URL réelle…");
+  const attach = await attachInfo();
+  console.log(`[boot] attach: ${attach.url}`);
+  ctx.service = await startService();
+  ctx.socket = await connectSocket();
+  return attach;
+}
 
-    // ── [3] Session chaude : tours suivants, conversation stable ──────
-    const t3 = awaitTurn(socket, cid);
-    await emitAck(socket, "chat:send", { conversationId: cid, content: "deuxième message" });
-    const r3 = await t3;
-    check("[3] tour 2 achevé (session chaude)", r3.kind === "done", `${r3.kind}: ${r3.error.slice(0, 120)}`);
-    await wait(3000); // une reconnexion/reprise éventuelle se verrait ici
-    const t3b = awaitTurn(socket, cid);
-    await emitAck(socket, "chat:send", { conversationId: cid, content: "troisième message" });
-    const r3b = await t3b;
-    check("[3] tour 3 achevé sans rebranchement", r3b.kind === "done", `${r3b.kind}: ${r3b.error.slice(0, 120)}`);
-
-    // ── [4] models:list servi par la gateway réelle + model_override ──
-    const modelsRes = await emitAck(socket, "models:list");
-    const listed = (modelsRes?.models ?? []) as Array<{ id?: string }>;
-    check("[4] liste des modèles servie par la gateway réelle", listed.some((m) => m.id === "mock-model"), `${listed.length} modèle(s)`);
-    const t4 = awaitTurn(socket, cid);
-    await emitAck(socket, "chat:send", {
-      conversationId: cid,
-      content: "message réglé",
-      model: "mock-model",
-      effort: "high",
-    });
-    const r4 = await t4;
-    check("[4] tour avec model_override accepté par le moteur réel", r4.kind === "done", `${r4.kind}: ${r4.error.slice(0, 120)}`);
-
-    // ── [5] Image jointe → image.attach_bytes vers le moteur réel ─────
-    mkdirSync(UPLOADS_DIR, { recursive: true });
-    const imageBytes = Buffer.from(IMAGE_B64, "base64");
-    writeFileSync(join(UPLOADS_DIR, IMAGE_NAME), imageBytes);
-    imageCleaned = true;
-    const t5 = awaitTurn(socket, cid, 45000);
-    await emitAck(socket, "chat:send", {
-      conversationId: cid,
-      content: "message avec image",
-      attachments: [
-        {
-          id: "test-img-reel",
-          name: IMAGE_NAME,
-          mime: "image/png",
-          size: imageBytes.length,
-          kind: "image",
-          url: `/uploads/${IMAGE_NAME}`,
-        },
-      ],
-    });
-    const r5 = await t5;
-    check("[5] tour avec image achevé (attach_bytes accepté)", r5.kind === "done", `${r5.kind}: ${r5.error.slice(0, 120)}`);
-
-    // ── [6] Abort : partiel + session.interrupt, la suite prospère ────
-    const t6 = awaitTurn(socket, cid, 40000);
-    await emitAck(socket, "chat:send", { conversationId: cid, content: "message à interrompre" });
-    await wait(1600); // le flux lent est en cours (12 segments × 400 ms)
-    const stopRes = await emitAck(socket, "chat:stop", { conversationId: cid });
-    const r6 = await t6;
-    check("[6] arrêt honoré (ack ok)", stopRes?.ok !== false, JSON.stringify(stopRes).slice(0, 60));
-    check(
-      "[6] partiel rendu (stream:done, marqué arrêté)",
-      r6.kind === "done" && r6.stopped === true,
-      `${r6.kind} stopped=${String(r6.stopped)}`
-    );
-    await wait(2000);
-
-    // ── [6b] Tour juste après l'arrêt : busy 4009 → réessai (vrai code) ─
-    const t6b = awaitTurn(socket, cid, 40000);
-    await emitAck(socket, "chat:send", { conversationId: cid, content: "message juste après arrêt" });
-    const r6b = await t6b;
-    check("[6b] tour juste après l'arrêt achevé (busy → réessai)", r6b.kind === "done", `${r6b.kind}: ${r6b.error.slice(0, 120)}`);
-
-    // ── [9a] Fenêtre de battement de cœur (15 s) sur le canal vivant ──
-    console.log("  [9] attente du battement de cœur (16 s)…");
-    await wait(16_000);
-
-    // ── [7] Coupure « réseau » : SIGTERM du moteur en plein flux ──────
-    const conv7 = await emitAck(socket, "conversations:create");
-    const cid7 = conv7?.conversation?.id;
-    const t7 = awaitTurn(socket, cid7, 40000);
-    await emitAck(socket, "chat:send", { conversationId: cid7, content: "message coupé" });
-    await wait(1600); // flux lent en cours
-    console.log("  [7] SIGKILL du moteur en plein flux (SIGTERM = drain gracieux, pas une coupure)…");
-    await hardKillEngine();
-    const r7 = await t7;
-    check(
-      "[7] coupure → stream:error avec la cause (jamais un succès tronqué)",
-      r7.kind === "error" && /connex|gateway|ferm|perdue/i.test(r7.error),
-      `${r7.kind}: ${r7.error.slice(0, 120)}`
-    );
-
-    // ── [8] Redémarrage du moteur, puis reprise par l'ID DURABLE ──────
-    console.log("  [8] redémarrage du moteur réel…");
-    await startEngine();
-    const t8 = awaitTurn(socket, cid7, 60000);
-    await emitAck(socket, "chat:send", { conversationId: cid7, content: "message après coupure" });
-    const r8 = await t8;
-    check("[8] tour après redémarrage achevé (re-dial + session.resume)", r8.kind === "done", `${r8.kind}: ${r8.error.slice(0, 120)}`);
-    check(
-      "[8] la réponse vient bien du moteur redémarré (marqueur)",
-      r8.kind === "done" && String(r8.message?.content ?? "").includes(MARKER),
-      JSON.stringify(String(r8.message?.content ?? "")).slice(0, 90)
-    );
-
-    // ── [9b] Sonde directe : gateway.ping accepté par le moteur réel ──
-    const fresh = await attachInfo();
-    const ping = await probePing(fresh.url, fresh.ticket);
-    check("[9] gateway.ping accepté par le moteur réel (sonde directe)", ping.ok, ping.detail);
-
-    console.log(`\n[forensic] log moteur : ${ENGINE_LOG}`);
-  } catch (err) {
-    failures++;
-    console.error("Erreur du test :", err instanceof Error ? err.message : err);
-  } finally {
-    socket?.close();
-    service?.kill();
-    provider?.kill();
-    await stopEngine();
-    // Ceinture ET bretelles : même un moteur que le child "exit" croit mort
-    // mais qui survit (l'orphelin observé) est arrêté — par le pid VIVANT
-    // du fichier d'état, pas par l'évènement.
-    await clearServingEngine();
-    // Forensic : en cas d'échec, les logs moteur + service restent sur
-    // disque (gateway.log, service.log dans DB_DIR) — nettoyés sinon.
-    if (failures === 0) {
-      try { rmSync(DB_DIR, { recursive: true, force: true }); } catch { /* rien */ }
-    } else {
-      console.log(`[forensic] conservés : ${ENGINE_LOG}, ${join(DB_DIR, "service.log")}`);
-    }
-    if (imageCleaned) {
-      try { rmSync(join(UPLOADS_DIR, IMAGE_NAME), { force: true }); } catch { /* rien */ }
-    }
+/** [1] hello : mode gateway via le VRAI mint python. */
+async function checkHello(ctx: Harness, attach: Attach): Promise<void> {
+  // La sonde du connecteur est ASYNCHRONE : hello peut répondre « local »
+  // alors qu'elle est en vol (mint python + dial ~1 s). On sonde hello en
+  // boucle jusqu'à stabilisation (l'interface réelle rediffuse le hello
+  // au basculement).
+  let hello: any = null;
+  for (let i = 0; i < 20; i++) {
+    hello = await emitAck(ctx.socket, "hello");
+    if (hello?.mode === "gateway") break;
+    await wait(400);
   }
+  check("[1] hello.mode = gateway (mint python réel)", hello?.mode === "gateway", `mode=${hello?.mode}`);
+  check("[1] hello.gatewayUrl = origine RÉELLE du moteur", hello?.gatewayUrl === attach.url, `${hello?.gatewayUrl} ≠ ${attach.url}`);
+}
+
+/** [2] Tour nominal à travers le moteur réel ; rend l'ID de conversation. */
+async function checkNominalTurn(ctx: Harness): Promise<string> {
+  const conv = await emitAck(ctx.socket, "conversations:create");
+  const cid = conv?.conversation?.id;
+  check("conversation créée", Boolean(cid));
+  const t1 = awaitTurn(ctx.socket, cid);
+  await emitAck(ctx.socket, "chat:send", { conversationId: cid, content: "premier message du moteur réel" });
+  const r1 = await t1;
+  check("[2] tour 1 achevé en stream:done", r1.kind === "done", `${r1.kind}: ${r1.error.slice(0, 120)}`);
+  check(
+    "[2] texte final autoritaire porte le marqueur du provider (chaîne complète passée par le moteur)",
+    r1.kind === "done" && String(r1.message?.content ?? "").includes(MARKER),
+    JSON.stringify(String(r1.message?.content ?? "")).slice(0, 90)
+  );
+  return cid;
+}
+
+/** [3] Session chaude : tours suivants, conversation stable. */
+async function checkWarmSession(ctx: Harness, cid: string): Promise<void> {
+  const t3 = awaitTurn(ctx.socket, cid);
+  await emitAck(ctx.socket, "chat:send", { conversationId: cid, content: "deuxième message" });
+  const r3 = await t3;
+  check("[3] tour 2 achevé (session chaude)", r3.kind === "done", `${r3.kind}: ${r3.error.slice(0, 120)}`);
+  await wait(3000); // une reconnexion/reprise éventuelle se verrait ici
+  const t3b = awaitTurn(ctx.socket, cid);
+  await emitAck(ctx.socket, "chat:send", { conversationId: cid, content: "troisième message" });
+  const r3b = await t3b;
+  check("[3] tour 3 achevé sans rebranchement", r3b.kind === "done", `${r3b.kind}: ${r3b.error.slice(0, 120)}`);
+}
+
+/** [4] models:list servi par la gateway réelle + model_override. */
+async function checkModelsOverride(ctx: Harness, cid: string): Promise<void> {
+  const modelsRes = await emitAck(ctx.socket, "models:list");
+  const listed = (modelsRes?.models ?? []) as Array<{ id?: string }>;
+  check("[4] liste des modèles servie par la gateway réelle", listed.some((m) => m.id === "mock-model"), `${listed.length} modèle(s)`);
+  const t4 = awaitTurn(ctx.socket, cid);
+  await emitAck(ctx.socket, "chat:send", {
+    conversationId: cid,
+    content: "message réglé",
+    model: "mock-model",
+    effort: "high",
+  });
+  const r4 = await t4;
+  check("[4] tour avec model_override accepté par le moteur réel", r4.kind === "done", `${r4.kind}: ${r4.error.slice(0, 120)}`);
+}
+
+/** [5] Image jointe → image.attach_bytes vers le moteur réel. */
+async function checkImageTurn(ctx: Harness, cid: string): Promise<void> {
+  mkdirSync(UPLOADS_DIR, { recursive: true });
+  const imageBytes = Buffer.from(IMAGE_B64, "base64");
+  writeFileSync(join(UPLOADS_DIR, IMAGE_NAME), imageBytes);
+  ctx.imageCleaned = true;
+  const t5 = awaitTurn(ctx.socket, cid, 45000);
+  await emitAck(ctx.socket, "chat:send", {
+    conversationId: cid,
+    content: "message avec image",
+    attachments: [
+      {
+        id: "test-img-reel",
+        name: IMAGE_NAME,
+        mime: "image/png",
+        size: imageBytes.length,
+        kind: "image",
+        url: `/uploads/${IMAGE_NAME}`,
+      },
+    ],
+  });
+  const r5 = await t5;
+  check("[5] tour avec image achevé (attach_bytes accepté)", r5.kind === "done", `${r5.kind}: ${r5.error.slice(0, 120)}`);
+}
+
+/** [6] Abort : partiel + session.interrupt, la suite prospère. */
+async function checkAbort(ctx: Harness, cid: string): Promise<void> {
+  const t6 = awaitTurn(ctx.socket, cid, 40000);
+  await emitAck(ctx.socket, "chat:send", { conversationId: cid, content: "message à interrompre" });
+  await wait(1600); // le flux lent est en cours (12 segments × 400 ms)
+  const stopRes = await emitAck(ctx.socket, "chat:stop", { conversationId: cid });
+  const r6 = await t6;
+  check("[6] arrêt honoré (ack ok)", stopRes?.ok !== false, JSON.stringify(stopRes).slice(0, 60));
+  check(
+    "[6] partiel rendu (stream:done, marqué arrêté)",
+    r6.kind === "done" && r6.stopped === true,
+    `${r6.kind} stopped=${String(r6.stopped)}`
+  );
+  await wait(2000);
+}
+
+/** [6b] Tour juste après l'arrêt : busy 4009 → réessai (vrai code). */
+async function checkBusyRetry(ctx: Harness, cid: string): Promise<void> {
+  const t6b = awaitTurn(ctx.socket, cid, 40000);
+  await emitAck(ctx.socket, "chat:send", { conversationId: cid, content: "message juste après arrêt" });
+  const r6b = await t6b;
+  check("[6b] tour juste après l'arrêt achevé (busy → réessai)", r6b.kind === "done", `${r6b.kind}: ${r6b.error.slice(0, 120)}`);
+}
+
+/** [9a] Fenêtre de battement de cœur (15 s) sur le canal vivant. */
+async function waitHeartbeatWindow(): Promise<void> {
+  console.log("  [9] attente du battement de cœur (16 s)…");
+  await wait(16_000);
+}
+
+/** [7] Coupure « réseau » : SIGKILL du moteur en plein flux ; rend l'ID. */
+async function checkNetworkCut(ctx: Harness): Promise<string> {
+  const conv7 = await emitAck(ctx.socket, "conversations:create");
+  const cid7 = conv7?.conversation?.id;
+  const t7 = awaitTurn(ctx.socket, cid7, 40000);
+  await emitAck(ctx.socket, "chat:send", { conversationId: cid7, content: "message coupé" });
+  await wait(1600); // flux lent en cours
+  console.log("  [7] SIGKILL du moteur en plein flux (SIGTERM = drain gracieux, pas une coupure)…");
+  await hardKillEngine();
+  const r7 = await t7;
+  check(
+    "[7] coupure → stream:error avec la cause (jamais un succès tronqué)",
+    r7.kind === "error" && /connex|gateway|ferm|perdue/i.test(r7.error),
+    `${r7.kind}: ${r7.error.slice(0, 120)}`
+  );
+  return cid7;
+}
+
+/** [8] Redémarrage du moteur, puis reprise par l'ID DURABLE. */
+async function checkRestartResume(ctx: Harness, cid7: string): Promise<void> {
+  console.log("  [8] redémarrage du moteur réel…");
+  await startEngine();
+  const t8 = awaitTurn(ctx.socket, cid7, 60000);
+  await emitAck(ctx.socket, "chat:send", { conversationId: cid7, content: "message après coupure" });
+  const r8 = await t8;
+  check("[8] tour après redémarrage achevé (re-dial + session.resume)", r8.kind === "done", `${r8.kind}: ${r8.error.slice(0, 120)}`);
+  check(
+    "[8] la réponse vient bien du moteur redémarré (marqueur)",
+    r8.kind === "done" && String(r8.message?.content ?? "").includes(MARKER),
+    JSON.stringify(String(r8.message?.content ?? "")).slice(0, 90)
+  );
+}
+
+/** [9b] Sonde directe : gateway.ping accepté par le moteur réel. */
+async function checkDirectPing(): Promise<void> {
+  const fresh = await attachInfo();
+  const ping = await probePing(fresh.url, fresh.ticket);
+  check("[9] gateway.ping accepté par le moteur réel (sonde directe)", ping.ok, ping.detail);
+}
+
+/** Arrêt de tout ce que le run a démarré, puis tri des journaux forensic. */
+async function teardownRun(ctx: Harness): Promise<void> {
+  ctx.socket?.close();
+  ctx.service?.kill();
+  ctx.provider?.kill();
+  await stopEngine();
+  // Ceinture ET bretelles : même un moteur que le child "exit" croit mort
+  // mais qui survit (l'orphelin observé) est arrêté — par le pid VIVANT
+  // du fichier d'état, pas par l'évènement.
+  await clearServingEngine();
+  // Forensic : en cas d'échec, les logs moteur + service restent sur
+  // disque (gateway.log, service.log dans DB_DIR) — nettoyés sinon.
+  if (failures === 0) {
+    try { rmSync(DB_DIR, { recursive: true, force: true }); } catch { /* rien */ }
+  } else {
+    console.log(`[forensic] conservés : ${ENGINE_LOG}, ${join(DB_DIR, "service.log")}`);
+  }
+  if (ctx.imageCleaned) {
+    try { rmSync(join(UPLOADS_DIR, IMAGE_NAME), { force: true }); } catch { /* rien */ }
+  }
+}
+
+/** Verdict final : code de sortie du runner. */
+function reportOutcome(): void {
   if (failures > 0) {
     console.error(`Moteur réel : ${failures} échec(s)`);
     process.exit(1);
   }
   console.log("Moteur réel : 0 échec — le service tient le contrat du VRAI hermes-agent de bout en bout");
   process.exit(0);
+}
+
+async function main() {
+  assertEngineProvisioned();
+  const ctx: Harness = { service: null, socket: null, provider: null, imageCleaned: false };
+  try {
+    console.log("[boot] provider mock (9351) + moteur RÉEL (gateway run -v, HERMES_HOME=data) + service hermes-chat (3356/3357)…");
+    resetRunArtifacts();
+    const attach = await bootStack(ctx);
+
+    await checkHello(ctx, attach);
+    const cid = await checkNominalTurn(ctx);
+    await checkWarmSession(ctx, cid);
+    await checkModelsOverride(ctx, cid);
+    await checkImageTurn(ctx, cid);
+    await checkAbort(ctx, cid);
+    await checkBusyRetry(ctx, cid);
+    await waitHeartbeatWindow();
+    const cid7 = await checkNetworkCut(ctx);
+    await checkRestartResume(ctx, cid7);
+    await checkDirectPing();
+
+    console.log(`\n[forensic] log moteur : ${ENGINE_LOG}`);
+  } catch (err) {
+    failures++;
+    console.error("Erreur du test :", err instanceof Error ? err.message : err);
+  } finally {
+    await teardownRun(ctx);
+  }
+  reportOutcome();
 }
 
 main();

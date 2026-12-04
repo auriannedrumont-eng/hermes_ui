@@ -56,6 +56,22 @@ interface Result {
   detail?: string;
 }
 
+/** Un banc à exécuter, éventuellement adossé à un service de fixture. */
+type TestEntry = { file: string; fixture?: (typeof SERVICE_FIXTURES)[string] };
+
+/** État partagé des étapes du runner : créé dans main, muté par référence. */
+interface RunnerContext {
+  results: Result[];
+  selected: TestEntry[];
+  unit: TestEntry[];
+  e2e: TestEntry[];
+  e2eSelected: TestEntry[];
+  wantQaDom: boolean;
+  e2eRunnable: boolean;
+  sharedProc: ReturnType<typeof spawn> | null;
+  sharedLog: string;
+}
+
 function listTests(pattern: RegExp): string[] {
   if (!existsSync(SCRIPTS)) return [];
   return readdirSync(SCRIPTS)
@@ -319,18 +335,39 @@ async function main() {
   );
 
   const results: Result[] = [];
-  // Suite E2E : UN seul service partagé par tous les tests — démarré si aucune
-  // instance n'écoute déjà sur 3003 (dans ce cas on la laisse vivante : c'est
-  // la pile de dev), et on stoppe le nôtre en fin de course. La sortie du
-  // service est capturée pour diagnostiquer un démarrage raté.
   const e2eSelected = selected.filter((t) => e2e.includes(t));
-  let sharedProc: ReturnType<typeof spawn> | null = null;
-  let e2eRunnable = e2eSelected.length === 0; // rien à démarrer = rien à bloquer
-  let sharedLog = "";
-  if (e2eSelected.length > 0) {
+  const ctx: RunnerContext = {
+    results,
+    selected,
+    unit,
+    e2e,
+    e2eSelected,
+    wantQaDom,
+    e2eRunnable: e2eSelected.length === 0, // rien à démarrer = rien à bloquer
+    sharedProc: null,
+    sharedLog: "",
+  };
+  await prepareE2eShared(ctx);
+  try {
+    await runSelected(ctx);
+  } finally {
+    stopShared(ctx);
+  }
+  reportSummary(ctx);
+}
+
+/**
+ * Suite E2E : UN seul service partagé par tous les tests — démarré si aucune
+ * instance n'écoute déjà sur 3003 (dans ce cas on la laisse vivante : c'est la
+ * pile de dev), et on stoppe le nôtre en fin de course. La sortie du service
+ * est capturée pour diagnostiquer un démarrage raté. Si le service ou le
+ * pré-seed échoue, les bancs E2E sont marqués SKIP dans ctx.results.
+ */
+async function prepareE2eShared(ctx: RunnerContext): Promise<void> {
+  if (ctx.e2eSelected.length > 0) {
     const alreadyUp = await waitHttp("http://127.0.0.1:3003/socket.io/?EIO=4&transport=polling", 2);
     if (alreadyUp) {
-      e2eRunnable = true; // instance de dev déjà en place : on s'y branche
+      ctx.e2eRunnable = true; // instance de dev déjà en place : on s'y branche
     } else {
       console.log("\n• démarrage du mini-service partagé (3003/3004, faux moteur local) pour la suite E2E…");
       await startE2eMockLlm();
@@ -339,15 +376,15 @@ async function main() {
       // par git via /db-test-*/).
       rmSync(E2E_DB_DIR, { recursive: true, force: true });
       mkdirSync(E2E_DB_DIR, { recursive: true });
-      sharedProc = spawn("bun", [join(ROOT, "mini-services", "hermes-chat", "index.ts")], {
+      ctx.sharedProc = spawn("bun", [join(ROOT, "mini-services", "hermes-chat", "index.ts")], {
         cwd: join(ROOT, "mini-services", "hermes-chat"),
         env: { ...testEnv(), HERMES_CHAT_DB: join(E2E_DB_DIR, "hermes-chat.sqlite") },
         stdio: ["ignore", "pipe", "pipe"],
       });
-      for (const s of [sharedProc.stdout, sharedProc.stderr]) {
+      for (const s of [ctx.sharedProc.stdout, ctx.sharedProc.stderr]) {
         s?.on("data", (d: Buffer) => {
-          sharedLog += d.toString();
-          if (sharedLog.length > 4000) sharedLog = sharedLog.slice(-4000);
+          ctx.sharedLog += d.toString();
+          if (ctx.sharedLog.length > 4000) ctx.sharedLog = ctx.sharedLog.slice(-4000);
         });
       }
       // Budget large (40 s comme les harnais des tests) : un poste froid ne
@@ -356,52 +393,61 @@ async function main() {
       if (up) {
         // Pré-seed du faux moteur : sans clé, chaque tour répondrait
         // noEngineError et la suite échouerait entière (Lot 4).
-        e2eRunnable = await seedE2eProvider();
-        if (!e2eRunnable) {
-          sharedProc.kill();
-          sharedProc = null;
+        ctx.e2eRunnable = await seedE2eProvider();
+        if (!ctx.e2eRunnable) {
+          ctx.sharedProc.kill();
+          ctx.sharedProc = null;
           console.error("pré-seed du faux moteur E2E impossible — suite E2E annulée");
-          for (const t of e2eSelected)
-            results.push({ name: t.file.split("/").pop()!, status: "SKIP", ms: 0, detail: "faux moteur non déclaré" });
-          e2eRunnable = false;
-          e2eSelected.length = 0;
+          for (const t of ctx.e2eSelected)
+            ctx.results.push({ name: t.file.split("/").pop()!, status: "SKIP", ms: 0, detail: "faux moteur non déclaré" });
+          ctx.e2eRunnable = false;
+          ctx.e2eSelected.length = 0;
         }
       } else {
-        sharedProc.kill();
-        console.error(`service E2E injoignable après démarrage — suite E2E annulée\nsortie du service :\n${sharedLog.trim() || "(aucune)"}`);
+        ctx.sharedProc.kill();
+        console.error(`service E2E injoignable après démarrage — suite E2E annulée\nsortie du service :\n${ctx.sharedLog.trim() || "(aucune)"}`);
         // Ne PAS exécuter les tests E2E sans service : ils seraient comptés
         // deux fois (échec virtuel + vraie exécution qui rate aussi). SKIP
         // neutre (précondition absente), le diagnostic est imprimé au-dessus.
-        sharedProc = null;
-        for (const t of e2eSelected)
-          results.push({ name: t.file.split("/").pop()!, status: "SKIP", ms: 0, detail: "service partagé indisponible" });
-        e2eRunnable = false;
-        e2eSelected.length = 0; // marqués : la boucle ci-dessous ne les exécute plus
+        ctx.sharedProc = null;
+        for (const t of ctx.e2eSelected)
+          ctx.results.push({ name: t.file.split("/").pop()!, status: "SKIP", ms: 0, detail: "service partagé indisponible" });
+        ctx.e2eRunnable = false;
+        ctx.e2eSelected.length = 0; // marqués : la boucle d'exécution ne les exécute plus
       }
     }
   }
-  try {
-    for (const t of selected) {
-      if (e2e.includes(t) && !e2eRunnable) continue; // SKIP déjà compté
-      results.push(await runOne(t.file, wantQaDom && !unit.includes(t) ? 600_000 : 300_000, t.fixture));
-    }
-  } finally {
-    sharedProc?.kill();
-    e2eMockServer?.close();
-    // Hygiène (audit) : la base jetable de la suite E2E ne doit pas survivre
-    // au passage — db-test-e2e/ s'accumulait à chaque --e2e. Best effort :
-    // sous Windows le fichier SQLite peut rester ouvert un instant après le
-    // kill (échec silencieux, le prochain passage nettoie au départ de toute
-    // façon).
-    if (sharedProc) {
-      try {
-        rmSync(E2E_DB_DIR, { recursive: true, force: true });
-      } catch {
-        /* fichier encore ouvert : nettoyé au prochain départ */
-      }
-    }
-  }
+}
 
+/** Exécute les bancs retenus, dans l'ordre de sélection. */
+async function runSelected(ctx: RunnerContext): Promise<void> {
+  for (const t of ctx.selected) {
+    if (ctx.e2e.includes(t) && !ctx.e2eRunnable) continue; // SKIP déjà compté
+    ctx.results.push(await runOne(t.file, ctx.wantQaDom && !ctx.unit.includes(t) ? 600_000 : 300_000, t.fixture));
+  }
+}
+
+/** Arrête le service partagé, le faux moteur et la base jetable. */
+function stopShared(ctx: RunnerContext): void {
+  ctx.sharedProc?.kill();
+  e2eMockServer?.close();
+  // Hygiène (audit) : la base jetable de la suite E2E ne doit pas survivre
+  // au passage — db-test-e2e/ s'accumulait à chaque --e2e. Best effort :
+  // sous Windows le fichier SQLite peut rester ouvert un instant après le
+  // kill (échec silencieux, le prochain passage nettoie au départ de toute
+  // façon).
+  if (ctx.sharedProc) {
+    try {
+      rmSync(E2E_DB_DIR, { recursive: true, force: true });
+    } catch {
+      /* fichier encore ouvert : nettoyé au prochain départ */
+    }
+  }
+}
+
+/** Résumé final : une ligne par banc, les totaux, puis le code de sortie. */
+function reportSummary(ctx: RunnerContext): void {
+  const results = ctx.results;
   const failed = results.filter((r) => r.status === "ÉCHEC" || r.status === "TIMEOUT");
   const skipped = results.filter((r) => r.status === "SKIP");
   console.log("\n════════ Résumé ════════");

@@ -21,9 +21,7 @@ function check(label: string, ok: boolean, extra = "") {
   if (!ok) failures++;
 }
 
-async function unitTests() {
-  console.log("1. Unitaires (hors service)");
-
+function testFichesWebchat() {
   // ── Fiches ────────────────────────────────────────────────────────────
   const ids = Object.keys(FICHES);
   check("fiches : trois sites", ids.length === 3 && ids.includes("zai") && ids.includes("aistudio") && ids.includes("gemini-app"));
@@ -46,7 +44,9 @@ async function unitTests() {
     "fiches : aistudio modele=null (modèle courant — pas de slug non relevé)",
     FICHES.aistudio.modele === null
   );
+}
 
+function testVerrouMonoPilote() {
   // ── Verrou mono-pilote ────────────────────────────────────────────────
   const lockDir = mkdtempSync(join(tmpdir(), "webchat-qa-"));
   const lock = new DriverLock(join(lockDir, "pilot.lock"));
@@ -87,7 +87,9 @@ async function unitTests() {
   a.release();
   check("verrou : release du titulaire", !existsSync(shared));
   rmSync(lockDir, { recursive: true, force: true });
+}
 
+function testGardeChemin() {
   // ── Garde de chemin (spec §7.3 : ../ refusé, jamais écrit) ────────────
   const outDir = mkdtempSync(join(tmpdir(), "webchat-out-"));
   const victim = join(tmpdir(), "webchat-qa-victime.txt");
@@ -110,7 +112,9 @@ async function unitTests() {
   check("garde : safeBasename vide → refus", safeBasename("   ") === "" && resolveUnder(outDir, "   ") === null);
   rmSync(outDir, { recursive: true, force: true });
   rmSync(victim, { force: true });
+}
 
+async function testFiltreProcessus() {
   // ── Filtre de processus (spec §2.2/§7.6 : jamais le navigateur personnel) ──
   const fakeProfile = mkdtempSync(join(tmpdir(), "webchat-prof-"));
   // isAppBrowserPid est désormais async (Promise<boolean>) : sans await,
@@ -118,7 +122,9 @@ async function unitTests() {
   check("filtre : pid inexistant refusé", (await isAppBrowserPid(2_000_000_001, fakeProfile)) === false);
   check("filtre : pid 0/négatif refusé", (await isAppBrowserPid(0, fakeProfile)) === false && (await isAppBrowserPid(-1, fakeProfile)) === false);
   rmSync(fakeProfile, { recursive: true, force: true });
+}
 
+function testContratPilote() {
   // ── Contrat JSON du pilote (site non vérifié — sans navigateur) ───────
   const driverPath = join(import.meta.dir, "..", "mini-services", "hermes-chat", "webchat", "driver.ts");
   const proc = Bun.spawnSync([process.execPath, driverPath, "--site", "gemini-app", "--prompt", "bonjour"]);
@@ -138,6 +144,15 @@ async function unitTests() {
   const noPrompt = Bun.spawnSync([process.execPath, driverPath, "--site", "gemini-app"]);
   const noPromptJson = JSON.parse(noPrompt.stdout.toString().trim().split("\n").filter(Boolean).pop() ?? "{}");
   check("pilote : consigne manquante refusée", noPromptJson.ok === false && String(noPromptJson.error).includes("consigne manquante"));
+}
+
+async function unitTests() {
+  console.log("1. Unitaires (hors service)");
+  testFichesWebchat();
+  testVerrouMonoPilote();
+  testGardeChemin();
+  await testFiltreProcessus();
+  testContratPilote();
 }
 
 async function serviceTests() {

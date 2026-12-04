@@ -12,7 +12,7 @@
 // Sans argument : lance A en sous-processus (base isolée) puis B (service réel).
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
 
 let passed = 0;
 let failed = 0;
@@ -168,6 +168,30 @@ async function partA() {
 }
 
 // ── Partie B : contrat socket complet (service réel) ──────────────────────
+// Le scénario est une CHAÎNE : chaque réponse du service déclenche la requête
+// suivante. Un maillon = une fonction de module nommée ; l'état partagé
+// (socket, relevé des diffusions, lignes semées, jeton de nettoyage) voyage
+// dans un contexte unique, si bien que partB n'est plus qu'un câblage.
+type StorageStore = import("../mini-services/hermes-chat/store").Store;
+type StorageRow = ReturnType<StorageStore["insertArtifact"]>;
+
+interface PartBContext {
+  socket: Socket;
+  broadcasts: string[];
+  store: StorageStore;
+  /** Store NEUF : la purge finale doit être constatée par une lecture
+   *  indépendante du handle qui vient d'écrire. */
+  freshStore: () => StorageStore;
+  finish: () => void;
+  projetId: string;
+  convId: string;
+  v1: StorageRow;
+  v2: StorageRow;
+  v3: StorageRow;
+  /** Jeton rendu par le premier storage:cleanProject (rejoué deux fois). */
+  cleanUndoToken?: string;
+}
+
 function partB(): Promise<void> {
   console.log("\nPartie B — contrat socket storage:* (service réel)");
   const socket = io("http://localhost:3003", { transports: ["websocket"] });
@@ -190,179 +214,192 @@ function partB(): Promise<void> {
       done(failed ? 1 : 0);
     };
 
-    socket.on("connect", () => {
-      import("../mini-services/hermes-chat/store").then(({ Store }) => {
-        // Semis direct dans la base du service (même SQLite), sans tour LLM :
-        // un projet, une conversation dedans, un document 3 versions dont
-        // la dernière épinglée — le scénario limite de la spécification.
-        const store = new Store();
-        const projet = store.createProject("Test stockage B");
-        const conv = store.createConversation("Stockage B", projet.id);
-        const convId = conv.id;
-        const msgId = "msg-" + crypto.randomUUID().slice(0, 8);
-        const mk = (content: string) =>
-          store.insertArtifact({
-            conversationId: convId,
-            messageId: msgId,
-            key: "rapport.md",
-            kind: "markdown",
-            name: "rapport.md",
-            mime: "text/markdown",
-            content,
-            status: "ready",
-          });
-        const v1 = mk("un");
-        const v2 = mk("deux");
-        const v3 = mk("trois");
-        store.setArtifactPinned(v3.id, true);
-
-        // T-API — storage:list : liste plate, projets résolus.
-        socket.emit("storage:list", {}, (res: any) => {
-          const mine = (res.entries ?? []).filter((e: any) => e.conversationId === convId);
-          check(
-            "T-API storage:list — liste plate avec projet résolu",
-            mine.length === 3 &&
-              mine.every((e: any) => e.projectId === projet.id && e.projectName === "Test stockage B")
-          );
-          check(
-            "T-API tailles en octets (jamais formatées)",
-            mine.every((e: any) => Number.isInteger(e.size) && e.size > 0)
-          );
-
-          // T12 — suppression d'une version épinglée : refus 409 (code pinned).
-          socket.emit(
-            "storage:deleteVersion",
-            { id: v3.id },
-            (resPin: any) => {
-              check(
-                "T12 épinglée → refus code « pinned » (409)",
-                resPin?.ok === false && resPin?.code === "pinned"
-              );
-              // La ligne est conservée : aucun décompte.
-              check(
-                "T12 ligne épinglée conservée",
-                !!store.getArtifactRow(v3.id)
-              );
-
-              // T11/T14 — suppression d'une version libre + annulation.
-              socket.emit(
-                "storage:deleteVersion",
-                { id: v2.id },
-                (resDel: any) => {
-                  check(
-                    "suppression v2 → ok + delta mesuré + jeton",
-                    resDel?.ok === true &&
-                      resDel.removed === 1 &&
-                      resDel.bytesFreed === v2.size &&
-                      typeof resDel.undoToken === "string" &&
-                      resDel.undoToken.length > 0
-                  );
-                  check("ligne v2 partie", !store.getArtifactRow(v2.id));
-
-                  socket.emit(
-                    "storage:undo",
-                    { token: resDel.undoToken },
-                    (resUndo: any) => {
-                      check(
-                        "T14 annulation → exactement 1 restaurée",
-                        resUndo?.ok === true && resUndo.restored === 1
-                      );
-                      check(
-                        "T14 v2 revenue à l'identique",
-                        store.getArtifactRow(v2.id)?.size === v2.size
-                      );
-
-                      // T15 — nettoyage du projet : v1 part (dépassée non
-                      // épinglée), v2 restaurée part aussi, v3 épinglée reste.
-                      socket.emit(
-                        "storage:cleanProject",
-                        { projectId: projet.id },
-                        (resClean: any) => {
-                          check(
-                            "T15 nettoyage → 2 versions, delta mesuré exact",
-                            resClean?.ok === true &&
-                              resClean.removed === 2 &&
-                              resClean.bytesFreed === v1.size + v2.size
-                          );
-                          // T10 — idempotence : relance immédiate → vide.
-                          socket.emit(
-                            "storage:cleanProject",
-                            { projectId: projet.id },
-                            (res2: any) => {
-                              check(
-                                "T10 idempotence (second nettoyage vide)",
-                                res2?.ok === true && res2.removed === 0 && res2.bytesFreed === 0
-                              );
-                              // 404 — version absente.
-                              socket.emit(
-                                "storage:deleteVersion",
-                                { id: "inconnu" },
-                                (res404: any) => {
-                                  check(
-                                    "404 absente → code « notfound »",
-                                    res404?.ok === false && res404?.code === "notfound"
-                                  );
-                                  // 410 — la fenêtre doit être HONNÊTE : le
-                                  // jeton de clean est encore VALABLE ici
-                                  // (annulable dans les 7 s, spec §4.5) —
-                                  // on le consomme, puis on rejoue le jeton
-                                  // consommé : refus « gone ».
-                                  socket.emit(
-                                    "storage:undo",
-                                    { token: resClean.undoToken },
-                                    (resUndoClean: any) => {
-                                      check(
-                                        "T14 jeton de nettoyage annulable (restaure 2)",
-                                        resUndoClean?.ok === true && resUndoClean.restored === 2
-                                      );
-                                      socket.emit(
-                                        "storage:undo",
-                                        { token: resClean.undoToken },
-                                        (res410: any) => {
-                                          check(
-                                            "410 jeton consommé → code « gone »",
-                                            res410?.ok === false && res410?.code === "gone"
-                                          );
-                                          // Nettoyage final : la conversation de test
-                                          // part (avec ses artefacts et son projet).
-                                          socket.emit("conversations:delete", { id: convId }, () => {
-                                            store.deleteProject(projet.id);
-                                            const reste = new Store().listStorageEntries().filter(
-                                              (e: any) => e.conversationId === convId
-                                            );
-                                            check("nettoyage final : conversation de test purgée", reste.length === 0);
-                                            check(
-                                              "storage:changed diffusé après les mutations",
-                                              broadcasts.length >= 3
-                                            );
-                                            finish();
-                                          });
-                                        }
-                                      );
-                                    }
-                                  );
-                                }
-                              );
-                            }
-                          );
-                        }
-                      );
-                    }
-                  );
-                }
-              );
-            }
-          );
-        });
-      });
-    });
-
+    socket.on("connect", () => connectStorageContract(socket, broadcasts, finish));
     socket.on("connect_error", (e: Error) => {
       console.error("connexion service impossible :", e.message);
       done(1);
     });
   });
 }
+
+/** Import tardif du Store (il résout son chemin de base à l'import) puis semis. */
+function connectStorageContract(socket: Socket, broadcasts: string[], finish: () => void) {
+  import("../mini-services/hermes-chat/store").then(({ Store }) => {
+    const store = new Store();
+    stepStorageList(
+      buildStorageScenario(socket, broadcasts, finish, store, () => new Store())
+    );
+  });
+}
+
+/** Semis direct dans la base du service (même SQLite), sans tour LLM :
+ *  un projet, une conversation dedans, un document 3 versions dont
+ *  la dernière épinglée — le scénario limite de la spécification. */
+function buildStorageScenario(
+  socket: Socket,
+  broadcasts: string[],
+  finish: () => void,
+  store: StorageStore,
+  freshStore: () => StorageStore
+): PartBContext {
+  const projet = store.createProject("Test stockage B");
+  const conv = store.createConversation("Stockage B", projet.id);
+  const convId = conv.id;
+  const msgId = "msg-" + crypto.randomUUID().slice(0, 8);
+  const mk = (content: string) =>
+    store.insertArtifact({
+      conversationId: convId,
+      messageId: msgId,
+      key: "rapport.md",
+      kind: "markdown",
+      name: "rapport.md",
+      mime: "text/markdown",
+      content,
+      status: "ready",
+    });
+  const v1 = mk("un");
+  const v2 = mk("deux");
+  const v3 = mk("trois");
+  store.setArtifactPinned(v3.id, true);
+  return { socket, broadcasts, finish, store, freshStore, projetId: projet.id, convId, v1, v2, v3 };
+}
+
+/** T-API — storage:list : liste plate, projets résolus. */
+function stepStorageList(ctx: PartBContext) {
+  ctx.socket.emit("storage:list", {}, (res: any) => {
+    const mine = (res.entries ?? []).filter((e: any) => e.conversationId === ctx.convId);
+    check(
+      "T-API storage:list — liste plate avec projet résolu",
+      mine.length === 3 &&
+        mine.every((e: any) => e.projectId === ctx.projetId && e.projectName === "Test stockage B")
+    );
+    check(
+      "T-API tailles en octets (jamais formatées)",
+      mine.every((e: any) => Number.isInteger(e.size) && e.size > 0)
+    );
+    stepPinnedRefusal(ctx);
+  });
+}
+
+/** T12 — suppression d'une version épinglée : refus 409 (code pinned). */
+function stepPinnedRefusal(ctx: PartBContext) {
+  ctx.socket.emit("storage:deleteVersion", { id: ctx.v3.id }, (resPin: any) => {
+    check(
+      "T12 épinglée → refus code « pinned » (409)",
+      resPin?.ok === false && resPin?.code === "pinned"
+    );
+    // La ligne est conservée : aucun décompte.
+    check("T12 ligne épinglée conservée", !!ctx.store.getArtifactRow(ctx.v3.id));
+    stepFreeVersionDelete(ctx);
+  });
+}
+
+/** T11/T14 — suppression d'une version libre + annulation. */
+function stepFreeVersionDelete(ctx: PartBContext) {
+  ctx.socket.emit("storage:deleteVersion", { id: ctx.v2.id }, (resDel: any) => {
+    check(
+      "suppression v2 → ok + delta mesuré + jeton",
+      resDel?.ok === true &&
+        resDel.removed === 1 &&
+        resDel.bytesFreed === ctx.v2.size &&
+        typeof resDel.undoToken === "string" &&
+        resDel.undoToken.length > 0
+    );
+    check("ligne v2 partie", !ctx.store.getArtifactRow(ctx.v2.id));
+    stepUndoFreeVersion(ctx, resDel.undoToken);
+  });
+}
+
+function stepUndoFreeVersion(ctx: PartBContext, token: string) {
+  ctx.socket.emit("storage:undo", { token }, (resUndo: any) => {
+    check(
+      "T14 annulation → exactement 1 restaurée",
+      resUndo?.ok === true && resUndo.restored === 1
+    );
+    check(
+      "T14 v2 revenue à l'identique",
+      ctx.store.getArtifactRow(ctx.v2.id)?.size === ctx.v2.size
+    );
+    stepCleanProject(ctx);
+  });
+}
+
+/** T15 — nettoyage du projet : v1 part (dépassée non épinglée), v2 restaurée
+ *  part aussi, v3 épinglée reste. */
+function stepCleanProject(ctx: PartBContext) {
+  ctx.socket.emit("storage:cleanProject", { projectId: ctx.projetId }, (resClean: any) => {
+    check(
+      "T15 nettoyage → 2 versions, delta mesuré exact",
+      resClean?.ok === true &&
+        resClean.removed === 2 &&
+        resClean.bytesFreed === ctx.v1.size + ctx.v2.size
+    );
+    ctx.cleanUndoToken = resClean.undoToken;
+    stepCleanProjectIdempotent(ctx);
+  });
+}
+
+/** T10 — idempotence : relance immédiate → vide. */
+function stepCleanProjectIdempotent(ctx: PartBContext) {
+  ctx.socket.emit("storage:cleanProject", { projectId: ctx.projetId }, (res2: any) => {
+    check(
+      "T10 idempotence (second nettoyage vide)",
+      res2?.ok === true && res2.removed === 0 && res2.bytesFreed === 0
+    );
+    stepMissingVersion(ctx);
+  });
+}
+
+/** 404 — version absente. */
+function stepMissingVersion(ctx: PartBContext) {
+  ctx.socket.emit("storage:deleteVersion", { id: "inconnu" }, (res404: any) => {
+    check(
+      "404 absente → code « notfound »",
+      res404?.ok === false && res404?.code === "notfound"
+    );
+    stepUndoCleanToken(ctx);
+  });
+}
+
+/** 410 — la fenêtre doit être HONNÊTE : le jeton de clean est encore VALABLE
+ *  ici (annulable dans les 7 s, spec §4.5) — on le consomme. */
+function stepUndoCleanToken(ctx: PartBContext) {
+  ctx.socket.emit("storage:undo", { token: ctx.cleanUndoToken }, (resUndoClean: any) => {
+    check(
+      "T14 jeton de nettoyage annulable (restaure 2)",
+      resUndoClean?.ok === true && resUndoClean.restored === 2
+    );
+    stepReplayCleanToken(ctx);
+  });
+}
+
+/** … puis on rejoue le jeton consommé : refus « gone ». */
+function stepReplayCleanToken(ctx: PartBContext) {
+  ctx.socket.emit("storage:undo", { token: ctx.cleanUndoToken }, (res410: any) => {
+    check(
+      "410 jeton consommé → code « gone »",
+      res410?.ok === false && res410?.code === "gone"
+    );
+    stepFinalPurge(ctx);
+  });
+}
+
+/** Nettoyage final : la conversation de test part (avec ses artefacts et son projet). */
+function stepFinalPurge(ctx: PartBContext) {
+  ctx.socket.emit("conversations:delete", { id: ctx.convId }, () => {
+    ctx.store.deleteProject(ctx.projetId);
+    const reste = ctx.freshStore()
+      .listStorageEntries()
+      .filter((e: any) => e.conversationId === ctx.convId);
+    check("nettoyage final : conversation de test purgée", reste.length === 0);
+    check(
+      "storage:changed diffusé après les mutations",
+      ctx.broadcasts.length >= 3
+    );
+    ctx.finish();
+  });
+}
+
 
 (async () => {
   const part = process.argv.includes("--part=a") ? "a" : process.argv.includes("--part=b") ? "b" : null;
