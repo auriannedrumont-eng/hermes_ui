@@ -1,0 +1,16 @@
+=== SONDE P5-i — 2026-12-04 04:21:39 — pile relancee 04:21 (bun 3003 ne a 04:21:08, apres store-artifacts.ts 04:17:15) ===
+artifacts (lignes, octets de contenu) AVANT : (3, 39658)
+OK    hello repond — hermes-web 1.3.0
+OK    une conversation porte des artefacts (recherche par artifacts:list) — 9 conversation(s) scannees, cible 22e35742-e26d-4cac-a84f-f7064ed33b05, 1 artefact(s)
+OK    artifacts:list -> listerArtefactsConversation — 1 artefact(s) : {"id":"60cbada2-2d9b-4002-9e34-a8135196ba1e","key":"invaders-neon.html","conversationId":"22e35742-e26d-4cac-a84f-f7064ed33b05","messageId":"f8308464-6a05-4299-
+OK    chaque entree porte id + key + version + conversationId — 1 entree(s) conformes
+OK    artifact:versions { id, key } -> listerVersionsArtefact — 1 version(s) pour la cle invaders-neon.html : {"id":"60cbada2-2d9b-4002-9e34-a8135196ba1e","key":"invaders-neon.html","conversationId":"22e35742-e
+OK    artifact:retry (id inconnu) -> lireLigneArtefact : refus « Artefact introuvable » — {"error":"Artefact introuvable"}
+OK    artifacts:list sans id -> { artifacts: [] } — {"artifacts":[]}
+OK    artifacts:list (conversation inconnue) -> listerArtefactsConversation : [] — {"artifacts":[]}
+OK    artifacts:list identique avant/apres la sonde — 1 puis 1
+OK    conversations:list inchangee — 9 puis 9
+
+10/10 verifications OK
+sonde exit=0
+artifacts (lignes, octets de contenu) APRES : (3, 39658)

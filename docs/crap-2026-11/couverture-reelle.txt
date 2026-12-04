@@ -3305,3 +3305,58 @@ Reste, par taille : `startFakeGateway` 56 (outil de test), `buildArtifacts` 49,
 `runAiStudio` 48, `buildSettings` 36, `main` (webchat/driver) 36, `main`
 (preuve-debat-parallele) 35, `runWebchatTurn` 34, `runZai` 34, `testZaiSurface`
 30.
+## 56 — Séance du 2026-12-04 : P5-i — la fabrique des artefacts du store (49 → 1)
+
+Neuvième lot du chantier SERVICE. `store-artifacts.ts` gardait une fabrique
+au-dessus de 30 : `buildArtifacts` 49 (dix-sept méthodes d'objet littéral, deux
+commentaires de section).
+
+### A. Chirurgie (même patron que P5-d / P5-h, une passe calculée)
+
+`p5i_store_artifacts_feuilles.py` : membres isolés par équilibre d'accolades
+(commentaires neutralisés), docblocks ET commentaires de section emportés avec
+leur méthode, accolade du CORPS trouvée en ignorant les types de retour, corps
+copié tel quel. Chaque méthode devient une feuille `this: Store` en premier
+paramètre ; la fabrique rend une table `nom: feuille`. Écart avec le gabarit
+P5-h, dit : le dernier membre se termine par `}` sans virgule — le séparateur de
+membres l'accepte, à l'indentation 4 et en fin de bloc seulement. Garde ajoutée :
+aucun nom de feuille ne doit déjà exister dans HEAD.
+
+17 feuilles : `balayerArtefactsOrphelins` 14, `insererArtefact` 9,
+`epinglerArtefact` 8, `copierArtefactsVersFork` 6, `mettreAJourArtefact` 6,
+`supprimerArtefactsMessages` 4, `numeroProchaineVersionArtefact` 3,
+`lireDerniereLigneArtefact` 2, `lireLigneArtefact` 2,
+`lireLigneArtefactPrecedente` 2, `purgerVersionsArtefact` 2,
+`restaurerVersionArtefact` 2, `etiquetterArtefact` 1,
+`listerArtefactsConversation` 1, `listerVersionsArtefact` 1,
+`supprimerArtefactsConversation` 1, `supprimerLigneArtefact` 1.
+
+### B. Résultat crapper (--no-coverage ; `p5i-avant.txt`, `p5i-apres.txt`, `p5i-cliquet.txt`)
+
+   buildArtifacts   49 → 1
+   GROSSIES 0, BAISSES 1, NOUVELLES 17 (feuilles de 1 à 14). Plafond du fichier
+   49 → 14. Zone SERVICE : 635 fonctions, 7 au-dessus de 30 (dont
+   `startFakeGateway` 56, outil de test hors périmètre) — contre 24 au début
+   du chantier P5.
+
+### C. Vérification (`p5i-verifs.txt`, `p5i-sonde.txt`, `p5i-suite.txt`,
+`p5i-preuve-verbatim.txt`)
+
+- Rejeu sur `git show HEAD:…store-artifacts.ts` : 491 lignes identiques,
+  fichier 100 % CRLF.
+- tsc ×3 : 0 erreur. eslint : 0 erreur, 0 avertissement, identique au HEAD.
+  Vitest : 144/144. Suite autonome : 24/38, les 13 mêmes noms d'échec.
+- Pile relancée (2 arbres superviseurs tués, 5 ports fermés puis rouverts à
+  +11 s, bun 3003 né après la modification). Sonde socket RÉELLE, 10/10, aucune
+  écriture : `artifacts:list` sur une conversation réelle (feuille
+  `listerArtefactsConversation`), `artifact:versions` sur sa clé (feuille
+  `listerVersionsArtefact`), `artifact:retry` sur un id inconnu (feuille
+  `lireLigneArtefact`, refus « Artefact introuvable »), gardes sans id et
+  conversation inconnue. Les chemins d'écriture ne sont pas exercés par la
+  sonde : corps verbatim, dits dans `p5i-verifs.txt`.
+
+### D. Suite
+
+Reste, par taille : `runAiStudio` 48, `buildSettings` 36, `main` (webchat/driver)
+36, `main` (preuve-debat-parallele) 35, `runWebchatTurn` 34, `runZai` 34,
+`testZaiSurface` 30 (au seuil). Hors périmètre : `startFakeGateway` 56.

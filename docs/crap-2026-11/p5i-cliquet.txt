@@ -1,0 +1,24 @@
+avant : 1 fonctions, max 49 ; après : 18 fonctions, max 14
+GROSSIES (0) :
+BAISSES (1) :
+    49 ->    1  (-48)  buildArtifacts
+NOUVELLES (17) :
+    14              balayerArtefactsOrphelins
+     9              insererArtefact
+     8              epinglerArtefact
+     6              copierArtefactsVersFork
+     6              mettreAJourArtefact
+     4              supprimerArtefactsMessages
+     3              numeroProchaineVersionArtefact
+     2              lireDerniereLigneArtefact
+     2              lireLigneArtefact
+     2              lireLigneArtefactPrecedente
+     2              purgerVersionsArtefact
+     2              restaurerVersionArtefact
+     1              etiquetterArtefact
+     1              listerArtefactsConversation
+     1              listerVersionsArtefact
+     1              supprimerArtefactsConversation
+     1              supprimerLigneArtefact
+
+CLIQUET : aucune fonction existante n'a grossi — OK

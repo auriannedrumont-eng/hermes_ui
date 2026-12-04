@@ -1035,6 +1035,9 @@ chantier CRAP atteint son objectif posé à l'ouverture.
   partagee, etat de flux, trames Anthropic en feuilles ; preuve par rejeu des deux passes).
   `p5h_store_fabriques_feuilles.py` + `preuve_p5h_verbatim.py` (P5-h 04/12 — les deux
   dernieres fabriques du store (conversations 40, messages 41) en 14 feuilles `this: Store`).
+  `p5i_store_artifacts_feuilles.py` + `preuve_p5i_verbatim.py` (P5-i 04/12 — la fabrique des
+  artefacts du store (buildArtifacts 49) en 17 feuilles `this: Store`, dernier membre sans virgule ;
+  preuve par rejeu ; sonde socket reelle, 10 verifications sans ecriture).
   liste en composants ; preuve par rejeu ; preuve des 5 états servis, profil de sonde
   créé puis supprimé, liste rendue à zéro).
 - QA DOM de la carte moteur : `scripts/qa-motor-card-v3-dom.ts` (à la racine

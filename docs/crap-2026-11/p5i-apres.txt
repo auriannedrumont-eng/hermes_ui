@@ -1,0 +1,25 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                                                 CC    Cov%     CRAP
+------------------------------------------------------------------------------------------------------------
+balayerArtefactsOrphelins      F:.hermes_web.mini-services.hermes-chat.store-artifacts   14   N/A       N/A
+insererArtefact                F:.hermes_web.mini-services.hermes-chat.store-artifacts    9   N/A       N/A
+epinglerArtefact               F:.hermes_web.mini-services.hermes-chat.store-artifacts    8   N/A       N/A
+copierArtefactsVersFork        F:.hermes_web.mini-services.hermes-chat.store-artifacts    6   N/A       N/A
+mettreAJourArtefact            F:.hermes_web.mini-services.hermes-chat.store-artifacts    6   N/A       N/A
+supprimerArtefactsMessages     F:.hermes_web.mini-services.hermes-chat.store-artifacts    4   N/A       N/A
+numeroProchaineVersionArtefact F:.hermes_web.mini-services.hermes-chat.store-artifacts    3   N/A       N/A
+lireDerniereLigneArtefact      F:.hermes_web.mini-services.hermes-chat.store-artifacts    2   N/A       N/A
+lireLigneArtefact              F:.hermes_web.mini-services.hermes-chat.store-artifacts    2   N/A       N/A
+lireLigneArtefactPrecedente    F:.hermes_web.mini-services.hermes-chat.store-artifacts    2   N/A       N/A
+purgerVersionsArtefact         F:.hermes_web.mini-services.hermes-chat.store-artifacts    2   N/A       N/A
+restaurerVersionArtefact       F:.hermes_web.mini-services.hermes-chat.store-artifacts    2   N/A       N/A
+buildArtifacts                 F:.hermes_web.mini-services.hermes-chat.store-artifacts    1   N/A       N/A
+etiquetterArtefact             F:.hermes_web.mini-services.hermes-chat.store-artifacts    1   N/A       N/A
+listerArtefactsConversation    F:.hermes_web.mini-services.hermes-chat.store-artifacts    1   N/A       N/A
+listerVersionsArtefact         F:.hermes_web.mini-services.hermes-chat.store-artifacts    1   N/A       N/A
+supprimerArtefactsConversation F:.hermes_web.mini-services.hermes-chat.store-artifacts    1   N/A       N/A
+supprimerLigneArtefact         F:.hermes_web.mini-services.hermes-chat.store-artifacts    1   N/A       N/A
+Wrote F:\tools\crapper\.metrics\crap.edn

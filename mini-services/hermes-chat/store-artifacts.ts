@@ -60,17 +60,14 @@ export interface StoreArtifactsMethods {
   updateArtifact(id: string, patch: Record<string, unknown>): ArtifactRow | null;
 }
 
-export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
-  return {
-    // ── Artefacts ──────────────────────────────────────────────────────────
-
-    /** Insère une version d'artefact.
-     *  F-26 — dédoublonnage : une ré-émission au contenu strictement identique
-     *  de la version courante (`ready`) ne crée PAS de version, on renvoie la
-     *  ligne existante (le tracker réécrira le même contenu sans effet).
-     *  `label` / `restoredFrom` ne servent qu'aux versions créées hors flux
-     *  (restauration) — le flux de streaming ne les passe jamais. */
-    insertArtifact(a: {
+// ── Artefacts ──────────────────────────────────────────────────────────
+/** Insère une version d'artefact.
+ *  F-26 — dédoublonnage : une ré-émission au contenu strictement identique
+ *  de la version courante (`ready`) ne crée PAS de version, on renvoie la
+ *  ligne existante (le tracker réécrira le même contenu sans effet).
+ *  `label` / `restoredFrom` ne servent qu'aux versions créées hors flux
+ *  (restauration) — le flux de streaming ne les passe jamais. */
+function insererArtefact(this: Store, a: {
       id?: string;
       conversationId: string;
       messageId: string;
@@ -123,12 +120,11 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
           );
         return this.getArtifactRow(id)!;
       })();
-    },
-
-    /** Version courante d'une clé (la plus récente), null si nouvelle.
-     *  C-03 : public — l'ArtifactTracker consulte la version courante à la
-     *  clôture d'un bloc pour le dédoublonnage F-26. */
-    latestArtifactRow(conversationId: string, key: string): ArtifactRow | null {
+}
+/** Version courante d'une clé (la plus récente), null si nouvelle.
+ *  C-03 : public — l'ArtifactTracker consulte la version courante à la
+ *  clôture d'un bloc pour le dédoublonnage F-26. */
+function lireDerniereLigneArtefact(this: Store, conversationId: string, key: string): ArtifactRow | null {
       return (
         (this.db
           .query(
@@ -136,15 +132,14 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
           )
           .get(conversationId, key) as ArtifactRow | undefined) ?? null
       );
-    },
-
-    /** Revue P1-P7 (B11) : version PRÉCÉDENTE d'une clé (version <
-     *  beforeVersion, la plus récente d'abord) — latestArtifactRow
-     *  renvoyait TOUJOURS la ligne provisoire v(n+1) tout juste insérée à
-     *  l'ouverture du bloc : le dédoublonnage F-26 comparait la ligne à
-     *  elle-même (previous.id !== existing.row.id jamais vrai) et chaque
-     *  ré-émission identique créait une version dupliquée. */
-    previousArtifactRow(
+}
+/** Revue P1-P7 (B11) : version PRÉCÉDENTE d'une clé (version <
+ *  beforeVersion, la plus récente d'abord) — latestArtifactRow
+ *  renvoyait TOUJOURS la ligne provisoire v(n+1) tout juste insérée à
+ *  l'ouverture du bloc : le dédoublonnage F-26 comparait la ligne à
+ *  elle-même (previous.id !== existing.row.id jamais vrai) et chaque
+ *  ré-émission identique créait une version dupliquée. */
+function lireLigneArtefactPrecedente(this: Store,
       conversationId: string,
       key: string,
       beforeVersion: number
@@ -156,50 +151,44 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
           )
           .get(conversationId, key, beforeVersion) as ArtifactRow | undefined) ?? null
       );
-    },
-
-    /** C-03/F-26 : supprime la ligne provisoire v(n+1) d'une ré-émission
-     *  identique — appelée par l'ArtifactTracker à la clôture du bloc. */
-    deleteArtifactRow(id: string): void {
+}
+/** C-03/F-26 : supprime la ligne provisoire v(n+1) d'une ré-émission
+ *  identique — appelée par l'ArtifactTracker à la clôture du bloc. */
+function supprimerLigneArtefact(this: Store, id: string): void {
       this.db.query("DELETE FROM artifacts WHERE id = ?").run(id);
-    },
-
-    /** Version suivante d'une clé dans la conversation (1 si nouvelle). */
-    nextArtifactVersion(conversationId: string, key: string): number {
+}
+/** Version suivante d'une clé dans la conversation (1 si nouvelle). */
+function numeroProchaineVersionArtefact(this: Store, conversationId: string, key: string): number {
       const r = this.db
         .query(
           "SELECT MAX(version) AS v FROM artifacts WHERE conversation_id = ? AND key = ?"
         )
         .get(conversationId, key) as any;
       return (r?.v ?? 0) + 1;
-    },
-
-    getArtifactRow(id: string): ArtifactRow | null {
+}
+function lireLigneArtefact(this: Store, id: string): ArtifactRow | null {
       return (
         (this.db.query("SELECT * FROM artifacts WHERE id = ?").get(id) as ArtifactRow) ?? null
       );
-    },
-
-    /** Toutes les versions d'artefacts d'une conversation (ordre chronologique). */
-    listConversationArtifacts(conversationId: string): ArtifactRow[] {
+}
+/** Toutes les versions d'artefacts d'une conversation (ordre chronologique). */
+function listerArtefactsConversation(this: Store, conversationId: string): ArtifactRow[] {
       return this.db
         .query(
           "SELECT * FROM artifacts WHERE conversation_id = ? ORDER BY version ASC, created_at ASC"
         )
         .all(conversationId) as ArtifactRow[];
-    },
-
-    /** Toutes les versions d'une clé. */
-    listArtifactVersions(conversationId: string, key: string): ArtifactRow[] {
+}
+/** Toutes les versions d'une clé. */
+function listerVersionsArtefact(this: Store, conversationId: string, key: string): ArtifactRow[] {
       return this.db
         .query(
           "SELECT * FROM artifacts WHERE conversation_id = ? AND key = ? ORDER BY version ASC"
         )
         .all(conversationId, key) as ArtifactRow[];
-    },
-
-    /** Met à jour statut / contenu d'une version d'artefact. */
-    updateArtifact(
+}
+/** Met à jour statut / contenu d'une version d'artefact. */
+function mettreAJourArtefact(this: Store,
       id: string,
       patch: {
         status?: Artifact["status"];
@@ -230,20 +219,18 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
       params.push(id);
       this.db.query(`UPDATE artifacts SET ${sets.join(", ")} WHERE id = ?`).run(...params);
       return this.getArtifactRow(id);
-    },
-
-    /** Supprime les artefacts d'une conversation ; renvoie les lignes (nettoyage fichiers). */
-    deleteConversationArtifacts(conversationId: string): ArtifactRow[] {
+}
+/** Supprime les artefacts d'une conversation ; renvoie les lignes (nettoyage fichiers). */
+function supprimerArtefactsConversation(this: Store, conversationId: string): ArtifactRow[] {
       const rows = this.listConversationArtifacts(conversationId);
       this.db.query("DELETE FROM artifacts WHERE conversation_id = ?").run(conversationId);
       return rows;
-    },
-
-    /** Supprime les lignes d'artefacts ancrées sur les messages donnés (Lot 2,
-     *  audit L2-1) et les renvoie — l'appelant nettoie ensuite les fichiers
-     *  dérivés (deleteArtifactFiles) pour ne pas laisser de PNG/PDF orphelins.
-     *  Une v2 supprimée ne reste plus « ancrée » sur la carte de la v1. */
-    deleteArtifactsOfMessages(conversationId: string, messageIds: string[]): ArtifactRow[] {
+}
+/** Supprime les lignes d'artefacts ancrées sur les messages donnés (Lot 2,
+ *  audit L2-1) et les renvoie — l'appelant nettoie ensuite les fichiers
+ *  dérivés (deleteArtifactFiles) pour ne pas laisser de PNG/PDF orphelins.
+ *  Une v2 supprimée ne reste plus « ancrée » sur la carte de la v1. */
+function supprimerArtefactsMessages(this: Store, conversationId: string, messageIds: string[]): ArtifactRow[] {
       if (messageIds.length === 0) return [];
       const rows: ArtifactRow[] = [];
       const stmt = this.db.query(
@@ -256,16 +243,15 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
         this.db.query("DELETE FROM artifacts WHERE id = ?").run(r.id);
       }
       return rows;
-    },
-
-    /** Sweep de démarrage (Lot 2, audit L2-7) : purge défensive des orphelins
-     *  de crash — fichiers dérivés sans ligne (écriture réussie, DELETE
-     *  manqué ou interrompu) et lignes sans conversation (cascade manquée à
-     *  la suppression d'une conversation). Les lignes sans FICHIER sont
-     *  volontairement épargnées : PNG/PDF sont des rendus dérivés à la
-     *  demande — une ligne sans rendu est un état légitime (il sera
-     *  régénéré). Idempotent : tout est cohérent ⇒ ne touche à rien. */
-    sweepOrphanArtifacts(): { removedFiles: string[]; removedRows: string[] } {
+}
+/** Sweep de démarrage (Lot 2, audit L2-7) : purge défensive des orphelins
+ *  de crash — fichiers dérivés sans ligne (écriture réussie, DELETE
+ *  manqué ou interrompu) et lignes sans conversation (cascade manquée à
+ *  la suppression d'une conversation). Les lignes sans FICHIER sont
+ *  volontairement épargnées : PNG/PDF sont des rendus dérivés à la
+ *  demande — une ligne sans rendu est un état légitime (il sera
+ *  régénéré). Idempotent : tout est cohérent ⇒ ne touche à rien. */
+function balayerArtefactsOrphelins(this: Store, ): { removedFiles: string[]; removedRows: string[] } {
       const removedFiles: string[] = [];
       const removedRows: string[] = [];
       // 1) fichiers dérivés sans ligne — restes de crash sur disque
@@ -327,18 +313,15 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
         /* DB indisponible au sweep : même garde de boot */
       }
       return { removedFiles, removedRows };
-    },
-
-    // ── Versionnage fichiers (F-26) : actions humaines sur le journal ───────
-
-    /** Étiquette une version (double-clic dans le journal) ; null = efface. */
-    setArtifactLabel(id: string, label: string | null): ArtifactRow | null {
+}
+// ── Versionnage fichiers (F-26) : actions humaines sur le journal ───────
+/** Étiquette une version (double-clic dans le journal) ; null = efface. */
+function etiquetterArtefact(this: Store, id: string, label: string | null): ArtifactRow | null {
       this.db.query("UPDATE artifacts SET label = ? WHERE id = ?").run(label, id);
       return this.getArtifactRow(id);
-    },
-
-    /** Épingle / détache une version (jamais purgée). Refuse au-delà du plafond. */
-    setArtifactPinned(
+}
+/** Épingle / détache une version (jamais purgée). Refuse au-delà du plafond. */
+function epinglerArtefact(this: Store,
       id: string,
       pinned: boolean
     ): { row: ArtifactRow | null; error?: string } {
@@ -356,14 +339,13 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
       }
       this.db.query("UPDATE artifacts SET pinned = ? WHERE id = ?").run(pinned ? 1 : 0, id);
       return { row: this.getArtifactRow(id) };
-    },
-
-    /**
-     * Restaure une version antérieure : crée v(n+1) portant le contenu de vN
-     * (jamais d'écrasement — l'historique reste linéaire et complet). La version
-     * née d'une restauration porte le libellé automatique et le marqueur ↩.
-     */
-    restoreArtifactVersion(
+}
+/**
+ * Restaure une version antérieure : crée v(n+1) portant le contenu de vN
+ * (jamais d'écrasement — l'historique reste linéaire et complet). La version
+ * née d'une restauration porte le libellé automatique et le marqueur ↩.
+ */
+function restaurerVersionArtefact(this: Store,
       conversationId: string,
       key: string,
       fromVersion: number
@@ -409,14 +391,13 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
           );
         return this.getArtifactRow(id);
       })();
-    },
-
-    /**
-     * Applique le quota du journal : supprime les plus anciennes versions non
-     * épinglées au-delà du plafond (jamais la version courante) et renvoie les
-     * lignes supprimées (nettoyage des fichiers dérivés par l'appelant).
-     */
-    purgeArtifactVersions(
+}
+/**
+ * Applique le quota du journal : supprime les plus anciennes versions non
+ * épinglées au-delà du plafond (jamais la version courante) et renvoie les
+ * lignes supprimées (nettoyage des fichiers dérivés par l'appelant).
+ */
+function purgerVersionsArtefact(this: Store,
       conversationId: string,
       key: string,
       keep = MAX_VERSIONS
@@ -427,14 +408,13 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
         this.db.query("DELETE FROM artifacts WHERE id = ?").run(r.id);
       }
       return doomed;
-    },
-
-    /** Duplique les artefacts d'une conversation vers un fork (re-ancrage des
-     *  messages). Lot 2 (audit L2-2) : seuls les artefacts des messages
-     *  RÉELLEMENT copiés suivent — un fork depuis un message intermédiaire
-     *  n'hérite plus des artefacts du futur — et les fichiers dérivés (vignette
-     *  PNG, PDF) sont copiés vers le NOUVEL id. */
-    copyArtifactsToFork(
+}
+/** Duplique les artefacts d'une conversation vers un fork (re-ancrage des
+ *  messages). Lot 2 (audit L2-2) : seuls les artefacts des messages
+ *  RÉELLEMENT copiés suivent — un fork depuis un message intermédiaire
+ *  n'hérite plus des artefacts du futur — et les fichiers dérivés (vignette
+ *  PNG, PDF) sont copiés vers le NOUVEL id. */
+function copierArtefactsVersFork(this: Store,
       fromConversationId: string,
       toConversationId: string,
       messageIdMap: Map<string, string>
@@ -486,6 +466,26 @@ export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
           }
         }
       })();
-    }
+}
+
+export function buildArtifacts(): StoreArtifactsMethods & ThisType<Store> {
+  return {
+    insertArtifact: insererArtefact,
+    latestArtifactRow: lireDerniereLigneArtefact,
+    previousArtifactRow: lireLigneArtefactPrecedente,
+    deleteArtifactRow: supprimerLigneArtefact,
+    nextArtifactVersion: numeroProchaineVersionArtefact,
+    getArtifactRow: lireLigneArtefact,
+    listConversationArtifacts: listerArtefactsConversation,
+    listArtifactVersions: listerVersionsArtefact,
+    updateArtifact: mettreAJourArtefact,
+    deleteConversationArtifacts: supprimerArtefactsConversation,
+    deleteArtifactsOfMessages: supprimerArtefactsMessages,
+    sweepOrphanArtifacts: balayerArtefactsOrphelins,
+    setArtifactLabel: etiquetterArtefact,
+    setArtifactPinned: epinglerArtefact,
+    restoreArtifactVersion: restaurerVersionArtefact,
+    purgeArtifactVersions: purgerVersionsArtefact,
+    copyArtifactsToFork: copierArtefactsVersFork,
   };
 }
