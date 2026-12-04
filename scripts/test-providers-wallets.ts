@@ -216,6 +216,435 @@ function connectSocket(): Promise<any> {
   });
 }
 
+// État partagé du banc : le mock (hits/auths/seq mutables), le socket et le
+// dossier de banc sont créés une fois dans `main`, puis passés explicitement
+// aux scénarios — ce sont les MÊMES références, donc les compteurs cumulent.
+type BancWallets = {
+  socket: any;
+  mock: Awaited<ReturnType<typeof startMock>>;
+  dossierBanc: string;
+};
+
+async function scenarioCatalogueEndpoint(): Promise<void> {
+  // ── [U] Résolution du catalogue + règle de l'endpoint éditable ────
+  console.log("\n[U] Catalogue : deux portefeuilles z.ai, règle de l'endpoint");
+  {
+    const coding = resolveKnownProvider("z.ai Coding Plan");
+    check(
+      "« z.ai Coding Plan » reconnu comme preset distinct",
+      Boolean(coding !== null && "known" in coding && coding.known.name === "z.ai Coding Plan"),
+      JSON.stringify(coding ?? null).slice(0, 60)
+    );
+    const std = resolveKnownProvider("z.ai");
+    check(
+      "« z.ai » reste le preset API standard",
+      Boolean(std !== null && "known" in std && std.known.name === "z.ai"),
+      JSON.stringify(std ?? null).slice(0, 60)
+    );
+    const glmp = resolveKnownProvider("GLM Coding Plan");
+    check(
+      "« GLM Coding Plan » reconnu comme Coding Plan",
+      Boolean(glmp !== null && "known" in glmp && glmp.known.name === "z.ai Coding Plan")
+    );
+    check(
+      "capabilities : preset Coding Plan sans adresse",
+      providerCapabilities("z.ai Coding Plan", null)?.name === "z.ai Coding Plan"
+    );
+    check(
+      "capabilities : « z.ai » + adresse coding → reste le preset standard",
+      providerCapabilities("z.ai", "https://api.z.ai/api/coding/paas/v4")?.name === "z.ai"
+    );
+    const DEF = "https://api.z.ai/api/paas/v4";
+    check(
+      "endpoint éditable : adresse par défaut inchangée → canon",
+      applyExplicitBase(DEF, DEF, DEF) === DEF
+    );
+    check(
+      "endpoint éditable : origine seule → hôte remplacé, chemin canon",
+      applyExplicitBase(DEF, DEF, "https://proxy.example.fr") ===
+        "https://proxy.example.fr/api/paas/v4"
+    );
+    check(
+      "endpoint éditable : adresse avec chemin → base COMPLÈTE",
+      applyExplicitBase(DEF, DEF, "https://proxy.example.fr/v1") ===
+        "https://proxy.example.fr/v1"
+    );
+  }
+}
+
+async function scenarioTestCleDirect(): Promise<void> {
+  // ── [U2] testProviderKey direct sur le faux serveur ───────────────
+  console.log("\n[U2] Test de clé direct (matrice portefeuilles)");
+  {
+    const r1 = await testProviderKey("z.ai", MOCK_ORIGIN, CODING_KEY);
+    check(
+      "clé Coding Plan format standard → ok sur la surface coding",
+      r1.status === "ok" && /Coding Plan/.test(r1.statusLabel),
+      `${r1.status} · ${r1.statusLabel}`
+    );
+    check(
+      "migrateBaseUrl proposé (surface coding du faux serveur)",
+      r1.migrateBaseUrl === MOCK_CODING,
+      r1.migrateBaseUrl ?? "(aucune)"
+    );
+    const r2 = await testProviderKey("z.ai", MOCK_ORIGIN, API_KEY_EMPTY);
+    check(
+      "clé API sans solde → exhausted « solde insuffisant »",
+      r2.status === "exhausted" && /solde insuffisant/i.test(r2.statusLabel),
+      `${r2.status} · ${r2.statusLabel}`
+    );
+    check("clé API sans solde → aucune migration proposée", !r2.migrateBaseUrl);
+  }
+}
+
+async function scenarioCatalogueClient(ctx: BancWallets): Promise<void> {
+  const { socket } = ctx;
+  // ── [C] Catalogue servi au client (sélecteur d'ajout) ─────────────
+  console.log("\n[C] providers:catalog — sélecteur d'ajout");
+  {
+    const res = await emitAck(socket, "providers:catalog");
+    const catalog = (res?.catalog ?? []) as any[];
+    const zai = catalog.find((c) => c.name === "z.ai");
+    const zaiCoding = catalog.find((c) => c.name === "z.ai Coding Plan");
+    check("catalogue reçu, non vide", catalog.length >= 10, `${catalog.length} entrées`);
+    check(
+      "z.ai (API standard) au catalogue, adresse paas/v4",
+      zai?.defaultBaseUrl === "https://api.z.ai/api/paas/v4" && zai?.kind === "llm",
+      zai?.defaultBaseUrl
+    );
+    check(
+      "z.ai Coding Plan au catalogue, adresse coding/paas/v4",
+      zaiCoding?.defaultBaseUrl === "https://api.z.ai/api/coding/paas/v4",
+      zaiCoding?.defaultBaseUrl
+    );
+    check(
+      "libellés distincts dans le sélecteur",
+      Boolean(zai?.label && zaiCoding?.label && zai.label !== zaiCoding.label),
+      `${zai?.label} | ${zaiCoding?.label}`
+    );
+    check(
+      "opencode : adresse par défaut d'appel servie",
+      catalog.find((c) => c.name === "opencode")?.defaultBaseUrl ===
+        "https://opencode.ai/inference/openai/v1"
+    );
+  }
+}
+
+async function scenarioAjoutAdresseCanonique(ctx: BancWallets): Promise<void> {
+  const { socket } = ctx;
+  // ── [G] Adresse par défaut inchangée → stockée null ───────────────
+  console.log("\n[G] Champ endpoint non modifié à l'ajout");
+  {
+    const res = await emitAck(socket, "providers:add", {
+      name: "z.ai Coding Plan",
+      kind: "llm",
+      baseUrl: "https://api.z.ai/api/coding/paas/v4",
+    });
+    check(
+      "adresse identique au canon → baseUrl null (canon conservé)",
+      res?.provider?.baseUrl == null,
+      JSON.stringify(res?.provider?.baseUrl ?? null)
+    );
+    await emitAck(socket, "providers:remove", { id: res?.provider?.id });
+  }
+}
+
+async function scenarioPresetCodingPlan(ctx: BancWallets): Promise<void> {
+  const { socket } = ctx;
+  // ── [A] Preset « z.ai Coding Plan » de bout en bout ───────────────
+  console.log("\n[A] Preset « z.ai Coding Plan » (clé format standard, non JWT)");
+  let providerA: string | null = null;
+  const add = await emitAck(socket, "providers:add", {
+    name: "z.ai Coding Plan",
+    kind: "llm",
+    baseUrl: MOCK_ORIGIN,
+  });
+  providerA = add?.provider?.id ?? null;
+  // Détail systématique : un échec d'ajout muet (ack perdu, doublon,
+  // précondition) doit nommer SA cause dès l'exécution de la suite.
+  check("fournisseur créé", Boolean(providerA), add?.error ?? JSON.stringify(add).slice(0, 120));
+  const key = await emitAck(socket, "providers:add-key", {
+    providerId: providerA,
+    label: "Plan",
+    secret: CODING_KEY,
+  });
+  check("clé (format standard) ajoutée", Boolean(key?.key?.id), key?.error ?? (key?.__timeout ? "ack perdu (10 s)" : ""));
+
+  await suitePresetCodingPlan(ctx, providerA);
+}
+
+async function suitePresetCodingPlan(ctx: BancWallets, providerA: string | null): Promise<void> {
+  const { socket, mock, dossierBanc } = ctx;
+  const models = await emitAck(socket, "models:list");
+  const ids = (models?.models ?? []).map((m: any) => m.id);
+  check("liste vivante depuis la surface coding", ids.includes("glm-5.3"), ids.join(","));
+  check(
+    "modèles étiquetés « z.ai Coding Plan »",
+    (models?.models ?? []).some((m: any) => m.provider === "z.ai Coding Plan")
+  );
+
+  const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
+  const cid = conv?.conversation?.id;
+  const doneP = new Promise<any>((resolve) => {
+    socket.on("stream:done", function onDone(p: any) {
+      if (p?.conversationId === cid) {
+        socket.off("stream:done", onDone);
+        resolve(p);
+      }
+    });
+  });
+  const ack = await emitAck(socket, "chat:send", {
+    conversationId: cid,
+    content: "Bonjour",
+    model: "glm-5.3",
+  });
+  check("tour accepté", ack?.ok === true);
+  const done = await Promise.race([doneP, wait(15000).then(() => null)]);
+  check("réponse servie par la surface coding", done?.message?.content === CODING_CONTENT,
+    JSON.stringify(done?.message?.content ?? "").slice(0, 60));
+  check(
+    "le tour N'A JAMAIS touché la surface standard",
+    (mock!.hits.get("paas:chat") ?? 0) === 0,
+    `paas:chat=${mock!.hits.get("paas:chat") ?? 0}`
+  );
+  await emitAck(socket, "providers:remove", { id: providerA });
+}
+
+async function scenarioBasculeAutoStandardVersCoding(ctx: BancWallets): Promise<void> {
+  const { socket, mock } = ctx;
+  // ── [W] LE CAS RÉEL : preset standard + clé Coding Plan ───────────
+  console.log("\n[W] Clé Coding Plan ajoutée côté « z.ai » standard → bascule auto");
+  let providerW: string | null = null;
+  const add = await emitAck(socket, "providers:add", {
+    name: "z.ai",
+    kind: "llm",
+    baseUrl: MOCK_ORIGIN,
+  });
+  providerW = add?.provider?.id ?? null;
+  check("fournisseur « z.ai » créé (origine du faux serveur)", Boolean(providerW));
+  const key = await emitAck(socket, "providers:add-key", {
+    providerId: providerW,
+    label: "Ma clé",
+    secret: CODING_KEY,
+  });
+  const keyId = key?.key?.id ?? null;
+  check("clé ajoutée", Boolean(keyId));
+
+  mock!.seq.length = 0;
+  const test = await emitAck(socket, "providers:test-key", { keyId });
+  check(
+    "test → ok malgré le 429 de la surface standard",
+    test?.ok === true && test?.key?.status === "ok",
+    JSON.stringify(test?.key ?? test).slice(0, 90)
+  );
+  await verdictsBasculeAuto(ctx, test, providerW);
+}
+
+async function verdictsBasculeAuto(ctx: BancWallets, test: any, providerW: string | null): Promise<void> {
+  const { socket, mock } = ctx;
+  check(
+    "libellé « Coding Plan » (l'autre portefeuille)",
+    /Coding Plan/.test(String(test?.key?.statusLabel ?? "")),
+    test?.key?.statusLabel
+  );
+  check(
+    "le test a d'abord interrogé la surface standard (règle d'origine)",
+    mock!.seq[0] === "paas:models",
+    mock!.seq.slice(0, 3).join(" → ")
+  );
+  check(
+    "puis la surface coding (liste + mini-génération)",
+    (mock!.hits.get("coding:models") ?? 0) >= 1 && (mock!.hits.get("coding:chat") ?? 0) >= 1,
+    `coding:models=${mock!.hits.get("coding:models") ?? 0} coding:chat=${mock!.hits.get("coding:chat") ?? 0}`
+  );
+  check(
+    "fournisseur basculé : callback du test",
+    test?.provider?.baseUrl === MOCK_CODING,
+    test?.provider?.baseUrl
+  );
+  const list = await emitAck(socket, "providers:list");
+  const row = (list?.providers ?? []).find((p: any) => p.id === providerW);
+  check(
+    "bascule PERSISTÉE (providers:list) — le moteur utilisera la coding",
+    row?.baseUrl === MOCK_CODING,
+    row?.baseUrl
+  );
+  await tourSurfaceCoding(ctx, providerW);
+}
+
+async function tourSurfaceCoding(ctx: BancWallets, providerW: string | null): Promise<void> {
+  const { socket, mock, dossierBanc } = ctx;
+
+  const models = await emitAck(socket, "models:list");
+  const ids = (models?.models ?? []).map((m: any) => m.id);
+  check("liste des modèles servie par la surface coding", ids.includes("glm-5.3"), ids.join(","));
+
+  const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
+  const cid = conv?.conversation?.id;
+  const doneP = new Promise<any>((resolve) => {
+    socket.on("stream:done", function onDone(p: any) {
+      if (p?.conversationId === cid) {
+        socket.off("stream:done", onDone);
+        resolve(p);
+      }
+    });
+  });
+  const ack = await emitAck(socket, "chat:send", {
+    conversationId: cid,
+    content: "Bonjour, qui es-tu ?",
+    model: "glm-5.3",
+  });
+  check("tour accepté (clé non JWT, surface basculée)", ack?.ok === true);
+  const done = await Promise.race([doneP, wait(15000).then(() => null)]);
+  check("réponse de la surface coding", done?.message?.content === CODING_CONTENT,
+    JSON.stringify(done?.message?.content ?? "").slice(0, 60));
+  check(
+    "clé Bearer transmise à la surface coding",
+    (mock!.auths.get("coding:chat") ?? []).includes(`Bearer ${CODING_KEY}`)
+  );
+  check(
+    "la surface standard n'a JAMAIS servi le tour",
+    (mock!.hits.get("paas:chat") ?? 0) === 0,
+    `paas:chat=${mock!.hits.get("paas:chat") ?? 0}`
+  );
+  await emitAck(socket, "providers:remove", { id: providerW });
+}
+
+async function scenarioBasculeInverseCodingVersStandard(ctx: BancWallets): Promise<void> {
+  const { socket } = ctx;
+  // ── [R] Bascule inverse : preset Coding Plan + clé API ────────────
+  console.log("\n[R] Clé API (avec solde) ajoutée côté Coding Plan → bascule inverse");
+  let providerR: string | null = null;
+  {
+    const add = await emitAck(socket, "providers:add", {
+      name: "z.ai Coding Plan",
+      kind: "llm",
+      baseUrl: MOCK_ORIGIN,
+    });
+    providerR = add?.provider?.id ?? null;
+    const key = await emitAck(socket, "providers:add-key", {
+      providerId: providerR,
+      label: "API",
+      secret: API_KEY_OK,
+    });
+    const test = await emitAck(socket, "providers:test-key", { keyId: key?.key?.id });
+    check(
+      "test → ok sur la surface standard",
+      test?.ok === true && test?.key?.status === "ok",
+      JSON.stringify(test?.key ?? test).slice(0, 90)
+    );
+    check(
+      "fournisseur basculé vers la surface standard",
+      test?.provider?.baseUrl === MOCK_STD,
+      test?.provider?.baseUrl
+    );
+    const models = await emitAck(socket, "models:list");
+    const ids = (models?.models ?? []).map((m: any) => m.id);
+    check("liste des modèles servie par la surface standard", ids.includes("glm-4.6"), ids.join(","));
+    await emitAck(socket, "providers:remove", { id: providerR });
+  }
+}
+
+async function scenarioPortefeuillesASec(ctx: BancWallets): Promise<void> {
+  const { socket } = ctx;
+  // ── [B] Les deux portefeuilles à sec ──────────────────────────────
+  console.log("\n[B] Clé API sans solde : échec honnête, aucune bascule");
+  let providerB: string | null = null;
+  const add = await emitAck(socket, "providers:add", {
+    name: "z.ai",
+    kind: "llm",
+    baseUrl: MOCK_ORIGIN,
+  });
+  providerB = add?.provider?.id ?? null;
+  const key = await emitAck(socket, "providers:add-key", {
+    providerId: providerB,
+    label: "Vide",
+    secret: API_KEY_EMPTY,
+  });
+  const test = await emitAck(socket, "providers:test-key", { keyId: key?.key?.id });
+  check(
+    "verdict « exhausted » avec la raison (solde)",
+    test?.key?.status === "exhausted" && /solde insuffisant/i.test(String(test?.key?.statusLabel ?? "")),
+    `${test?.key?.status} · ${test?.key?.statusLabel}`
+  );
+  await verifAucuneBascule(ctx, providerB);
+}
+
+async function verifAucuneBascule(ctx: BancWallets, providerB: string | null): Promise<void> {
+  const { socket, mock } = ctx;
+  check(
+    "les DEUX surfaces ont été essayées",
+    (mock!.hits.get("paas:models") ?? 0) >= 1 && (mock!.hits.get("coding:models") ?? 0) >= 1
+  );
+  const list = await emitAck(socket, "providers:list");
+  const row = (list?.providers ?? []).find((p: any) => p.id === providerB);
+  check("aucune bascule (adresse inchangée)", row?.baseUrl === MOCK_ORIGIN, row?.baseUrl);
+  await emitAck(socket, "providers:remove", { id: providerB });
+}
+
+async function scenarioSetBase(ctx: BancWallets): Promise<void> {
+  const { socket } = ctx;
+  // ── [E] Endpoint éditable : providers:set-base ────────────────────
+  console.log("\n[E] providers:set-base — adresse avec chemin, puis reset");
+  let providerE: string | null = null;
+  {
+    const add = await emitAck(socket, "providers:add", {
+      name: "z.ai",
+      kind: "llm",
+      baseUrl: MOCK_ORIGIN,
+    });
+    providerE = add?.provider?.id ?? null;
+    await emitAck(socket, "providers:add-key", {
+      providerId: providerE,
+      label: "Plan",
+      secret: CODING_KEY,
+    });
+    const set = await emitAck(socket, "providers:set-base", {
+      id: providerE,
+      baseUrl: MOCK_CODING,
+    });
+    check("adresse complète enregistrée", set?.provider?.baseUrl === MOCK_CODING, set?.provider?.baseUrl);
+    const models = await emitAck(socket, "models:list");
+    const ids = (models?.models ?? []).map((m: any) => m.id);
+    check("le moteur utilise l'adresse complète (surface coding)", ids.includes("glm-5.3"), ids.join(","));
+    const bad = await emitAck(socket, "providers:set-base", {
+      id: providerE,
+      baseUrl: "http://reseau-externe.example.com",
+    });
+    check("http vers le réseau refusé (sonde impossible)", Boolean(bad?.error), bad?.error);
+    const reset = await emitAck(socket, "providers:set-base", { id: providerE, baseUrl: "" });
+    check("chaîne vide → retour à l'adresse canonique", reset?.provider?.baseUrl == null,
+      JSON.stringify(reset?.provider?.baseUrl ?? null));
+    await emitAck(socket, "providers:remove", { id: providerE });
+  }
+}
+
+async function scenarioAjoutAdresseComplete(ctx: BancWallets): Promise<void> {
+  const { socket } = ctx;
+  // ── [X] Ajout direct avec une adresse complète modifiée ───────────
+  console.log("\n[X] providers:add avec endpoint modifié (chemin complet)");
+  let providerX: string | null = null;
+  {
+    const add = await emitAck(socket, "providers:add", {
+      name: "z.ai",
+      kind: "llm",
+      baseUrl: MOCK_CODING,
+    });
+    providerX = add?.provider?.id ?? null;
+    check("adresse complète conservée telle quelle", add?.provider?.baseUrl === MOCK_CODING,
+      add?.provider?.baseUrl);
+    await emitAck(socket, "providers:add-key", {
+      providerId: providerX,
+      label: "Plan",
+      secret: CODING_KEY,
+    });
+    const models = await emitAck(socket, "models:list");
+    const ids = (models?.models ?? []).map((m: any) => m.id);
+    check("moteur sur la surface coding dès l'ajout (sans test)", ids.includes("glm-5.3"), ids.join(","));
+    await emitAck(socket, "providers:remove", { id: providerX });
+  }
+}
+
 async function main() {
   let service: ChildProcess | null = null;
   let mock: Awaited<ReturnType<typeof startMock>> | null = null;
@@ -227,383 +656,18 @@ async function main() {
     socket = await connectSocket();
     const dossierBanc = await creerDossierDeBanc(socket);
 
-    // ── [U] Résolution du catalogue + règle de l'endpoint éditable ────
-    console.log("\n[U] Catalogue : deux portefeuilles z.ai, règle de l'endpoint");
-    {
-      const coding = resolveKnownProvider("z.ai Coding Plan");
-      check(
-        "« z.ai Coding Plan » reconnu comme preset distinct",
-        Boolean(coding !== null && "known" in coding && coding.known.name === "z.ai Coding Plan"),
-        JSON.stringify(coding ?? null).slice(0, 60)
-      );
-      const std = resolveKnownProvider("z.ai");
-      check(
-        "« z.ai » reste le preset API standard",
-        Boolean(std !== null && "known" in std && std.known.name === "z.ai"),
-        JSON.stringify(std ?? null).slice(0, 60)
-      );
-      const glmp = resolveKnownProvider("GLM Coding Plan");
-      check(
-        "« GLM Coding Plan » reconnu comme Coding Plan",
-        Boolean(glmp !== null && "known" in glmp && glmp.known.name === "z.ai Coding Plan")
-      );
-      check(
-        "capabilities : preset Coding Plan sans adresse",
-        providerCapabilities("z.ai Coding Plan", null)?.name === "z.ai Coding Plan"
-      );
-      check(
-        "capabilities : « z.ai » + adresse coding → reste le preset standard",
-        providerCapabilities("z.ai", "https://api.z.ai/api/coding/paas/v4")?.name === "z.ai"
-      );
-      const DEF = "https://api.z.ai/api/paas/v4";
-      check(
-        "endpoint éditable : adresse par défaut inchangée → canon",
-        applyExplicitBase(DEF, DEF, DEF) === DEF
-      );
-      check(
-        "endpoint éditable : origine seule → hôte remplacé, chemin canon",
-        applyExplicitBase(DEF, DEF, "https://proxy.example.fr") ===
-          "https://proxy.example.fr/api/paas/v4"
-      );
-      check(
-        "endpoint éditable : adresse avec chemin → base COMPLÈTE",
-        applyExplicitBase(DEF, DEF, "https://proxy.example.fr/v1") ===
-          "https://proxy.example.fr/v1"
-      );
-    }
+    const ctx: BancWallets = { socket, mock, dossierBanc };
 
-    // ── [U2] testProviderKey direct sur le faux serveur ───────────────
-    console.log("\n[U2] Test de clé direct (matrice portefeuilles)");
-    {
-      const r1 = await testProviderKey("z.ai", MOCK_ORIGIN, CODING_KEY);
-      check(
-        "clé Coding Plan format standard → ok sur la surface coding",
-        r1.status === "ok" && /Coding Plan/.test(r1.statusLabel),
-        `${r1.status} · ${r1.statusLabel}`
-      );
-      check(
-        "migrateBaseUrl proposé (surface coding du faux serveur)",
-        r1.migrateBaseUrl === MOCK_CODING,
-        r1.migrateBaseUrl ?? "(aucune)"
-      );
-      const r2 = await testProviderKey("z.ai", MOCK_ORIGIN, API_KEY_EMPTY);
-      check(
-        "clé API sans solde → exhausted « solde insuffisant »",
-        r2.status === "exhausted" && /solde insuffisant/i.test(r2.statusLabel),
-        `${r2.status} · ${r2.statusLabel}`
-      );
-      check("clé API sans solde → aucune migration proposée", !r2.migrateBaseUrl);
-    }
-
-    // ── [C] Catalogue servi au client (sélecteur d'ajout) ─────────────
-    console.log("\n[C] providers:catalog — sélecteur d'ajout");
-    {
-      const res = await emitAck(socket, "providers:catalog");
-      const catalog = (res?.catalog ?? []) as any[];
-      const zai = catalog.find((c) => c.name === "z.ai");
-      const zaiCoding = catalog.find((c) => c.name === "z.ai Coding Plan");
-      check("catalogue reçu, non vide", catalog.length >= 10, `${catalog.length} entrées`);
-      check(
-        "z.ai (API standard) au catalogue, adresse paas/v4",
-        zai?.defaultBaseUrl === "https://api.z.ai/api/paas/v4" && zai?.kind === "llm",
-        zai?.defaultBaseUrl
-      );
-      check(
-        "z.ai Coding Plan au catalogue, adresse coding/paas/v4",
-        zaiCoding?.defaultBaseUrl === "https://api.z.ai/api/coding/paas/v4",
-        zaiCoding?.defaultBaseUrl
-      );
-      check(
-        "libellés distincts dans le sélecteur",
-        Boolean(zai?.label && zaiCoding?.label && zai.label !== zaiCoding.label),
-        `${zai?.label} | ${zaiCoding?.label}`
-      );
-      check(
-        "opencode : adresse par défaut d'appel servie",
-        catalog.find((c) => c.name === "opencode")?.defaultBaseUrl ===
-          "https://opencode.ai/inference/openai/v1"
-      );
-    }
-
-    // ── [G] Adresse par défaut inchangée → stockée null ───────────────
-    console.log("\n[G] Champ endpoint non modifié à l'ajout");
-    {
-      const res = await emitAck(socket, "providers:add", {
-        name: "z.ai Coding Plan",
-        kind: "llm",
-        baseUrl: "https://api.z.ai/api/coding/paas/v4",
-      });
-      check(
-        "adresse identique au canon → baseUrl null (canon conservé)",
-        res?.provider?.baseUrl == null,
-        JSON.stringify(res?.provider?.baseUrl ?? null)
-      );
-      await emitAck(socket, "providers:remove", { id: res?.provider?.id });
-    }
-
-    // ── [A] Preset « z.ai Coding Plan » de bout en bout ───────────────
-    console.log("\n[A] Preset « z.ai Coding Plan » (clé format standard, non JWT)");
-    let providerA: string | null = null;
-    {
-      const add = await emitAck(socket, "providers:add", {
-        name: "z.ai Coding Plan",
-        kind: "llm",
-        baseUrl: MOCK_ORIGIN,
-      });
-      providerA = add?.provider?.id ?? null;
-      // Détail systématique : un échec d'ajout muet (ack perdu, doublon,
-      // précondition) doit nommer SA cause dès l'exécution de la suite.
-      check("fournisseur créé", Boolean(providerA), add?.error ?? JSON.stringify(add).slice(0, 120));
-      const key = await emitAck(socket, "providers:add-key", {
-        providerId: providerA,
-        label: "Plan",
-        secret: CODING_KEY,
-      });
-      check("clé (format standard) ajoutée", Boolean(key?.key?.id), key?.error ?? (key?.__timeout ? "ack perdu (10 s)" : ""));
-
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check("liste vivante depuis la surface coding", ids.includes("glm-5.3"), ids.join(","));
-      check(
-        "modèles étiquetés « z.ai Coding Plan »",
-        (models?.models ?? []).some((m: any) => m.provider === "z.ai Coding Plan")
-      );
-
-      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
-      const cid = conv?.conversation?.id;
-      const doneP = new Promise<any>((resolve) => {
-        socket.on("stream:done", function onDone(p: any) {
-          if (p?.conversationId === cid) {
-            socket.off("stream:done", onDone);
-            resolve(p);
-          }
-        });
-      });
-      const ack = await emitAck(socket, "chat:send", {
-        conversationId: cid,
-        content: "Bonjour",
-        model: "glm-5.3",
-      });
-      check("tour accepté", ack?.ok === true);
-      const done = await Promise.race([doneP, wait(15000).then(() => null)]);
-      check("réponse servie par la surface coding", done?.message?.content === CODING_CONTENT,
-        JSON.stringify(done?.message?.content ?? "").slice(0, 60));
-      check(
-        "le tour N'A JAMAIS touché la surface standard",
-        (mock!.hits.get("paas:chat") ?? 0) === 0,
-        `paas:chat=${mock!.hits.get("paas:chat") ?? 0}`
-      );
-      await emitAck(socket, "providers:remove", { id: providerA });
-    }
-
-    // ── [W] LE CAS RÉEL : preset standard + clé Coding Plan ───────────
-    console.log("\n[W] Clé Coding Plan ajoutée côté « z.ai » standard → bascule auto");
-    let providerW: string | null = null;
-    {
-      const add = await emitAck(socket, "providers:add", {
-        name: "z.ai",
-        kind: "llm",
-        baseUrl: MOCK_ORIGIN,
-      });
-      providerW = add?.provider?.id ?? null;
-      check("fournisseur « z.ai » créé (origine du faux serveur)", Boolean(providerW));
-      const key = await emitAck(socket, "providers:add-key", {
-        providerId: providerW,
-        label: "Ma clé",
-        secret: CODING_KEY,
-      });
-      const keyId = key?.key?.id ?? null;
-      check("clé ajoutée", Boolean(keyId));
-
-      mock!.seq.length = 0;
-      const test = await emitAck(socket, "providers:test-key", { keyId });
-      check(
-        "test → ok malgré le 429 de la surface standard",
-        test?.ok === true && test?.key?.status === "ok",
-        JSON.stringify(test?.key ?? test).slice(0, 90)
-      );
-      check(
-        "libellé « Coding Plan » (l'autre portefeuille)",
-        /Coding Plan/.test(String(test?.key?.statusLabel ?? "")),
-        test?.key?.statusLabel
-      );
-      check(
-        "le test a d'abord interrogé la surface standard (règle d'origine)",
-        mock!.seq[0] === "paas:models",
-        mock!.seq.slice(0, 3).join(" → ")
-      );
-      check(
-        "puis la surface coding (liste + mini-génération)",
-        (mock!.hits.get("coding:models") ?? 0) >= 1 && (mock!.hits.get("coding:chat") ?? 0) >= 1,
-        `coding:models=${mock!.hits.get("coding:models") ?? 0} coding:chat=${mock!.hits.get("coding:chat") ?? 0}`
-      );
-      check(
-        "fournisseur basculé : callback du test",
-        test?.provider?.baseUrl === MOCK_CODING,
-        test?.provider?.baseUrl
-      );
-      const list = await emitAck(socket, "providers:list");
-      const row = (list?.providers ?? []).find((p: any) => p.id === providerW);
-      check(
-        "bascule PERSISTÉE (providers:list) — le moteur utilisera la coding",
-        row?.baseUrl === MOCK_CODING,
-        row?.baseUrl
-      );
-
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check("liste des modèles servie par la surface coding", ids.includes("glm-5.3"), ids.join(","));
-
-      const conv = await emitAck(socket, "conversations:create", { projectId: dossierBanc });
-      const cid = conv?.conversation?.id;
-      const doneP = new Promise<any>((resolve) => {
-        socket.on("stream:done", function onDone(p: any) {
-          if (p?.conversationId === cid) {
-            socket.off("stream:done", onDone);
-            resolve(p);
-          }
-        });
-      });
-      const ack = await emitAck(socket, "chat:send", {
-        conversationId: cid,
-        content: "Bonjour, qui es-tu ?",
-        model: "glm-5.3",
-      });
-      check("tour accepté (clé non JWT, surface basculée)", ack?.ok === true);
-      const done = await Promise.race([doneP, wait(15000).then(() => null)]);
-      check("réponse de la surface coding", done?.message?.content === CODING_CONTENT,
-        JSON.stringify(done?.message?.content ?? "").slice(0, 60));
-      check(
-        "clé Bearer transmise à la surface coding",
-        (mock!.auths.get("coding:chat") ?? []).includes(`Bearer ${CODING_KEY}`)
-      );
-      check(
-        "la surface standard n'a JAMAIS servi le tour",
-        (mock!.hits.get("paas:chat") ?? 0) === 0,
-        `paas:chat=${mock!.hits.get("paas:chat") ?? 0}`
-      );
-      await emitAck(socket, "providers:remove", { id: providerW });
-    }
-
-    // ── [R] Bascule inverse : preset Coding Plan + clé API ────────────
-    console.log("\n[R] Clé API (avec solde) ajoutée côté Coding Plan → bascule inverse");
-    let providerR: string | null = null;
-    {
-      const add = await emitAck(socket, "providers:add", {
-        name: "z.ai Coding Plan",
-        kind: "llm",
-        baseUrl: MOCK_ORIGIN,
-      });
-      providerR = add?.provider?.id ?? null;
-      const key = await emitAck(socket, "providers:add-key", {
-        providerId: providerR,
-        label: "API",
-        secret: API_KEY_OK,
-      });
-      const test = await emitAck(socket, "providers:test-key", { keyId: key?.key?.id });
-      check(
-        "test → ok sur la surface standard",
-        test?.ok === true && test?.key?.status === "ok",
-        JSON.stringify(test?.key ?? test).slice(0, 90)
-      );
-      check(
-        "fournisseur basculé vers la surface standard",
-        test?.provider?.baseUrl === MOCK_STD,
-        test?.provider?.baseUrl
-      );
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check("liste des modèles servie par la surface standard", ids.includes("glm-4.6"), ids.join(","));
-      await emitAck(socket, "providers:remove", { id: providerR });
-    }
-
-    // ── [B] Les deux portefeuilles à sec ──────────────────────────────
-    console.log("\n[B] Clé API sans solde : échec honnête, aucune bascule");
-    let providerB: string | null = null;
-    {
-      const add = await emitAck(socket, "providers:add", {
-        name: "z.ai",
-        kind: "llm",
-        baseUrl: MOCK_ORIGIN,
-      });
-      providerB = add?.provider?.id ?? null;
-      const key = await emitAck(socket, "providers:add-key", {
-        providerId: providerB,
-        label: "Vide",
-        secret: API_KEY_EMPTY,
-      });
-      const test = await emitAck(socket, "providers:test-key", { keyId: key?.key?.id });
-      check(
-        "verdict « exhausted » avec la raison (solde)",
-        test?.key?.status === "exhausted" && /solde insuffisant/i.test(String(test?.key?.statusLabel ?? "")),
-        `${test?.key?.status} · ${test?.key?.statusLabel}`
-      );
-      check(
-        "les DEUX surfaces ont été essayées",
-        (mock!.hits.get("paas:models") ?? 0) >= 1 && (mock!.hits.get("coding:models") ?? 0) >= 1
-      );
-      const list = await emitAck(socket, "providers:list");
-      const row = (list?.providers ?? []).find((p: any) => p.id === providerB);
-      check("aucune bascule (adresse inchangée)", row?.baseUrl === MOCK_ORIGIN, row?.baseUrl);
-      await emitAck(socket, "providers:remove", { id: providerB });
-    }
-
-    // ── [E] Endpoint éditable : providers:set-base ────────────────────
-    console.log("\n[E] providers:set-base — adresse avec chemin, puis reset");
-    let providerE: string | null = null;
-    {
-      const add = await emitAck(socket, "providers:add", {
-        name: "z.ai",
-        kind: "llm",
-        baseUrl: MOCK_ORIGIN,
-      });
-      providerE = add?.provider?.id ?? null;
-      await emitAck(socket, "providers:add-key", {
-        providerId: providerE,
-        label: "Plan",
-        secret: CODING_KEY,
-      });
-      const set = await emitAck(socket, "providers:set-base", {
-        id: providerE,
-        baseUrl: MOCK_CODING,
-      });
-      check("adresse complète enregistrée", set?.provider?.baseUrl === MOCK_CODING, set?.provider?.baseUrl);
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check("le moteur utilise l'adresse complète (surface coding)", ids.includes("glm-5.3"), ids.join(","));
-      const bad = await emitAck(socket, "providers:set-base", {
-        id: providerE,
-        baseUrl: "http://reseau-externe.example.com",
-      });
-      check("http vers le réseau refusé (sonde impossible)", Boolean(bad?.error), bad?.error);
-      const reset = await emitAck(socket, "providers:set-base", { id: providerE, baseUrl: "" });
-      check("chaîne vide → retour à l'adresse canonique", reset?.provider?.baseUrl == null,
-        JSON.stringify(reset?.provider?.baseUrl ?? null));
-      await emitAck(socket, "providers:remove", { id: providerE });
-    }
-
-    // ── [X] Ajout direct avec une adresse complète modifiée ───────────
-    console.log("\n[X] providers:add avec endpoint modifié (chemin complet)");
-    let providerX: string | null = null;
-    {
-      const add = await emitAck(socket, "providers:add", {
-        name: "z.ai",
-        kind: "llm",
-        baseUrl: MOCK_CODING,
-      });
-      providerX = add?.provider?.id ?? null;
-      check("adresse complète conservée telle quelle", add?.provider?.baseUrl === MOCK_CODING,
-        add?.provider?.baseUrl);
-      await emitAck(socket, "providers:add-key", {
-        providerId: providerX,
-        label: "Plan",
-        secret: CODING_KEY,
-      });
-      const models = await emitAck(socket, "models:list");
-      const ids = (models?.models ?? []).map((m: any) => m.id);
-      check("moteur sur la surface coding dès l'ajout (sans test)", ids.includes("glm-5.3"), ids.join(","));
-      await emitAck(socket, "providers:remove", { id: providerX });
-    }
+    await scenarioCatalogueEndpoint();
+    await scenarioTestCleDirect();
+    await scenarioCatalogueClient(ctx);
+    await scenarioAjoutAdresseCanonique(ctx);
+    await scenarioPresetCodingPlan(ctx);
+    await scenarioBasculeAutoStandardVersCoding(ctx);
+    await scenarioBasculeInverseCodingVersStandard(ctx);
+    await scenarioPortefeuillesASec(ctx);
+    await scenarioSetBase(ctx);
+    await scenarioAjoutAdresseComplete(ctx);
   } catch (err) {
     failures++;
     console.error("ERREUR DU TEST :", err instanceof Error ? err.message : err);
