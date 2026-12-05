@@ -896,7 +896,12 @@ réécrit jamais sa configuration à la main.
 **Limites assumées** : le moteur travaille avec UNE clé par fournisseur — le porte-clés
 multi-clés reste la propriété de l'interface, qui confie la clé ACTIVE (et la reconfie à chaque
 changement de stratégie ou d'adresse). Les clés de SERVICE (Tavily, Exa, FAL) restent locales :
-le moteur a ses propres réglages d'outils.
+le moteur a ses propres réglages d'outils. Enfin, quand deux surfaces servent le MÊME identifiant
+(z.ai standard et z.ai coding partagent 13 `glm-*`), le sélecteur affiche les deux lignes mais
+n'envoie que l'id au tour : le moteur reçoit alors le fournisseur que SA liste nomme en premier.
+Les identifiants propres à une surface routent correctement ; pour lever l'ambiguïté, il faudra
+transporter le fournisseur de la ligne choisie jusqu'au tour (client → `chat:send` → `model_override`),
+ce qui touche page, compositeur, modes et comparaison — lot à part, non engagé ici.
 
 ## 8. Dettes techniques et pièges
 
