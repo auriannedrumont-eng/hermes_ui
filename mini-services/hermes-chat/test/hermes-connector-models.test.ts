@@ -56,6 +56,20 @@ describe("formes imbriquées (providers)", () => {
     expect(out.map((m) => m.id)).toEqual(["h4", "h5"]);
     expect(out[0].provider).toBe("Nous");
   });
+
+  it("un fournisseur NON authentifié n'entre pas dans la liste (05/12)", () => {
+    // Mesuré sur le moteur réel : OpenRouter sans clé proposait 46 modèles,
+    // et l'option include_unconfigured ajoutait 48 fournisseurs à zéro modèle.
+    const out = parseModelOptions({
+      providers: [
+        { slug: "openrouter", authenticated: false, models: ["sk/or1", "sk/or2"] },
+        { slug: "zai", authenticated: true, models: ["glm-5.3"] },
+        { slug: "opencode-go", models: ["grok-code"] },
+      ],
+    });
+    expect(out.map((m) => m.id)).toEqual(["glm-5.3", "grok-code"]);
+    expect(out.map((m) => m.provider)).toEqual(["zai", "opencode-go"]);
+  });
 });
 
 describe("efforts — échelle, interrupteur budget, ou rien", () => {

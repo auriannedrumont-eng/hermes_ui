@@ -857,6 +857,47 @@ erreur (client), eslint sans remontée ; contrôle type du service : aucune
 erreur nouvelle (les `import.meta.dir`/`bun:sqlite` préexistants tiennent aux
 types Bun absents du bac à sable, pas au code).
 
+### 7.16 Fait — Fournisseurs : le moteur est la seule autorité (05/12)
+
+**Constat mesuré** (deux questions de l'utilisatrice) : (1) un fournisseur ajouté dans
+Paramètres n'apportait aucun modèle ; (2) l'écran ignorait la clé OpenRouter pourtant présente
+dans `.env` du moteur, alors que le sélecteur proposait ses 46 modèles. Cause commune : deux
+magasins de clés disjoints — la base de l'interface et la configuration du moteur — et une liste
+de modèles qui ne venait QUE du moteur. Mesures : `providers:list` = 2 lignes (opencode, z.ai
+Coding Plan), `models:list` = 61 modèles `gateway` dont **46 OpenRouter**, aucun OpenCode ;
+`GET /api/model/options` (sans `include_unconfigured`) = 2 fournisseurs authentifiés ;
+`GET /api/env` du moteur = `OPENROUTER_API_KEY` **is_set:true** (la même clé que
+`F:\hermes\data\.env`) et `ZAI_API_KEY`.
+
+**Décision** : le moteur est la seule autorité de ce qui peut servir un modèle. L'interface lui
+CONFIE ses fournisseurs par ses routes HTTP officielles (ticket natif à usage unique), elle ne
+réécrit jamais sa configuration à la main.
+
+- `engine-providers.ts` — lecture (`/api/env`, `/api/model/options`,
+  `/api/providers/custom-endpoints`) et écriture (`PUT /api/env`,
+  `POST/DELETE /api/providers/custom-endpoints`). `resolveEngineRow` : le lien DÉCLARÉ par le
+  catalogue (`engine: "opencode-go"`) tranche avant tout préfixe de nom ; à défaut, nom puis
+  adresse d'un point d'accès.
+- `providers-wire.ts` — la liste de Paramètres fusionne deux origines : `app` (le porte-clés
+  local, avec sa stratégie) et `engine` (ce que le moteur sait déjà : clé de son `.env`, point
+  d'accès qu'il porte). Chaque carte affiche le nombre de modèles RÉELLEMENT servis.
+- `handlers/providers-engine.ts` — `confierAuMoteur` : fournisseur intégré → sa clé dans la
+  variable qu'il attend ; fournisseur absent (Groq, Mistral, z.ai coding, adresse perso) → point
+  d'accès `providers.<id>` créé avec adresse, modèles découverts et clé. `oublierAuMoteur` défait
+  exactement ce qui a été fait. Migration au démarrage : les clés déjà enregistrées sont confiées
+  une fois, journalisées.
+- `hermes-connector.ts` — l'appel `/api/model/options` perd `include_unconfigured=1` (il
+  ajoutait 48 fournisseurs à zéro modèle) et **écarte les fournisseurs `authenticated:false`** :
+  plus de modèles proposés sans clé.
+- Écran : compte-rendu honnête après ajout d'une clé (« N modèles disponibles » / « enregistrée,
+  pas encore utilisable par Hermes » + raison), compteur de modèles par carte, lignes « fournies
+  au moteur » sans test ni réglages avancés (leur clé vit dans le `.env` du moteur).
+
+**Limites assumées** : le moteur travaille avec UNE clé par fournisseur — le porte-clés
+multi-clés reste la propriété de l'interface, qui confie la clé ACTIVE (et la reconfie à chaque
+changement de stratégie ou d'adresse). Les clés de SERVICE (Tavily, Exa, FAL) restent locales :
+le moteur a ses propres réglages d'outils.
+
 ## 8. Dettes techniques et pièges
 
 - ~~`prisma/schema.prisma` et les scripts `db:*`~~ **retirés le 2026-11-14 (v2.4)** :

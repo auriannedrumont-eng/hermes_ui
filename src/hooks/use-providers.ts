@@ -38,6 +38,16 @@ export interface InstallResult {
   error?: string;
 }
 
+/** Compte-rendu du moteur après une clé confiée (il est seul à servir un modèle). */
+export interface EngineHandoff {
+  ok: boolean;
+  via: "key" | "endpoint" | "none";
+  models: number;
+  envVar?: string | null;
+  endpointId?: string | null;
+  error?: string;
+}
+
 /** Ack `providers:list` : liste seedée une fois (l'état « chargé » suit). */
 function surFournisseurs(deps: {
   setProvidersIfChanged: (liste: ProviderView[]) => void;
@@ -188,7 +198,12 @@ export function useProviders() {
 
   const addKey = useCallback(
     (providerId: string, label: string, secret: string) =>
-      emit<{ key?: ProviderKeyView; error?: string }>("providers:add-key", {
+      emit<{
+        key?: ProviderKeyView;
+        provider?: ProviderView;
+        engine?: EngineHandoff;
+        error?: string;
+      }>("providers:add-key", {
         providerId,
         label,
         secret,

@@ -52,6 +52,8 @@ import { registerAgentMotorHandlers } from "./handlers/agent-motor";
 import { startAgentMotorWatchdog } from "./agent-motor";
 import { probeMotorSessionsOnce } from "./motor-sessions";
 import { toHttpBase } from "./hermes-connector";
+import { providerWire as wireProvider, providersWire as wireProviders, refreshEngineSnapshot } from "./providers-wire";
+import { cibleMoteur, confierLesFournisseursExistants } from "./handlers/providers-engine";
 import { registerStorageHandlers } from "./handlers/storage";
 import { flushUndoWindows } from "./store-storage";
 import { startDrainWatchdog } from "./handlers/drain";
@@ -201,20 +203,11 @@ const APP_REVISION = readAppRevision();
 // Les secrets ne partent jamais : seules les vues masquées circulent.
 
 function providerWire(row: ProviderRow, keys: KeyRow[]): ProviderView {
-  const caps = providerCapabilities(row.name, row.base_url);
-  return {
-    id: row.id,
-    name: row.name,
-    kind: row.kind as ProviderView["kind"],
-    strategy: row.strategy as ProviderView["strategy"],
-    baseUrl: row.base_url,
-    keyless: caps?.keyless ?? false,
-    keys: keys.map(toKeyView),
-  };
+  return wireProvider(row, keys);
 }
 
 function providersWire(): ProviderView[] {
-  return store.listProviderRows().map((p) => providerWire(p, store.listKeyRows(p.id)));
+  return wireProviders(store.listProviderRows(), (id) => store.listKeyRows(id));
 }
 
 function extensionWire(r: ExtensionRow): ExtensionView {
@@ -887,6 +880,13 @@ void (async () => {
     // Revue P1-P7 : l'agent démarre ICI — après init (sonde faite) et après
     // l'application des réglages persistés (URL/jeton ci-dessus).
     await startAgentGatewayOnce();
+    // Migration (05/12) : les clés déjà enregistrées dans l'interface n'ont
+    // jamais atteint le moteur — le sélecteur ne pouvait donc pas les servir.
+    // Un passage, journalisé, puis l'inventaire du moteur est relu.
+    if (connector.mode === "gateway") {
+      await confierLesFournisseursExistants();
+      await refreshEngineSnapshot(cibleMoteur(), { force: true });
+    }
     // Checkpoint WAL périodique (dette revue 2026-11-13) : le -wal ne croît
     // plus sans borne ; checkpoint TRUNCATE en zone calme + arrêt propre.
     store.startWalCheckpoint();

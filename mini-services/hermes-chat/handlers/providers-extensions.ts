@@ -13,6 +13,22 @@ import {
   resolveExplicitBaseUrl,
   sameAsCanonicalBaseUrl,
 } from "../providers-validate";
+import {
+  parseEngineId,
+  refreshEngineSnapshot,
+} from "../providers-wire";
+import { resolveEngineRow } from "../engine-providers";
+import {
+  actualiserAuMoteur,
+  cibleMoteur,
+  cleActiveDe,
+  confierAuMoteur,
+  confierLesFournisseursExistants,
+  oublierAuMoteur,
+  remplacerCleMoteur,
+  retirerCleDuMoteur,
+  retirerPointDAcces,
+} from "./providers-engine";
 
 // registerProvidersExtensionsHandlers ne pose plus 21 socket.on() dans un
 // seul corps : quatre registres thématiques, appelés dans l'ordre d'origine
@@ -125,7 +141,11 @@ function registerProvidersHandlers(socket: Socket) {
  *  (sélecteur d'ajout v2.5). Corps déplacés VERBATIM (vague 7, 2026-11-25). */
 function registerProvidersCatalogHandlers(socket: Socket) {
 
-socket.on("providers:list", (cb?: (data: unknown) => void) => {
+socket.on("providers:list", async (cb?: (data: unknown) => void) => {
+  // L'inventaire du moteur est relu AVANT de répondre : c'est lui qui dit
+  // quels fournisseurs peuvent réellement servir un modèle (et depuis quand
+  // une clé y a été déposée, hors de l'interface).
+  await refreshEngineSnapshot(cibleMoteur()).catch(() => null);
   repondre(cb, { providers: ctx.providersWire() });
 });
 
@@ -143,24 +163,51 @@ socket.on("providers:catalog", (cb?: (data: unknown) => void) => {
  *  déplacés VERBATIM (vague 7, 2026-11-25). */
 function registerProvidersMutationsHandlers(socket: Socket) {
 
-socket.on("providers:add", (payload, cb) => ajouterFournisseur(payload, cb));
+// Les mutations touchent le moteur (confier/retirer une clé, créer un point
+// d'accès) : chaque promesse est suivie — une erreur devient une réponse
+// d'erreur, jamais un rejet non géré qui tuerait la socket.
+const suivi = <T>(p: Promise<T>, cb?: (data: unknown) => void) => {
+  void p.catch((err) => {
+    repondre(cb, { error: err instanceof Error ? err.message : "opération impossible" });
+  });
+};
+
+socket.on("providers:add", (payload, cb) => suivi(ajouterFournisseur(payload, cb), cb));
 
 
-socket.on("providers:remove", (payload, cb) => retirerFournisseur(payload, cb));
+socket.on("providers:remove", (payload, cb) => suivi(retirerFournisseur(payload, cb), cb));
 
-socket.on("providers:set-strategy", (payload, cb) => definirStrategieFournisseur(payload, cb));
+socket.on("providers:set-strategy", (payload, cb) =>
+  suivi(definirStrategieFournisseur(payload, cb), cb)
+);
 
 
 // Adresse (endpoint) éditable, v2.5 — champ visible à l'ajout d'une clé
 // et dans les réglages avancés de la carte. Chaîne vide = retour à
 // l'adresse canonique du fournisseur. Mêmes règles de sécurité que le
 // test de clé : https requis, http strictement local admis.
-socket.on("providers:set-base", (payload, cb) => definirAdresseFournisseur(payload, cb));
+socket.on("providers:set-base", (payload, cb) =>
+  suivi(definirAdresseFournisseur(payload, cb), cb)
+);
+
+// « Envoyer au moteur » : confie d'un coup les clés déjà enregistrées dans
+// l'interface (migration des installations antérieures au 05/12).
+socket.on("providers:sync", (cb?: (data: unknown) => void) => {
+  suivi(
+    (async () => {
+      await confierLesFournisseursExistants();
+      await refreshEngineSnapshot(cibleMoteur(), { force: true });
+      repondre(cb, { providers: ctx.providersWire() });
+      ctx.broadcastProviders();
+    })(),
+    cb
+  );
+});
 
 }
 
 /** Ajoute un fournisseur (catalogue connu ou adresse) — kind controle, pas de doublon. */
-function ajouterFournisseur(payload: { name?: string; kind?: string; baseUrl?: string },
+async function ajouterFournisseur(payload: { name?: string; kind?: string; baseUrl?: string },
     cb?: (data: unknown) => void) {
     const raw = (payload?.name ?? "").trim();
     // Revue P1-P7 : le kind demandé est contrôlé — une valeur inconnue est
@@ -223,25 +270,66 @@ function ajouterFournisseur(payload: { name?: string; kind?: string; baseUrl?: s
     if (sameAsCanonicalBaseUrl(baseUrl, canonicalDefault)) {
       baseUrl = null;
     }
+    // Un fournisseur que le moteur sait déjà servir n'a pas besoin d'une
+    // seconde ligne : le sélecteur de modèles le propose déjà (c'est la
+    // ligne « fournie au moteur » de la liste). Mesure 05/12 : OpenRouter
+    // avait une clé dans le .env du moteur et 46 modèles, invisibles ici.
+    if (kind === "llm") {
+      const snap = await refreshEngineSnapshot(cibleMoteur(), { force: true });
+      const deja = snap ? resolveEngineRow(snap, canonicalName, baseUrl) : null;
+      if (deja && deja.hasKey) {
+        repondre(cb, {
+          error: `${deja.label} est déjà fourni au moteur (${deja.modelCount} modèle${deja.modelCount > 1 ? "s" : ""}) — il figure déjà dans la liste.`,
+        });
+        return;
+      }
+    }
     const row = ctx.store.createProvider({ name: canonicalName, kind, baseUrl });
     repondre(cb, { provider: ctx.providerWire(row, []) });
     ctx.broadcastProviders();
 }
 
 /** Retire un fournisseur de la liste (introuvable = refus). */
-function retirerFournisseur(payload: { id?: string }, cb?: (data: unknown) => void) {
+async function retirerFournisseur(payload: { id?: string }, cb?: (data: unknown) => void) {
   const id = payload?.id;
-  if (!id || !ctx.store.getProviderRow(id)) {
+  if (!id) {
     repondre(cb, { error: "Fournisseur introuvable" });
     return;
   }
+  // Ligne portée par le moteur : on ne supprime pas un fournisseur intégré,
+  // on retire ce que l'interface y a déposé (clé ou point d'accès).
+  const cible = parseEngineId(id);
+  if (cible && cible.kind === "endpoint") {
+    const res = await retirerPointDAcces(cible.value);
+    if (!res.ok) {
+      repondre(cb, { error: res.error ?? "retrait refusé par le moteur" });
+      return;
+    }
+    await refreshEngineSnapshot(cibleMoteur(), { force: true });
+    repondre(cb, { ok: true });
+    ctx.broadcastProviders();
+    return;
+  }
+  if (cible) {
+    repondre(cb, {
+      error: "Ce fournisseur est intégré au moteur — retirez sa clé (elle seule est à vous).",
+    });
+    return;
+  }
+  const row = ctx.store.getProviderRow(id);
+  if (!row) {
+    repondre(cb, { error: "Fournisseur introuvable" });
+    return;
+  }
+  const avertissement = await oublierAuMoteur(row);
   ctx.store.deleteProvider(id);
-  repondre(cb, { ok: true });
+  await refreshEngineSnapshot(cibleMoteur(), { force: true });
+  repondre(cb, avertissement ? { ok: true, warning: avertissement } : { ok: true });
   ctx.broadcastProviders();
 }
 
 /** Change la strategie de cle d'un fournisseur (liste validee ailleurs). */
-function definirStrategieFournisseur(payload: { id?: string; strategy?: string },
+async function definirStrategieFournisseur(payload: { id?: string; strategy?: string },
     cb?: (data: unknown) => void) {
     const id = payload?.id;
     const strategy = payload?.strategy;
@@ -255,12 +343,17 @@ function definirStrategieFournisseur(payload: { id?: string; strategy?: string }
       repondre(cb, { error: "Fournisseur introuvable" });
       return;
     }
+    // Le moteur travaille avec UNE clé : si la stratégie désigne une autre clé
+    // active, c'est elle qu'il doit recevoir (sinon « changer de clé » ne
+    // changeait rien de visible côté modèles).
+    await actualiserAuMoteur(row, cleActiveDe(row)?.secret ?? null);
+    await refreshEngineSnapshot(cibleMoteur(), { force: true });
     repondre(cb, { provider: ctx.providerWire(row, ctx.store.listKeyRows(id)) });
     ctx.broadcastProviders();
 }
 
 /** Change l'adresse (endpoint) d'un fournisseur ; vide = retour au canonique. */
-function definirAdresseFournisseur(payload: { id?: string; baseUrl?: string },
+async function definirAdresseFournisseur(payload: { id?: string; baseUrl?: string },
     cb?: (data: unknown) => void) {
     const id = payload?.id;
     const row = id ? ctx.store.getProviderRow(id) : null;
@@ -271,7 +364,9 @@ function definirAdresseFournisseur(payload: { id?: string; baseUrl?: string },
     const raw = (payload?.baseUrl ?? "").trim();
     if (!raw) {
       const updated = ctx.store.setProviderBaseUrl(id, null);
-        repondre(cb, { provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
+      if (updated) await actualiserAuMoteur(updated, cleActiveDe(updated)?.secret ?? null);
+      await refreshEngineSnapshot(cibleMoteur(), { force: true });
+      repondre(cb, { provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
       ctx.broadcastProviders();
       return;
     }
@@ -285,7 +380,12 @@ function definirAdresseFournisseur(payload: { id?: string; baseUrl?: string },
       return;
     }
     const updated = ctx.store.setProviderBaseUrl(id, check.url);
-      repondre(cb, { provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
+    // L'adresse fait partie du contrat : le moteur doit appeler la MÊME base
+    // que celle que l'écran affiche (un test vert sur une autre surface est
+    // le piège de classe).
+    if (updated) await actualiserAuMoteur(updated, cleActiveDe(updated)?.secret ?? null);
+    await refreshEngineSnapshot(cibleMoteur(), { force: true });
+    repondre(cb, { provider: updated ? ctx.providerWire(updated, ctx.store.listKeyRows(id)) : null });
     ctx.broadcastProviders();
 }
 
@@ -297,23 +397,37 @@ function registerProvidersKeysHandlers(socket: Socket) {
 
 socket.on(
   "providers:add-key",
-  (
+  async (
     payload: { providerId?: string; label?: string; secret?: string },
     cb?: (data: unknown) => void
   ) => {
     const providerId = payload?.providerId;
     const label = (payload?.label ?? "").trim() || "Clé";
     const secret = (payload?.secret ?? "").trim();
-    const provider = providerId ? ctx.store.getProviderRow(providerId) : null;
-    if (!providerId || !provider) {
-      repondre(cb, { error: "Fournisseur introuvable" });
-      return;
-    }
     // Vague 4 : la borne vit dans providers-validate.ts (testée) —
     // message d'erreur verbatim.
     const secretError = checkKeySecret(secret);
     if (secretError) {
       repondre(cb, { error: secretError });
+      return;
+    }
+    // Ligne « fournie au moteur » : pas de porte-clés local à créer — la
+    // valeur part chez le moteur, qui la garde (même geste, autre magasin).
+    const cible = providerId ? parseEngineId(providerId) : null;
+    if (cible) {
+      const res = await remplacerCleMoteur(providerId!, secret);
+      if (!res.ok) {
+        repondre(cb, { error: res.error ?? "clé refusée par le moteur" });
+        return;
+      }
+      await refreshEngineSnapshot(cibleMoteur(), { force: true });
+      repondre(cb, { ok: true, key: null, engine: { ok: true, via: "key" } });
+      ctx.broadcastProviders();
+      return;
+    }
+    const provider = providerId ? ctx.store.getProviderRow(providerId) : null;
+    if (!providerId || !provider) {
+      repondre(cb, { error: "Fournisseur introuvable" });
       return;
     }
     // Lot audit 2026-11-21 : déduplication — la même clé collée deux fois
@@ -330,20 +444,58 @@ socket.on(
     console.log(
       `[hermes-chat] clé ajoutée pour ${provider.name} : « ${label} » (${row.masked})`
     );
-    repondre(cb, { key: ctx.toKeyView(row) });
+    // Sans ce geste, la clé ne quittait jamais l'interface : le moteur — seul
+    // à pouvoir servir un modèle — ignorait le fournisseur (constat 05/12).
+    // Les clés de SERVICE (recherche, images…) restent locales : le moteur a
+    // ses propres réglages d'outils, une adresse de modèle n'y a pas de sens.
+    const confie = provider.kind === "llm" ? await confierAuMoteur(provider, secret) : null;
+    await refreshEngineSnapshot(cibleMoteur(), { force: true });
+    repondre(cb, {
+      key: ctx.toKeyView(row),
+      provider: ctx.providerWire(provider, ctx.store.listKeyRows(providerId)),
+      ...(confie ? { engine: confie } : {}),
+    });
     ctx.broadcastProviders();
   }
 );
 
 
-socket.on("providers:remove-key", (payload: { keyId?: string }, cb?: (data: unknown) => void) => {
+socket.on("providers:remove-key", async (payload: { keyId?: string }, cb?: (data: unknown) => void) => {
   const keyId = payload?.keyId;
-  if (!keyId || !ctx.store.getKeyRow(keyId)) {
+  if (!keyId) {
     repondre(cb, { error: "Clé introuvable" });
     return;
   }
+  // Clé rangée chez le moteur : on la retire là-bas (variable du .env, ou
+  // point d'accès entier quand la clé vivait dedans).
+  const cible = parseEngineId(keyId);
+  if (cible && cible.kind === "key") {
+    const [slug, envVar] = cible.value.split(":");
+    const res = envVar ? await retirerCleDuMoteur(envVar) : await retirerPointDAcces(slug);
+    if (!res.ok) {
+      repondre(cb, { error: res.error ?? "retrait refusé par le moteur" });
+      return;
+    }
+    await refreshEngineSnapshot(cibleMoteur(), { force: true });
+    repondre(cb, { ok: true });
+    ctx.broadcastProviders();
+    return;
+  }
+  if (!ctx.store.getKeyRow(keyId)) {
+    repondre(cb, { error: "Clé introuvable" });
+    return;
+  }
+  const key = ctx.store.getKeyRow(keyId)!;
+  const provider = ctx.store.getProviderRow(key.provider_id);
   ctx.store.deleteProviderKey(keyId);
-  repondre(cb, { ok: true });
+  // Dernière clé d'un fournisseur : le moteur ne doit pas continuer à servir
+  // ce fournisseur avec un secret que l'écran ne montre plus.
+  let avertissement: string | null = null;
+  if (provider && ctx.store.listKeyRows(provider.id).length === 0) {
+    avertissement = await oublierAuMoteur(provider);
+    await refreshEngineSnapshot(cibleMoteur(), { force: true });
+  }
+  repondre(cb, avertissement ? { ok: true, warning: avertissement } : { ok: true });
   ctx.broadcastProviders();
 });
 
@@ -381,11 +533,20 @@ socket.on(
       console.log(
         `[hermes-chat] test ${provider.name}/${key.label} → ${result.status} (${result.statusLabel})`
       );
+      // Une clé qui répond et que le moteur ignore encore : c'est le moment de
+      // la lui confier (sinon « test vert, zéro modèle » — l'incohérence du
+      // 05/12). Le résultat du geste est rendu à l'écran.
+      let confie: import("./providers-engine").ConfierResultat | null = null;
+      if (result.status === "ok" && provider.kind === "llm" && !provider.engine_id && !provider.engine_var) {
+        confie = await confierAuMoteur(migrated ?? provider, key.secret);
+        await refreshEngineSnapshot(cibleMoteur(), { force: true });
+      }
         repondre(cb, {
           ok: true,
           key: updated ? ctx.toKeyView(updated) : null,
           detail: result.detail ?? null,
           provider: ctx.providerWire(migrated ?? provider, ctx.store.listKeyRows(provider.id)),
+          engine: confie,
         });
       ctx.broadcastProviders();
     } catch (err) {

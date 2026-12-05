@@ -157,10 +157,29 @@ async function ajouterCle(deps: {
       setKeyLabel("");
       setKeySecret("");
       setShowAddKey(false);
-      toast({
-        title: "Clé ajoutée",
-        description: `« ${res.key?.label ?? keyLabel} » — pensez à la tester.`,
-      });
+      // Le moteur est seul à pouvoir servir un modèle : le compte-rendu dit
+      // ce qu'il a réellement reçu, jamais « c'est fait » à tort.
+      const moteur = res.engine;
+      if (moteur && moteur.ok && moteur.models > 0) {
+        toast({
+          title: `Clé ajoutée — ${moteur.models} modèle${moteur.models > 1 ? "s" : ""} disponible${moteur.models > 1 ? "s" : ""}`,
+          description:
+            moteur.via === "endpoint"
+              ? "Hermes connaît maintenant ce fournisseur : ses modèles sont dans le sélecteur."
+              : `Hermes a reçu la clé${moteur.envVar ? ` (${moteur.envVar})` : ""} : ses modèles sont dans le sélecteur.`,
+        });
+      } else if (moteur && !moteur.ok) {
+        toast({
+          title: "Clé enregistrée, pas encore utilisable par Hermes",
+          description: moteur.error ?? "Le moteur n'a pas accepté la clé.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Clé ajoutée",
+          description: `« ${res.key?.label ?? keyLabel} » — pensez à la tester.`,
+        });
+      }
     } finally {
       setAddingKey(false);
     }
@@ -321,9 +340,11 @@ function EnTeteCarte(props: {
   status: ReturnType<typeof providerCardStatus>;
   endpoint: string;
   keyCount: number;
+  retirable: boolean;
   setPendingRemoveProvider: Dispatch<SetStateAction<boolean>>;
 }) {
-  const { isLlm, provider, status, endpoint, keyCount, setPendingRemoveProvider } = props;
+  const { isLlm, provider, status, endpoint, keyCount, retirable, setPendingRemoveProvider } = props;
+  const modeles = provider.modelCount ?? 0;
   return (
       <div className="flex items-center gap-2.5">
         <span className="flex size-[30px] flex-none items-center justify-center rounded-md bg-muted">
@@ -345,17 +366,36 @@ function EnTeteCarte(props: {
                 ? `${endpoint} · ${keyCount} clé${keyCount > 1 ? "s" : ""}`
                 : `${keyCount} clé${keyCount > 1 ? "s" : ""}`}
           </span>
+          {/* Ce que Hermes sert VRAIMENT avec ce fournisseur : le chiffre qui
+              manquait — un fournisseur sans modèle accepté restait affiché
+              comme s'il fonctionnait. */}
+          {isLlm ? (
+            <span
+              className={cn(
+                "mt-0.5 block text-[11.5px]",
+                modeles > 0 ? "text-muted-foreground" : "text-warning"
+              )}
+            >
+              {modeles > 0
+                ? `${modeles} modèle${modeles > 1 ? "s" : ""} proposé${modeles > 1 ? "s" : ""} par Hermes`
+                : provider.origin === "engine"
+                  ? "aucun modèle — clé du moteur non reconnue"
+                  : "aucun modèle pour l'instant — ajoutez une clé, puis testez-la"}
+            </span>
+          ) : null}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          title={`Retirer ${provider.name}`}
-          aria-label={`Retirer ${provider.name}`}
-          onClick={() => setPendingRemoveProvider(true)}
-          className="flex size-[26px] flex-none cursor-pointer items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-destructive"
-        >
-          <Trash2 className="size-[13px]" strokeWidth={2} />
-        </Button>
+        {retirable ? (
+          <Button
+            type="button"
+            variant="ghost"
+            title={`Retirer ${provider.name}`}
+            aria-label={`Retirer ${provider.name}`}
+            onClick={() => setPendingRemoveProvider(true)}
+            className="flex size-[26px] flex-none cursor-pointer items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-destructive"
+          >
+            <Trash2 className="size-[13px]" strokeWidth={2} />
+          </Button>
+        ) : null}
       </div>
   );
 }
@@ -416,11 +456,12 @@ function GardesDestructives(props: {
 /** Porte-clés : une ligne par clé (tester, supprimer). */
 function ListeCles(props: {
   provider: ProviderView;
+  testable: boolean;
   testing: Set<string>;
   handleTest: (keyId: string) => Promise<void>;
   setPendingRemoveKey: Dispatch<SetStateAction<{ id: string; label: string } | null>>;
 }) {
-  const { provider, testing, handleTest, setPendingRemoveKey } = props;
+  const { provider, testable, testing, handleTest, setPendingRemoveKey } = props;
   return (
     <>
       {provider.keys.length > 0 ? (
@@ -444,18 +485,20 @@ function ListeCles(props: {
                   {k.masked}
                 </code>
                 <Pastille tone={tone} label={label ?? undefined} />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleTest(k.id)}
-                  disabled={testing.has(k.id)}
-                  className="flex h-6 flex-none cursor-pointer items-center gap-1.5 rounded-sm border border-border px-2.5 text-[11px] font-semibold text-foreground transition-colors hover:border-hermes hover:text-hermes-text focus-visible:outline-2 focus-visible:outline-hermes disabled:cursor-wait disabled:opacity-40"
-                >
-                  {testing.has(k.id) ? (
-                    <Loader2 className="size-[12px] animate-spin" strokeWidth={2} />
-                  ) : null}
-                  {testing.has(k.id) ? "Test…" : "Tester"}
-                </Button>
+                {testable ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => handleTest(k.id)}
+                    disabled={testing.has(k.id)}
+                    className="flex h-6 flex-none cursor-pointer items-center gap-1.5 rounded-sm border border-border px-2.5 text-[11px] font-semibold text-foreground transition-colors hover:border-hermes hover:text-hermes-text focus-visible:outline-2 focus-visible:outline-hermes disabled:cursor-wait disabled:opacity-40"
+                  >
+                    {testing.has(k.id) ? (
+                      <Loader2 className="size-[12px] animate-spin" strokeWidth={2} />
+                    ) : null}
+                    {testing.has(k.id) ? "Test…" : "Tester"}
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   variant="ghost"
@@ -707,6 +750,7 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
   const [pendingRemoveProvider, setPendingRemoveProvider] = useState(false);
   const status = providerCardStatus(provider);
   const isLlm = provider.kind === "llm";
+  const isEngine = provider.origin === "engine";
   const endpoint = effectiveBaseUrl(provider, api);
   const hasDefault = api.catalog.some((c) => c.name === provider.name);
 
@@ -768,6 +812,7 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
         status={status}
         endpoint={endpoint}
         keyCount={keyCount}
+        retirable={!isEngine}
         setPendingRemoveProvider={setPendingRemoveProvider}
       />
       {/* Garde destructive — retire le fournisseur ET toutes ses clés. */}
@@ -785,6 +830,7 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
       {/* Porte-clés */}
       <ListeCles
         provider={provider}
+        testable={!isEngine}
         testing={testing}
         handleTest={handleTest}
         setPendingRemoveKey={setPendingRemoveKey}
@@ -805,7 +851,10 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
         setKeyEndpoint={setKeyEndpoint}
       />
 
-      {/* Réglages avancés : endpoint + ordre d'utilisation des clés */}
+      {/* Réglages avancés : adresse + ordre d'utilisation des clés. Un
+          fournisseur intégré au moteur n'a ni l'un ni l'autre côté interface
+          (son adresse et sa clé vivent dans le .env du moteur). */}
+      {isEngine ? null : (
       <ReglagesAvancesFournisseur
         showAdv={showAdv}
         setShowAdv={setShowAdv}
@@ -820,6 +869,7 @@ function ProviderCard({ provider, api }: { provider: ProviderView; api: Provider
         isLlm={isLlm}
         handleStrategy={handleStrategy}
       />
+      )}
     </div>
   );
 }

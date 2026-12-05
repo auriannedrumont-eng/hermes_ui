@@ -158,6 +158,11 @@ export interface ProviderRow {
   base_url: string | null;
   strategy: string;
   position: number;
+  /** Point d'accès créé chez le MOTEUR (providers.<id>) — null tant qu'aucune
+   *  clé n'a été confiée au moteur. */
+  engine_id: string | null;
+  /** Variable du .env du moteur qui porte la clé active — null si aucune. */
+  engine_var: string | null;
   created_at: string;
   updated_at: string;
 }

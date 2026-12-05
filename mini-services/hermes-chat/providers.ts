@@ -35,6 +35,12 @@ interface KnownProvider {
   kind: ProviderKind;
   keyless?: boolean;
   defaultBaseUrl?: string;
+  /** Fournisseur du MOTEUR qui sert cette entrée (slug de son catalogue).
+   *  Absent = le moteur ne l'a pas (Groq, Mistral, adresse personnalisée) :
+   *  l'entrée sera enregistrée chez lui comme point d'accès. C'est ce champ
+   *  qui lève l'ambiguïté entre « opencode Go » et « opencode Zen », deux
+   *  surfaces sous un même nom au moteur. */
+  engine?: string;
   /** Base du TEST quand elle diffère de la base d'appel (opencode : la
    *  liste des modèles vit sur /inference/v1, les tours sur /inference/openai/v1). */
   testBase?: string;
@@ -72,6 +78,7 @@ const KNOWN_PROVIDERS: KnownProvider[] = [
   {
     match: /z\.ai|zhipu|bigmodel|glm/i,
     name: "z.ai",
+    engine: "zai",
     label: "z.ai — API standard (paiement au jeton)",
     tagline: "modèles GLM — clés de la section « API Keys », solde rechargeable",
     kind: "llm",
@@ -88,6 +95,7 @@ const KNOWN_PROVIDERS: KnownProvider[] = [
   {
     match: /opencode\s*[-_]?\s*go|zen\/go|go\s*sub/i,
     name: "opencode Go",
+    engine: "opencode-go",
     label: "opencode Go — abonnement (zen/go)",
     tagline: "l'abonnement OpenCode Go, surface /zen/go/v1",
     kind: "llm",
@@ -101,6 +109,7 @@ const KNOWN_PROVIDERS: KnownProvider[] = [
   {
     match: /opencode\s*[-_]?\s*zen|zen\/v1/i,
     name: "opencode Zen",
+    engine: "opencode-zen",
     label: "opencode Zen — recharge à l'usage",
     tagline: "OpenCode Zen, surface /zen/v1",
     kind: "llm",
@@ -133,6 +142,7 @@ const KNOWN_PROVIDERS: KnownProvider[] = [
   {
     match: /openrouter/i,
     name: "OpenRouter",
+    engine: "openrouter",
     label: "OpenRouter — des centaines de modèles",
     tagline: "des centaines de modèles sous un même compte",
     kind: "llm",
@@ -147,6 +157,7 @@ const KNOWN_PROVIDERS: KnownProvider[] = [
   {
     match: /anthropic|claude/i,
     name: "Anthropic",
+    engine: "anthropic",
     label: "Anthropic — modèles Claude",
     tagline: "modèles Claude",
     kind: "llm",
@@ -174,6 +185,7 @@ const KNOWN_PROVIDERS: KnownProvider[] = [
   {
     match: /openai/i,
     name: "OpenAI",
+    engine: "openai-api",
     label: "OpenAI — modèles GPT",
     tagline: "modèles GPT",
     kind: "llm",
@@ -187,6 +199,7 @@ const KNOWN_PROVIDERS: KnownProvider[] = [
   {
     match: /deepseek/i,
     name: "DeepSeek",
+    engine: "deepseek",
     label: "DeepSeek — modèles DeepSeek",
     tagline: "modèles DeepSeek",
     kind: "llm",

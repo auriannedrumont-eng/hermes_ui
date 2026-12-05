@@ -172,6 +172,12 @@ export function applySchema(db: ChatDatabase): void {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )`);
+  // Le moteur est la seule autorité de ce qui peut servir un modèle
+  // (05/12) : un fournisseur confié au moteur retient l'identifiant de son
+  // point d'accès et la variable du .env qui porte sa clé active. Null tant
+  // que le moteur ne le connaît pas (ajout sans clé, ou moteur absent).
+  softAlter(db, "providers", "engine_id TEXT");
+  softAlter(db, "providers", "engine_var TEXT");
   db.exec(`CREATE TABLE IF NOT EXISTS provider_keys (
       id TEXT PRIMARY KEY,
       provider_id TEXT NOT NULL,

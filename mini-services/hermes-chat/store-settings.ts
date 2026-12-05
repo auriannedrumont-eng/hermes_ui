@@ -60,6 +60,8 @@ export interface StoreSettingsMethods {
   deleteProvider(id: string): void;
   setProviderStrategy(id: string, strategy: string): ProviderRow | null;
   setProviderBaseUrl(id: string, baseUrl: string | null): ProviderRow | null;
+  /** Retient (ou oublie) le point d'accès / la variable moteur du fournisseur. */
+  setProviderEngine(id: string, engineId: string | null, engineVar: string | null): ProviderRow | null;
   listKeyRows(providerId: string): KeyRow[];
   getKeyRow(id: string): KeyRow | null;
   createProviderKey(providerId: string, label: string, secret: string, masked: string): KeyRow;
@@ -339,6 +341,15 @@ function poserAdresseFournisseur(this: Store, id: string, baseUrl: string | null
         .run(baseUrl, new Date().toISOString(), id);
       return this.getProviderRow(id);
 }
+/** Point d'accès et variable moteur du fournisseur (null = oubliés). */
+function poserMoteurFournisseur(this: Store,
+      id: string, engineId: string | null, engineVar: string | null): ProviderRow | null {
+      if (!this.getProviderRow(id)) return null;
+      this.db
+        .query("UPDATE providers SET engine_id = ?, engine_var = ?, updated_at = ? WHERE id = ?")
+        .run(engineId, engineVar, new Date().toISOString(), id);
+      return this.getProviderRow(id);
+}
 function listerClesFournisseur(this: Store, providerId: string): KeyRow[] {
       return this.db
         .query("SELECT * FROM provider_keys WHERE provider_id = ? ORDER BY position ASC, created_at ASC")
@@ -494,6 +505,7 @@ export function buildSettings(): StoreSettingsMethods & ThisType<Store> {
     deleteProvider: supprimerFournisseur,
     setProviderStrategy: poserStrategieFournisseur,
     setProviderBaseUrl: poserAdresseFournisseur,
+    setProviderEngine: poserMoteurFournisseur,
     listKeyRows: listerClesFournisseur,
     getKeyRow: lireCle,
     createProviderKey: creerCleFournisseur,

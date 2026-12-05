@@ -148,7 +148,7 @@ function attachFromStdout(stdout: string): GatewayAttachInfo | null {
 /** La « maison » HERMES_HOME du service (dossier data/ de l'interface) :
  *  le socket de contrôle du moteur (gateway.sock) y vit — c'est là que le
  *  ticket natif HTTP se minte (journal 19). */
-function hermesHome(): string {
+export function hermesHome(): string {
   return pathResolve(join(import.meta.dir, "..", "..", "data"));
 }
 
@@ -261,6 +261,11 @@ function ajouterModelesDesFournisseurs(data: any, out: ModelOption[]): void {
     const providers = data?.providers ?? data?.result?.providers;
     if (Array.isArray(providers)) {
       for (const p of providers) {
+        // Un fournisseur que le moteur déclare NON authentifié ne peut servir
+        // aucun modèle : ses lignes n'entrent pas dans le sélecteur (mesure
+        // 05/12 : 46 modèles OpenRouter proposés sans clé configurée, et 48
+        // fournisseurs à zéro modèle avec include_unconfigured).
+        if (p?.authenticated === false) continue;
         const models = p?.models ?? p?.model_options;
         if (Array.isArray(models)) {
           // Journal 19 : le moteur appaire model_override.provider aux SLUGS
@@ -447,7 +452,7 @@ export class HermesConnector {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), MODELS_TIMEOUT_MS);
       const res = await fetch(
-        `${toHttpBase(this.gatewayUrl!)}/api/model/options?include_unconfigured=1`,
+        `${toHttpBase(this.gatewayUrl!)}/api/model/options`,
         { redirect: "error",
           signal: controller.signal,
           headers: {

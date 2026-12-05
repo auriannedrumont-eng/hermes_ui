@@ -470,6 +470,15 @@ export interface ProviderView {
   /** Fournisseur local sans clé (Ollama) — la carte l'explique. */
   keyless?: boolean;
   keys: ProviderKeyView[];
+  /** Modèles que le MOTEUR sert réellement pour ce fournisseur (0 = aucun). */
+  modelCount?: number;
+  /** « app » = porte-clés de l'application ; « engine » = déjà fourni au
+   *  moteur (clé de son .env, ou point d'accès qu'il porte sans nous). */
+  origin?: "app" | "engine";
+  /** Point d'accès créé chez le moteur (providers.<id>). */
+  engineId?: string | null;
+  /** Variable du .env du moteur qui porte la clé active. */
+  engineVar?: string | null;
 }
 
 /** Entrée du catalogue des fournisseurs connus (sélecteur d'ajout, v2.5).
