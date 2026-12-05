@@ -89,7 +89,11 @@ interface ComposerProps {
   /** Une clé Tavily/Exa active existe côté service. */
   webSearchAvailable: boolean;
   selectedModel: string | null;
-  onSelectModel: (id: string) => void;
+  /** Fournisseur de la LIGNE choisie (slug moteur) — null = inconnu, le
+   *  moteur décide. Deux surfaces peuvent servir le même id (z.ai / coding). */
+  selectedModelProvider: string | null;
+  /** `provider` accompagne toujours l'id choisi : c'est la ligne cliquée. */
+  onSelectModel: (id: string, provider?: string) => void;
   /** Effort de raisonnement courant (valeur brute du fournisseur). */
   effort: string | null;
   onEffortChange: (effort: string) => void;
@@ -578,9 +582,10 @@ interface ComposerBarreProps {
   disabled: boolean;
   isBusy: boolean;
   selectedModel: string | null;
+  selectedModelProvider: string | null;
   modelsSource: ComposerProps["modelsSource"];
   mode: GatewayMode | null;
-  onSelectModel: (id: string) => void;
+  onSelectModel: (id: string, provider?: string) => void;
   effort: string | null;
   onEffortChange: (effort: string) => void;
   expert?: ExpertSettings;
@@ -670,6 +675,7 @@ function ComposerBarre({
   disabled,
   isBusy,
   selectedModel,
+  selectedModelProvider,
   modelsSource,
   mode,
   onSelectModel,
@@ -714,6 +720,7 @@ function ComposerBarre({
             <ModelPicker
               models={models}
               selectedModel={selectedModel}
+              selectedProvider={selectedModelProvider}
               source={modelsSource}
               mode={mode}
               onSelect={onSelectModel}
@@ -1177,6 +1184,7 @@ export function Composer({
   webSearchAvailable,
   mode,
   selectedModel,
+  selectedModelProvider,
   onSelectModel,
   effort,
   onEffortChange,
@@ -1293,6 +1301,7 @@ export function Composer({
           disabled={disabled}
           isBusy={isBusy}
           selectedModel={selectedModel}
+          selectedModelProvider={selectedModelProvider}
           modelsSource={modelsSource}
           mode={mode}
           onSelectModel={onSelectModel}

@@ -26,6 +26,8 @@ import {
   voiceModel,
   voicesFor,
   modeModel,
+  modeModelProvider,
+  voiceProvider,
   type ModeConfig,
 } from "../modes";
 
@@ -150,6 +152,41 @@ describe("voiceModel / modeModel", () => {
     expect(voiceModel("debate", null, "sceptique")).toBeNull();
     expect(modeModel(config, "chat")).toBe("hermes-4-70b");
     expect(modeModel(config, "plan")).toBeNull();
+  });
+});
+
+describe("ligne choisie (fournisseur) — transportée avec le modèle", () => {
+  it("normalise voiceProviders / modelProviders, blanc → null, map non-objet ignorée", () => {
+    const cfg = normalizeModeConfig({
+      voiceProviders: { debate: { juge: " zai-coding ", sceptique: "  " }, council: "pas une map" },
+      modelProviders: { plan: "zai-coding", code: "" },
+    });
+    expect(cfg.voiceProviders?.debate?.juge).toBe("zai-coding");
+    expect(cfg.voiceProviders?.debate?.sceptique).toBeNull();
+    expect(cfg.voiceProviders?.council).toBeUndefined();
+    expect(cfg.modelProviders?.plan).toBe("zai-coding");
+    expect(cfg.modelProviders?.code).toBeNull();
+  });
+
+  it("lecture par voix et par mode, null quand rien n'est choisi", () => {
+    const config: ModeConfig = {
+      voiceProviders: { compare: { a: "zai", b: "zai-coding" } },
+      modelProviders: { plan: "zai-coding" },
+    };
+    expect(voiceProvider("compare", config, "a")).toBe("zai");
+    expect(voiceProvider("compare", config, "b")).toBe("zai-coding");
+    expect(voiceProvider("compare", config, "inconnue")).toBeNull();
+    expect(voiceProvider("compare", null, "a")).toBeNull();
+    expect(modeModelProvider(config, "plan")).toBe("zai-coding");
+    expect(modeModelProvider(config, "chat")).toBeNull();
+    expect(modeModelProvider(null, "plan")).toBeNull();
+  });
+
+  it("une config sans ligne (enregistrée avant le 05/12) reste lisible telle quelle", () => {
+    const cfg = normalizeModeConfig({ model: { plan: "glm-5.3" } });
+    expect(cfg.model?.plan).toBe("glm-5.3");
+    expect(cfg.modelProviders).toBeUndefined();
+    expect(modeModelProvider(cfg, "plan")).toBeNull();
   });
 });
 

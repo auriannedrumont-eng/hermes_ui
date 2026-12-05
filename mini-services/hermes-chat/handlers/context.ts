@@ -109,6 +109,9 @@ export interface HandlerContext {
       content: string;
       attachments?: Attachment[];
       modelId?: string | null;
+      /** Fournisseur de la ligne choisie (slug moteur) — lève l'ambiguïté
+       *  entre deux surfaces qui servent le même id. */
+      modelProvider?: string | null;
       settings?: TurnSettings;
       webSearch?: boolean;
       variant?: "a" | "b";
@@ -232,6 +235,9 @@ export function bindHandlerContext(deps: {
       content: string;
       attachments?: Attachment[];
       modelId?: string | null;
+      /** Fournisseur de la ligne choisie (slug moteur) — lève l'ambiguïté
+       *  entre deux surfaces qui servent le même id. */
+      modelProvider?: string | null;
       settings?: TurnSettings;
       webSearch?: boolean;
       variant?: "a" | "b";

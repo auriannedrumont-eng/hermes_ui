@@ -84,17 +84,67 @@ export interface ModeConfig {
   debateParallel?: boolean;
   /** Modèle par voix — null/absent = modèle de la conversation. */
   voices?: Record<string, Record<string, string | null>>;
+  /** Fournisseur de la LIGNE choisie pour le modèle d'une voix (slug du
+   *  moteur, même forme que `voices`). Deux surfaces peuvent servir le même
+   *  identifiant (z.ai standard / coding) : sans ce champ, le moteur retient
+   *  celle que SA liste nomme en premier. Absent = comportement historique. */
+  voiceProviders?: Record<string, Record<string, string | null>>;
   /** Modèle par mode (chat/plan/code — modes sans voix) : remplace le modèle
    *  de la conversation quand le mode est actif. Peut être un modèle du moteur
    *  OU un chat IA web (webchat:<site> — une entrée par site, la forme de la
    *  réponse est observée). null/absent = modèle du fil. */
   model?: Record<string, string | null>;
+  /** Fournisseur de la ligne choisie pour le modèle du mode (slug moteur). */
+  modelProviders?: Record<string, string | null>;
 }
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+/** Ligne lisible (slug fournisseur) : blanc ou non-chaîne → null. */
+function ligneLisible(v: unknown): string | null {
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+}
+
+/** Lignes choisies par voix ({ mode: { voix: slug } }) — map non-objet
+ *  ignorée, blanc → null (même grammaire que la normalisation des modèles). */
+function lignesParVoix(raw: unknown): Record<string, Record<string, string | null>> {
+  const out: Record<string, Record<string, string | null>> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [modeKey, map] of Object.entries(raw as Record<string, unknown>)) {
+    if (!map || typeof map !== "object") continue;
+    const slot: Record<string, string | null> = {};
+    for (const [voiceId, provider] of Object.entries(map as Record<string, unknown>)) {
+      slot[voiceId] = ligneLisible(provider);
+    }
+    out[modeKey] = slot;
+  }
+  return out;
+}
+
+/** Lignes choisies par mode sans voix ({ mode: slug }). */
+function lignesParMode(raw: unknown): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [modeKey, provider] of Object.entries(raw as Record<string, unknown>)) {
+    out[modeKey] = ligneLisible(provider);
+  }
+  return out;
+}
+
+/** Lignes choisies d'une charge cliente ({ voiceProviders, modelProviders }) —
+ *  clés absentes quand rien n'est réglé (config enregistrée avant le 05/12
+ *  comprise : elle n'a simplement pas de lignes). */
+function lignesDeLaConfig(src: Record<string, unknown>): Partial<ModeConfig> {
+  const out: Partial<ModeConfig> = {};
+  const voix = lignesParVoix(src.voiceProviders);
+  if (Object.keys(voix).length) out.voiceProviders = voix;
+  const parMode = lignesParMode(src.modelProviders);
+  if (Object.keys(parMode).length) out.modelProviders = parMode;
+  return out;
 }
 
 /** Normalise une charge client : bornes appliquées (jamais de refus muet —
@@ -126,6 +176,7 @@ export function normalizeModeConfig(raw: unknown): ModeConfig {
     }
     out.voices = voices;
   }
+  Object.assign(out, lignesDeLaConfig(src));
   if (src.model && typeof src.model === "object") {
     const model: Record<string, string | null> = {};
     for (const [modeKey, id] of Object.entries(src.model as Record<string, unknown>)) {
@@ -135,6 +186,7 @@ export function normalizeModeConfig(raw: unknown): ModeConfig {
     }
     out.model = model;
   }
+
   return out;
 }
 
@@ -208,11 +260,28 @@ export function voiceModel(
   return typeof slot === "string" && slot.trim() ? slot.trim() : null;
 }
 
+/** Fournisseur de la ligne choisie pour le modèle d'une voix (slug moteur) —
+ *  null = inconnu, le moteur décide. */
+export function voiceProvider(
+  mode: ConversationMode,
+  config: ModeConfig | null,
+  voiceId: string,
+): string | null {
+  const slot = config?.voiceProviders?.[mode]?.[voiceId];
+  return typeof slot === "string" && slot.trim() ? slot.trim() : null;
+}
+
 /** Modèle d'un mode sans voix (chat/plan/code) : choix de la conversation
  *  (mode_config.model) sinon null = modèle du fil. Un id webchat passe tel
  *  quel : le tour est routé vers le pilote navigateur du site. */
 export function modeModel(config: ModeConfig | null, mode: ConversationMode): string | null {
   const slot = config?.model?.[mode];
+  return typeof slot === "string" && slot.trim() ? slot.trim() : null;
+}
+
+/** Fournisseur de la ligne choisie pour le modèle d'un mode sans voix. */
+export function modeModelProvider(config: ModeConfig | null, mode: ConversationMode): string | null {
+  const slot = config?.modelProviders?.[mode];
   return typeof slot === "string" && slot.trim() ? slot.trim() : null;
 }
 

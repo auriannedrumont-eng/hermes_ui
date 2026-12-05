@@ -15,11 +15,13 @@ import { modelLabel, DEFAULT_MODEL_ID } from "./models";
 import {
   MODE_LABELS,
   modeModel,
+  modeModelProvider,
   resolveMode,
   resolveModePrompt,
   resolveVoiceChars,
   modePromptSection,
   voiceModel,
+  voiceProvider,
   type ConversationMode,
   type ModeConfig,
 } from "./modes";
@@ -425,6 +427,34 @@ function comparePairFromMode(modeState: {
   return [chosenA, chosenA === fallbackB ? "hermes-4-70b" : fallbackB];
 }
 
+/** Modèle ET fournisseur du tour, chacun avec SA ligne : une variante de
+ *  comparaison suit la voix A/B, un mode sans voix suit son modèle propre,
+ *  sinon c'est la ligne du fil. Une paire modèle×fournisseur incohérente est
+ *  refusée par le moteur : on ne mélange jamais deux lignes. */
+function modeleEtLigneDuTour(
+  modeState: { mode: ConversationMode; config: ModeConfig | null },
+  variant: "a" | "b" | undefined,
+  orchestrated: boolean,
+  opts: Pick<OptsTour, "modelId" | "modelProvider">,
+): { modelId: string | null; provider: string | null } {
+  if (variant) {
+    return {
+      modelId: opts.modelId ?? null,
+      provider: opts.modelProvider ?? voiceProvider("compare", modeState.config, variant),
+    };
+  }
+  if (!orchestrated) {
+    const modeModelId = modeModel(modeState.config, modeState.mode);
+    if (modeModelId) {
+      return {
+        modelId: modeModelId,
+        provider: modeModelProvider(modeState.config, modeState.mode),
+      };
+    }
+  }
+  return { modelId: opts.modelId ?? null, provider: opts.modelProvider ?? null };
+}
+
 /** Blocs ``` file réinjectés pour les fichiers produits par un tour webchat
  *  (le site a posé ses artefacts) — le suivi d'artefacts existant les
  *  transforme en cartes versionnées (une carte par fichier, aperçu et
@@ -475,6 +505,7 @@ const orchestratorDeps: OrchestratorDeps = {
         content: req.content,
         history: req.history,
         modelId: req.modelId,
+        modelProvider: req.modelProvider ?? null,
         model: req.modelId ? modelLabel(req.modelId) : null,
         attachments: req.attachments,
         settings: req.settings,
@@ -1016,7 +1047,7 @@ const runAssistantTurn = async (
   if (!prepare) {
     return;
   }
-  const { variant, modeState, orchestrated, turnModelId, versionIndex, turnKey, controller, model, attachments } = prepare;
+  const { variant, modeState, orchestrated, turnModelId, turnProvider, versionIndex, turnKey, controller, model, attachments } = prepare;
 
   // 1. Prépare le tour assistant
   const messageId = crypto.randomUUID();
@@ -1242,6 +1273,7 @@ const runAssistantTurn = async (
         history,
         model,
         turnModelId,
+        turnProvider,
         attachments,
         store,
         connector,
@@ -1375,6 +1407,10 @@ type OptsTour = {
     content: string;
     attachments?: Attachment[];
     modelId?: string | null;
+    /** Fournisseur de la ligne choisie pour `modelId` (slug du moteur). Deux
+     *  surfaces peuvent servir le même id : ce champ dit LAQUELLE l'utilisateur
+     *  a cliquée. Absent = le moteur décide (comportement historique). */
+    modelProvider?: string | null;
     settings?: TurnSettings;
     /** F-09/F-12 : recherche web du tour (clés Tavily/Exa, moteur local). */
     webSearch?: boolean;
@@ -1417,6 +1453,7 @@ async function preparerTour(
   modeState: { mode: ConversationMode; rounds: number | null; config: ModeConfig | null };
   orchestrated: boolean;
   turnModelId: string | null;
+  turnProvider: string | null;
   versionIndex: number | null;
   turnKey: string;
   controller: AbortController;
@@ -1433,14 +1470,18 @@ async function preparerTour(
   const modeState = conversationModeState(conversationId);
   if (!variant && modeState.mode === "compare") {
     const [idA, idB] = comparePairFromMode(modeState);
+    // Chaque colonne garde SA ligne (deux surfaces peuvent servir le même
+    // identifiant) — le fournisseur suit le modèle de la voix A/B.
+    const pa = voiceProvider("compare", modeState.config, "a");
+    const pb = voiceProvider("compare", modeState.config, "b");
     // Revue P1-P7 (B19) : chaque variante passe par le wrapper GARDÉ —
     // l'ancien appel direct laissait une erreur de préparation de a
     // remonter au wrapper SANS variante, qui ne purgeait que la clé
     // `conversationId` : conv:a restait dans `running`, isRunning vrai à
     // vie (plus aucun envoi possible sur la conversation).
     await Promise.all([
-      recours(conversationId, { ...opts, modelId: idA, variant: "a" }),
-      recours(conversationId, { ...opts, modelId: idB, variant: "b" }),
+      recours(conversationId, { ...opts, modelId: idA, modelProvider: pa, variant: "a" }),
+      recours(conversationId, { ...opts, modelId: idB, modelProvider: pb, variant: "b" }),
     ]);
     return null;
   }
@@ -1451,9 +1492,14 @@ async function preparerTour(
   // le modèle de la conversation, moteur OU chat IA web. Les modes multi-acteurs
   // ne l'utilisent pas : chaque voix garde son propre choix (variantes A/B,
   // conseillers, membres, étapes) et l'orchestrateur route déjà le webchat.
-  const turnModelId = !variant && !orchestrated
-    ? modeModel(modeState.config, modeState.mode) ?? opts.modelId ?? null
-    : opts.modelId ?? null;
+  // Modèle ET ligne du tour : la variante de comparaison ou le mode imposent
+  // leur ligne, sinon c'est celle du fil (modeleEtLigneDuTour).
+  const { modelId: turnModelId, provider: turnProvider } = modeleEtLigneDuTour(
+    modeState,
+    variant,
+    orchestrated,
+    opts,
+  );
   const versionIndex = opts.versionGroup
     ? store.countVersions(opts.versionGroup) + 1
     : null;
@@ -1482,6 +1528,7 @@ async function preparerTour(
         modeState,
         orchestrated,
         turnModelId,
+        turnProvider,
         versionIndex,
         turnKey,
         controller,
@@ -1530,6 +1577,7 @@ async function runOrchestreStage(ctx: {
           // C-07 : le modèle choisi dans le compositeur devient le
           // « modèle de la conversation » des voix sans modèle propre.
           modelId: opts.modelId ?? null,
+          modelProvider: opts.modelProvider ?? null,
           // C-07 : instructions locales composées (base + mémoire F-18 +
           // instructions F-19 + prompt de conversation F-11) — chaque
           // voix les reçoit au-dessus de sa consigne de rôle. En gateway :
@@ -1610,6 +1658,8 @@ async function runConnecteurStage(ctx: {
   history: ReturnType<typeof buildTurnHistory>;
   model: string | null;
   turnModelId: string | null;
+  /** Slug du fournisseur de la ligne choisie (null = le moteur décide). */
+  turnProvider: string | null;
   attachments: Attachment[] | undefined;
   store: Store;
   connector: HermesConnector;
@@ -1626,7 +1676,7 @@ async function runConnecteurStage(ctx: {
   localSystemPrompt: (conversationId: string) => string;
   gatewayContextSection: (conversationId: string) => string | null;
 }) {
-  const { conversationId, opts, history, model, turnModelId, attachments, store, connector, signal, modeSection, webSources, avalerDelta, diffuserStatus, diffuserRaisonnement, emitTool, emitBrowse, writtenFiles, localSystemPrompt, gatewayContextSection } = ctx;
+  const { conversationId, opts, history, model, turnModelId, turnProvider, attachments, store, connector, signal, modeSection, webSources, avalerDelta, diffuserStatus, diffuserRaisonnement, emitTool, emitBrowse, writtenFiles, localSystemPrompt, gatewayContextSection } = ctx;
       // Bascule sessions natives (75) : voir resoudreSessionMoteur (P3).
       const motorSessionId = await resoudreSessionMoteur(
         connector,
@@ -1640,6 +1690,7 @@ async function runConnecteurStage(ctx: {
         history,
         model,
         modelId: turnModelId,
+        modelProvider: turnProvider,
         attachments,
         motorSessionId,
         // Réglages du tour : effort/permissions du composer. Les NOTES de

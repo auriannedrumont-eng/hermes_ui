@@ -71,10 +71,15 @@ function readFavoriteIds(): string[] {
 interface ModelPickerProps {
   models: ModelOption[];
   selectedModel: string | null;
+  /** Fournisseur de la LIGNE choisie (slug moteur) — deux surfaces peuvent
+   *  servir le même id (z.ai standard / coding) : sans lui, la coche tombe sur
+   *  la première ligne et le tour part sur l'autre fournisseur. null = inconnu. */
+  selectedProvider?: string | null;
   source: "gateway" | "catalogue" | "providers" | null;
   mode: "gateway" | "local" | null;
   disabled?: boolean;
-  onSelect: (id: string) => void;
+  /** `provider` = la ligne cliquée (slug du moteur), transmis tel quel. */
+  onSelect: (id: string, provider?: string) => void;
   /** Effort de raisonnement courant (valeur brute du fournisseur). */
   effort: string | null;
   onEffortChange: (effort: string) => void;
@@ -255,33 +260,65 @@ function echelleEffort(current: ModelOption | null, effort: string | null) {
 // ── Blocs JSX de ModelPicker en composants feuille (P4-d) : props du même
 // nom que les variables du composant, corps VERBATIM (bloc entier, DOM identique).
 
+/** La LIGNE choisie : deux surfaces peuvent servir le même id (z.ai standard
+ *  / coding) — le fournisseur mémorisé désigne la bonne ; sans lui, l'id seul
+ *  décide (sélection historique). */
+function trouverLigne(
+  list: ModelOption[],
+  selectedModel: string | null,
+  selectedProvider?: string | null
+): ModelOption | null {
+  const parLigne = selectedProvider
+    ? list.find((m) => m.id === selectedModel && m.provider === selectedProvider)
+    : undefined;
+  return parLigne ?? list.find((m) => m.id === selectedModel) ?? null;
+}
+
+/** Libellé du déclencheur : le fournisseur s'y écrit quand deux lignes
+ *  portent le même modèle — sinon l'écran ne dit pas laquelle est choisie. */
+function libelleDuDeclencheur(
+  list: ModelOption[],
+  current: ModelOption | null,
+  selectedModel: string | null
+): string {
+  if (!current) return "Modèle";
+  const ambigu = list.some((m) => m.id === selectedModel && m.provider !== current.provider);
+  return ambigu && current.provider ? `${current.label} · ${current.provider}` : current.label;
+}
+
 /** Une ligne de modèle : coche, badge, étoile favori isolée de cmdk. */
 function LigneModele({
   m,
   selectedModel,
+  selectedProvider,
   favoriteIds,
   toggleFavorite,
   pick,
 }: {
   m: ModelOption;
   selectedModel: string | null;
+  selectedProvider?: string | null;
   favoriteIds: string[];
   toggleFavorite: (id: string) => void;
-  pick: (id: string) => void;
+  pick: (id: string, provider?: string) => void;
 }) {
-    const isSelected = m.id === selectedModel;
+    // La coche suit la LIGNE : même id chez deux fournisseurs = deux lignes,
+    // une seule cochée. Sans fournisseur connu (sélection historique), l'id
+    // seul décide — comme avant.
+    const isSelected =
+      m.id === selectedModel && (!selectedProvider || m.provider === selectedProvider);
     const isFavorite = favoriteIds.includes(m.id);
     const unavailable = m.available === false;
     return (
       <CommandItem
-        key={m.id}
+        key={`${m.provider}|${m.id}`}
         // Valeur normalisée : sélection clavier cohérente avec la recherche
         value={norm(`${m.label} ${m.id} ${m.provider}`)}
         onSelect={() => {
           // Site non vérifié : INDISPONIBLE, pas silencieusement cassé —
           // le clic reste no-op (idiome « Recherche web » hors gateway).
           if (unavailable) return;
-          pick(m.id);
+          pick(m.id, m.provider);
         }}
         aria-disabled={unavailable || undefined}
         role="menuitemradio"
@@ -487,6 +524,7 @@ function BlocEffort({
 export function ModelPicker({
   models,
   selectedModel,
+  selectedProvider,
   source,
   mode,
   disabled,
@@ -520,11 +558,13 @@ export function ModelPicker({
   };
 
   const list = useMemo(() => (Array.isArray(models) ? models : []), [models]);
+  // La LIGNE choisie : même id chez deux fournisseurs (z.ai standard / coding)
+  // = deux entrées distinctes — le fournisseur mémorisé désigne la bonne.
   const current = useMemo(
-    () => list.find((m) => m.id === selectedModel) ?? null,
-    [list, selectedModel]
+    () => trouverLigne(list, selectedModel, selectedProvider),
+    [list, selectedModel, selectedProvider]
   );
-  const label = current?.label ?? "Modèle";
+  const label = libelleDuDeclencheur(list, current, selectedModel);
   const busy = disabled || list.length === 0;
 
   // ── Recherche (insensible casse + accents, sur nom / id / fournisseur) ──
@@ -571,17 +611,18 @@ export function ModelPicker({
   const isWebchatCurrent = current?.webchat === true;
   const { efforts, activeEffort } = echelleEffort(current, effort);
 
-  const pick = (id: string) => {
-    onSelect(id);
+  const pick = (id: string, provider?: string) => {
+    onSelect(id, provider);
     setOpen(false);
     setQuery("");
   };
 
   const renderModel = (m: ModelOption) => (
     <LigneModele
-      key={m.id}
+      key={`${m.provider}|${m.id}`}
       m={m}
       selectedModel={selectedModel}
+      selectedProvider={selectedProvider}
       favoriteIds={favoriteIds}
       toggleFavorite={toggleFavorite}
       pick={pick}

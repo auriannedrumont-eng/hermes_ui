@@ -224,6 +224,21 @@ function effortsDeModele(m: any): { efforts: string[] | undefined; m: any } {
   return { efforts, m };
 }
 
+/** Fournisseur de la LIGNE choisie pour un modèle (exporté pour les tests) :
+ *  le fournisseur demandé ne passe que s'il sert RÉELLEMENT cet identifiant —
+ *  une paire modèle×fournisseur incohérente est refusée par le garde amont,
+ *  donc on ne la propose jamais. À défaut, le premier fournisseur de la liste
+ *  pour cet id (comportement d'avant le transport de la ligne). */
+export function fournisseurDeLaLigne(
+  models: ModelOption[],
+  modelId: string,
+  demande?: string | null,
+): string | undefined {
+  const voulu = demande?.trim();
+  if (voulu && models.some((m) => m.id === modelId && m.provider === voulu)) return voulu;
+  return models.find((m) => m.id === modelId)?.provider;
+}
+
 /** Fenêtre de contexte si exposée. */
 function fenetreDeContexte(m: any): number | undefined {
     const rawWindow = m?.context_window ?? m?.contextWindow ?? m?.context_length;
@@ -1005,15 +1020,19 @@ export class HermesConnector {
    *  compositeur. Null sans modèle choisi (le profil moteur décide seul). */
   private modelOverrideFor(req: TurnRequest): Record<string, string> | null {
     if (!req.modelId) return null;
-    const provider =
-      this.modelsCache?.source === "gateway"
-        ? this.modelsCache.models.find((m) => m.id === req.modelId)?.provider
-        : undefined;
+    const provider = this.providerPourLigne(req.modelId, req.modelProvider);
     const reasoning = req.settings?.reasoningEffort?.trim() || undefined;
     return {
       model: req.modelId,
       ...(provider ? { provider } : {}),
       ...(reasoning ? { reasoning } : {}),
     };
+  }
+
+  /** Fournisseur de la LIGNE choisie — la liste de LA gateway branchée fait
+   *  foi (seule source des slugs que le moteur apparie). */
+  private providerPourLigne(modelId: string, demande?: string | null): string | undefined {
+    const cache = this.modelsCache?.source === "gateway" ? this.modelsCache : null;
+    return cache ? fournisseurDeLaLigne(cache.models, modelId, demande) : undefined;
   }
 }

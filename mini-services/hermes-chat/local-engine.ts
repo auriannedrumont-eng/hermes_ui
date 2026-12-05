@@ -34,6 +34,13 @@ export interface TurnRequest {
   history: { role: "user" | "assistant"; content: string }[];
   model?: string | null;
   modelId?: string | null;
+  /** Fournisseur de la LIGNE choisie (slug du moteur : celui que la liste de
+   *  `/api/model/options` nomme). Deux surfaces peuvent servir le MÊME
+   *  identifiant (z.ai standard et z.ai coding partagent les `glm-*`) : sans
+   *  ce champ, le moteur retient le fournisseur que SA liste nomme en premier
+   *  — donc parfois celui dont la clé ne peut pas payer le tour. Absent =
+   *  comportement historique (le moteur décide). */
+  modelProvider?: string | null;
   attachments?: Attachment[];
   /** Réglages additifs (effort, permissions) — ignorés sans dommage. */
   settings?: TurnSettings;

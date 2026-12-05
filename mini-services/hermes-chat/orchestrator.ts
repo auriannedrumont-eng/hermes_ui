@@ -31,6 +31,9 @@ import type {
 export interface VoiceTurnRequest {
   /** Modèle de la voix (null = modèle de la conversation). */
   modelId: string | null;
+  /** Fournisseur de la LIGNE choisie pour ce modèle (slug moteur) — deux
+   *  surfaces peuvent servir le même id. Absent = le moteur décide. */
+  modelProvider?: string | null;
   /** Consigne de la voix (résolue au tour — prompts des modes). */
   systemPrompt: string | null;
   /** Contenu envoyé à cette voix (question + transcription des tours passés). */
@@ -113,6 +116,9 @@ export interface OrchestratorContext {
    *  conversation »). Une voix sans modèle propre (modelId null) doit
    *  suivre CELUI-CI, pas le premier modèle du catalogue. */
   modelId?: string | null;
+  /** Fournisseur de la ligne du modèle de la conversation — suivi par les
+   *  voix qui n'ont pas de modèle propre (même identifiant, même surface). */
+  modelProvider?: string | null;
   userContent: string;
   history: { role: "user" | "assistant"; content: string }[];
   attachments?: Attachment[];
@@ -144,10 +150,38 @@ export interface OrchestratorResult {
   rows: ModeFlowRow[];
 }
 
+/** Ligne choisie (slug moteur) pour le modèle d'une voix du mode. */
+function ligneDeLaVoix(
+  config: import("./modes").ModeConfig | null,
+  mode: string,
+  voiceId: string,
+): string | null {
+  return config?.voiceProviders?.[mode]?.[voiceId] ?? null;
+}
+
+/** Ligne du modèle d'une étape du mode Auto (« test », « code »…). */
+function ligneDeLEtape(config: import("./modes").ModeConfig | null, voiceId: string): string | null {
+  return config?.voiceProviders?.auto?.[voiceId] ?? null;
+}
+
+/** Ligne du tour d'une voix : celle de la voix s'il en a une, sinon celle de
+ *  la conversation quand la voix suit son modèle. */
+function ligneDuTourDeVoix(
+  req: VoiceTurnRequest,
+  ctx: OrchestratorContext,
+  resolvedModelId: string | null,
+): string | null {
+  if (req.modelProvider) return req.modelProvider;
+  const suitLeFil = resolvedModelId !== null && resolvedModelId === ctx.modelId;
+  return suitLeFil ? ctx.modelProvider ?? null : null;
+}
+
 interface NamedVoice {
   id: string;
   name: string;
   model: string | null;
+  /** Fournisseur de la ligne choisie pour ce modèle (slug moteur). */
+  provider: string | null;
 }
 
 /** Extrait court d'une réponse de voix (une ligne, ~110 caractères). */
@@ -221,6 +255,9 @@ async function runVoiceWithRow(
   //     consigne de rôle de la voix ;
   //  3. les sources web du tour sont injectées en fin de prompt système.
   const resolvedModelId = req.modelId ?? ctx.modelId ?? null;
+  // La ligne suit le modèle : celle de la voix s'il existe, sinon celle de la
+  // conversation (deux surfaces peuvent servir le même identifiant).
+  const resolvedProvider = ligneDuTourDeVoix(req, ctx, resolvedModelId);
   const rolePrompt = req.systemPrompt ?? "";
   // F-30b : les instructions locales composées (mémoire F-18, instructions
   // globales F-19, prompt de conversation F-11 — ~2 100 caractères) ne
@@ -239,6 +276,7 @@ async function runVoiceWithRow(
       {
         ...req,
         modelId: resolvedModelId,
+        modelProvider: resolvedProvider,
         systemPrompt: composedPrompt,
       },
       { signal: ctx.signal, ...cb },
@@ -356,6 +394,7 @@ async function runDebate(
               `Voix « ${v.name} » (tour ${r})`,
               {
                 modelId: v.model,
+                modelProvider: v.provider,
                 systemPrompt: (ctx.prompts.conseiller || "").replaceAll(
                   "{angle}",
                   v.name,
@@ -454,6 +493,7 @@ async function runDebate(
     "Verdict du débat",
     {
       modelId: juge.model,
+      modelProvider: juge.provider,
       systemPrompt:
         (ctx.prompts.juge || "").replaceAll("{tours}", String(rounds)) || null,
       content: voicePromptContent(
@@ -529,6 +569,7 @@ async function runCouncil(
           `Membre « ${m.name} »`,
           {
             modelId: m.model,
+            modelProvider: m.provider,
             systemPrompt: ctx.prompts.membre
               ? `${ctx.prompts.membre}\n\n${COUNCIL_READ_ONLY_RULE}`
               : COUNCIL_READ_ONLY_RULE,
@@ -581,6 +622,7 @@ async function runCouncil(
     "Président du conseil",
     {
       modelId: president.model,
+      modelProvider: president.provider,
       systemPrompt: ctx.prompts.president
         ? ctx.prompts.president.replaceAll("{membres}", String(Math.max(1, avisValidés.length)))
         : null,
@@ -621,6 +663,7 @@ async function runAuto(
   // C-07/F-21 : usage cumulé de toutes les étapes (débat, plan, code, test,
   // reprises) — le coût réel du mode Auto.
   const usages: ({ input?: number; output?: number; cost?: number } | undefined)[] = [];
+
   const runStep = async (
     rowId: string,
     label: string,
@@ -634,6 +677,7 @@ async function runAuto(
     flow.push({ id: rowId, label, detail, model: shortModel(modelId), status: "running" });
     const outcome = await runVoiceWithRow(deps, ctx, flow, rowId, label, {
       modelId,
+      modelProvider: ligneDeLEtape(ctx.config, rowId),
       systemPrompt: prompt || null,
       content,
       history: ctx.history,
@@ -694,6 +738,7 @@ async function runAuto(
   const runTest = (content: string) =>
     runVoiceWithRow(deps, ctx, flow, "test", testLabel, {
       modelId: modelOf("test"),
+      modelProvider: ligneDeLEtape(ctx.config, "test"),
       systemPrompt: ctx.prompts.test || null,
       content,
       history: ctx.history,
@@ -722,6 +767,7 @@ async function runAuto(
       `Reprise ${reprisesUsed}/${retries}`,
       {
         modelId: modelOf("code"),
+        modelProvider: ligneDeLEtape(ctx.config, "code"),
         systemPrompt:
           (ctx.prompts.reprise || "").replaceAll(
             "{reprises}",
@@ -807,6 +853,7 @@ export async function runOrchestratedTurn(
     id: v.id,
     name: v.name,
     model: ctx.config?.voices?.[ctx.mode]?.[v.id] ?? null,
+    provider: ligneDeLaVoix(ctx.config, ctx.mode, v.id),
   }));
 
   if (ctx.mode === "debate") {

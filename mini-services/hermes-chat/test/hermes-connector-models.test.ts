@@ -2,7 +2,37 @@
 // catalogue gateway : fonction exportée par l'audit CRAP 2026-11 pour être
 // pincée ici (densité de décisions la plus élevée du repo : CC 66 / 49 lignes).
 import { describe, expect, it } from "vitest";
-import { parseModelOptions } from "../hermes-connector";
+import { fournisseurDeLaLigne, parseModelOptions } from "../hermes-connector";
+
+/** Deux surfaces qui servent le même identifiant (mesuré le 05/12 : z.ai
+ *  standard et z.ai coding partagent 13 glm-*). */
+const lignes = [
+  { id: "glm-5.3", label: "GLM 5.3", provider: "zai" },
+  { id: "glm-5.3", label: "GLM 5.3", provider: "zai-coding" },
+  { id: "grok-code", label: "Grok Code", provider: "opencode-go" },
+];
+
+describe("fournisseurDeLaLigne — la ligne cliquée, jamais la première venue", () => {
+  it("garde le fournisseur demandé quand il sert vraiment cet identifiant", () => {
+    expect(fournisseurDeLaLigne(lignes, "glm-5.3", "zai-coding")).toBe("zai-coding");
+    expect(fournisseurDeLaLigne(lignes, "glm-5.3", "zai")).toBe("zai");
+  });
+
+  it("ignore un fournisseur qui ne sert PAS cet identifiant (paire refusée en amont)", () => {
+    expect(fournisseurDeLaLigne(lignes, "glm-5.3", "opencode-go")).toBe("zai");
+    expect(fournisseurDeLaLigne(lignes, "grok-code", "zai-coding")).toBe("opencode-go");
+  });
+
+  it("sans demande (ou demande vide) : premier de la liste, comme avant", () => {
+    expect(fournisseurDeLaLigne(lignes, "glm-5.3")).toBe("zai");
+    expect(fournisseurDeLaLigne(lignes, "glm-5.3", "   ")).toBe("zai");
+    expect(fournisseurDeLaLigne(lignes, "glm-5.3", null)).toBe("zai");
+  });
+
+  it("modèle absent de la liste → undefined (le moteur décide seul)", () => {
+    expect(fournisseurDeLaLigne(lignes, "inconnu", "zai")).toBeUndefined();
+  });
+});
 
 describe("formes plates", () => {
   it("chaînes brutes → provider « Gateway »", () => {

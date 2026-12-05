@@ -180,6 +180,42 @@ function modeModelDefaults(): Record<string, string | null> {
   return { chat: norm(stored.chat), plan: norm(stored.plan), code: norm(stored.code) };
 }
 
+/** Ligne choisie (slug moteur) pour le modèle d'un mode sans voix. */
+function ligneDuMode(config: ModeConfig | null, mode: ConversationMode): string | null {
+  return config?.modelProviders?.[mode] ?? null;
+}
+
+/** Lignes choisies (slug moteur) d'un mode, par voix — {} si rien n'est réglé. */
+function lignesDeVoix(
+  config: ModeConfig | null,
+  mode: ConversationMode
+): Record<string, string | null> {
+  return config?.voiceProviders?.[mode] ?? {};
+}
+
+/** Le MODÈLE de la conversation reste tel quel quand on change de mode : on
+ *  réécrit les deux maps de lignes pour ne jamais perdre un choix déjà fait. */
+function avecLigneDeVoix(
+  config: ModeConfig | null,
+  mode: ConversationMode,
+  voiceId: string,
+  provider?: string | null
+): NonNullable<ModeConfig["voiceProviders"]> {
+  return {
+    ...(config?.voiceProviders ?? {}),
+    [mode]: { ...lignesDeVoix(config, mode), [voiceId]: provider ?? null },
+  };
+}
+
+/** Même geste pour le modèle d'un mode sans voix (chat / plan / code). */
+function avecLigneDuMode(
+  config: ModeConfig | null,
+  mode: ConversationMode,
+  provider?: string | null
+): NonNullable<ModeConfig["modelProviders"]> {
+  return { ...(config?.modelProviders ?? {}), [mode]: provider ?? null };
+}
+
 // ── Feuilles de ModePicker (audit CRAP 2026-11, P4-e) : corps VERBATIM
 // découpés du HEAD (aucun renommage) ; les commentaires internes
 // accompagnent leurs corps.
@@ -232,6 +268,11 @@ function configEffective(config: ModeConfig | null): ModeConfig {
       // toujours « parallèle ON » et le modèle du mode repartait à null.
       debateParallel: config?.debateParallel,
       model: config?.model,
+      // Même leçon que L3-1 : sans ces deux clés, un patch (spread de
+      // `current`) EFFAÇAIT la ligne choisie pour les modèles — le tour
+      // repartait sur le fournisseur que le moteur nomme en premier.
+      voiceProviders: config?.voiceProviders,
+      modelProviders: config?.modelProviders,
     };
 }
 
@@ -398,6 +439,7 @@ function BornesMode({
 function ModeleDuMode({
   def,
   modeModelId,
+  modeProviderId,
   models,
   modelOpen,
   setModelOpen,
@@ -405,10 +447,12 @@ function ModeleDuMode({
 }: {
   def: ReturnType<typeof modeDef>;
   modeModelId: string | null;
+  /** Fournisseur de la ligne du modèle du mode (slug moteur). */
+  modeProviderId: string | null;
   models: ModelOption[];
   modelOpen: boolean;
   setModelOpen: Dispatch<SetStateAction<boolean>>;
-  setModeModel: (modelId: string | null) => void;
+  setModeModel: (modelId: string | null, provider?: string | null) => void;
 }) {
   return (
     <>
@@ -443,8 +487,9 @@ function ModeleDuMode({
                   <ModelChoiceList
                     models={models}
                     value={modeModelId}
-                    onPick={(id) => {
-                      setModeModel(id);
+                    provider={modeProviderId}
+                    onPick={(id, provider) => {
+                      setModeModel(id, provider);
                       setModelOpen(false);
                     }}
                   />
@@ -467,6 +512,7 @@ function QuiTravaille({
   models,
   openVoice,
   setVoiceModel,
+  providerByVoice,
 }: {
   def: ReturnType<typeof modeDef>;
   voicesOpen: boolean;
@@ -476,7 +522,9 @@ function QuiTravaille({
   modelByVoice: ReturnType<typeof mergedVoices>;
   models: ModelOption[];
   openVoice: string | null;
-  setVoiceModel: (voiceId: string, modelId: string | null) => void;
+  setVoiceModel: (voiceId: string, modelId: string | null, provider?: string | null) => void;
+  /** Fournisseur de la ligne choisie par voix (slug moteur). */
+  providerByVoice: Record<string, string | null>;
 }) {
   return (
     <>
@@ -534,8 +582,9 @@ function QuiTravaille({
                         <ModelChoiceList
                           models={models}
                           value={mid}
-                          onPick={(id) => {
-                            setVoiceModel(v.id, id);
+                          provider={providerByVoice[v.id] ?? null}
+                          onPick={(id, provider) => {
+                            setVoiceModel(v.id, id, provider);
                             setOpenVoice(null);
                           }}
                         />
@@ -574,13 +623,16 @@ export function ModePicker({
   const modelByVoice = mergedVoices(mode, config, voicesDefaults());
   const modelDefaults = modeModelDefaults();
   const modeModelId = mergedModeModel(mode, config, modelDefaults);
+  // Lignes choisies (slug moteur) : le modèle du mode et celui de chaque voix.
+  const modeProviderId = ligneDuMode(config, mode);
+  const providerByVoice = lignesDeVoix(config, mode);
   const on = mode !== "chat";
 
   const patch = (updater: (c: ModeConfig) => ModeConfig) => {
     onSetMode(mode, updater({ ...current }));
   };
 
-  const setVoiceModel = (voiceId: string, modelId: string | null) => {
+  const setVoiceModel = (voiceId: string, modelId: string | null, provider?: string | null) => {
     const voicesMap: ModeConfig["voices"] = {
       ...(config?.voices ?? {}),
       [mode]: {
@@ -588,16 +640,26 @@ export function ModePicker({
         [voiceId]: modelId,
       },
     };
-    onSetMode(mode, { ...current, voices: voicesMap });
+    // La ligne choisie suit son modèle : sans elle, deux surfaces qui servent
+    // le même id renvoyaient le tour sur la première de la liste du moteur.
+    onSetMode(mode, {
+      ...current,
+      voices: voicesMap,
+      voiceProviders: avecLigneDeVoix(config, mode, voiceId, provider),
+    });
   };
 
   /** Modèle du mode (chat/plan/code) — null = suit la conversation. */
-  const setModeModel = (modelId: string | null) => {
+  const setModeModel = (modelId: string | null, provider?: string | null) => {
     const model: ModeConfig["model"] = {
       ...(config?.model ?? {}),
       [mode]: modelId,
     };
-    onSetMode(mode, { ...current, model });
+    onSetMode(mode, {
+      ...current,
+      model,
+      modelProviders: avecLigneDuMode(config, mode, provider),
+    });
   };
 
   /** Change de mode : les défauts de la page Paramètres rejoignent la
@@ -674,6 +736,7 @@ export function ModePicker({
           <ModeleDuMode
             def={def}
             modeModelId={modeModelId}
+            modeProviderId={modeProviderId}
             models={models}
             modelOpen={modelOpen}
             setModelOpen={setModelOpen}
@@ -691,6 +754,7 @@ export function ModePicker({
             models={models}
             openVoice={openVoice}
             setVoiceModel={setVoiceModel}
+            providerByVoice={providerByVoice}
           />
 
           <p className="mt-2 flex gap-1.5 text-[11px] leading-relaxed text-muted-foreground">

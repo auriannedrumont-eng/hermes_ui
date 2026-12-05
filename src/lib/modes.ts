@@ -72,11 +72,16 @@ export interface ModeConfig {
   debateParallel?: boolean;
   /** Modèle par voix — null/absent = modèle de la conversation. */
   voices?: Record<string, Record<string, string | null>>;
+  /** Fournisseur de la LIGNE choisie pour le modèle d'une voix (slug moteur,
+   *  même forme que `voices`) — deux surfaces peuvent servir le même id. */
+  voiceProviders?: Record<string, Record<string, string | null>>;
   /** Modèle par mode (chat/plan/code — modes sans voix) : remplace le modèle
    *  de la conversation quand le mode est actif. Peut être un modèle du moteur
    *  OU un chat IA web (webchat:<site> — une entrée par site). null/absent =
    *  modèle du fil. */
   model?: Record<string, string | null>;
+  /** Fournisseur de la ligne choisie pour le modèle du mode. */
+  modelProviders?: Record<string, string | null>;
 }
 
 /** Ramène un id de chat IA web au format fusionné (webchat:<site>) — l'ancien

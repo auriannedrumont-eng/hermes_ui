@@ -45,6 +45,7 @@ export type TurnActionsDeps = {
   openConversation: ConversationsApi["openConversation"];
   models: ChatSettingsApi["models"];
   selectedModelRef: ChatSettingsApi["selectedModelRef"];
+  selectedProviderRef: ChatSettingsApi["selectedProviderRef"];
   effortRef: ChatSettingsApi["effortRef"];
   permissionsRef: ChatSettingsApi["permissionsRef"];
   expertRef: ChatSettingsApi["expertRef"];
@@ -139,8 +140,8 @@ function surEnvoi(
 }
 
 /** Envoi d'un message (voir le contrat sur le wrapper du hook). */
-async function envoyerMessage(text: string, attachments: Attachment[], deps: Pick<TurnActionsDeps, "toast" | "compactingRef" | "streaming" | "activeIdRef" | "newConversation" | "setMessages" | "selectedModelRef" | "contextBaseRef" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef" | "setTurnError"> & { autoCompactBeforeSend: (conversationId: string) => Promise<void> }) {
-  const { toast, compactingRef, streaming, activeIdRef, newConversation, setMessages, selectedModelRef, contextBaseRef, effortRef, permissionsRef, expertRef, webSearchRef, setTurnError, autoCompactBeforeSend } = deps;
+async function envoyerMessage(text: string, attachments: Attachment[], deps: Pick<TurnActionsDeps, "toast" | "compactingRef" | "streaming" | "activeIdRef" | "newConversation" | "setMessages" | "selectedModelRef" | "selectedProviderRef" | "contextBaseRef" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef" | "setTurnError"> & { autoCompactBeforeSend: (conversationId: string) => Promise<void> }) {
+  const { toast, compactingRef, streaming, activeIdRef, newConversation, setMessages, selectedModelRef, selectedProviderRef, contextBaseRef, effortRef, permissionsRef, expertRef, webSearchRef, setTurnError, autoCompactBeforeSend } = deps;
       const content = text.trim();
       if (!content && attachments.length === 0) return false;
       // Loi « jamais bloqué » (2026-11-22) : un envoi n'est JAMAIS avalé en
@@ -218,6 +219,9 @@ async function envoyerMessage(text: string, attachments: Attachment[], deps: Pic
         conversationId,
         content,
         model: selectedModelRef.current ?? undefined,
+        // Fournisseur de la LIGNE choisie : deux surfaces peuvent servir le
+        // même id (z.ai standard / coding) — le service l'envoie au moteur.
+        modelProvider: selectedProviderRef.current ?? undefined,
         attachments: attachments.length ? attachments : undefined,
         effort: effortRef.current ?? undefined,
         permissionsMode: permissionsRef.current,
@@ -239,8 +243,14 @@ function arreterGeneration(deps: Pick<TurnActionsDeps, "activeIdRef">) {
     getSocket().emit("chat:stop", { conversationId: activeIdRef.current }, () => {});
 }
 
-function regenererTour(rawVariant: "a" | "b" | undefined, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef" | "messages" | "selectedModelRef" | "setMessages" | "openConversation"> & { modelIdFromLabel: (label?: string) => string | null }) {
-  const { activeIdRef, streaming, effortRef, permissionsRef, expertRef, webSearchRef, messages, selectedModelRef, setMessages, openConversation, modelIdFromLabel } = deps;
+/** Fournisseur de la ligne choisie, prêt pour la charge utile (absent =
+ *  le moteur décide). */
+function ligneChoisie(ref: { current: string | null }): string | undefined {
+  return ref.current ?? undefined;
+}
+
+function regenererTour(rawVariant: "a" | "b" | undefined, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef" | "messages" | "selectedModelRef" | "selectedProviderRef" | "setMessages" | "openConversation"> & { modelIdFromLabel: (label?: string) => string | null }) {
+  const { activeIdRef, streaming, effortRef, permissionsRef, expertRef, webSearchRef, messages, selectedModelRef, selectedProviderRef, setMessages, openConversation, modelIdFromLabel } = deps;
       // Garde : un branchement direct onClick={regenerate} transmet
       // l'événement React en premier argument — seul "a"/"b" compte.
       const variant = rawVariant === "a" || rawVariant === "b" ? rawVariant : undefined;
@@ -278,7 +288,13 @@ function regenererTour(rawVariant: "a" | "b" | undefined, deps: Pick<TurnActions
         });
         void emitAck<{ ok?: boolean; error?: string }>(
           "chat:regenerate",
-          { conversationId, variant, model: id, ...base }
+          {
+            conversationId,
+            variant,
+            model: id,
+            modelProvider: ligneChoisie(selectedProviderRef),
+            ...base,
+          }
         ).then(resync);
         return;
       }
@@ -293,6 +309,7 @@ function regenererTour(rawVariant: "a" | "b" | undefined, deps: Pick<TurnActions
       void emitAck<{ ok?: boolean; error?: string }>("chat:regenerate", {
         conversationId,
         model: selectedModelRef.current ?? undefined,
+        modelProvider: ligneChoisie(selectedProviderRef),
         ...base,
       }).then(resync);
 }
@@ -310,8 +327,8 @@ function definirVersionMessage(message: ChatMessage, index: number, deps: Pick<T
       });
 }
 
-function modifierMessage(messageId: string, content: string, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "openConversation" | "setMessages" | "selectedModelRef" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef">) {
-  const { activeIdRef, streaming, openConversation, setMessages, selectedModelRef, effortRef, permissionsRef, expertRef, webSearchRef } = deps;
+function modifierMessage(messageId: string, content: string, deps: Pick<TurnActionsDeps, "activeIdRef" | "streaming" | "openConversation" | "setMessages" | "selectedModelRef" | "selectedProviderRef" | "effortRef" | "permissionsRef" | "expertRef" | "webSearchRef">) {
+  const { activeIdRef, streaming, openConversation, setMessages, selectedModelRef, selectedProviderRef, effortRef, permissionsRef, expertRef, webSearchRef } = deps;
       const conversationId = activeIdRef.current;
       const clean = content.trim();
       if (!conversationId || !clean || streaming) return;
@@ -334,6 +351,7 @@ function modifierMessage(messageId: string, content: string, deps: Pick<TurnActi
         // le service — l'édition relance ce que le mode décide, sans paire
         // envoyée par l'écran.
         model: selectedModelRef.current ?? undefined,
+        modelProvider: selectedProviderRef.current ?? undefined,
         effort: effortRef.current ?? undefined,
         permissionsMode: permissionsRef.current,
         ...expertRef.current,
@@ -409,6 +427,7 @@ export function useTurnActions(deps: TurnActionsDeps) {
     openConversation,
     models,
     selectedModelRef,
+    selectedProviderRef,
     effortRef,
     permissionsRef,
     expertRef,
@@ -454,6 +473,7 @@ export function useTurnActions(deps: TurnActionsDeps) {
         newConversation,
         setMessages,
         selectedModelRef,
+        selectedProviderRef,
         contextBaseRef,
         effortRef,
         permissionsRef,
@@ -470,6 +490,7 @@ export function useTurnActions(deps: TurnActionsDeps) {
       newConversation,
       setMessages,
       selectedModelRef,
+      selectedProviderRef,
       contextBaseRef,
       effortRef,
       permissionsRef,
@@ -497,6 +518,7 @@ export function useTurnActions(deps: TurnActionsDeps) {
         messages,
         modelIdFromLabel,
         selectedModelRef,
+        selectedProviderRef,
         setMessages,
         openConversation,
       }),
@@ -510,6 +532,7 @@ export function useTurnActions(deps: TurnActionsDeps) {
       messages,
       modelIdFromLabel,
       selectedModelRef,
+      selectedProviderRef,
       setMessages,
       openConversation,
     ]
@@ -539,6 +562,7 @@ export function useTurnActions(deps: TurnActionsDeps) {
         openConversation,
         setMessages,
         selectedModelRef,
+        selectedProviderRef,
         effortRef,
         permissionsRef,
         expertRef,
@@ -550,6 +574,7 @@ export function useTurnActions(deps: TurnActionsDeps) {
       openConversation,
       setMessages,
       selectedModelRef,
+      selectedProviderRef,
       effortRef,
       permissionsRef,
       expertRef,

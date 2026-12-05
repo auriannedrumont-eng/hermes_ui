@@ -22,6 +22,10 @@ import type {
 } from "@/lib/chat-types";
 
 const MODEL_SETTING_KEY = "hermes.model"; // registre des réglages (FORK.md §6)
+/** Fournisseur de la LIGNE choisie pour `hermes.model` (slug du moteur).
+ *  Deux surfaces peuvent servir le même identifiant (z.ai standard / coding) :
+ *  cette clé dit LAQUELLE l'utilisateur a cliquée (05/12). */
+const MODEL_PROVIDER_KEY = "hermes.model.provider";
 const EFFORT_SETTING_KEY = "hermes.reasoning.effort";
 const PERMISSIONS_SETTING_KEY = "hermes.permissions.mode";
 // Mode expert (F-22) — registre des réglages (FORK.md §6)
@@ -135,6 +139,11 @@ export function useChatSettings() {
   const [selectedModel, setSelectedModelState] = useState<string | null>(() =>
     ouDefaut(readClientSetting<string | null>(MODEL_SETTING_KEY), null)
   );
+  /** Fournisseur de la LIGNE choisie (slug du moteur) — null = inconnu
+   *  (sélection venue d'un écran qui ne connaît que l'id) : le moteur décide. */
+  const [selectedProvider, setSelectedProviderState] = useState<string | null>(() =>
+    ouDefaut(readClientSetting<string | null>(MODEL_PROVIDER_KEY), null)
+  );
   /** Effort de raisonnement (valeur brute du fournisseur, persisté). */
   const [effort, setEffortState] = useState<string | null>(() =>
     ouDefaut(readClientSetting<string>(EFFORT_SETTING_KEY), null)
@@ -150,6 +159,7 @@ export function useChatSettings() {
   );
   const webSearchRef = useRef(webSearch);
   const selectedModelRef = useRef<string | null>(null);
+  const selectedProviderRef = useRef<string | null>(null);
   const effortRef = useRef<string | null>(null);
   const expertRef = useRef<ExpertSettings>({});
   const permissionsRef = useRef<PermissionsMode>("ask");
@@ -158,6 +168,10 @@ export function useChatSettings() {
   useEffect(() => {
     selectedModelRef.current = selectedModel;
   }, [selectedModel]);
+
+  useEffect(() => {
+    selectedProviderRef.current = selectedProvider;
+  }, [selectedProvider]);
 
   useEffect(() => {
     effortRef.current = effort;
@@ -201,9 +215,17 @@ export function useChatSettings() {
     );
   }, []);
 
-  const setSelectedModel = useCallback((id: string) => {
+  /** Sélection d'une LIGNE du sélecteur : l'id ET son fournisseur partent
+   *  ensemble (deux surfaces peuvent servir le même id — z.ai standard /
+   *  coding). Provider absent (écran qui ne connaît que l'id) → la clé
+   *  persistée est effacée : le moteur décide, comportement historique. */
+  const setSelectedModel = useCallback((id: string, provider?: string | null) => {
+    const p = typeof provider === "string" && provider.trim() ? provider.trim() : null;
     setSelectedModelState(id);
     writeClientSetting(MODEL_SETTING_KEY, id);
+    setSelectedProviderState(p);
+    if (p) writeClientSetting(MODEL_PROVIDER_KEY, p);
+    else deleteClientSetting(MODEL_PROVIDER_KEY);
   }, []);
 
   /** Effort de raisonnement : valeur brute du fournisseur, persistée. */
@@ -288,6 +310,8 @@ export function useChatSettings() {
     setModelsSource,
     selectedModel,
     selectedModelRef,
+    selectedProvider,
+    selectedProviderRef,
     setSelectedModelState,
     effort: effortForScale,
     effortRef,

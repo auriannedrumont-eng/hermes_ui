@@ -611,12 +611,30 @@ socket.on("chat:regenerate", async (payload, cb) => chatRegenerate(socket, paylo
 // (audit CRAP 30/11, P1) : corps VERBATIM, ordre source d'origine ; le registre
 // ci-dessus ne garde que la pose.
 
+/** Modèle, ligne choisie (fournisseur) et recherche web d'un tour simple —
+ *  une seule lecture de la charge cliente pour chat:send, chat:regenerate et
+ *  message:edit (les trois relancent le même tour). */
+function ligneDuTour(payload: {
+  model?: string;
+  modelProvider?: string;
+  webSearch?: boolean;
+}): { modelId: string | null; modelProvider: string | null; webSearch: boolean } {
+  return {
+    modelId: payload?.model ?? null,
+    modelProvider: payload?.modelProvider ?? null,
+    webSearch: payload?.webSearch === true,
+  };
+}
+
 async function chatSend(
     socket: Socket,
     payload: {
       conversationId?: string;
       content?: string;
       model?: string;
+      /** Fournisseur de la ligne choisie (slug du moteur) — lève l'ambiguïté
+       *  quand deux surfaces servent le même id (z.ai standard / coding). */
+      modelProvider?: string;
       attachments?: Attachment[];
       effort?: string;
       permissionsMode?: "ask" | "auto";
@@ -713,12 +731,14 @@ async function chatSend(
       ]);
       return;
     }
+    const ligne = ligneDuTour(payload);
     await ctx.runAssistantTurn(conversationId, {
       content,
       attachments: attachments.length ? attachments : undefined,
-      modelId: payload?.model ?? null,
+      modelId: ligne.modelId,
+      modelProvider: ligne.modelProvider,
       settings: turnSettings,
-      webSearch: payload?.webSearch === true,
+      webSearch: ligne.webSearch,
     });
 }
 
@@ -729,6 +749,8 @@ async function chatRegenerate(
     payload: {
       conversationId?: string;
       model?: string;
+      /** Fournisseur de la ligne choisie (slug du moteur). */
+      modelProvider?: string;
       effort?: string;
       permissionsMode?: "ask" | "auto";
       // Mode expert (F-22) — assaini avant l'envoi au moteur
@@ -912,18 +934,20 @@ async function lancerDuoCompareExplicite(
 async function lancerTourRegenere(
     conversationId: string,
     lastUser: ChatMessage,
-    payload: { model?: string; webSearch?: boolean },
+    payload: { model?: string; modelProvider?: string; webSearch?: boolean },
     variant: "a" | "b" | undefined,
     turnSettings: TurnSettings,
     groups: { plain?: string; a?: string; b?: string },
     restoreFor: (g?: string) => { group: string; id: string } | null
   ) {
+    const ligne = ligneDuTour(payload);
     await ctx.runAssistantTurn(conversationId, {
       content: lastUser.content,
       attachments: lastUser.attachments,
-      modelId: payload?.model ?? null,
+      modelId: ligne.modelId,
+      modelProvider: ligne.modelProvider,
       settings: turnSettings,
-      webSearch: payload?.webSearch === true,
+      webSearch: ligne.webSearch,
       variant,
       versionGroup: variant === "a" ? groups.a : variant === "b" ? groups.b : groups.plain,
       versionRestore: restoreFor(
@@ -955,6 +979,8 @@ async function messageEdit(
       messageId?: string;
       content?: string;
       model?: string;
+      /** Fournisseur de la ligne choisie (slug du moteur). */
+      modelProvider?: string;
       effort?: string;
       permissionsMode?: "ask" | "auto";
       // Mode expert (F-22) — assaini avant l'envoi au moteur
@@ -1042,12 +1068,14 @@ async function messageEdit(
       ]);
       return;
     }
+    const ligne = ligneDuTour(payload);
     await ctx.runAssistantTurn(conversationId, {
       content,
       attachments: result.message.attachments,
-      modelId: payload?.model ?? null,
+      modelId: ligne.modelId,
+      modelProvider: ligne.modelProvider,
       settings: turnSettings,
-      webSearch: payload?.webSearch === true,
+      webSearch: ligne.webSearch,
     });
 }
 

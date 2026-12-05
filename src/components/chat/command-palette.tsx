@@ -47,7 +47,7 @@ interface CommandPaletteProps {
   isBusy: boolean;
   hasMessages: boolean;
   onNewConversation: () => void;
-  onSelectModel: (id: string) => void;
+  onSelectModel: (id: string, provider?: string) => void;
   onOpenConversation: (id: string) => void;
   onTogglePin: (id: string) => void;
   onRegenerate: () => void;
@@ -204,7 +204,7 @@ export function CommandPalette({
                 <CommandItem
                   key={m.id}
                   value={`modèle ${m.label} ${m.id}`}
-                  onSelect={() => run(() => onSelectModel(m.id))}
+                  onSelect={() => run(() => onSelectModel(m.id, m.provider))}
                 >
                   <Sparkles className="h-4 w-4" />
                   {m.label}

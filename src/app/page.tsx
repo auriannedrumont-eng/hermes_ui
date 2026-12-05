@@ -623,6 +623,7 @@ export default function HermesWebPage() {
             modelsSource={chat.modelsSource}
             mode={chat.mode}
             selectedModel={chat.selectedModel}
+            selectedModelProvider={chat.selectedProvider}
             onSelectModel={chat.setSelectedModel}
             conversationMode={chat.conversationMode}
             conversationModeConfig={chat.conversationModeConfig}

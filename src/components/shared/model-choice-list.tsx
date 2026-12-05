@@ -62,13 +62,17 @@ function Option({
 export function ModelChoiceList({
   models,
   value,
+  provider,
   onPick,
   noneLabel = "Modèle de la conversation",
 }: {
   models: ModelOption[];
   /** Modèle actuellement choisi (null = l'option « sans choix »). */
   value: string | null;
-  onPick: (id: string | null) => void;
+  /** Fournisseur de la ligne choisie — deux surfaces peuvent servir le même
+   *  id : sans lui, la coche tombe sur la première ligne venue. */
+  provider?: string | null;
+  onPick: (id: string | null, provider?: string) => void;
   /** Libellé de l'option « sans choix » — le tour suit le modèle du fil. */
   noneLabel?: string;
 }) {
@@ -80,7 +84,11 @@ export function ModelChoiceList({
         <span className="font-semibold">{noneLabel}</span>
       </Option>
       {engines.map((m) => (
-        <Option key={m.id} selected={value === m.id} onClick={() => onPick(m.id)}>
+        <Option
+          key={`${m.provider}|${m.id}`}
+          selected={value === m.id && (!provider || m.provider === provider)}
+          onClick={() => onPick(m.id, m.provider)}
+        >
           <span className="font-semibold">{m.label}</span>
         </Option>
       ))}
