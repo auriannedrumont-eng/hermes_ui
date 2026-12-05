@@ -1,0 +1,36 @@
+<!-- Sujet : Interface — le confort de l'écran, effet immédiat. -->
+<div class="blocs" data-blocs="interface">
+  <div class="row" data-reglage="theme">
+    <div class="lbl"><b>Thème</b><span>L'apparence de l'interface, claire ou sombre.</span></div>
+    <div class="ctl"><span class="val">Sombre</span>
+      <div class="seg" role="group" aria-label="Thème"><button type="button">Système</button><button type="button">Clair</button><button type="button" class="on">Sombre</button></div>
+    </div>
+  </div>
+  <div class="row" data-reglage="sidebar">
+    <div class="lbl"><b>Largeur de la sidebar</b><span>La colonne des conversations, à gauche de l'écran.</span></div>
+    <div class="ctl"><span class="val">19 %</span>
+      <input class="slider" type="range" min="12" max="40" value="19" aria-label="Largeur de la sidebar">
+      <span class="mono v" style="width:38px;text-align:right;font-size:11px;font-weight:600;color:var(--hermes-text)">19 %</span>
+    </div>
+  </div>
+  <div class="row" data-reglage="ordre">
+    <div class="lbl"><b>Ordre des conversations</b><span>À l'intérieur de chaque projet — les plus récentes d'abord, ou par nom.</span></div>
+    <div class="ctl"><span class="val">Récents</span>
+      <span class="select"><select aria-label="Ordre des conversations"><option>Récents</option><option>Nom (A → Z)</option></select></span>
+    </div>
+  </div>
+  <div class="row" data-reglage="premier-dossier">
+    <div class="lbl"><b>Dossier des premières conversations</b><span>Où range la première conversation d'un nouveau projet.</span></div>
+    <div class="ctl"><span class="val">Projets Hermes</span>
+      <span class="select"><select aria-label="Dossier des premières conversations"><option>Projets Hermes</option><option>Plugin horoscope</option><option>Demander à chaque fois</option></select></span>
+    </div>
+  </div>
+  <div class="row" data-reglage="jauge">
+    <div class="lbl"><b>Jauge de contexte</b><span>Affiche, autour du bouton d'envoi, la place restante dans la conversation.</span></div>
+    <div class="ctl"><span class="val">Affichée</span><button class="switch" role="switch" aria-checked="true" aria-label="Jauge de contexte"></button></div>
+  </div>
+  <div class="row" data-reglage="raisonnement">
+    <div class="lbl"><b>Afficher le raisonnement</b><span>Montre le cheminement du modèle avant chaque réponse.</span></div>
+    <div class="ctl"><span class="val">Affiché</span><button class="switch" role="switch" aria-checked="true" aria-label="Afficher le raisonnement"></button></div>
+  </div>
+</div>

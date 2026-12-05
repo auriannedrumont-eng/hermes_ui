@@ -1,0 +1,32 @@
+<!-- Sujet : Hermes — le comportement de l'agent. -->
+<div class="blocs" data-blocs="hermes">
+  <div class="bloc" data-reglage="instructions" style="padding-top:4px">
+    <div class="lbl" style="margin-bottom:6px"><b class="bloc-titre">Instructions personnalisées</b><p class="ficelle" style="margin-top:2px">Vos préférences durables, appliquées à toutes les conversations. <span class="pastille off" style="margin-left:6px"><i style="background:var(--border)"></i>inactives</span></p></div>
+    <textarea class="zone" maxlength="4000" aria-label="Instructions personnalisées" placeholder="Ex. : réponds en français, phrases courtes, une idée par phrase"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver type="button">Enregistrer · prochain tour</button></div>
+  </div>
+  <div class="bloc" data-reglage="memoire">
+    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Mémoire <span class="pastille off"><i style="background:var(--border)"></i>vide</span></h3>
+    <p class="ficelle" style="margin:2px 0 6px">Ce qu'Hermes retient de vous, réutilisé à chaque conversation.</p>
+    <textarea class="zone" maxlength="12000" aria-label="Notes de mémoire" placeholder="Ce que Hermes doit savoir de vous : goûts, projets, habitudes"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap">
+      <span class="compteur">0 / 12 000</span>
+      <span style="display:inline-flex;gap:10px;align-items:center"><button class="btn btn-destructive" type="button" disabled>Effacer</button><button class="btn btn-primary" data-sauver type="button">Enregistrer · prochain tour</button></span>
+    </div>
+    <p class="ficelle" style="margin-top:8px">L'apprentissage automatique (enrichir la mémoire tout seul) se règle dans la configuration de l'agent Hermes.</p>
+  </div>
+  <div class="bloc" data-reglage="conversations-longues">
+    <h3 class="bloc-titre">Conversations longues</h3>
+    <div class="row" style="padding-top:6px"><div class="lbl"><b>Fenêtre du modèle</b><span>Elle suit le modèle choisi — détectée automatiquement.</span></div><div class="ctl"><span class="val">128k jetons</span><span class="mono" style="font-size:12.5px;font-weight:600">128k jetons <span class="muted" style="font-weight:400">(estimée)</span></span></div></div>
+    <div class="row"><div class="lbl"><b>Résumé automatique</b><span>Quand la conversation approche de la limite, Hermes la résume et poursuit — rien n'est coupé.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Résumé automatique"></button></div></div>
+    <p class="ficelle" style="margin-top:6px">Vous pouvez aussi lancer le résumé à la main : jauge de contexte (anneau de la barre de saisie) → « Compacter ».</p>
+  </div>
+  <div class="bloc" data-reglage="prompts">
+    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px">Bibliothèque de prompts <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Nouveau preset</button></h3>
+    <p class="ficelle" style="margin:2px 0 8px">Des prompts prêts à appliquer — bouton « prompt » de l'en-tête.</p>
+    <div class="data">
+      <div class="data-r"><b>Revue de code stricte</b><span class="sp"></span><small class="muted" style="font-size:11px">utilisé hier</small><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+      <div class="data-r"><b>Rédaction ASD-STE100</b><span class="sp"></span><small class="muted" style="font-size:11px">utilisé le 2 déc.</small><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+    </div>
+  </div>
+</div>

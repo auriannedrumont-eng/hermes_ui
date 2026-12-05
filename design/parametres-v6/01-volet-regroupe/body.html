@@ -1,0 +1,74 @@
+<!-- Maquette 1 — « Volet regroupé » : le volet actuel, 7 sujets au lieu de 11, une recherche en tête du rail. -->
+<nav class="rail" aria-label="Sections des paramètres">
+  <div class="rail-head">
+    <span class="rail-logo"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M10.5 6.5 12 3l1.5 3.5"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="m17 11 2-2 2 2"/><path d="M19 9v6"/></svg></span>
+    <b>Paramètres</b>
+  </div>
+  <label class="rail-search">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input data-recherche placeholder="Rechercher un réglage" aria-label="Rechercher un réglage" autocomplete="off">
+  </label>
+  <div class="rail-list">
+    <button class="rn on" data-goto="interface"><svg class="ic" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span>Interface</span></button>
+    <button class="rn" data-goto="modeles"><svg class="ic" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg><span>Modèles &amp; modes</span></button>
+    <button class="rn" data-goto="comptes"><svg class="ic" viewBox="0 0 24 24"><path d="m15.5 7.5 3 3L22 7l-3-3"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><span>Comptes &amp; clés</span><span class="end"><i class="dot err" title="Une clé est refusée"></i></span></button>
+    <button class="rn" data-goto="outils"><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Outils &amp; extensions</span><span class="end"><i class="dot" title="Mise à jour disponible pour un outil"></i></span></button>
+    <button class="rn" data-goto="hermes"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M10.5 6.5 12 3l1.5 3.5"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="m17 11 2-2 2 2"/><path d="M19 9v6"/></svg><span>Hermes</span></button>
+    <button class="rn" data-goto="profils"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><span>Profils</span></button>
+    <button class="rn rn-systeme" data-goto="systeme"><svg class="ic" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Système &amp; stockage</span><span class="end" data-end-systeme><i class="dot" data-dot-systeme></i></span></button>
+  </div>
+  <div class="rail-foot">Hermes Web · service v0.5.1</div>
+</nav>
+
+<div class="pane-wrap">
+  <div class="pane">
+    <section data-pane="interface">
+      <h1 class="titre">Interface</h1>
+      <p class="sous">Le confort de cette interface — appliqué dès le clic.</p>
+      <!--@include commun/blocs/interface.html-->
+    </section>
+
+    <section data-pane="modeles" hidden>
+      <h1 class="titre">Modèles &amp; modes</h1>
+      <p class="sous">Qui répond, avec quel effort, et ce que chaque mode ajoute à vos conversations.</p>
+      <h2 class="groupe" style="margin:4px 0 2px">Modèles</h2>
+      <!--@include commun/blocs/modeles.html-->
+      <h2 class="groupe" style="margin:22px 0 2px">Modes de chat</h2>
+      <p class="sous" style="margin-bottom:0">Une carte par mode, dans l'ordre du sélecteur. Une conversation peut toujours changer ces réglages depuis la zone de message.</p>
+      <!--@include commun/blocs/modes.html-->
+    </section>
+
+    <section data-pane="comptes" hidden>
+      <h1 class="titre">Comptes &amp; clés</h1>
+      <p class="sous">Vos accès aux modèles, aux services et aux chats IA du web. Une clé refusée ou une limite atteinte se voit ici, sans chercher.</p>
+      <!--@include commun/blocs/comptes.html-->
+    </section>
+
+    <section data-pane="outils" hidden>
+      <h1 class="titre">Outils &amp; extensions</h1>
+      <p class="sous">Ce qu'Hermes sait faire, et ce que vous lui avez ajouté.</p>
+      <!--@include commun/blocs/outils.html-->
+    </section>
+
+    <section data-pane="hermes" hidden>
+      <h1 class="titre">Hermes</h1>
+      <p class="sous">Le comportement de l'agent — instructions qui s'ajoutent aux siennes.</p>
+      <!--@include commun/blocs/hermes.html-->
+    </section>
+
+    <section data-pane="profils" hidden>
+      <h1 class="titre">Profils</h1>
+      <p class="sous">Des préréglages complets — modèle, effort, permissions, recherche web — applicables en un clic.</p>
+      <!--@include commun/blocs/profils.html-->
+    </section>
+
+    <section data-pane="systeme" hidden>
+      <h1 class="titre">Système &amp; stockage</h1>
+      <p class="sous">Deux programmes travaillent pour vous : cette application, et Hermes. Chacun se met à jour en un clic et vous dit tout, en direct.</p>
+      <!--@include commun/blocs/systeme.html-->
+      <h2 class="groupe" id="t-stockage" style="margin:26px 0 2px">Stockage</h2>
+      <!--@include commun/blocs/stockage.html-->
+    </section>
+  </div>
+  <div class="pane-foot"><span class="pastille ok"><i></i>Hermes branché</span></div>
+</div>

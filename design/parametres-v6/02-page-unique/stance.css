@@ -1,0 +1,68 @@
+/* Maquette 2 — « Une seule page » : pas de rail, les 7 sujets empilés dans une colonne
+   centrée ; l'en-tête (titre + recherche, bandeau de mise à jour, puces d'ancre) reste
+   collant en haut du volet, où qu'on ait défilé. */
+
+/* Le volet n'a plus de rail : la colonne de contenu est centrée, l'en-tête va jusqu'aux bords. */
+.sheet .pane.page { padding: 0 0 80px; }
+/* Les lignes de réglage (.row → display:flex) ignoraient l'attribut hidden posé par la recherche. */
+.sheet [hidden] { display: none !important; }
+
+/* ── Bloc collant ─────────────────────────────────────────────────────── */
+.fixe { position: sticky; top: 0; z-index: 3; background: var(--card); border-bottom: 1px solid var(--border); }
+.tete-in { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 60px 0 24px; }
+.tete-titre { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.tete-recherche { display: flex; align-items: center; gap: 8px; height: 32px; flex: 0 1 300px; margin-left: auto; padding: 0 10px; border-radius: 10px; background: var(--muted); color: var(--muted-foreground); }
+.tete-recherche:focus-within { outline: 2px solid var(--hermes); outline-offset: 0; }
+.tete-recherche input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--foreground); font: inherit; font-size: 12.5px; }
+.tete-recherche input::placeholder { color: var(--muted-foreground); }
+.tete-ajour { display: none; }
+.fixe[data-etat="ajour"] .tete-ajour { display: inline-flex; }
+
+/* ── Bandeau de mise à jour (ligne 2 du bloc collant) ─────────────────── */
+.bandeau {
+  display: none; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 44px; padding: 6px 24px;
+  font-size: 12.5px; cursor: pointer; background: color-mix(in oklch, var(--muted) 60%, transparent); transition: background 200ms;
+}
+.fixe[data-etat="disponible"] .bandeau, .fixe[data-etat="encours"] .bandeau,
+.fixe[data-etat="termine"] .bandeau, .fixe[data-etat="erreur"] .bandeau { display: flex; }
+.bandeau:hover { background: color-mix(in oklch, var(--muted) 90%, transparent); }
+.fixe[data-etat="termine"] .bandeau { background: color-mix(in oklch, var(--success) 10%, transparent); }
+.fixe[data-etat="erreur"] .bandeau { background: color-mix(in oklch, var(--destructive) 10%, transparent); }
+.bandeau.stale, .bandeau.stale:hover { background: color-mix(in oklch, var(--warning) 10%, transparent); color: var(--warning); }
+.bandeau b { font-weight: 600; }
+.bandeau .sp { flex: 1; }
+.bandeau .lien { font-weight: 500; color: var(--muted-foreground); }
+.bandeau .lien:hover { color: var(--foreground); opacity: 1; }
+.bandeau .okmark { color: var(--success); font-weight: 700; }
+.fixe[data-etat="erreur"] .bandeau b { color: var(--destructive); }
+.bandeau .meta { font-size: 11px; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bandeau .nouvelle { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--foreground); }
+.bandeau .droite { display: inline-flex; align-items: center; gap: 12px; flex: none; }
+.bandeau-l2 { flex-basis: 100%; font-size: 12.5px; font-weight: 500; line-height: 1.5; padding: 2px 0 4px; }
+.bandeau.stale .bandeau-l2 { color: var(--warning); }
+
+/* 4 mini-étapes reliées : fait = ✓ vert, en cours = point terracotta qui pulse, à venir = point bordé. */
+.bandeau .mini { display: inline-flex; align-items: center; flex: none; margin-right: 4px; }
+.bandeau .mini .pt { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 9999px; border: 2px solid var(--border); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
+.bandeau .mini .pt.done { background: var(--success); border-color: var(--success); }
+.bandeau .mini .pt.now { background: var(--hermes); border-color: var(--hermes); animation: pulse 1.2s ease-in-out infinite; }
+.bandeau .mini .trait { width: 16px; height: 2px; border-radius: 2px; background: var(--border); }
+.bandeau .mini .trait.done { background: var(--success); }
+
+/* ── Puces d'ancre : collantes sous l'en-tête, alignées sur la colonne de contenu ── */
+.puces { display: flex; gap: 6px; width: min(100%, 760px); margin: 0 auto; padding: 10px 0; }
+.puces .chip { cursor: pointer; }
+.puces .chip.off { opacity: .4; pointer-events: none; }
+
+/* ── Colonne unique ───────────────────────────────────────────────────── */
+.colonne { width: min(100%, 760px); margin: 0 auto; padding-top: 28px; }
+.colonne section + section { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--border); }
+section[data-pane] > h2.groupe { margin: 26px 0 2px; }
+section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px); }
+/* Recherche sans résultat : une seule ligne d'état, à la place d'une page vide. */
+.vide-recherche { display: none; padding: 40px 0; font-size: 14px; color: var(--muted-foreground); }
+.vide-recherche.show { display: block; }
+
+/* Une action = un seul endroit : pendant que le bandeau collant porte l'action de la mise à
+   jour (Mettre à jour / Réessayer / Recharger), la carte « L'application » ne la répète pas. */
+.sheet .app-card .app-actions { display: none; }

@@ -1,0 +1,103 @@
+<!-- Maquette 3 — « État d'abord » : ce qui peut demander attention en haut, les réglages en dessous. -->
+<div class="pane-wrap">
+  <div class="pane">
+
+    <section class="vue" aria-labelledby="t-parametres">
+      <h1 class="titre" id="t-parametres">Paramètres</h1>
+      <p class="sous">Tout ce qui peut demander votre attention, en haut. Le reste se règle dessous.</p>
+
+      <div class="tuiles">
+        <article class="tuile" data-tuile="application" aria-labelledby="t-app">
+          <div class="card app-card" data-app-card aria-live="polite"></div>
+          <div class="chrono-grande" data-chrono hidden></div>
+        </article>
+
+        <article class="tuile" data-tuile="hermes" aria-labelledby="t-hermes">
+          <h2 class="groupe" id="t-hermes">Hermes <span class="pastille ok"><i></i>à jour · v0.23.1</span></h2>
+          <p class="sous">Le moteur qui répond dans le chat. Dernière vérification : aujourd'hui à 09:12.</p>
+          <div class="tuile-meta">
+            <div class="ligne"><span>Version d'avant conservée</span><span class="sp"></span><span class="mono">v0.22.4</span><button class="btn btn-quiet" type="button">Revenir à cette version</button></div>
+          </div>
+          <div class="tuile-action"><button class="btn btn-outline" data-moteur-verifier type="button">Vérifier maintenant</button></div>
+        </article>
+
+        <article class="tuile" data-tuile="comptes" aria-labelledby="t-comptes">
+          <h2 class="groupe" id="t-comptes">Comptes &amp; clés <span class="pastille err"><i></i>1 clé refusée</span></h2>
+          <p class="sous">NVIDIA refuse sa clé ; les autres accès répondent.</p>
+          <div class="tuile-action"><button class="lien" data-goto="comptes" type="button">Ouvrir<svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+        </article>
+
+        <article class="tuile" data-tuile="documents" aria-labelledby="t-documents">
+          <h2 class="groupe" id="t-documents">Documents <span class="pastille ok"><i></i>38 fichiers · 12 Mo</span></h2>
+          <p class="sous">Les documents générés par vos conversations, groupés par projet.</p>
+          <div class="tuile-action"><button class="lien" data-goto="stockage" type="button">Ouvrir<svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+        </article>
+      </div>
+
+      <details class="demarrage">
+        <summary><span>Dernier démarrage aujourd'hui à 09:10</span><span class="pastille ok"><i></i>tout est allumé</span><svg class="ic chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></summary>
+        <div class="demarrage-corps">
+          <p class="ficelle">Ce qui a été vérifié avant d'allumer quoi que ce soit.</p>
+          <ul class="prereq">
+            <li><span style="color:var(--success)">✓</span><b>Python portable</b><span class="muted"> — 3.11.9</span></li>
+            <li><span style="color:var(--success)">✓</span><b>Bun</b><span class="muted"> — 1.2.21</span></li>
+            <li><span style="color:var(--success)">✓</span><b>Interface reconstruite</b><span class="muted"> — révision 208</span></li>
+            <li><span style="color:var(--success)">✓</span><b>Fichiers de clés lus</b><span class="muted"> — 3 fournisseurs</span></li>
+            <li><span style="color:var(--success)">✓</span><b>Hermes branché</b><span class="muted"> — port 9140, 4 maillons sur 4 répondent</span></li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section class="reglages" aria-labelledby="t-reglages">
+      <div class="reglages-tete">
+        <h2 class="groupe" id="t-reglages">Réglages</h2>
+        <label class="rech">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input data-recherche placeholder="Rechercher un réglage" aria-label="Rechercher un réglage" autocomplete="off">
+        </label>
+      </div>
+
+      <details class="acc" data-pane="interface">
+        <summary><svg class="ic acc-ic" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><b>Interface</b><span class="acc-res" data-res="interface">Sombre · sidebar 19 % · Récents</span><svg class="ic acc-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="acc-corps"><!--@include commun/blocs/interface.html--></div>
+      </details>
+
+      <details class="acc" data-pane="modeles">
+        <summary><svg class="ic acc-ic" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg><b>Modèles &amp; modes</b><span class="acc-res" data-res="modeles">hermes-4-70b · effort Moyen · 7 modes</span><svg class="ic acc-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="acc-corps">
+          <!--@include commun/blocs/modeles.html-->
+          <h3 class="partie">Modes de chat</h3>
+          <!--@include commun/blocs/modes.html-->
+        </div>
+      </details>
+
+      <details class="acc" data-pane="comptes">
+        <summary><svg class="ic acc-ic" viewBox="0 0 24 24"><path d="m15.5 7.5 3 3L22 7l-3-3"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><b>Comptes &amp; clés</b><span class="acc-res">3 fournisseurs · Tavily branché · z.ai prêt</span><svg class="ic acc-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="acc-corps"><!--@include commun/blocs/comptes.html--></div>
+      </details>
+
+      <details class="acc" data-pane="outils">
+        <summary><svg class="ic acc-ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><b>Outils &amp; extensions</b><span class="acc-res">2 ajoutés · web, images, voix</span><svg class="ic acc-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="acc-corps"><!--@include commun/blocs/outils.html--></div>
+      </details>
+
+      <details class="acc" data-pane="hermes">
+        <summary><svg class="ic acc-ic" viewBox="0 0 24 24"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M10.5 6.5 12 3l1.5 3.5"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="m17 11 2-2 2 2"/><path d="M19 9v6"/></svg><b>Hermes</b><span class="acc-res">mémoire vide · 2 presets</span><svg class="ic acc-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="acc-corps"><!--@include commun/blocs/hermes.html--></div>
+      </details>
+
+      <details class="acc" data-pane="profils">
+        <summary><svg class="ic acc-ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><b>Profils</b><span class="acc-res">3 profils · Défaut actif</span><svg class="ic acc-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="acc-corps"><!--@include commun/blocs/profils.html--></div>
+      </details>
+
+      <details class="acc" data-pane="stockage">
+        <summary><svg class="ic acc-ic" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><b>Stockage</b><span class="acc-res">38 fichiers · 12 Mo · 7 projets</span><svg class="ic acc-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="acc-corps"><!--@include commun/blocs/stockage.html--></div>
+      </details>
+    </section>
+
+  </div>
+  <div class="pane-foot" data-pied hidden></div>
+</div>

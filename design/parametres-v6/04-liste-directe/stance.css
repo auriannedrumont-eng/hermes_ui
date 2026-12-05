@@ -1,0 +1,95 @@
+/* Maquette 4 — « Liste directe » : en-tête + recherche, activité de mise à jour épinglée,
+   chaque réglage = une ligne (titre · valeur · chevron) qui déplie son contrôle. */
+
+/* ── En-tête : logo, titre, recherche (44 px réservés au bouton Fermer du volet) ── */
+.tete { display: flex; align-items: center; gap: 8px; padding: 26px 44px 0 0; margin-bottom: 10px; }
+/* Sans padding haut sur la zone défilante, l'activité épinglée colle au bord du volet
+   (rien de la liste ne passe au-dessus d'elle). */
+.pane { padding-top: 0; }
+.tete b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.tete-recherche { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 260px; height: 32px; padding: 0 10px; border-radius: 10px; background: var(--muted); color: var(--muted-foreground); }
+.tete-recherche:focus-within { outline: 2px solid var(--hermes); outline-offset: 0; }
+.tete-recherche input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--foreground); font: inherit; font-size: 12.5px; }
+.tete-recherche input::placeholder { color: var(--muted-foreground); }
+
+/* ── Activité de mise à jour, épinglée (la seule vue de la mise à jour) ── */
+.maj { position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; margin: 0 -34px; padding: 8px 78px 8px 34px; background: var(--card); border-bottom: 1px solid var(--border); }
+.maj:empty { display: none; }
+.maj-ligne { display: flex; align-items: center; min-height: 26px; }
+.maj-carte { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); max-height: calc(100dvh - 48px); overflow-y: auto; }
+.maj-carte.encours, .maj-carte.err { cursor: pointer; }
+.maj-carte.term { border-color: color-mix(in oklch, var(--success) 35%, transparent); background: color-mix(in oklch, var(--success) 10%, var(--card)); }
+.maj-carte.err { border-color: color-mix(in oklch, var(--destructive) 35%, transparent); background: color-mix(in oklch, var(--destructive) 8%, var(--card)); }
+.maj-carte.encours.stale:not(.deplie) { border-color: color-mix(in oklch, var(--warning) 45%, transparent); background: color-mix(in oklch, var(--warning) 8%, var(--card)); }
+.maj-point { flex: none; width: 8px; height: 8px; border-radius: 9999px; background: var(--warning); }
+.maj-carte.encours .maj-point { background: var(--hermes); animation: pulse 1.2s ease-in-out infinite; }
+.maj-carte.encours.stale:not(.deplie) .maj-point { background: var(--warning); }
+.maj-carte.term .maj-point { background: var(--success); }
+.maj-carte.err .maj-point { background: var(--destructive); }
+.maj-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.maj-titre { font-size: 14px; font-weight: 600; }
+.maj-sous, .maj-etape { font-size: 12.5px; color: var(--muted-foreground); }
+.maj-stale { font-size: 12.5px; font-weight: 500; color: var(--warning); }
+.maj-sous:empty, .maj-etape:empty, .maj-stale:empty { display: none; }
+.maj-carte.deplie .maj-etape { display: none; }
+.maj-droite { display: flex; align-items: center; gap: 10px; }
+.maj-age { font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.maj-age:empty { display: none; }
+.maj-chrono { font-size: 11px; font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.maj-chev { width: 24px; height: 24px; }
+.maj-fil { flex-basis: 100%; padding-top: 10px; border-top: 1px solid var(--border); }
+.maj-fil:empty { display: none; }
+.maj-fil .jalons { margin-bottom: 8px; }
+.maj-fil .fil { gap: 6px; }
+.maj-fil .fil p .txt { line-height: 1.5; }
+
+/* ── La liste : 7 groupes, en-tête + chip d'état ── */
+.liste > section + section { margin-top: 26px; }
+.groupe-tete { padding-bottom: 4px; }
+.groupe-tete .chip { margin-left: auto; }
+.chip.err { color: var(--destructive); border-color: color-mix(in oklch, var(--destructive) 35%, transparent); }
+.pane .sous-titre { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-bottom: 2px; font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); }
+.pane h3.bloc-titre.sous-titre { font-size: 12.5px; }
+.pane .sous-titre > .row-val { margin-left: auto; }
+
+/* ── Une ligne = titre + description · valeur · chevron ── */
+.pane .row { padding: 10px 0; }
+.pane .row.directe { cursor: default; }
+.pane .pli.bloc { padding: 0; border-bottom: 1px solid var(--border); }
+.pane .pli.card { margin-top: 0; padding: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+.pane details.mode summary { padding: 10px 0; }
+.pane details.mode summary::before { display: none; }
+.pane details.mode[open] summary { padding-bottom: 10px; }
+.pane details.mode summary > b { font-weight: 500; }
+.pli-tete { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; list-style: none; }
+.pli-tete::-webkit-details-marker { display: none; }
+.pli-tete > .lbl { flex: 1; min-width: 0; }
+.pli-tete > .sp { flex: 1; }
+.pli-titre { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
+.pane .pli-tete > .val { display: inline-block; }
+.row-val { flex: none; max-width: 58%; font-size: 12.5px; font-weight: 600; color: var(--foreground); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-val.muted { color: var(--muted-foreground); font-weight: 500; }
+.row-val.warn { color: var(--warning); }
+.row-val.err { color: var(--destructive); }
+.row-val em { font-style: normal; }
+.row-val em.warn { color: var(--warning); }
+.row-val em.err { color: var(--destructive); }
+.pli-chev { width: 16px; height: 16px; color: var(--muted-foreground); transition: transform 150ms; }
+.pli-tete:hover .pli-chev, .maj-chev:hover .pli-chev { color: var(--foreground); }
+details[open] > .pli-tete .pli-chev, .maj-carte.deplie .maj-chev .pli-chev { transform: rotate(90deg); }
+.pli-corps { padding: 0 0 14px 16px; }
+/* details.row hérite du flex du socle : le corps passe alors par un slot (taille = contenu)
+   et part à droite. Une ligne repliée est un bloc : en-tête au-dessus, corps en dessous. */
+.pane details.row.pli { display: block; }
+.pane details.row.pli[hidden] { display: none; }
+.pli-corps > .ctl { flex-wrap: wrap; }
+.pli-actions { display: flex; justify-content: flex-end; padding: 0 0 6px; }
+.masque { display: none !important; }
+/* Le socle pose `hidden` sur les lignes sans correspondance, mais `.row { display:flex }`
+   (et tout autre display d'auteur) l'emporte sur le navigateur : sans cette règle, la
+   recherche ne cache aucune ligne. */
+.sheet [hidden] { display: none !important; }
+
+/* Cible d'un raccourci « Gérer les clés » / « Ouvrir » : le groupe s'allume un instant. */
+.vise { animation: vise 1600ms ease-out; }
+@keyframes vise { 0% { background: var(--hermes-soft); } 100% { background: transparent; } }

@@ -1,0 +1,80 @@
+<!-- Maquette 2 — « Une seule page » : pas de rail, les 7 sujets empilés ; l'en-tête
+     (titre + recherche, bandeau de mise à jour, puces d'ancre) reste collant en haut du volet. -->
+<div class="pane page">
+  <div class="fixe">
+    <header class="tete">
+      <div class="tete-in">
+        <span class="rail-logo"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M10.5 6.5 12 3l1.5 3.5"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="m17 11 2-2 2 2"/><path d="M19 9v6"/></svg></span>
+        <b class="tete-titre">Paramètres</b>
+        <label class="tete-recherche">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input data-recherche placeholder="Rechercher un réglage" aria-label="Rechercher un réglage" autocomplete="off">
+        </label>
+        <span class="pastille ok tete-ajour" data-ajour><i></i><span data-ajour-texte>Tout est à jour</span></span>
+      </div>
+    </header>
+
+    <!-- Bandeau de mise à jour : rendu par stance.js à partir de Maj (une seule vérité d'état). -->
+    <div class="bandeau" data-bandeau data-goto="systeme" role="link" tabindex="-1" aria-label="Voir le détail de la mise à jour"></div>
+
+    <nav class="puces" aria-label="Aller à un sujet">
+      <button type="button" class="chip" data-goto="interface">Interface</button>
+      <button type="button" class="chip" data-goto="modeles">Modèles &amp; modes</button>
+      <button type="button" class="chip" data-goto="comptes">Comptes &amp; clés</button>
+      <button type="button" class="chip" data-goto="outils">Outils &amp; extensions</button>
+      <button type="button" class="chip" data-goto="hermes">Hermes</button>
+      <button type="button" class="chip" data-goto="profils">Profils</button>
+      <button type="button" class="chip" data-goto="systeme">Système &amp; stockage</button>
+    </nav>
+  </div>
+
+  <div class="colonne">
+    <section data-pane="interface">
+      <h1 class="titre">Interface</h1>
+      <p class="sous">Le confort de cette interface — appliqué dès le clic.</p>
+      <!--@include commun/blocs/interface.html-->
+    </section>
+
+    <section data-pane="modeles">
+      <h1 class="titre">Modèles &amp; modes</h1>
+      <p class="sous">Qui répond, avec quel effort, et ce que chaque mode ajoute à vos conversations.</p>
+      <h2 class="groupe">Modèles</h2>
+      <!--@include commun/blocs/modeles.html-->
+      <h2 class="groupe">Modes de chat</h2>
+      <!--@include commun/blocs/modes.html-->
+    </section>
+
+    <section data-pane="comptes">
+      <h1 class="titre">Comptes &amp; clés</h1>
+      <p class="sous">Vos accès aux modèles, aux services et aux chats IA du web.</p>
+      <!--@include commun/blocs/comptes.html-->
+    </section>
+
+    <section data-pane="outils">
+      <h1 class="titre">Outils &amp; extensions</h1>
+      <p class="sous">Ce qu'Hermes sait faire, et ce que vous lui avez ajouté.</p>
+      <!--@include commun/blocs/outils.html-->
+    </section>
+
+    <section data-pane="hermes">
+      <h1 class="titre">Hermes</h1>
+      <p class="sous">Le comportement de l'agent — instructions qui s'ajoutent aux siennes.</p>
+      <!--@include commun/blocs/hermes.html-->
+    </section>
+
+    <section data-pane="profils">
+      <h1 class="titre">Profils</h1>
+      <p class="sous">Des préréglages complets, applicables en un clic.</p>
+      <!--@include commun/blocs/profils.html-->
+    </section>
+
+    <section data-pane="systeme">
+      <h1 class="titre">Système &amp; stockage</h1>
+      <p class="sous">Deux programmes travaillent pour vous : cette application, et Hermes. Chacun se met à jour en un clic et vous dit tout, en direct.</p>
+      <!--@include commun/blocs/systeme.html-->
+      <h2 class="groupe ancre" id="t-stockage">Stockage</h2>
+      <!--@include commun/blocs/stockage.html-->
+    </section>
+    <p class="vide-recherche" data-vide role="status">Rien ne correspond à « <b data-vide-q></b> »</p>
+  </div>
+</div>

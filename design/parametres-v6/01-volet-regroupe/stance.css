@@ -1,0 +1,18 @@
+/* Maquette 1 — « Volet regroupé » : la partie propre (recherche du rail, barre
+   de progression miniature dans le rail pendant la mise à jour). */
+
+.rail-search { display: flex; align-items: center; gap: 8px; height: 32px; margin: 2px 0 6px; padding: 0 8px; border-radius: 8px; background: var(--muted); color: var(--muted-foreground); margin-left: 4px; margin-right: 4px; }
+.rail-search:focus-within { outline: 2px solid var(--hermes); outline-offset: 0; }
+.rail-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--foreground); font: inherit; font-size: 12.5px; }
+.rail-search input::placeholder { color: var(--muted-foreground); }
+body.recherche .rail-list .rn { opacity: .55; }
+body.recherche .rail-list .rn.on { opacity: 1; }
+
+/* Le sujet « Système & stockage » montre, depuis n'importe quelle section, que la
+   mise à jour avance : un fin trait de progression sous le libellé (jamais assez
+   large pour faire passer le nom à la ligne). */
+.rn > span:first-of-type { white-space: nowrap; }
+.rn-systeme { position: relative; }
+.rn-systeme .progress { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 2px; border-radius: 2px; background: color-mix(in oklch, var(--hermes) 25%, transparent); overflow: hidden; }
+.rn-systeme .progress > span { display: block; height: 100%; background: var(--hermes); border-radius: 2px; transition: width 300ms; }
+.rn .end:empty { display: none; }

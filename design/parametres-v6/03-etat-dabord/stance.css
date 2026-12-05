@@ -1,0 +1,144 @@
+/* Maquette 3 — « État d'abord » : quatre tuiles d'état en haut, les sept sujets en
+   accordéons dessous ; la tuile « L'application » devient une chronologie pendant la
+   mise à jour. Un seul monde visuel : les variables du socle, rien d'autre. */
+
+/* Le socle pose `display` sur .row, .pane-foot… : l'attribut hidden doit l'emporter. */
+.sheet [hidden] { display: none !important; }
+
+/* ═══ Zone 1 — Vue d'ensemble ═════════════════════════════════════════ */
+
+body.recherche .vue { display: none; }
+body.recherche .reglages-tete { margin-top: 14px; }
+
+.tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* Pendant la mise à jour, la tuile pleine largeur prend la première rangée : les trois
+   autres se rangent sur une seule rangée de trois (pas de case vide). */
+.tuiles:has(.tuile.large) { grid-template-columns: repeat(3, 1fr); }
+.tuile {
+  display: flex; flex-direction: column; min-width: 0;
+  padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card);
+}
+.tuile.large { grid-column: 1 / -1; }
+.tuile > .sous { flex: 1; margin: 4px 0 12px; max-width: none; }
+
+/* La carte « L'application » (rendu du socle) vit sans bordure ni fond dans sa tuile ;
+   pendant la mise à jour son fil horizontal cède la place à la chronologie. */
+.tuile .app-card { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0; border: 0; background: transparent; }
+.tuile .app-card > .app-h { display: flex; flex: 1; flex-direction: column; }
+.tuile .app-h-l { display: flex; flex-direction: column; min-width: 0; }
+.tuile .app-h-l > .sous { margin: 4px 0 12px; max-width: none; }
+.tuile .app-fil { display: none; }
+.tuile.large .app-card > .app-h { flex-direction: row; }
+.tuile.large .app-h-l > .sous { max-width: 560px; }
+
+.tuile-meta { border-top: 1px solid var(--border); }
+.tuile-meta .ligne {
+  display: flex; align-items: center; gap: 8px; min-height: 36px;
+  font-size: 12.5px; border-bottom: 1px solid var(--border);
+}
+/* Rangée de trois tuiles (mise à jour en cours) : la ligne discrète passe à la ligne
+   suivante au lieu de couper « Version d'avant conservée » ou le bouton. */
+.tuiles:has(.tuile.large) .tuile-meta .ligne { flex-wrap: wrap; row-gap: 2px; padding: 6px 0; }
+.tuile-meta .ligne > span:first-child { white-space: nowrap; }
+.tuile-meta .btn-quiet { white-space: nowrap; }
+.tuile-meta .ligne:last-child { border-bottom: 0; }
+.tuile-meta .ligne > .sp { flex: 1; }
+.tuile-meta .ligne > .mono { font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+.tuile-meta .btn-quiet { font-weight: 500; color: var(--muted-foreground); }
+.tuile-meta .btn-quiet:hover { color: var(--hermes-text); }
+.tuile-action { display: flex; align-items: center; margin-top: 12px; }
+
+.lien {
+  display: inline-flex; align-items: center; gap: 2px; height: 32px;
+  font-size: 12.5px; font-weight: 600; color: var(--hermes-text);
+}
+.lien:hover { opacity: .75; }
+.lien svg.ic { width: 13px; height: 13px; }
+
+/* Dernier démarrage — une ligne discrète qui déplie la liste des prérequis. */
+.demarrage { margin-top: 14px; }
+.demarrage > summary {
+  display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 32px;
+  font-size: 12.5px; color: var(--muted-foreground); cursor: pointer; list-style: none; user-select: none;
+}
+.demarrage > summary::-webkit-details-marker { display: none; }
+.demarrage > summary:hover { color: var(--foreground); }
+.demarrage .chev { transition: transform 150ms; }
+.demarrage[open] .chev { transform: rotate(90deg); }
+.demarrage-corps { padding: 4px 0 0 22px; }
+.demarrage-corps .ficelle { margin-bottom: 2px; }
+.demarrage-corps .prereq li { display: flex; align-items: baseline; gap: 6px; }
+
+/* ── La chronologie de la mise à jour (tuile « L'application », pleine largeur) ── */
+.chrono-grande {
+  display: grid; grid-template-columns: 280px 1fr; gap: 16px 28px;
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);
+}
+.etapes { list-style: none; display: flex; flex-direction: column; }
+.etape { position: relative; display: flex; align-items: flex-start; gap: 12px; padding-bottom: 18px; }
+.etape:last-child { padding-bottom: 0; }
+.etape > i {
+  position: relative; z-index: 1; display: grid; place-items: center; flex: none;
+  width: 24px; height: 24px; border-radius: 9999px; border: 2px solid var(--border);
+  background: var(--card); color: var(--background); font-size: 12.5px; font-weight: 700; font-style: normal;
+}
+.etape::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--border); }
+.etape.done::before { background: var(--success); }
+.etape:last-child::before { display: none; }
+.etape.done > i { background: var(--success); border-color: var(--success); }
+.etape.now > i { border-color: var(--hermes); animation: pulse 1.2s ease-in-out infinite; }
+.etape.ko > i { background: var(--destructive); border-color: var(--destructive); }
+.etape > div { display: flex; flex-direction: column; padding-top: 2px; min-width: 0; }
+.etape b { font-size: 14px; font-weight: 500; color: var(--muted-foreground); }
+.etape.done b, .etape.now b, .etape.ko b { color: var(--foreground); }
+.etape.now b { font-weight: 600; }
+.etape small { font-size: 12.5px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.etape.ko small { font-weight: 600; color: var(--destructive); }
+
+.chrono-maint { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.chrono-maint > .chrono { margin-bottom: 2px; font-size: 12.5px; }
+.chrono-maint .fil { gap: 6px; }
+.chrono-maint .fil p { align-items: flex-start; }
+.chrono-maint .fil p:last-child { font-size: 15px; line-height: 1.45; }
+.chrono-maint .fil p:not(:last-child) { font-size: 12.5px; color: var(--muted-foreground); }
+.chrono-maint .fil p:not(:last-child)::before { color: var(--muted-foreground); }
+.chrono-maint .fil p .age { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+.chrono-maint .garde, .chrono-maint .note-reco { margin-top: 0; }
+
+/* Pied : un rappel discret quand la chronologie est hors écran. */
+.pane-foot .encours { border: 0; cursor: pointer; }
+.pane-foot .encours svg.ic { width: 12px; height: 12px; }
+.pane-foot .encours.ok { background: color-mix(in oklch, var(--success) 12%, transparent); color: var(--success); }
+.pane-foot .encours.err { background: color-mix(in oklch, var(--destructive) 12%, transparent); color: var(--destructive); }
+
+/* ═══ Zone 2 — Réglages ═══════════════════════════════════════════════ */
+
+.reglages-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 30px 0 8px; }
+.rech {
+  display: flex; align-items: center; gap: 8px; width: 260px; height: 32px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--muted-foreground);
+}
+.rech:focus-within { outline: 2px solid var(--hermes); outline-offset: 0; }
+.rech input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--foreground); font: inherit; font-size: 12.5px; }
+.rech input::placeholder { color: var(--muted-foreground); }
+
+.acc { border-bottom: 1px solid var(--border); scroll-margin-top: 10px; }
+.acc > summary {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0 -10px; padding: 0 10px;
+  border-radius: 10px; cursor: pointer; list-style: none; user-select: none;
+  transition: background 150ms;
+}
+.acc > summary::-webkit-details-marker { display: none; }
+.acc > summary:hover { background: var(--muted); }
+svg.acc-ic { width: 16px; height: 16px; color: var(--muted-foreground); }
+.acc[open] svg.acc-ic { color: var(--hermes-text); }
+.acc > summary b { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.acc-res {
+  flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted-foreground);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.recherche .acc-res { display: none; }
+.acc-chev { color: var(--muted-foreground); transition: transform 150ms; }
+.acc[open] .acc-chev { transform: rotate(180deg); }
+.acc-corps { padding: 2px 0 14px 28px; }
+.acc-corps > .partie { font-size: 14px; font-weight: 600; margin: 22px 0 0; }

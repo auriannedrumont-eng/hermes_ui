@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paramètres — {{TITRE}} · maquette {{NUM}}</title>
+<style>
+/* ═══ socle commun ═══ */
+{{BASE_CSS}}
+/* ═══ partie propre à la maquette {{NUM}} ═══ */
+{{STANCE_CSS}}
+</style>
+</head>
+<body>
+<!--@include commun/coquille.html-->
+<div class="overlay"></div>
+<aside class="sheet" role="dialog" aria-label="Paramètres" style="--sheet-w:{{SHEET_W}}">
+  <button class="iconbtn sheet-close" aria-label="Fermer les paramètres" title="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+{{STANCE_BODY}}
+</aside>
+<!--@include commun/demo.html-->
+<script>
+{{BASE_JS}}
+</script>
+<script>
+{{STANCE_JS}}
+</script>
+</body>
+</html>

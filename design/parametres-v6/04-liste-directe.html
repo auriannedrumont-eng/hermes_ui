@@ -1,0 +1,1570 @@
+<!doctype html>
+<html lang="fr" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paramètres — Liste directe · maquette 04</title>
+<style>
+/* ═══ socle commun ═══ */
+/* ═══ Socle commun des 4 maquettes « Paramètres » (v6) ═══════════════════════
+   Tokens = globals.css de l'app, au bit près (palette blanc chaud + terracotta,
+   charbon chaud en sombre). Échelles déclarées du repo :
+   texte 11 · 12.5 · 14 · 15 · 17 · 19 · 26 px — rayons 8 · 10 · 12 · 14 · 22
+   hauteurs de contrôle 32 · 36 · 40 — durées 150 · 200 · 300 ms.            */
+
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.988 0.002 80);
+  --foreground: oklch(0.19 0.004 60);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.19 0.004 60);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.19 0.004 60);
+  --primary: oklch(0.24 0.005 60);
+  --primary-foreground: oklch(0.985 0.002 80);
+  --secondary: oklch(0.955 0.003 75);
+  --secondary-foreground: oklch(0.24 0.005 60);
+  --muted: oklch(0.955 0.003 75);
+  --muted-foreground: oklch(0.51 0.01 60);
+  --accent: oklch(0.95 0.004 75);
+  --accent-foreground: oklch(0.24 0.005 60);
+  --destructive: oklch(0.577 0.245 27.325);
+  --warning: oklch(0.55 0.12 62);
+  --warning-foreground: oklch(0.99 0.002 80);
+  --success: oklch(0.52 0.115 163);
+  --border: oklch(0.915 0.004 75);
+  --input: oklch(0.62 0.008 60);
+  --ring: oklch(0.66 0.17 42);
+  --hermes: oklch(0.63 0.17 42);
+  --hermes-foreground: oklch(0.99 0.002 80);
+  --hermes-text: oklch(0.55 0.16 42);
+  --hermes-strong: oklch(0.55 0.16 42);
+  --hermes-soft: oklch(0.63 0.17 42 / 12%);
+  --sidebar: oklch(0.965 0.003 75);
+  --sidebar-foreground: oklch(0.19 0.004 60);
+  --sidebar-accent: oklch(0.93 0.004 75);
+  --sidebar-border: oklch(0.915 0.004 75);
+  --overlay: rgb(0 0 0 / 0.5);
+  color-scheme: light;
+}
+.dark {
+  --background: oklch(0.19 0.003 60);
+  --foreground: oklch(0.93 0.003 80);
+  --card: oklch(0.235 0.003 60);
+  --card-foreground: oklch(0.93 0.003 80);
+  --popover: oklch(0.235 0.003 60);
+  --popover-foreground: oklch(0.93 0.003 80);
+  --primary: oklch(0.93 0.003 80);
+  --primary-foreground: oklch(0.21 0.003 60);
+  --secondary: oklch(0.26 0.003 60);
+  --secondary-foreground: oklch(0.93 0.003 80);
+  --muted: oklch(0.26 0.003 60);
+  --muted-foreground: oklch(0.69 0.006 70);
+  --accent: oklch(0.26 0.003 60);
+  --accent-foreground: oklch(0.93 0.003 80);
+  --destructive: oklch(0.704 0.191 22.216);
+  --warning: oklch(0.75 0.14 70);
+  --warning-foreground: oklch(0.16 0.01 45);
+  --success: oklch(0.765 0.13 163);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 40%);
+  --ring: oklch(0.72 0.16 48);
+  --hermes: oklch(0.72 0.16 48);
+  --hermes-foreground: oklch(0.16 0.01 45);
+  --hermes-text: oklch(0.72 0.16 48);
+  --hermes-strong: oklch(0.72 0.16 48);
+  --hermes-soft: oklch(0.72 0.16 48 / 16%);
+  --sidebar: oklch(0.165 0.003 60);
+  --sidebar-foreground: oklch(0.93 0.003 80);
+  --sidebar-accent: oklch(0.25 0.003 60);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --overlay: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; border-color: var(--border); }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  -webkit-font-smoothing: antialiased;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--hermes); outline-offset: 2px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted-foreground); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+svg.ic { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ── Scrollbars discret façon ChatGPT ─────────────────────────────────── */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklch, var(--muted-foreground) 28%, transparent) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklch, var(--muted-foreground) 28%, transparent); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in oklch, var(--muted-foreground) 45%, transparent); }
+
+/* ═══ Coquille de l'app (fond du volet) ══════════════════════════════════ */
+.app { display: grid; grid-template-columns: 274px 1fr; height: 100vh; height: 100dvh; }
+.sb {
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--sidebar); color: var(--sidebar-foreground); border-right: 1px solid var(--sidebar-border);
+}
+.sb-brand { display: flex; align-items: center; gap: 8px; padding: 13px 12px 11px; }
+.sb-logo { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; background: var(--hermes); color: var(--hermes-foreground); }
+.sb-brand b { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.sb-brand small { display: block; font-size: 11px; color: var(--muted-foreground); line-height: 1.2; }
+.sb-brand .sp { flex: 1; }
+.sb-search { margin: 2px 12px 10px; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 10px; background: var(--sidebar-accent); font-size: 14px; color: var(--muted-foreground); }
+.sb-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--foreground); font: inherit; }
+.sb-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px; }
+.sb-sec { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); }
+.sb-sec .n { margin-left: auto; font-size: 11px; }
+.sb-sec .dots { margin-left: 4px; opacity: 0; }
+.tree { list-style: none; }
+.tree li { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 14px; }
+.tree li .n { margin-left: auto; font-size: 11px; color: var(--muted-foreground); }
+.tree li.sub { padding-left: 26px; }
+.tree li.on { background: var(--sidebar-accent); }
+.sb-foot { border-top: 1px solid var(--sidebar-border); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; }
+
+.hdr { position: absolute; left: 274px; right: 0; top: 0; height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 16px; z-index: 1; }
+.hdr .sp { flex: 1; }
+.pill-branché { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 9999px; border: 1px solid var(--border); font-size: 12.5px; font-weight: 500; background: var(--card); }
+.pill-branché i { width: 7px; height: 7px; border-radius: 9999px; background: var(--success); }
+.main { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 24px 8px; gap: 14px; min-height: 0; }
+.hero-logo { width: 92px; height: 92px; border-radius: 9999px; background: var(--hermes); color: var(--hermes-foreground); display: grid; place-items: center; }
+.hero-logo svg { width: 44px; height: 44px; }
+.hero h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.hero p { font-size: 15px; color: var(--muted-foreground); }
+.suggest { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 620px); margin-top: 8px; }
+.suggest a { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 14px; text-decoration: none; color: inherit; background: var(--card); }
+.suggest a:hover { background: var(--accent); }
+.suggest svg.ic { width: 16px; height: 16px; color: var(--hermes-text); }
+.suggest b { display: block; font-size: 14px; font-weight: 600; }
+.suggest span { display: block; font-size: 12.5px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+.composer { width: min(100%, 760px); margin: 0 auto 10px; border: 1px solid var(--border); border-radius: 22px; background: var(--card); padding: 12px 12px 8px; box-shadow: 0 4px 18px rgb(0 0 0 / 0.06); }
+.composer .t { font-size: 15px; color: var(--muted-foreground); padding: 2px 6px 14px; }
+.composer .r2 { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted-foreground); }
+.composer .send { width: 34px; height: 34px; border-radius: 9999px; background: var(--hermes); color: var(--hermes-foreground); display: grid; place-items: center; }
+.composer .r2 .sp { flex: 1; }
+.foot-note { text-align: center; font-size: 11px; color: var(--muted-foreground); padding: 0 0 10px; }
+
+/* ═══ Volet (sheet) ══════════════════════════════════════════════════════ */
+.overlay { position: fixed; inset: 0; background: var(--overlay); z-index: 50; animation: fade 200ms ease-out; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.sheet {
+  position: fixed; left: 0; top: 0; bottom: 0; width: var(--sheet-w, 860px); max-width: 100vw;
+  display: flex; background: var(--card); color: var(--card-foreground); z-index: 50;
+  border-right: 1px solid var(--border); border-radius: 0 22px 22px 0; box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  animation: slide 300ms ease-out;
+}
+@keyframes slide { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-close { position: absolute; right: 12px; top: 12px; z-index: 5; }
+
+/* Rail (navigation de gauche) */
+.rail { width: 208px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 12px; background: var(--background); color: var(--foreground); border-right: 1px solid var(--border); }
+.rail-head { display: flex; align-items: center; gap: 8px; padding: 0 4px 4px; }
+.rail-logo { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 4px; background: var(--hermes); color: var(--hermes-foreground); }
+.rail-head b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.rail-list { display: flex; flex-direction: column; gap: 2px; }
+.rn {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); transition: background 150ms, color 150ms; text-align: left; width: 100%;
+}
+.rn:hover { background: var(--muted); color: var(--foreground); }
+.rn.on { background: var(--hermes-soft); color: var(--hermes-text); font-weight: 600; }
+.rn .end { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+.dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--warning); flex: none; }
+.dot.ok { background: var(--success); } .dot.err { background: var(--destructive); } .dot.grey { background: var(--muted-foreground); opacity: .5; }
+.dot.busy { background: var(--muted-foreground); animation: pulse 1.2s ease-in-out infinite; }
+.rail-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 12px 4px 2px; font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+
+/* Zone de contenu */
+.pane-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pane { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 26px 34px 70px; animation: fade 150ms ease-out; }
+.pane-foot { flex: none; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); background: var(--background); padding: 9px 34px; font-size: 11px; color: var(--muted-foreground); }
+.pane-foot .sp { flex: 1; }
+.pane-foot .encours { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 9999px; background: color-mix(in oklch, var(--hermes) 10%, transparent); font-size: 11px; font-weight: 600; color: var(--hermes-text); }
+
+h1.titre { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+p.sous { margin: 4px 0 20px; max-width: 560px; font-size: 12.5px; line-height: 1.6; color: var(--muted-foreground); }
+h2.groupe { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+h3.bloc, .bloc-titre { font-size: 14px; font-weight: 600; }
+.bloc { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.bloc:last-child { border-bottom: 0; }
+.card { border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 16px; }
+.card + .card { margin-top: 12px; }
+.card p.sous { margin: 4px 0 0; max-width: 520px; }
+.ficelle { font-size: 11px; color: var(--muted-foreground); line-height: 1.6; }
+
+/* Une ligne de réglage */
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 28px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.row:last-child { border-bottom: 0; }
+.row > .lbl { flex: 1; min-width: 200px; }
+.lbl > b { display: block; font-size: 14px; font-weight: 500; }
+.lbl > span { display: block; margin-top: 1px; max-width: 480px; font-size: 12.5px; line-height: 1.4; color: var(--muted-foreground); }
+.lbl > b.bloc-titre { font-weight: 600; }
+.row .ctl { flex: none; display: flex; align-items: center; gap: 8px; }
+.row .val { display: none; }
+.plein { flex-basis: 100%; }
+.zone { width: 100%; min-height: 96px; resize: vertical; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); padding: 10px 12px; font: inherit; font-size: 12.5px; line-height: 1.55; }
+.zone:focus { outline: 2px solid var(--hermes); outline-offset: 0; }
+.compteur { font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+
+/* Contrôles */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: opacity 150ms, background 150ms, color 150ms, border-color 150ms; }
+.btn-primary { background: var(--hermes-strong); color: var(--hermes-foreground); }
+.btn-primary:hover:not(:disabled) { opacity: .9; }
+.btn-primary:disabled { opacity: .4; }
+.btn-outline { border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+.btn-outline:hover:not(:disabled) { border-color: color-mix(in oklch, var(--hermes) 60%, transparent); color: var(--hermes-text); }
+.btn-quiet { color: var(--hermes-text); padding: 0 4px; }
+.btn-quiet:hover { opacity: .75; }
+.btn-destructive { border: 1px solid var(--border); background: var(--card); color: var(--destructive); }
+.btn-destructive:hover { border-color: var(--destructive); }
+.iconbtn { display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; color: var(--muted-foreground); transition: background 150ms, color 150ms; }
+.iconbtn:hover { background: var(--muted); color: var(--foreground); }
+.iconbtn.on { color: var(--foreground); }
+.switch { position: relative; width: 32px; height: 18px; border-radius: 9999px; background: var(--input); transition: background 200ms; flex: none; }
+.dark .switch { background: color-mix(in oklch, var(--input) 80%, transparent); }
+.switch::after { content: ""; position: absolute; top: 1px; left: 1px; width: 16px; height: 16px; border-radius: 9999px; background: var(--background); transition: transform 200ms; }
+.dark .switch::after { background: var(--foreground); }
+.switch[aria-checked="true"] { background: var(--hermes-strong); }
+.switch[aria-checked="true"]::after { transform: translateX(14px); background: var(--hermes-foreground); }
+.seg { display: inline-flex; padding: 2px; border-radius: 10px; background: var(--muted); }
+.seg button { height: 26px; padding: 0 11px; border-radius: 8px; font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); transition: background 150ms, color 150ms, box-shadow 150ms; }
+.seg button:hover { color: var(--foreground); }
+.seg button.on { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.select { position: relative; display: inline-flex; }
+.select select { appearance: none; height: 36px; min-width: 150px; padding: 0 30px 0 12px; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; }
+.select::after { content: ""; position: absolute; right: 12px; top: 14px; width: 7px; height: 7px; border-right: 1.5px solid var(--muted-foreground); border-bottom: 1.5px solid var(--muted-foreground); transform: rotate(45deg); pointer-events: none; }
+.select.sm select { height: 32px; font-size: 12.5px; }
+.select.sm::after { top: 12px; }
+.slider { -webkit-appearance: none; appearance: none; width: 150px; height: 18px; background: transparent; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: linear-gradient(var(--hermes-strong), var(--hermes-strong)) 0 / var(--p, 50%) 100% no-repeat, var(--border); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 9999px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+.slider::-moz-range-track { height: 4px; border-radius: 9999px; background: var(--border); }
+.slider::-moz-range-progress { height: 4px; border-radius: 9999px; background: var(--hermes-strong); }
+.slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 9999px; background: var(--card); border: 1px solid var(--border); }
+.champ { height: 36px; min-width: 180px; padding: 0 12px; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; }
+.champ.sm { height: 32px; font-size: 12.5px; }
+.champ:focus { outline: 2px solid var(--hermes); outline-offset: 0; border-color: transparent; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--input); border-radius: 10px; height: 36px; overflow: hidden; }
+.stepper button { width: 34px; height: 100%; font-size: 16px; color: var(--muted-foreground); }
+.stepper button:hover { background: var(--muted); color: var(--foreground); }
+.stepper .v { min-width: 36px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 9999px; border: 1px solid var(--border); font-size: 11px; font-weight: 500; color: var(--muted-foreground); white-space: nowrap; }
+.chip.on { border-color: color-mix(in oklch, var(--hermes) 50%, transparent); background: var(--hermes-soft); color: var(--hermes-text); font-weight: 600; }
+.chip:hover { color: var(--foreground); }
+.addline { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--hermes-text); padding: 2px 0; }
+.addline:hover { opacity: .75; }
+.addline svg.ic { width: 13px; height: 13px; stroke-width: 2.5; }
+
+/* Pastille d'état (langue unique : vert silencieux, orange action, rouge cassé, gris animé = en attente) */
+.pastille { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--muted-foreground); }
+.pastille i { width: 7px; height: 7px; border-radius: 9999px; background: var(--border); flex: none; }
+.pastille.ok i { background: var(--success); }
+.pastille.warn { color: var(--warning); } .pastille.warn i { background: var(--warning); }
+.pastille.err { color: var(--destructive); } .pastille.err i { background: var(--destructive); }
+.pastille.busy i { background: var(--muted-foreground); animation: pulse 1.2s ease-in-out infinite; }
+.pastille.off i { background: var(--border); }
+
+/* En-tête de carte « programme » (L'application / Hermes) + fil de mise à jour */
+.app-h { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 14px; }
+.app-h-l { flex: 1; min-width: 200px; }
+.app-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.app-actions:empty { display: none; }
+.app-fil { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.app-fil .jalons { padding: 10px 14px 4px; }
+.app-fil .chrono { padding: 0 14px 8px; }
+.app-fil .fil { padding: 8px 14px 12px; border-top: 1px solid var(--border); background: var(--background); }
+.app-fil .note-reco, .app-fil .garde { margin: 0 14px 12px; }
+.prereq { list-style: none; display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 12.5px; }
+.prov-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--muted); font-size: 11px; font-weight: 700; color: var(--foreground); }
+
+/* Carte par mode de chat (plis) */
+details.mode { border-bottom: 1px solid var(--border); }
+details.mode summary { display: flex; align-items: center; gap: 10px; padding: 12px 0; cursor: pointer; list-style: none; font-size: 14px; }
+details.mode summary::-webkit-details-marker { display: none; }
+details.mode summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--muted-foreground); border-bottom: 1.5px solid var(--muted-foreground); transform: rotate(-45deg); transition: transform 150ms; flex: none; margin-left: 2px; }
+details.mode[open] summary::before { transform: rotate(45deg); }
+details.mode summary > span:nth-of-type(1) { font-size: 12.5px; color: var(--muted-foreground); }
+details.mode summary .sp { flex: 1; }
+details.mode[open] summary { padding-bottom: 4px; }
+details.mode > .row, details.mode > .bloc { margin-left: 16px; }
+
+/* Recherche « Rechercher un réglage » : pendant la recherche, toutes les sections
+   correspondantes s'affichent, seules les lignes trouvées restent. */
+body.recherche .pane [data-pane] h1.titre { margin-top: 18px; }
+body.recherche .pane [data-pane]:first-of-type h1.titre { margin-top: 0; }
+
+/* Listes de données (fournisseurs, clés, profils, documents) */
+.data { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.data + .data { margin-top: 10px; }
+.data-h { display: flex; align-items: center; gap: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600; }
+.data-h .sp { flex: 1; }
+.data-h small { font-size: 11px; font-weight: 500; color: var(--muted-foreground); }
+.data-r { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--border); font-size: 12.5px; }
+.data-r .sp { flex: 1; }
+.data-r .mono { font-size: 11px; color: var(--muted-foreground); }
+.data-r .st { font-size: 11px; font-weight: 600; }
+.st.ok { color: var(--muted-foreground); } .st.warn { color: var(--warning); } .st.err { color: var(--destructive); }
+.vide { padding: 14px; font-size: 12.5px; color: var(--muted-foreground); }
+
+/* Fil de mise à jour — socle commun (les 4 maquettes le stylent chacune) */
+.jalons { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.jalons .j { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
+.jalons .j i { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 9999px; border: 2px solid var(--border); color: #fff; font-size: 11px; font-weight: 700; font-style: normal; }
+.jalons .j.done { color: var(--foreground); } .jalons .j.done i { background: var(--success); border-color: var(--success); }
+.jalons .j.now { color: var(--hermes-text); } .jalons .j.now i { border-color: var(--hermes); animation: pulse 1.2s ease-in-out infinite; }
+.jalons .j.ko { color: var(--destructive); } .jalons .j.ko i { background: var(--destructive); border-color: var(--destructive); }
+.jalons .j small { font-weight: 500; color: var(--muted-foreground); font-size: 11px; }
+.jalons .sep { width: 22px; height: 2px; border-radius: 2px; background: var(--border); }
+.jalons .sep.done { background: var(--success); }
+.fil { display: flex; flex-direction: column; gap: 4px; }
+.fil p { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; }
+.fil p.cur { color: var(--foreground); }
+.fil p.cur::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 9999px; background: var(--hermes); flex: none; align-self: center; animation: pulse 1s ease-in-out infinite; }
+.fil p.ok { color: var(--foreground); } .fil p.ok::before { content: "✓"; font-weight: 700; color: var(--success); }
+.fil p.ko { color: var(--foreground); } .fil p.ko::before { content: "✕"; font-weight: 700; color: var(--destructive); }
+.fil p .h { flex: none; font-size: 11px; color: var(--muted-foreground); opacity: .8; }
+.fil p .age { flex: none; margin-left: auto; font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.fil p > span.txt { flex: 1; min-width: 0; }
+.garde { margin-top: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid color-mix(in oklch, var(--warning) 35%, transparent); background: color-mix(in oklch, var(--warning) 10%, transparent); font-size: 12.5px; font-weight: 500; line-height: 1.6; color: color-mix(in oklch, var(--warning) 80%, var(--foreground)); }
+.garde b { color: var(--foreground); }
+.note-reco { margin-top: 8px; font-size: 11px; color: var(--muted-foreground); }
+.chrono { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chrono i { width: 6px; height: 6px; border-radius: 9999px; background: var(--hermes); animation: pulse 1s ease-in-out infinite; }
+
+/* Toast de sauvegarde */
+.toast { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%) translateY(8px); display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 10px; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 12.5px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 200ms, transform 200ms; z-index: 60; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast i { width: 7px; height: 7px; border-radius: 9999px; background: var(--success); }
+
+/* ── Pilule « Démo » : l'outil de la maquette, jamais du produit ─────── */
+.demo { position: fixed; right: 14px; bottom: 14px; z-index: 100; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 12.5px; }
+.demo-titre { font-size: 11px; color: #fff; background: #6b7280; padding: 3px 8px; border-radius: 9999px; opacity: .9; }
+.demo-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1.5px dashed #9ca3af; border-radius: 14px; background: rgb(255 255 255 / 0.96); color: #111827; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.demo-bar .lb { font-size: 11px; font-weight: 700; color: #6b7280; margin-right: 2px; }
+.demo-bar button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; font-size: 12px; font-weight: 600; color: #111827; }
+.demo-bar button:hover { background: #f3f4f6; }
+.demo-bar button.on { background: #111827; color: #fff; border-color: #111827; }
+.demo-bar .sep { width: 1px; height: 20px; background: #d1d5db; }
+
+@media (max-width: 1100px) {
+  .sheet { width: 100vw; border-radius: 0; border-right: 0; }
+}
+@media (max-width: 640px) {
+  .suggest { grid-template-columns: 1fr; }
+  .pane { padding: 20px 18px 60px; }
+}
+
+/* ═══ partie propre à la maquette 04 ═══ */
+/* Maquette 4 — « Liste directe » : en-tête + recherche, activité de mise à jour épinglée,
+   chaque réglage = une ligne (titre · valeur · chevron) qui déplie son contrôle. */
+
+/* ── En-tête : logo, titre, recherche (44 px réservés au bouton Fermer du volet) ── */
+.tete { display: flex; align-items: center; gap: 8px; padding: 26px 44px 0 0; margin-bottom: 10px; }
+/* Sans padding haut sur la zone défilante, l'activité épinglée colle au bord du volet
+   (rien de la liste ne passe au-dessus d'elle). */
+.pane { padding-top: 0; }
+.tete b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.tete-recherche { margin-left: auto; display: flex; align-items: center; gap: 8px; width: 260px; height: 32px; padding: 0 10px; border-radius: 10px; background: var(--muted); color: var(--muted-foreground); }
+.tete-recherche:focus-within { outline: 2px solid var(--hermes); outline-offset: 0; }
+.tete-recherche input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--foreground); font: inherit; font-size: 12.5px; }
+.tete-recherche input::placeholder { color: var(--muted-foreground); }
+
+/* ── Activité de mise à jour, épinglée (la seule vue de la mise à jour) ── */
+.maj { position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; margin: 0 -34px; padding: 8px 78px 8px 34px; background: var(--card); border-bottom: 1px solid var(--border); }
+.maj:empty { display: none; }
+.maj-ligne { display: flex; align-items: center; min-height: 26px; }
+.maj-carte { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); max-height: calc(100dvh - 48px); overflow-y: auto; }
+.maj-carte.encours, .maj-carte.err { cursor: pointer; }
+.maj-carte.term { border-color: color-mix(in oklch, var(--success) 35%, transparent); background: color-mix(in oklch, var(--success) 10%, var(--card)); }
+.maj-carte.err { border-color: color-mix(in oklch, var(--destructive) 35%, transparent); background: color-mix(in oklch, var(--destructive) 8%, var(--card)); }
+.maj-carte.encours.stale:not(.deplie) { border-color: color-mix(in oklch, var(--warning) 45%, transparent); background: color-mix(in oklch, var(--warning) 8%, var(--card)); }
+.maj-point { flex: none; width: 8px; height: 8px; border-radius: 9999px; background: var(--warning); }
+.maj-carte.encours .maj-point { background: var(--hermes); animation: pulse 1.2s ease-in-out infinite; }
+.maj-carte.encours.stale:not(.deplie) .maj-point { background: var(--warning); }
+.maj-carte.term .maj-point { background: var(--success); }
+.maj-carte.err .maj-point { background: var(--destructive); }
+.maj-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.maj-titre { font-size: 14px; font-weight: 600; }
+.maj-sous, .maj-etape { font-size: 12.5px; color: var(--muted-foreground); }
+.maj-stale { font-size: 12.5px; font-weight: 500; color: var(--warning); }
+.maj-sous:empty, .maj-etape:empty, .maj-stale:empty { display: none; }
+.maj-carte.deplie .maj-etape { display: none; }
+.maj-droite { display: flex; align-items: center; gap: 10px; }
+.maj-age { font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.maj-age:empty { display: none; }
+.maj-chrono { font-size: 11px; font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.maj-chev { width: 24px; height: 24px; }
+.maj-fil { flex-basis: 100%; padding-top: 10px; border-top: 1px solid var(--border); }
+.maj-fil:empty { display: none; }
+.maj-fil .jalons { margin-bottom: 8px; }
+.maj-fil .fil { gap: 6px; }
+.maj-fil .fil p .txt { line-height: 1.5; }
+
+/* ── La liste : 7 groupes, en-tête + chip d'état ── */
+.liste > section + section { margin-top: 26px; }
+.groupe-tete { padding-bottom: 4px; }
+.groupe-tete .chip { margin-left: auto; }
+.chip.err { color: var(--destructive); border-color: color-mix(in oklch, var(--destructive) 35%, transparent); }
+.pane .sous-titre { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-bottom: 2px; font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); }
+.pane h3.bloc-titre.sous-titre { font-size: 12.5px; }
+.pane .sous-titre > .row-val { margin-left: auto; }
+
+/* ── Une ligne = titre + description · valeur · chevron ── */
+.pane .row { padding: 10px 0; }
+.pane .row.directe { cursor: default; }
+.pane .pli.bloc { padding: 0; border-bottom: 1px solid var(--border); }
+.pane .pli.card { margin-top: 0; padding: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+.pane details.mode summary { padding: 10px 0; }
+.pane details.mode summary::before { display: none; }
+.pane details.mode[open] summary { padding-bottom: 10px; }
+.pane details.mode summary > b { font-weight: 500; }
+.pli-tete { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; list-style: none; }
+.pli-tete::-webkit-details-marker { display: none; }
+.pli-tete > .lbl { flex: 1; min-width: 0; }
+.pli-tete > .sp { flex: 1; }
+.pli-titre { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
+.pane .pli-tete > .val { display: inline-block; }
+.row-val { flex: none; max-width: 58%; font-size: 12.5px; font-weight: 600; color: var(--foreground); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-val.muted { color: var(--muted-foreground); font-weight: 500; }
+.row-val.warn { color: var(--warning); }
+.row-val.err { color: var(--destructive); }
+.row-val em { font-style: normal; }
+.row-val em.warn { color: var(--warning); }
+.row-val em.err { color: var(--destructive); }
+.pli-chev { width: 16px; height: 16px; color: var(--muted-foreground); transition: transform 150ms; }
+.pli-tete:hover .pli-chev, .maj-chev:hover .pli-chev { color: var(--foreground); }
+details[open] > .pli-tete .pli-chev, .maj-carte.deplie .maj-chev .pli-chev { transform: rotate(90deg); }
+.pli-corps { padding: 0 0 14px 16px; }
+/* details.row hérite du flex du socle : le corps passe alors par un slot (taille = contenu)
+   et part à droite. Une ligne repliée est un bloc : en-tête au-dessus, corps en dessous. */
+.pane details.row.pli { display: block; }
+.pane details.row.pli[hidden] { display: none; }
+.pli-corps > .ctl { flex-wrap: wrap; }
+.pli-actions { display: flex; justify-content: flex-end; padding: 0 0 6px; }
+.masque { display: none !important; }
+/* Le socle pose `hidden` sur les lignes sans correspondance, mais `.row { display:flex }`
+   (et tout autre display d'auteur) l'emporte sur le navigateur : sans cette règle, la
+   recherche ne cache aucune ligne. */
+.sheet [hidden] { display: none !important; }
+
+/* Cible d'un raccourci « Gérer les clés » / « Ouvrir » : le groupe s'allume un instant. */
+.vise { animation: vise 1600ms ease-out; }
+@keyframes vise { 0% { background: var(--hermes-soft); } 100% { background: transparent; } }
+
+</style>
+</head>
+<body>
+<div class="app" aria-hidden="true">
+  <aside class="sb">
+    <div class="sb-brand">
+      <span class="sb-logo"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M10.5 6.5 12 3l1.5 3.5"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="m17 11 2-2 2 2"/><path d="M19 9v6"/></svg></span>
+      <div><b>Hermes</b><small>Web · Nous Research</small></div>
+      <span class="sp"></span>
+      <button class="iconbtn" title="Nouvelle conversation" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+      <button class="iconbtn" title="Lier un dossier du disque" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="m9.5 13.5 2.5 2.5 2.5-2.5"/></svg></button>
+    </div>
+    <label class="sb-search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Rechercher" tabindex="-1"></label>
+    <div class="sb-body">
+      <div class="sb-sec"><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>Dossiers<span class="n">3</span></div>
+      <ul class="tree">
+        <li><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Projets Hermes<span class="n">4</span></li>
+        <li class="sub">Rapport HTML — ventes de novembre</li>
+        <li class="sub on">Script Python — surveillance d'un dossier</li>
+        <li class="sub">Email — relance fournisseurs</li>
+        <li><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Plugin horoscope<span class="n">2</span></li>
+        <li><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Topical machine<span class="n">1</span></li>
+        <li class="sub">Idées d'articles — semaine 49</li>
+        <li><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>Topical auto<span class="n">3</span></li>
+      </ul>
+      <div class="sb-sec" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>Sans dossier</div>
+      <ul class="tree">
+        <li class="sub">Brainstorm — tableau de bord pi-dashboard</li>
+        <li class="sub">Bookmark cleanup — tri des exports Chrome</li>
+      </ul>
+      <div class="sb-sec" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M2 10h20"/></svg>Archives</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="hdr">
+      <button class="iconbtn" title="Masquer la sidebar" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button>
+      <span class="sp"></span>
+      <span class="pill-branché"><i></i>Hermes branché</span>
+      <button class="iconbtn" title="Définir le prompt système" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="m15.5 7.5 3 3L22 7l-3-3"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg></button>
+      <button class="iconbtn" data-theme-toggle title="Basculer entre thème clair et sombre"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+      <span style="position:relative;display:inline-flex">
+        <button class="iconbtn on" title="Ouvrir les paramètres" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <i class="dot" data-gear hidden style="position:absolute;right:4px;top:4px"></i>
+      </span>
+    </header>
+
+    <div class="hero">
+      <div class="hero-logo"><svg class="ic" viewBox="0 0 24 24" style="stroke-width:1.75"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M10.5 6.5 12 3l1.5 3.5"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="m17 11 2-2 2 2"/><path d="M19 9v6"/></svg></div>
+      <h1>Bonjour.</h1>
+      <p>Comment puis-je vous aider aujourd'hui ?</p>
+      <div class="suggest">
+        <a href="#" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span><b>Créer un rapport HTML</b><span>Crée-moi une page HTML de suivi de ventes</span></span></a>
+        <a href="#" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg><span><b>Écrire un script</b><span>Écris un script Python qui surveille un dossier</span></span></a>
+        <a href="#" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span><b>Rédiger un email</b><span>Rédige un email professionnel de relance</span></span></a>
+        <a href="#" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span><b>Brainstormer un projet</b><span>Aide-moi à brainstormer 5 idées d'applications</span></span></a>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="t">Écrire un message ( / pour les commandes )</div>
+      <div class="r2">
+        <button class="iconbtn" title="Joindre des fichiers" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+        <span class="sp"></span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>Recherche web</span>
+        <button class="iconbtn" title="Dicter un message" tabindex="-1"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
+        <button class="send" title="Envoyer le message" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px;stroke-width:2.5"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+      </div>
+    </div>
+    <p class="foot-note">Les réponses sont générées par l'agent — vérifiez les informations importantes.</p>
+  </div>
+</div>
+
+<div class="overlay"></div>
+<aside class="sheet" role="dialog" aria-label="Paramètres" style="--sheet-w:860px">
+  <button class="iconbtn sheet-close" aria-label="Fermer les paramètres" title="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+<!-- Maquette 4 — « Liste directe » : pas de rail, une seule colonne ; chaque réglage est une
+     ligne qui montre sa valeur ; l'activité de mise à jour est épinglée sous l'en-tête. -->
+<div class="pane-wrap">
+  <div class="pane">
+    <div class="tete">
+      <span class="rail-logo"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M10.5 6.5 12 3l1.5 3.5"/><path d="M12 3a9 9 0 1 0 9 9"/><path d="m17 11 2-2 2 2"/><path d="M19 9v6"/></svg></span>
+      <b>Paramètres</b>
+      <label class="tete-recherche">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input data-recherche placeholder="Rechercher un réglage" aria-label="Rechercher un réglage" autocomplete="off">
+      </label>
+    </div>
+
+    <div class="maj" data-maj-activite aria-live="polite"></div>
+
+    <div class="liste">
+      <section data-pane="interface">
+        <h2 class="groupe groupe-tete">Interface <span class="chip">6 réglages</span></h2>
+        <!-- Sujet : Interface — le confort de l'écran, effet immédiat. -->
+<div class="blocs" data-blocs="interface">
+  <div class="row" data-reglage="theme">
+    <div class="lbl"><b>Thème</b><span>L'apparence de l'interface, claire ou sombre.</span></div>
+    <div class="ctl"><span class="val">Sombre</span>
+      <div class="seg" role="group" aria-label="Thème"><button type="button">Système</button><button type="button">Clair</button><button type="button" class="on">Sombre</button></div>
+    </div>
+  </div>
+  <div class="row" data-reglage="sidebar">
+    <div class="lbl"><b>Largeur de la sidebar</b><span>La colonne des conversations, à gauche de l'écran.</span></div>
+    <div class="ctl"><span class="val">19 %</span>
+      <input class="slider" type="range" min="12" max="40" value="19" aria-label="Largeur de la sidebar">
+      <span class="mono v" style="width:38px;text-align:right;font-size:11px;font-weight:600;color:var(--hermes-text)">19 %</span>
+    </div>
+  </div>
+  <div class="row" data-reglage="ordre">
+    <div class="lbl"><b>Ordre des conversations</b><span>À l'intérieur de chaque projet — les plus récentes d'abord, ou par nom.</span></div>
+    <div class="ctl"><span class="val">Récents</span>
+      <span class="select"><select aria-label="Ordre des conversations"><option>Récents</option><option>Nom (A → Z)</option></select></span>
+    </div>
+  </div>
+  <div class="row" data-reglage="premier-dossier">
+    <div class="lbl"><b>Dossier des premières conversations</b><span>Où range la première conversation d'un nouveau projet.</span></div>
+    <div class="ctl"><span class="val">Projets Hermes</span>
+      <span class="select"><select aria-label="Dossier des premières conversations"><option>Projets Hermes</option><option>Plugin horoscope</option><option>Demander à chaque fois</option></select></span>
+    </div>
+  </div>
+  <div class="row" data-reglage="jauge">
+    <div class="lbl"><b>Jauge de contexte</b><span>Affiche, autour du bouton d'envoi, la place restante dans la conversation.</span></div>
+    <div class="ctl"><span class="val">Affichée</span><button class="switch" role="switch" aria-checked="true" aria-label="Jauge de contexte"></button></div>
+  </div>
+  <div class="row" data-reglage="raisonnement">
+    <div class="lbl"><b>Afficher le raisonnement</b><span>Montre le cheminement du modèle avant chaque réponse.</span></div>
+    <div class="ctl"><span class="val">Affiché</span><button class="switch" role="switch" aria-checked="true" aria-label="Afficher le raisonnement"></button></div>
+  </div>
+</div>
+
+      </section>
+
+      <section data-pane="modeles">
+        <h2 class="groupe groupe-tete">Modèles &amp; modes <span class="chip">7 modes</span></h2>
+        <!-- Sujet : Modèles & modes — qui répond, avec quel effort, et ce que chaque mode ajoute. -->
+<div class="blocs" data-blocs="modeles">
+  <div class="row" data-reglage="modele">
+    <div class="lbl"><b>Modèle de conversation</b><span>Le modèle des nouvelles conversations — celui de la barre de saisie reste celui de la conversation en cours.</span></div>
+    <div class="ctl"><span class="val">hermes-4-70b</span>
+      <span class="select"><select aria-label="Modèle de conversation"><option>hermes-4-70b</option><option>hermes-4-405b</option><option>glm-5.4</option><option>deepseek-v4.1-flash</option></select></span>
+    </div>
+  </div>
+  <div class="row" data-reglage="effort">
+    <div class="lbl"><b>Effort de raisonnement</b><span>La profondeur de réflexion avant de répondre — les niveaux proposés dépendent du modèle choisi.</span></div>
+    <div class="ctl"><span class="val">Moyen</span>
+      <div class="seg" role="group" aria-label="Effort de raisonnement"><button type="button">Désactivé</button><button type="button">Léger</button><button type="button" class="on">Moyen</button><button type="button">Élevé</button><button type="button">Max</button></div>
+    </div>
+  </div>
+  <div class="bloc" data-reglage="tarifs" style="padding-bottom:4px">
+    <h3 class="bloc-titre">Tarifs des modèles</h3>
+    <p class="ficelle" style="margin:2px 0 8px">Prix en $ par million de jetons (entrée, sortie) — le coût de chaque réponse s'affiche sous la bulle.</p>
+    <div class="data" style="background:var(--card)">
+      <div class="data-r" style="border-top:0;font-weight:600;font-size:11px;color:var(--muted-foreground)"><span style="flex:1.4">Modèle</span><span style="flex:1;text-align:right">Entrée $/M</span><span style="flex:1;text-align:right">Sortie $/M</span><span style="width:27px"></span></div>
+      <div class="data-r"><span style="flex:1.4">hermes-4-70b</span><span class="mono" style="flex:1;text-align:right">0,30</span><span class="mono" style="flex:1;text-align:right">1,20</span><button class="iconbtn" title="Retirer ce tarif" style="width:27px;height:27px"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="data-r"><span style="flex:1.4">hermes-4-405b</span><span class="mono" style="flex:1;text-align:right">1,00</span><span class="mono" style="flex:1;text-align:right">4,00</span><button class="iconbtn" title="Retirer ce tarif" style="width:27px;height:27px"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <div class="data-r"><span style="flex:1.4"><span class="select sm" style="width:100%"><select aria-label="Modèle à tarifer" style="width:100%;min-width:0"><option>Modèle à tarifer…</option><option>glm-5.4</option><option>deepseek-v4.1-flash</option></select></span></span><input class="champ sm mono" placeholder="Entrée" aria-label="Tarif entrée" style="flex:1;min-width:0;text-align:right"><input class="champ sm mono" placeholder="Sortie" aria-label="Tarif sortie" style="flex:1;min-width:0;text-align:right"><button class="btn btn-outline" data-sauver style="height:32px;padding:0 10px">Ajouter</button></div>
+    </div>
+  </div>
+</div>
+
+        <h2 class="sous-titre">Modes de chat</h2>
+        <!-- Sujet : Modes de chat — une carte par mode, dans l'ordre du sélecteur. -->
+<div class="blocs" data-blocs="modes">
+  <div class="bloc" data-reglage="modes-general" style="padding-top:4px">
+    <h3 class="bloc-titre">Général <span class="chip on" style="margin-left:6px">ce que toute nouvelle conversation utilise</span></h3>
+    <div class="row" data-reglage="mode-defaut">
+      <div class="lbl"><b>Mode des nouvelles conversations</b><span>Le mode de démarrage — Chat pour parler simplement.</span></div>
+      <div class="ctl"><span class="val">Chat</span><span class="select"><select aria-label="Mode des nouvelles conversations"><option>Chat — la conversation ordinaire</option><option>Plan — un plan d'étapes d'abord</option><option>Code — lire avant de changer</option><option>Comparer — deux modèles côte à côte</option><option>Débat — trois conseillers, un juge</option><option>Conseil — des membres en parallèle</option><option>Auto — débat, plan, code, test</option></select></span></div>
+    </div>
+    <div class="row" data-reglage="deroule">
+      <div class="lbl"><b>Déroulé dans la conversation</b><span>Tours du débat, membres du conseil, étapes de l'auto s'affichent au-dessus de la réponse.</span></div>
+      <div class="ctl"><span class="val">Affiché</span><button class="switch" role="switch" aria-checked="true" aria-label="Déroulé dans la conversation"></button></div>
+    </div>
+    <div class="row" data-reglage="modeles-deroule">
+      <div class="lbl"><b>Modèles dans le déroulé</b><span>Chaque voix affiche son modèle ; désactivé, les modèles ne restent visibles que dans « qui travaille ».</span></div>
+      <div class="ctl"><span class="val">Affichés</span><button class="switch" role="switch" aria-checked="true" aria-label="Modèles dans le déroulé"></button></div>
+    </div>
+  </div>
+
+  <details class="mode" data-reglage="mode-chat" open>
+    <summary><b>Chat</b><span>la conversation simple — rien d'ajouté par défaut</span><span class="sp"></span><span class="pastille ok"><i></i>hermes-4-70b</span></summary>
+    <div class="row"><div class="lbl"><b>Modèle du mode</b><span>Ce que Chat utilise par défaut — modèle du moteur ou chat IA web ; sans choix, celui de la conversation.</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Modèle du mode Chat"><option>Modèle de la conversation</option><option>hermes-4-405b</option><option>hermes-4-70b</option><option>Chat IA web · z.ai</option></select></span></div></div>
+    <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne du mode Chat</b><span>ajoutée à chaque message, telle quelle — optionnelle</span></div>
+      <textarea class="zone" maxlength="4000" aria-label="Consigne du mode Chat" placeholder="Ex. : réponds en français, de façon brève"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div></div>
+  </details>
+
+  <details class="mode" data-reglage="mode-plan">
+    <summary><b>Plan</b><span>un plan d'étapes d'abord — rien n'est modifié avant votre accord</span><span class="sp"></span><span class="pastille ok"><i></i>192 car. de consigne</span></summary>
+    <div class="row"><div class="lbl"><b>Modèle du mode</b><span>Ce que Plan utilise par défaut ; sans choix, celui de la conversation.</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Modèle du mode Plan"><option>Modèle de la conversation</option><option>hermes-4-405b</option></select></span></div></div>
+    <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne du mode Plan</b><span>appliquée à chaque message d'une conversation en mode Plan</span></div>
+      <textarea class="zone" maxlength="4000" aria-label="Consigne du mode Plan">Propose un plan numéroté avant toute action. Attends mon accord avant de modifier quoi que ce soit.</textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">110 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div>
+      <p class="ficelle" style="margin-top:6px">Au premier message, le moteur est aussi prié de se mettre en mode plan — la consigne reste la garantie.</p></div>
+  </details>
+
+  <details class="mode" data-reglage="mode-code">
+    <summary><b>Code</b><span>lire avant de changer — chaque changement est prouvé</span><span class="sp"></span><span class="pastille ok"><i></i>194 car. de consigne</span></summary>
+    <div class="row"><div class="lbl"><b>Modèle du mode</b><span>Ce que Code utilise par défaut ; sans choix, celui de la conversation.</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Modèle du mode Code"><option>Modèle de la conversation</option></select></span></div></div>
+    <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne du mode Code</b><span>appliquée à chaque message d'une conversation en mode Code</span></div>
+      <textarea class="zone" maxlength="4000" aria-label="Consigne du mode Code">Lis le fichier avant de le modifier. Lance les tests après chaque changement et montre le résultat.</textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">110 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div></div>
+  </details>
+
+  <details class="mode" data-reglage="mode-comparer">
+    <summary><b>Comparer</b><span>le même message à deux modèles, côte à côte</span><span class="sp"></span><span class="pastille ok"><i></i>2 voix</span></summary>
+    <div class="row"><div class="lbl"><b>Voix A</b><span>première colonne</span></div><div class="ctl"><span class="val">hermes-4-405b</span><span class="select sm"><select aria-label="Voix A"><option>hermes-4-405b</option><option>hermes-4-70b</option></select></span></div></div>
+    <div class="row"><div class="lbl"><b>Voix B</b><span>seconde colonne</span></div><div class="ctl"><span class="val">hermes-4-70b</span><span class="select sm"><select aria-label="Voix B"><option>hermes-4-70b</option><option>glm-5.4</option></select></span></div></div>
+    <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne commune</b><span>ajoutée aux deux colonnes si renseignée — sinon le message part tel quel</span></div>
+      <textarea class="zone" maxlength="4000" aria-label="Consigne commune"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div>
+      <p class="ficelle" style="margin-top:6px">Comparer n'a qu'une consigne : la différence doit venir des modèles, pas des instructions.</p></div>
+  </details>
+
+  <details class="mode" data-reglage="mode-debat">
+    <summary><b>Débat</b><span>3 conseillers dialoguent, un juge tranche</span><span class="sp"></span><span class="pastille ok"><i></i>3 tours · 2 000 car.</span></summary>
+    <div class="row"><div class="lbl"><b>Tours par défaut</b><span>3 à 10 — le compteur s'arrête ici.</span></div><div class="ctl"><span class="val">3 tours</span><span class="stepper" data-min="3" data-max="10" data-unite=" tours"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="row"><div class="lbl"><b>Longueur des interventions</b><span>500 à 8 000 caractères par voix — plus court = débat plus rapide.</span></div><div class="ctl"><span class="val">2 000 car.</span><span class="stepper" data-min="500" data-max="8000" data-unite=" car."><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2000</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="row"><div class="lbl"><b>Angles des conseillers</b><span>Trois postures fixes — le débat n'invente pas ses conseillers.</span></div><div class="ctl"><span class="val">Sceptique · Pragmatique · Innovateur</span><span class="chip on">Sceptique</span><span class="chip on">Pragmatique</span><span class="chip on">Innovateur</span></div></div>
+    <div class="bloc"><h4 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
+      <div class="row" style="padding:8px 0"><div class="lbl"><b>Sceptique</b><span>cherche ce qui casse</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Sceptique"><option>Modèle de la conversation</option></select></span></div></div>
+      <div class="row" style="padding:8px 0"><div class="lbl"><b>Pragmatique</b><span>pèse le coût réel</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Pragmatique"><option>Modèle de la conversation</option></select></span></div></div>
+      <div class="row" style="padding:8px 0"><div class="lbl"><b>Innovateur</b><span>cherche l'angle neuf</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Innovateur"><option>Modèle de la conversation</option></select></span></div></div>
+      <div class="row" style="padding:8px 0;border-bottom:0"><div class="lbl"><b>Juge</b><span>compare les tours, rend le verdict</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Juge"><option>Modèle de la conversation</option></select></span></div></div></div>
+    <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne des conseillers</b><span>utilisée par chaque conseiller</span></div>
+      <textarea class="zone" maxlength="4000" aria-label="Consigne des conseillers">Une intervention par tour, {angle}, {tours} tours au total.</textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">66 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div></div>
+  </details>
+
+  <details class="mode" data-reglage="mode-conseil">
+    <summary><b>Conseil</b><span>membres en parallèle · lecture seule · le président fusionne</span><span class="sp"></span><span class="pastille ok"><i></i>3 membres</span></summary>
+    <div class="row"><div class="lbl"><b>Membres par défaut</b><span>2 à 5 — anonymisés A, B, C… dans la conversation.</span></div><div class="ctl"><span class="val">3 membres</span><span class="stepper" data-min="2" data-max="5" data-unite=" membres"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="row"><div class="lbl"><b>Lecture seule</b><span>Les membres répondent sans pouvoir rien modifier.</span></div><div class="ctl"><span class="val">Toujours en place</span><span class="chip on">toujours en place</span></div></div>
+    <div class="bloc"><h4 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
+      <div class="row" style="padding:8px 0"><div class="lbl"><b>Membre A</b><span>lecture seule — ne voit pas les autres</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
+      <div class="row" style="padding:8px 0"><div class="lbl"><b>Membre B</b><span>lecture seule</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
+      <div class="row" style="padding:8px 0;border-bottom:0"><div class="lbl"><b>Président</b><span>compare les avis anonymisés, fusionne</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div></div>
+    <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne des membres</b><span>utilisée par chaque membre, en parallèle</span></div>
+      <textarea class="zone" maxlength="4000" aria-label="Consigne des membres"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div></div>
+  </details>
+
+  <details class="mode" data-reglage="mode-auto">
+    <summary><b>Auto</b><span>débat → plan → code → test · sans confirmation</span><span class="sp"></span><span class="pastille ok"><i></i>4 étapes</span></summary>
+    <div class="row"><div class="lbl"><b>Débat préalable</b><span>Cadrage avant d'agir — désactivable pour les tâches évidentes.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Débat préalable"></button></div></div>
+    <div class="row"><div class="lbl"><b>Reprises après échec</b><span>0 à 3 — on corrige la vraie cause, jamais une rustine.</span></div><div class="ctl"><span class="val">2 reprises</span><span class="stepper" data-min="0" data-max="3" data-unite=" reprises"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="bloc"><h4 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des étapes — sans choix, celui de la conversation</h4>
+      <div class="row" style="padding:8px 0"><div class="lbl"><b>Débat</b><span>cadrage préalable — 3 tours</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
+      <div class="row" style="padding:8px 0"><div class="lbl"><b>Plan</b><span>chef de projet — étapes</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
+      <div class="row" style="padding:8px 0"><div class="lbl"><b>Code</b><span>constructeur — applique</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
+      <div class="row" style="padding:8px 0;border-bottom:0"><div class="lbl"><b>Test</b><span>testeur — prouve</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div></div>
+    <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consignes — une par étape</b><span>Débat · Plan · Code · Test, chacune la sienne</span></div>
+      <textarea class="zone" maxlength="4000" aria-label="Consigne de l'étape Débat">Cadre le besoin en trois questions courtes avant de proposer.</textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">72 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div></div>
+  </details>
+</div>
+
+      </section>
+
+      <section data-pane="comptes">
+        <h2 class="groupe groupe-tete">Comptes &amp; clés <span class="chip err">1 clé refusée</span></h2>
+        <!-- Sujet : Comptes & clés — les accès aux modèles, aux services et aux chats IA du web. -->
+<div class="blocs" data-blocs="comptes">
+  <div class="bloc" data-reglage="fournisseurs" style="padding-top:4px">
+    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px">Fournisseurs de modèles <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un fournisseur</button></h3>
+    <p class="ficelle" style="margin:2px 0 8px">Plusieurs clés par fournisseur : quand l'une atteint sa limite, la suivante prend le relais.</p>
+    <div class="data">
+      <div class="data-h"><span class="prov-mark">O</span>OpenRouter<span class="sp"></span><small>3 clés · 12 modèles</small><span class="st ok"><span class="pastille ok"><i></i>tout répond</span></span></div>
+      <div class="data-r"><span class="mono">sk-…7f2a</span><span class="st ok">utilisée</span><span class="sp"></span><span class="mono">relais par défaut</span></div>
+      <div class="data-r"><span class="mono">sk-…91c4</span><span class="st ok">prête</span><span class="sp"></span><span class="mono">relais si limite</span></div>
+      <div class="data-r"><span class="mono">sk-…e0b3</span><span class="st warn">limite atteinte</span><span class="sp"></span><span class="mono">remise à 03:00</span></div>
+    </div>
+    <div class="data">
+      <div class="data-h"><span class="prov-mark">Z</span>Z.AI<span class="sp"></span><small>1 clé · 4 modèles</small><span class="pastille ok"><i></i>tout répond</span></div>
+      <div class="data-r"><span class="mono">…d41e</span><span class="st ok">utilisée</span><span class="sp"></span><span class="mono">glm-5.4 · glm-4.7</span></div>
+    </div>
+    <div class="data">
+      <div class="data-h"><span class="prov-mark">N</span>NVIDIA<span class="sp"></span><small>1 clé · 2 modèles</small><span class="pastille err"><i></i>refusée</span></div>
+      <div class="data-r"><span class="mono">nvapi-…b7</span><span class="st err">clé refusée (401)</span><span class="sp"></span><button class="btn btn-quiet" type="button" style="font-size:12.5px">Vérifier</button></div>
+    </div>
+  </div>
+
+  <div class="bloc" data-reglage="cles">
+    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px">Services <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un service</button></h3>
+    <p class="ficelle" style="margin:2px 0 8px">Recherche web, images, vidéo — chaque service demande sa propre clé. Les clés restent sur votre machine, dans Hermes — jamais dans le navigateur.</p>
+    <div class="data">
+      <div class="data-h">Tavily <small>recherche web</small><span class="sp"></span><span class="pastille ok"><i></i>tout répond</span></div>
+      <div class="data-r"><span class="mono">tvly-…3a90</span><span class="st ok">utilisée</span></div>
+      <div class="data-h" style="border-top:1px solid var(--border)">Exa <small>recherche web</small><span class="sp"></span><span class="pastille warn"><i></i>sans clé</span></div>
+    </div>
+  </div>
+
+  <div class="bloc" data-reglage="chatsweb">
+    <h3 class="bloc-titre">Chats IA du web</h3>
+    <p class="ficelle" style="margin:2px 0 8px">Faire travailler des chats publics (z.ai, AI Studio…) dans leur vrai navigateur. Vous vous connectez une fois, à la main — rien n'est saisi ni stocké par l'interface.</p>
+    <div class="row" style="padding-top:6px">
+      <div class="lbl"><b>Navigateur de pilotage</b><span>Profil dédié à l'application, jamais votre navigateur personnel. Il se ferme seul après 5 min d'inactivité.</span></div>
+      <div class="ctl"><span class="pastille off"><i style="background:var(--border)"></i>arrêté</span><button class="btn btn-outline" type="button">Ouvrir le navigateur</button></div>
+    </div>
+    <div class="row">
+      <div class="lbl"><b>z.ai</b><span>connecté hier — la session dure quelques jours</span></div>
+      <div class="ctl"><span class="pastille ok"><i></i>prêt</span></div>
+    </div>
+    <div class="row">
+      <div class="lbl"><b>AI Studio</b><span>connexion à faire dans le navigateur de pilotage</span></div>
+      <div class="ctl"><span class="pastille warn"><i></i>connexion à faire</span><button class="btn btn-quiet" type="button">Réglages avancés</button></div>
+    </div>
+  </div>
+</div>
+
+      </section>
+
+      <section data-pane="outils">
+        <h2 class="groupe groupe-tete">Outils &amp; extensions <span class="chip">2 ajoutés</span></h2>
+        <!-- Sujet : Outils & extensions — ce qu'Hermes sait faire, et ce que vous lui avez ajouté. -->
+<div class="blocs" data-blocs="outils">
+  <div class="row" data-reglage="ajout-outil" style="padding-top:4px">
+    <div class="lbl"><b>Ajouter un outil</b><span>Un nom (tavily…) ou une adresse (dépôt GitHub, https) : Hermes trouve et installe. La clé, si le service en demande une, se règle dans « Comptes & clés ».</span></div>
+    <div class="ctl"><input class="champ" placeholder="nom ou adresse" aria-label="Nom ou adresse de l'outil" style="min-width:220px"><button class="btn btn-primary" data-sauver type="button">Ajouter</button></div>
+  </div>
+  <div class="bloc" data-reglage="depots">
+    <h3 class="bloc-titre">Dépôts & serveurs ajoutés</h3>
+    <div class="data" style="margin-top:8px">
+      <div class="data-h">webchat-pilot <small>dépôt GitHub</small><span class="sp"></span><span class="pastille ok"><i></i>à jour</span><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+      <div class="data-h" style="border-top:1px solid var(--border)">mem-local <small>serveur local · 127.0.0.1</small><span class="sp"></span><span class="pastille warn"><i></i>mise à jour dispo</span><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+    </div>
+  </div>
+  <div class="bloc" data-reglage="savoir-faire">
+    <h3 class="bloc-titre">Ce qu'Hermes sait faire</h3>
+    <div class="row" style="padding-top:6px"><div class="lbl"><b>Recherche web</b><span>Cherche sur le web (Tavily, Exa) et cite ses sources — bascule « Web » de la barre de saisie.</span></div><div class="ctl"><span class="pastille ok"><i></i>Tavily branché</span><button class="btn btn-quiet" data-goto="comptes" type="button">Gérer les clés</button></div></div>
+    <div class="row"><div class="lbl"><b>Analyse d'images</b><span>Les modèles vision analysent les images jointes.</span></div><div class="ctl"><span class="pastille ok"><i></i>selon le modèle</span></div></div>
+    <div class="row"><div class="lbl"><b>Voix — dictée et lecture</b><span>Dictée par le micro de la barre de saisie, lecture à voix haute sous chaque réponse.</span></div><div class="ctl"><span class="pastille ok"><i></i>présente</span></div></div>
+    <div class="row"><div class="lbl"><b>Skills</b><span>Les procédures du moteur — 3 installées.</span></div><div class="ctl"><span class="pastille ok"><i></i>3 actives</span></div></div>
+  </div>
+</div>
+
+      </section>
+
+      <section data-pane="hermes">
+        <h2 class="groupe groupe-tete">Hermes <span class="chip">mémoire vide</span></h2>
+        <!-- Sujet : Hermes — le comportement de l'agent. -->
+<div class="blocs" data-blocs="hermes">
+  <div class="bloc" data-reglage="instructions" style="padding-top:4px">
+    <div class="lbl" style="margin-bottom:6px"><b class="bloc-titre">Instructions personnalisées</b><p class="ficelle" style="margin-top:2px">Vos préférences durables, appliquées à toutes les conversations. <span class="pastille off" style="margin-left:6px"><i style="background:var(--border)"></i>inactives</span></p></div>
+    <textarea class="zone" maxlength="4000" aria-label="Instructions personnalisées" placeholder="Ex. : réponds en français, phrases courtes, une idée par phrase"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver type="button">Enregistrer · prochain tour</button></div>
+  </div>
+  <div class="bloc" data-reglage="memoire">
+    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Mémoire <span class="pastille off"><i style="background:var(--border)"></i>vide</span></h3>
+    <p class="ficelle" style="margin:2px 0 6px">Ce qu'Hermes retient de vous, réutilisé à chaque conversation.</p>
+    <textarea class="zone" maxlength="12000" aria-label="Notes de mémoire" placeholder="Ce que Hermes doit savoir de vous : goûts, projets, habitudes"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap">
+      <span class="compteur">0 / 12 000</span>
+      <span style="display:inline-flex;gap:10px;align-items:center"><button class="btn btn-destructive" type="button" disabled>Effacer</button><button class="btn btn-primary" data-sauver type="button">Enregistrer · prochain tour</button></span>
+    </div>
+    <p class="ficelle" style="margin-top:8px">L'apprentissage automatique (enrichir la mémoire tout seul) se règle dans la configuration de l'agent Hermes.</p>
+  </div>
+  <div class="bloc" data-reglage="conversations-longues">
+    <h3 class="bloc-titre">Conversations longues</h3>
+    <div class="row" style="padding-top:6px"><div class="lbl"><b>Fenêtre du modèle</b><span>Elle suit le modèle choisi — détectée automatiquement.</span></div><div class="ctl"><span class="val">128k jetons</span><span class="mono" style="font-size:12.5px;font-weight:600">128k jetons <span class="muted" style="font-weight:400">(estimée)</span></span></div></div>
+    <div class="row"><div class="lbl"><b>Résumé automatique</b><span>Quand la conversation approche de la limite, Hermes la résume et poursuit — rien n'est coupé.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Résumé automatique"></button></div></div>
+    <p class="ficelle" style="margin-top:6px">Vous pouvez aussi lancer le résumé à la main : jauge de contexte (anneau de la barre de saisie) → « Compacter ».</p>
+  </div>
+  <div class="bloc" data-reglage="prompts">
+    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px">Bibliothèque de prompts <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Nouveau preset</button></h3>
+    <p class="ficelle" style="margin:2px 0 8px">Des prompts prêts à appliquer — bouton « prompt » de l'en-tête.</p>
+    <div class="data">
+      <div class="data-r"><b>Revue de code stricte</b><span class="sp"></span><small class="muted" style="font-size:11px">utilisé hier</small><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+      <div class="data-r"><b>Rédaction ASD-STE100</b><span class="sp"></span><small class="muted" style="font-size:11px">utilisé le 2 déc.</small><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+    </div>
+  </div>
+</div>
+
+      </section>
+
+      <section data-pane="profils">
+        <h2 class="groupe groupe-tete">Profils <span class="chip">3 profils</span></h2>
+        <!-- Sujet : Profils — des préréglages complets, applicables en un clic. -->
+<div class="blocs" data-blocs="profils">
+  <div class="row" data-reglage="profils" style="padding-top:4px;border-bottom:0">
+    <div class="lbl"><b>Vos profils</b><span>« Créer » capture les réglages actuels ; « Appliquer » les remet en place instantanément.</span></div>
+    <div class="ctl"><button class="btn btn-outline" type="button"><svg class="ic" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Créer un profil</button></div>
+  </div>
+  <div class="data" style="margin-top:10px">
+    <div class="data-h"><b>Défaut</b><span class="pastille ok" style="margin-left:2px"><i></i>actif</span><span class="sp"></span><small>hermes-4-70b · effort Moyen · recherche web</small><button class="btn btn-primary" type="button" disabled style="height:28px">Appliqué</button><button class="iconbtn" title="Dupliquer, supprimer…"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+    <div class="data-h" style="border-top:1px solid var(--border)"><b>Code du soir</b><span class="sp"></span><small>hermes-4-405b · effort Élevé · sans web · mode Code</small><button class="btn btn-outline" type="button" style="height:28px">Appliquer</button><button class="iconbtn" title="Dupliquer, supprimer…"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+    <div class="data-h" style="border-top:1px solid var(--border)"><b>Rédaction</b><span class="sp"></span><small>glm-5.4 · effort Désactivé · recherche web</small><button class="btn btn-outline" type="button" style="height:28px">Appliquer</button><button class="iconbtn" title="Dupliquer, supprimer…"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
+  </div>
+</div>
+
+      </section>
+
+      <section data-pane="systeme">
+        <h2 class="groupe groupe-tete">Système &amp; stockage <span class="chip">38 fichiers</span></h2>
+        <!-- Sujet : Système — deux programmes travaillent pour vous, chacun vous dit tout en direct. -->
+<div class="blocs" data-blocs="systeme">
+  <!-- La carte « L'application » est rendue par le moteur de mise à jour (base.js). -->
+  <div class="card app-card" data-app-card aria-live="polite"></div>
+
+  <div class="card" data-reglage="hermes-moteur">
+    <div class="app-h">
+      <div class="app-h-l">
+        <h2 class="groupe">Hermes <span class="pastille ok"><i></i>à jour · v0.23.1</span></h2>
+        <p class="sous">Le moteur qui répond dans le chat. Dernière vérification : aujourd'hui à 09:12.</p>
+      </div>
+      <div class="app-actions"><button class="btn btn-outline" data-moteur-verifier type="button">Vérifier maintenant</button></div>
+    </div>
+    <div class="data" style="margin-top:12px">
+      <div class="data-r"><span>Version d'avant conservée</span><span class="sp"></span><span class="mono">v0.22.4</span><button class="btn btn-quiet" type="button">Revenir à cette version</button></div>
+      <div class="data-r"><span>Documents générés par Hermes</span><span class="sp"></span><span class="mono">38 fichiers · 12 Mo</span><button class="btn btn-quiet" data-goto="stockage" type="button">Ouvrir</button></div>
+      <div class="data-r"><span>Historique des mises à jour</span><span class="sp"></span><span class="mono">3 étapes · la dernière le 2 déc.</span><button class="btn btn-quiet" type="button">Voir</button></div>
+    </div>
+  </div>
+
+  <div class="card" data-reglage="demarrage">
+    <div class="app-h">
+      <div class="app-h-l"><h2 class="groupe">Dernier démarrage <span class="pastille ok"><i></i>tout est allumé</span></h2></div>
+      <span class="ficelle">aujourd'hui à 09:10</span>
+    </div>
+    <p class="sous">Ce qui a été vérifié avant d'allumer quoi que ce soit.</p>
+    <ul class="prereq">
+      <li><span style="color:var(--success)">✓</span><b>Python portable</b><span class="muted"> — 3.11.9</span></li>
+      <li><span style="color:var(--success)">✓</span><b>Bun</b><span class="muted"> — 1.2.21</span></li>
+      <li><span style="color:var(--success)">✓</span><b>Interface reconstruite</b><span class="muted"> — à jour</span></li>
+      <li><span style="color:var(--success)">✓</span><b>Fichiers de clés lus</b><span class="muted"> — 3 fournisseurs</span></li>
+      <li><span style="color:var(--success)">✓</span><b>Hermes branché</b><span class="muted"> — tout répond, 4 vérifications sur 4</span></li>
+    </ul>
+  </div>
+</div>
+
+        <h3 class="sous-titre" data-stockage>Stockage</h3>
+        <!-- Sujet : Stockage — les documents générés par vos conversations. -->
+<div class="blocs" data-blocs="stockage">
+  <div class="row" data-reglage="stockage-filtres" style="padding-top:4px;align-items:center">
+    <div class="ctl" style="flex:1;min-width:0;gap:8px">
+      <input class="champ" placeholder="Rechercher un fichier par nom" aria-label="Rechercher un fichier par nom" style="flex:1;min-width:160px;height:32px;font-size:12.5px">
+      <span class="seg" role="group" aria-label="Trier"><button type="button">Taille</button><button type="button" class="on">Date</button><button type="button">Nom</button></span>
+      <span class="seg" role="group" aria-label="Filtrer"><button type="button" class="on">Tous</button><button type="button">HTML</button><button type="button">Scripts</button><button type="button">Images</button></span>
+    </div>
+  </div>
+  <p class="ficelle" style="margin:6px 0 8px">38 fichiers · 12 Mo. Les versions dépassées peuvent être nettoyées ; les documents épinglés sont toujours conservés. Chaque suppression est annulable pendant 7 secondes.</p>
+  <div class="data">
+    <div class="data-h" style="font-size:12.5px">Projets Hermes <small>· 21 fichiers · 7,4 Mo</small><span class="sp"></span><button class="btn btn-quiet" type="button" style="font-size:12.5px">Nettoyer les versions dépassées</button></div>
+    <div class="data-r"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Rapport-ventes-novembre.html</span><span class="sp"></span><span class="mono">3 versions · 420 Ko</span><span class="mono">aujourd'hui</span></div>
+    <div class="data-r"><svg class="ic" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg><span>surveillance-dossier.py</span><span class="sp"></span><span class="mono">5 versions · 36 Ko</span><span class="mono">hier</span></div>
+    <div class="data-r"><svg class="ic" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m3 15 4-4 4 3 5-6 5 7"/></svg><span>graphe-ventes.png</span><span class="sp"></span><span class="mono">1 version · 1,1 Mo</span><span class="mono">hier</span></div>
+    <div class="data-h" style="border-top:1px solid var(--border);font-size:12.5px">Plugin horoscope <small>· 11 fichiers · 3,1 Mo</small><span class="sp"></span><button class="btn btn-quiet" type="button" style="font-size:12.5px">Nettoyer les versions dépassées</button></div>
+    <div class="data-r"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>maquette-horoscope-v3.html</span><span class="sp"></span><span class="mono">épinglé · 7 versions · 2,9 Mo</span><span class="mono">2 déc.</span></div>
+    <div class="data-h" style="border-top:1px solid var(--border);font-size:12.5px">Topical machine <small>· 6 fichiers · 1,5 Mo</small><span class="sp"></span><button class="btn btn-quiet" type="button" style="font-size:12.5px">Nettoyer les versions dépassées</button></div>
+  </div>
+</div>
+
+      </section>
+    </div>
+  </div>
+</div>
+
+</aside>
+<div class="demo" aria-label="Outil de la maquette : simuler les états de la mise à jour">
+  <span class="demo-titre">Maquette · simulation (pas du produit)</span>
+  <div class="demo-bar">
+    <span class="lb">Mise à jour</span>
+    <button data-demo="ajour" title="État « tout est à jour »">À jour</button>
+    <button data-demo="disponible" class="on" title="Une nouvelle version est prête">Disponible</button>
+    <button data-demo="lancer" title="Jouer la mise à jour en temps réel (~60 s)">Lancer</button>
+    <button data-demo="silence" title="La reconstruction se prolonge : le garde-fou parle après 30 s">Silence</button>
+    <button data-demo="echec" title="La mise à jour échoue, rien ne change">Échec</button>
+    <span class="sep"></span>
+    <button data-demo="finir" title="Aller directement à la fin">Terminer</button>
+  </div>
+</div>
+
+<script>
+/* ═══ Socle commun des 4 maquettes « Paramètres » (v6) ═══════════════════════
+   1. Moteur de la mise à jour (Maj) — UNE seule vérité d'état, partagée par
+      toutes les vues d'une maquette (carte, bandeau, activité épinglée…).
+      Les phrases sont celles du produit (fil-live.tsx : traduireLigneApp),
+      jamais inventées ; les durées du scénario sont réelles à l'écran
+      (1 s de maquette = 1 s affichée) pour que « il y a N s » soit vrai.
+   2. Petits comportements de la coquille : thème, navigation, interrupteurs,
+      segments, compteurs, toast, pilule « Démo ».                              */
+(function () {
+  "use strict";
+
+  /* ───────────────────────── Moteur de la mise à jour ───────────────────────── */
+  const JALONS = [
+    { label: "Demande envoyée", duree: "~10 s" },
+    { label: "Téléchargement", duree: "~30 s" },
+    { label: "Installation", duree: "1 à 3 min" },
+    { label: "Vérification", duree: "~15 s" },
+  ];
+  // Scénario nominal, en secondes réelles depuis le clic. Les silences sont
+  // ceux du vrai lanceur : la reconstruction n'écrit rien pendant des minutes.
+  const NOMINAL = [
+    { t: 0, j: 0, txt: "Demande envoyée — arrêt en douceur de l'application (une dizaine de secondes)…" },
+    { t: 6, j: 1, txt: "Recherche de la nouvelle version…" },
+    { t: 9, j: 1, txt: "Nouvelle version récupérée." },
+    { t: 10, j: 2, txt: "Le code de l'application a changé — reconstruction (1 à 3 minutes, c'est le plus long)…" },
+    { t: 52, j: 2, txt: "Redémarrage de l'application (la connexion coupe une dizaine de secondes, c'est normal)…", reco: true },
+    { t: 58, j: 2, txt: "La connexion est revenue — dernier contrôle en cours…", reco: false },
+    { t: 60, j: 3, txt: "C'est terminé — la nouvelle version est installée. Rechargez la page pour la découvrir.", verdict: "ok" },
+  ];
+  const ECHEC = [
+    { t: 0, j: 0, txt: "Demande envoyée — arrêt en douceur de l'application (une dizaine de secondes)…" },
+    { t: 5, j: 1, txt: "Recherche de la nouvelle version…" },
+    { t: 9, j: -1, txt: "GitHub est injoignable (connexion ?). La version actuelle est conservée — vous pourrez réessayer.", verdict: "erreur" },
+  ];
+  const SILENCE = NOMINAL.slice(0, 4); // tout, puis plus rien : la reconstruction se prolonge
+  const GARDE_APRES = 30; // secondes sans nouvelle avant que le garde-fou parle (produit : 30 s / 45 s phase GitHub)
+  const DERNIERE_VERIF = "aujourd'hui à 09:12";
+
+  const hhmmss = (d) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const duree = (s) => {
+    s = Math.max(0, Math.floor(s));
+    if (s < 60) return s + " s";
+    const m = Math.floor(s / 60), r = s % 60;
+    if (m < 60) return m + " min " + (r ? r + " s" : "");
+    return Math.floor(m / 60) + " h " + (m % 60) + " min";
+  };
+
+  const Maj = {
+    etat: "verif", // verif | ajour | disponible | encours | termine | erreur
+    lignes: [],    // { at: Date, txt, jalon, classe }
+    jalon: -1,
+    startAt: null,
+    reco: false,
+    verdict: null,
+    finA: null,
+    motif: null,
+    _subs: [], _timers: [], _tick: null,
+    on(fn) { this._subs.push(fn); fn(this.snapshot()); return () => { this._subs = this._subs.filter((f) => f !== fn); }; },
+    _emit() { const s = this.snapshot(); this._subs.forEach((f) => f(s)); },
+    _clear() { this._timers.forEach(clearTimeout); this._timers = []; if (this._tick) clearInterval(this._tick); this._tick = null; },
+    set(etat, opts) {
+      this._clear();
+      this.etat = etat; this.verdict = null; this.finA = null; this.motif = (opts && opts.motif) || null; this.reco = false;
+      if (etat === "termine" || etat === "erreur") {
+        // Journal déjà joué : lignes horodatées en arrière, verdict à l'heure du verdict.
+        const scen = etat === "termine" ? NOMINAL : ECHEC;
+        const fin = new Date();
+        this.startAt = new Date(fin.getTime() - scen[scen.length - 1].t * 1000);
+        this.lignes = scen.map((l) => ({ at: new Date(this.startAt.getTime() + l.t * 1000), txt: l.txt, jalon: l.j, classe: l.verdict === "ok" ? "ok" : l.verdict === "erreur" ? "ko" : "" }));
+        this.verdict = etat === "termine" ? "ok" : "erreur";
+        this.finA = hhmmss(fin);
+        this.jalon = etat === "termine" ? -1 : Math.max(...this.lignes.filter((l) => l.jalon >= 0).map((l) => l.jalon));
+      } else {
+        this.lignes = []; this.jalon = -1; this.startAt = null;
+      }
+      this._emit();
+    },
+    lancer(scenario) {
+      this._clear();
+      const scen = scenario || NOMINAL;
+      this.etat = "encours"; this.lignes = []; this.jalon = -1; this.verdict = null; this.finA = null; this.reco = false; this.startAt = new Date();
+      scen.forEach((l) => {
+        this._timers.push(setTimeout(() => {
+          if (l.reco !== undefined) this.reco = l.reco;
+          if (!l.txt) { this._emit(); return; }
+          this.lignes.push({ at: new Date(), txt: l.txt, jalon: l.j, classe: l.verdict === "ok" ? "ok" : l.verdict === "erreur" ? "ko" : "" });
+          if (l.j >= 0 && l.j > this.jalon) this.jalon = l.j;
+          if (l.verdict) { this.verdict = l.verdict; this.finA = hhmmss(new Date()); this.etat = l.verdict === "ok" ? "termine" : "erreur"; this._clear(); }
+          this._emit();
+        }, l.t * 1000));
+      });
+      this._tick = setInterval(() => this._emit(), 1000);
+      this._emit();
+    },
+    finir() { if (this.etat === "encours") this.set("termine"); },
+    echouer() { this.lancer(ECHEC); },
+    silence() { this.lancer(SILENCE); },
+    snapshot() {
+      const now = Date.now();
+      const last = this.lignes[this.lignes.length - 1] || null;
+      const lastAge = last ? Math.floor((now - last.at.getTime()) / 1000) : null;
+      const elapsed = this.startAt ? Math.floor((now - this.startAt.getTime()) / 1000) : null;
+      // Jalon courant : temps passé dans l'étape = depuis la PREMIÈRE ligne de l'étape
+      // (une étape peut écrire plusieurs lignes ; le « depuis » ne repart pas à zéro).
+      let curAt = null;
+      for (let i = 0; i < this.lignes.length; i++) { if (this.lignes[i].jalon === this.jalon) { curAt = this.lignes[i].at; break; } }
+      const jalonAge = curAt ? Math.floor((now - curAt.getTime()) / 1000) : 0;
+      const enCours = this.etat === "encours";
+      return {
+        etat: this.etat, verdict: this.verdict, finA: this.finA, motif: this.motif,
+        lignes: this.lignes.slice(-6).map((l, i, arr) => ({ h: hhmmss(l.at), txt: l.txt, classe: l.classe || (enCours && i === arr.length - 1 ? "cur" : ""), age: enCours && i === arr.length - 1 ? lastAge : null })),
+        jalon: this.jalon, jalonAge, elapsed, lastAge,
+        stale: enCours && lastAge !== null && lastAge >= GARDE_APRES,
+        reco: enCours && this.reco,
+        verifieLabel: DERNIERE_VERIF, jalons: JALONS,
+        // Ce que le produit sait vraiment : le jalon « Installation » se tait longtemps.
+        silenceAttendu: enCours && this.jalon === 2 && this.lignes.length && !/Redémarrage/.test(last.txt),
+      };
+    },
+  };
+  window.Maj = Maj;
+
+  /* ─────────────── Rendu par défaut de la carte « L'application » ─────────────── */
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function pastille(tone, label) { return '<span class="pastille ' + tone + '"><i></i>' + esc(label) + "</span>"; }
+  function jalonsHtml(s) {
+    const cur = s.verdict === "ok" ? -1 : s.jalon;
+    let out = "";
+    s.jalons.forEach((j, i) => {
+      const done = cur === -1 || i < cur, now = i === cur, echec = now && s.etat === "erreur";
+      if (i > 0) out += '<span class="sep' + (done ? " done" : "") + '"></span>';
+      out += '<span class="j ' + (done ? "done" : echec ? "ko" : now ? "now" : "") + '"><i>' + (done ? "✓" : echec ? "✕" : "") + "</i>" + esc(j.label);
+      if (now && s.etat === "encours") out += " <small>depuis " + duree(s.jalonAge) + " · durée habituelle " + esc(j.duree) + "</small>";
+      out += "</span>";
+    });
+    return '<div class="jalons">' + out + "</div>";
+  }
+  function filHtml(s, max) {
+    const lignes = s.lignes.slice(-(max || 6));
+    return '<div class="fil">' + lignes.map((l) =>
+      '<p class="' + l.classe + '"><span class="h mono">' + l.h + '</span><span class="txt">' + esc(l.txt) + "</span>" +
+      (l.age !== null && l.age !== undefined ? '<span class="age">il y a ' + duree(l.age) + "</span>" : "") + "</p>").join("") + "</div>";
+  }
+  function gardeHtml(s) {
+    if (!s.stale) return "";
+    const attendu = s.silenceAttendu;
+    return '<div class="garde" role="alert"><b>Rien de nouveau depuis ' + s.lastAge + " s.</b> " +
+      (attendu
+        ? "C'est attendu pendant la reconstruction (1 à 3 minutes, sans nouvelle). Étape suivante : le redémarrage. Si rien ne bouge toujours après 4 minutes, regardez si la fenêtre « Hermes Web » attend une réponse de votre part."
+        : "Certaines étapes sont longues. Si rien ne bouge d'ici une minute, regardez si la fenêtre « Hermes Web » attend une réponse de votre part.") +
+      "</div>";
+  }
+  function chronoHtml(s) {
+    if (s.etat !== "encours") return "";
+    return '<div class="chrono"><i></i>En cours depuis ' + duree(s.elapsed) + " · dernière nouvelle " + (s.lastAge === null ? "imminente" : "il y a " + duree(s.lastAge)) + "</div>";
+  }
+  function carteApplication(el) {
+    return Maj.on((s) => {
+      const tone = s.verdict === "ok" || s.etat === "ajour" ? "ok" : s.etat === "encours" ? "busy" : s.etat === "disponible" ? "warn" : s.etat === "erreur" ? "err" : "busy";
+      const label = s.verdict === "ok" ? "Mise à jour installée" : s.etat === "encours" ? "Mise à jour en cours…" : s.etat === "disponible" ? "Mise à jour disponible" : s.etat === "erreur" ? "Mise à jour impossible" : s.etat === "ajour" ? "À jour" : "Vérification…";
+      let phrase, action = "";
+      if (s.verdict === "ok") {
+        phrase = "Terminé à <b>" + s.finA + "</b> — rechargez la page pour découvrir la nouvelle version. Vos conversations et réglages sont intacts.";
+        action = '<button class="btn btn-primary" data-recharger>Recharger la page</button>';
+      } else if (s.etat === "encours") {
+        phrase = "Pas besoin d'attendre ici : tout se fait tout seul.";
+      } else if (s.etat === "disponible") {
+        phrase = "Une nouvelle version est prête. Un clic, et tout se fait tout seul (1 à 3 minutes).";
+        action = '<button class="btn btn-primary" data-lancer>Mettre à jour</button>';
+      } else if (s.etat === "erreur") {
+        phrase = "La mise à jour n'a pas abouti. Rien n'a changé — l'application actuelle continue de fonctionner.";
+        action = '<button class="btn btn-outline" data-lancer>Réessayer</button>';
+      } else if (s.etat === "ajour") {
+        phrase = "Dernière vérification : " + s.verifieLabel + ". Votre version est la plus récente.";
+        action = '<button class="btn btn-outline" data-verifier>Vérifier maintenant</button>';
+      } else {
+        phrase = "Vérification de la disponibilité d'une nouvelle version…";
+        action = '<button class="btn btn-primary" disabled>Vérification…</button>';
+      }
+      const fil = (s.etat === "encours" || s.verdict) ?
+        '<div class="app-fil">' + jalonsHtml(s) + chronoHtml(s) + filHtml(s, 4) + (s.reco ? '<p class="note-reco" role="status">La connexion coupe et revient — c\'est prévu pendant le redémarrage.</p>' : "") + gardeHtml(s) + "</div>" : "";
+      el.innerHTML =
+        '<div class="app-h"><div class="app-h-l"><h2 id="t-app" class="groupe">L\'application ' + pastille(tone, label) + '</h2><p class="sous">' + phrase + "</p></div>" +
+        '<div class="app-actions">' + action + "</div></div>" + fil;
+      el.dataset.etat = s.etat;
+    });
+  }
+  window.carteApplication = carteApplication;
+  window.MajVue = { esc, pastille, jalonsHtml, filHtml, gardeHtml, chronoHtml, duree };
+
+  document.addEventListener("click", (e) => {
+    const l = e.target.closest("[data-lancer]"); if (l) { Maj.lancer(); return; }
+    const v = e.target.closest("[data-verifier]"); if (v) { Maj.set("verif"); setTimeout(() => Maj.set("ajour"), 1200); return; }
+    const r = e.target.closest("[data-recharger]"); if (r) { toast("Page rechargée — nouvelle version en service"); Maj.set("ajour"); return; }
+    const mv = e.target.closest("[data-moteur-verifier]"); if (mv) { const old = mv.textContent; mv.textContent = "Vérification…"; mv.disabled = true; setTimeout(() => { mv.textContent = old; mv.disabled = false; toast("Hermes est à jour (v0.23.1)"); }, 1400); return; }
+  });
+
+  /* ───────────────────────── Comportements de la coquille ───────────────────────── */
+  function toast(msg) {
+    let t = document.querySelector(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.querySelector(".sheet")?.appendChild(t); }
+    t.innerHTML = "<i></i>" + esc(msg); t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  window.toast = toast;
+
+  var courantId = null;
+  function goto(id) {
+    var cible = document.querySelector(".sheet [data-pane='" + id + "']");
+    if (!cible) {
+      // Pas de panneau à ce nom : le sujet vit dans un panneau (ancre interne).
+      var ancre = document.querySelector(".sheet [data-blocs='" + id + "']");
+      if (ancre) { var pan = ancre.closest("[data-pane]"); if (pan) { goto(pan.dataset.pane); } ancre.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      return;
+    }
+    courantId = id;
+    document.querySelectorAll(".sheet [data-pane]").forEach(function (p) { p.hidden = p !== cible; });
+    document.querySelectorAll(".sheet [data-goto]").forEach(function (b) { b.classList.toggle("on", b.dataset.goto === id); });
+    document.querySelectorAll(".sheet [data-goto]").forEach(function (b) { if (b.dataset.goto === id) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+    var wrap = cible.closest(".pane") || document.querySelector(".sheet .pane"); if (wrap) wrap.scrollTop = 0;
+    window.dispatchEvent(new CustomEvent("goto", { detail: id }));
+  }
+  window.goto = goto;
+  var searchTimer = null;
+  function recherche(q) {
+    q = (q || "").trim().toLowerCase();
+    var mode = q.length >= 2;
+    document.body.classList.toggle("recherche", mode);
+    document.querySelectorAll(".sheet [data-pane]").forEach(function (p) {
+      if (!mode) { p.hidden = document.body.dataset.recherchePage === "1" ? false : p.dataset.pane !== courantId; p.querySelectorAll("[hidden]").forEach(function (el) { el.hidden = false; }); return; }
+      var n = 0;
+      p.querySelectorAll(".row, details.mode, .card[data-reglage], .bloc[data-reglage]").forEach(function (el) {
+        if (el.parentElement.closest("[data-reglage]")) return; // unité imbriquée : son parent décide
+        var hit = el.textContent.toLowerCase().indexOf(q) !== -1;
+        el.hidden = !hit; if (hit) n++;
+      });
+      p.hidden = n === 0;
+    });
+  }
+  window.recherche = recherche;
+
+  function majValeur(row, val) { if (!row) return; row.querySelectorAll(".val, .row-val").forEach((v) => { v.textContent = val; }); }
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-goto]"); if (g) { e.preventDefault(); goto(g.dataset.goto); return; }
+    const sw = e.target.closest(".switch"); if (sw) { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true"); return; }
+    const seg = e.target.closest(".seg button"); if (seg) { seg.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === seg)); majValeur(seg.closest(".row"), seg.textContent.trim()); return; }
+    const st = e.target.closest(".stepper button"); if (st) { const box = st.parentElement, v = box.querySelector(".v"), min = +box.dataset.min || 0, max = +box.dataset.max || 99; let n = +v.textContent + (st.dataset.sens === "+" ? 1 : -1); n = Math.min(max, Math.max(min, n)); v.textContent = n; majValeur(box.closest(".row"), n + (box.dataset.unite || "")); return; }
+    const th = e.target.closest("[data-theme-toggle]"); if (th) { document.documentElement.classList.toggle("dark"); return; }
+    const save = e.target.closest("[data-sauver]"); if (save) { const old = save.textContent; save.textContent = "Enregistré ✓"; toast("Enregistré — pris en compte au prochain tour"); setTimeout(() => { save.textContent = old; }, 2000); return; }
+    const d = e.target.closest("[data-demo]"); if (d) {
+      const a = d.dataset.demo;
+      document.querySelectorAll("[data-demo]").forEach((b) => b.classList.toggle("on", b === d));
+      if (a === "ajour") Maj.set("ajour"); else if (a === "disponible") Maj.set("disponible"); else if (a === "lancer") Maj.lancer();
+      else if (a === "silence") Maj.silence(); else if (a === "finir") Maj.finir(); else if (a === "echec") Maj.echouer();
+      return;
+    }
+  });
+  document.addEventListener("input", (e) => {
+    const rc = e.target.closest("[data-recherche]"); if (rc) { clearTimeout(searchTimer); searchTimer = setTimeout(() => recherche(rc.value), 120); return; }
+    const sl = e.target.closest(".slider"); if (sl) { sl.style.setProperty("--p", ((sl.value - sl.min) / (sl.max - sl.min)) * 100 + "%"); majValeur(sl.closest(".row"), sl.value + " %"); const chiffre = sl.closest(".row")?.querySelector(".mono.v"); if (chiffre) chiffre.textContent = sl.value + " %"; return; }
+    const z = e.target.closest("textarea.zone"); if (z) { const c = z.parentElement.querySelector(".compteur"); if (c) c.textContent = z.value.length + " / " + z.maxLength; }
+  });
+  document.addEventListener("change", (e) => {
+    const se = e.target.closest(".select select"); if (se) majValeur(se.closest(".row"), se.options[se.selectedIndex].textContent.trim());
+  });
+
+  // Pastille « système » du rail / de l'engrenage : suit l'état de la mise à jour.
+  function wireDots() {
+    const dots = document.querySelectorAll("[data-dot-systeme]");
+    const gear = document.querySelector("[data-gear]");
+    if (!dots.length && !gear) return;
+    Maj.on((s) => {
+      const cls = s.etat === "encours" || s.etat === "verif" ? "dot busy" : s.etat === "disponible" ? "dot" : s.etat === "erreur" ? "dot err" : s.etat === "ajour" || s.verdict === "ok" ? "dot ok" : "dot";
+      dots.forEach((d) => { d.className = d.className.replace(/dot\S*( \S+)?/g, "").trim() + " " + cls; d.hidden = s.etat === "ajour"; });
+      if (gear) gear.hidden = !(s.etat === "disponible" || s.etat === "encours" || s.etat === "erreur");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".slider").forEach((sl) => sl.dispatchEvent(new Event("input", { bubbles: true })));
+    wireDots();
+    // Ouverture réaliste : la vérification se termine à l'ouverture du volet.
+    Maj.set("verif"); setTimeout(() => { if (Maj.etat === "verif") Maj.set("disponible"); }, 1300);
+    const first = document.querySelector(".sheet [data-goto]");
+    // Modèle « un panneau visible à la fois » seulement : une page qui montre tout
+    // (data-recherche-page="1" sur le corps) garde toutes ses sections visibles.
+    if (first && document.body.dataset.recherchePage !== "1") goto(first.dataset.goto);
+  });
+})();
+
+</script>
+<script>
+// Maquette 4 — « Liste directe » : chaque réglage devient une ligne repliable (details/summary)
+// qui montre sa valeur ; l'activité de mise à jour est épinglée sous l'en-tête (une seule vue).
+(function () {
+  "use strict";
+  document.body.dataset.recherchePage = "1";
+
+  const CHEV = '<svg class="ic pli-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+  const LOURD = ".seg, .select, .slider, .stepper, .champ, input, select, textarea, .btn";
+  // Valeur montrée sur la ligne résumé de chaque bloc : texte, ou [texte, alerte, ton] — seule
+  // l'alerte prend la couleur (rouge = cassé, orange = à faire), le reste reste neutre.
+  const RESUMES = {
+    "tarifs": "2 modèles tarifiés",
+    "fournisseurs": ["3 fournisseurs · OpenRouter, Z.AI, NVIDIA", "1 clé refusée", "err"],
+    "cles": "Tavily branché · Exa sans clé",
+    "chatsweb": ["navigateur arrêté · z.ai prêt", "AI Studio à connecter", "warn"],
+    "depots": ["2 ajoutés", "1 mise à jour dispo", "warn"],
+    "savoir-faire": "web · images · voix · 3 skills",
+    "instructions": ["inactives", "", "muted"],
+    "memoire": ["vide", "", "muted"],
+    "conversations-longues": "128k · résumé automatique",
+    "prompts": "2 presets",
+    "profils": "3 profils · Défaut actif",
+    "hermes-moteur": "à jour · v0.23.1",
+    "demarrage": "aujourd'hui à 09:10 · tout est allumé",
+    "mode-chat": "hermes-4-70b · sans consigne",
+    "mode-plan": "hermes-4-70b · 192 car.",
+    "mode-code": "hermes-4-70b · 194 car.",
+    "mode-comparer": "2 voix · hermes-4-405b et hermes-4-70b",
+    "mode-debat": "3 tours · 2 000 car.",
+    "mode-conseil": "3 membres · lecture seule",
+    "mode-auto": "4 étapes · 2 reprises",
+  };
+  // Ornements du bloc que la ligne résumé répète mot pour mot (jamais un contrôle).
+  const MASQUER = { "instructions": [".lbl .pastille"], "demarrage": [".app-h > .ficelle"] };
+
+  const span = (cls, txt) => { const e = document.createElement("span"); e.className = cls; if (txt) e.textContent = txt; return e; };
+  const resumeVal = (id) => {
+    const r = RESUMES[id];
+    if (!r) return null;
+    const [txt, alerte, ton] = Array.isArray(r) ? r : [r, "", ""];
+    const e = span("row-val" + (ton && !alerte ? " " + ton : ""), txt);
+    if (alerte) { const a = document.createElement("em"); a.className = ton; a.textContent = " · " + alerte; e.appendChild(a); }
+    return e;
+  };
+  // Texte du titre d'un bloc, sans les pastilles, chips ni boutons qu'il porte.
+  const texteTitre = (el) => {
+    let out = "";
+    const walk = (n) => {
+      if (n.nodeType === 3) { out += n.nodeValue; return; }
+      if (n.nodeType !== 1 || n.matches("button, .pastille, .chip, .sp, small, .iconbtn")) return;
+      n.childNodes.forEach(walk);
+    };
+    el.childNodes.forEach(walk);
+    return out.replace(/\s+/g, " ").trim();
+  };
+  const suivreOuverture = (d) => {
+    const maj = () => d.classList.toggle("ouverte", d.open);
+    d.addEventListener("toggle", maj); maj();
+  };
+  const teteDePli = (titre, resume) => {
+    const s = document.createElement("summary"); s.className = "pli-tete";
+    if (titre) s.appendChild(titre);
+    if (resume) s.appendChild(resume);
+    s.insertAdjacentHTML("beforeend", CHEV);
+    return s;
+  };
+
+  /* ───────── Les lignes de réglage ───────── */
+
+  // Ligne simple : la valeur à droite, le contrôle lourd derrière un clic.
+  // Un interrupteur seul reste visible, sans chevron.
+  function pliRow(row) {
+    const ctl = row.querySelector(":scope > .ctl");
+    if (!ctl || !ctl.querySelector(LOURD)) { row.classList.add("directe"); return; }
+    const val = ctl.querySelector(":scope > .val");
+    const d = document.createElement("details");
+    d.className = row.className + " pli";
+    if (row.dataset.reglage) d.dataset.reglage = row.dataset.reglage;
+    const lbl = span("lbl");
+    while (row.firstElementChild && row.firstElementChild !== ctl) lbl.appendChild(row.firstElementChild);
+    if (val) val.classList.add("row-val");
+    const c = document.createElement("div"); c.className = "pli-corps"; c.appendChild(ctl);
+    d.append(teteDePli(lbl, val), c);
+    row.replaceWith(d); suivreOuverture(d);
+  }
+
+  // Bloc complexe : une ligne résumé (titre du bloc + valeur), le bloc tel quel derrière.
+  function pliBloc(bloc) {
+    const id = bloc.dataset.reglage;
+    const titreEl = bloc.querySelector("h3.bloc-titre, .bloc-titre, h2.groupe, h3");
+    if (!titreEl) return;
+    const d = document.createElement("details");
+    d.className = "pli " + (bloc.classList.contains("card") ? "card" : "bloc");
+    d.dataset.reglage = id;
+    const c = document.createElement("div"); c.className = "pli-corps";
+    const actions = titreEl.querySelectorAll("button");
+    if (actions.length) { const barre = document.createElement("div"); barre.className = "pli-actions"; actions.forEach((b) => barre.appendChild(b)); c.appendChild(barre); }
+    while (bloc.firstChild) c.appendChild(bloc.firstChild);
+    titreEl.classList.add("masque");
+    (MASQUER[id] || []).forEach((sel) => bloc.querySelectorAll(sel).forEach((e) => e.classList.add("masque")));
+    d.append(teteDePli(span("pli-titre", texteTitre(titreEl)), resumeVal(id)), c);
+    bloc.replaceWith(d); suivreOuverture(d);
+  }
+
+  // Carte d'un mode de chat : le summary existant porte le résumé et le chevron.
+  function pliMode(d) {
+    const s = d.querySelector(":scope > summary");
+    d.classList.add("pli"); d.removeAttribute("open");
+    s.classList.add("pli-tete");
+    s.querySelectorAll(".pastille, .chip").forEach((e) => e.classList.add("masque"));
+    s.appendChild(resumeVal(d.dataset.reglage));
+    s.insertAdjacentHTML("beforeend", CHEV);
+    const c = document.createElement("div"); c.className = "pli-corps";
+    while (d.children.length > 1) c.appendChild(d.children[1]);
+    d.appendChild(c); suivreOuverture(d);
+  }
+
+  // « Général » n'est pas un réglage : ses trois lignes vivent à la même hauteur que les autres.
+  function deballerGeneral() {
+    const g = document.querySelector('.bloc[data-reglage="modes-general"]');
+    if (!g) return;
+    const h = g.querySelector("h3.bloc-titre");
+    if (h) { h.classList.add("sous-titre"); g.before(h); }
+    while (g.firstElementChild) g.before(g.firstElementChild);
+    g.remove();
+  }
+
+  // Profils : la ligne « Vos profils » et la liste des profils forment un seul pli.
+  function pliProfils() {
+    const row = document.querySelector('.blocs[data-blocs="profils"] > .row[data-reglage="profils"]');
+    if (!row) return;
+    const liste = row.nextElementSibling;
+    const b = row.querySelector(".lbl > b");
+    const d = document.createElement("details"); d.className = "pli bloc"; d.dataset.reglage = "profils";
+    const c = document.createElement("div"); c.className = "pli-corps";
+    row.before(d);
+    row.removeAttribute("data-reglage");
+    if (b) b.classList.add("masque");
+    c.appendChild(row);
+    if (liste) c.appendChild(liste);
+    d.append(teteDePli(span("pli-titre", b ? b.textContent : "Profils"), resumeVal("profils")), c);
+    suivreOuverture(d);
+  }
+
+  // Stockage : la barre de filtres et la liste restent visibles ; le titre porte le résumé.
+  function ligneStockage() {
+    const h = document.querySelector("h3.sous-titre[data-stockage]");
+    if (h) h.appendChild(span("row-val", "38 fichiers · 12 Mo"));
+  }
+
+  /* ───────── L'activité de mise à jour, épinglée ───────── */
+
+  const mss = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  const chronoTxt = (s) => s < 60 ? s + " s" : s < 3600 ? Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") + " s" : Math.floor(s / 3600) + " h " + String(Math.floor((s % 3600) / 60)).padStart(2, "0") + " min";
+  const NOTE_RECO = '<p class="note-reco" role="status">La connexion coupe et revient — c\'est prévu pendant le redémarrage.</p>';
+
+  function activite(zone) {
+    if (!zone) return;
+    const V = MajVue;
+    let deplie = false, cle = null, dernier = null, etatPrec = null;
+
+    const construire = (s) => {
+      zone.dataset.etat = s.etat;
+      if (s.etat === "verif") { zone.innerHTML = ""; return; }
+      if (s.etat === "ajour") {
+        zone.innerHTML = '<p class="maj-ligne"><span class="pastille ok"><i></i>Tout est à jour · vérifié ' + V.esc(s.verifieLabel) + "</span></p>";
+        return;
+      }
+      const pliable = s.etat === "encours" || s.etat === "erreur";
+      let cls = s.etat === "termine" ? "term" : s.etat === "disponible" ? "disp" : s.etat === "erreur" ? "err" : s.etat;
+      if (pliable && deplie) cls += " deplie";
+      if (s.etat === "encours" && s.stale && !deplie) cls += " stale";
+      let titre, corps, action = "";
+      if (s.etat === "disponible") {
+        titre = "Mise à jour disponible"; corps = '<span class="maj-sous">1 à 3 minutes, tout seul</span>';
+        action = '<button type="button" class="btn btn-primary" data-lancer>Mettre à jour</button>';
+      } else if (s.etat === "encours") {
+        titre = "Mise à jour en cours"; corps = '<span class="maj-etape"></span><span class="maj-stale"></span>';
+      } else if (s.etat === "termine") {
+        titre = "Mise à jour installée à " + V.esc(String(s.finA || "").slice(0, 5)); corps = "";
+        action = '<button type="button" class="btn btn-primary" data-recharger>Recharger la page</button>';
+      } else {
+        titre = "Mise à jour impossible — rien n'a changé"; corps = "";
+        action = '<button type="button" class="btn btn-outline" data-lancer>Réessayer</button>';
+      }
+      const droite = pliable
+        ? '<span class="maj-age mono"></span><span class="maj-chrono"></span><button type="button" class="iconbtn maj-chev" aria-label="Voir le détail de la mise à jour" aria-expanded="' + deplie + '">' + CHEV + "</button>"
+        : "";
+      zone.innerHTML = '<div class="maj-carte ' + cls + '"><i class="maj-point"></i><div class="maj-txt"><b class="maj-titre">' + titre + "</b>" + corps + '</div><div class="maj-droite">' + action + droite + '</div><div class="maj-fil"></div></div>';
+    };
+
+    const majTextes = (s) => {
+      const carte = zone.querySelector(".maj-carte");
+      if (!carte) return;
+      if (s.etat === "encours") {
+        const j = s.jalon >= 0 ? s.jalons[s.jalon] : null;
+        const silence = s.stale && !deplie;
+        carte.querySelector(".maj-etape").textContent = j ? j.label + " · depuis " + mss(s.jalonAge) + " · durée habituelle " + j.duree : "";
+        carte.querySelector(".maj-age").textContent = !silence && s.lastAge !== null ? "il y a " + V.duree(s.lastAge) : "";
+        carte.querySelector(".maj-chrono").textContent = "depuis " + chronoTxt(s.elapsed || 0);
+        carte.querySelector(".maj-stale").textContent = silence
+          ? "Rien de nouveau depuis " + s.lastAge + " s — " + (s.silenceAttendu ? "attendu pendant la reconstruction" : "plus long que d'habitude")
+          : "";
+      }
+      const fil = carte.querySelector(".maj-fil");
+      const pliable = s.etat === "encours" || s.etat === "erreur";
+      fil.innerHTML = pliable && deplie ? V.jalonsHtml(s) + V.filHtml(s, 6) + (s.reco ? NOTE_RECO : "") + V.gardeHtml(s) : "";
+    };
+
+    const rendre = (s) => {
+      dernier = s;
+      if (s.etat !== etatPrec) { etatPrec = s.etat; deplie = false; } // le fil se replie quand l'état change
+      const k = s.etat + "|" + deplie + "|" + (s.etat === "encours" && s.stale && !deplie);
+      if (k !== cle) { cle = k; construire(s); }
+      majTextes(s);
+    };
+    Maj.on(rendre);
+
+    // Un clic sur la carte (hors bouton) déplie ou replie le fil.
+    zone.addEventListener("click", (e) => {
+      if (e.target.closest("[data-lancer], [data-recharger], [data-verifier]")) return;
+      const carte = zone.querySelector(".maj-carte");
+      if (!carte || (!carte.classList.contains("encours") && !carte.classList.contains("err"))) return;
+      deplie = !deplie;
+      rendre(dernier);
+    });
+  }
+
+  /* ───────── Raccourcis « Gérer les clés » / « Ouvrir » : défiler, pas changer de panneau ───────── */
+
+  function aller(id) {
+    const champ = document.querySelector("[data-recherche]");
+    if (document.body.classList.contains("recherche") && champ) { champ.value = ""; window.recherche(""); postRecherche(); }
+    let cible = document.querySelector('.sheet [data-pane="' + id + '"]');
+    if (!cible) {
+      const cont = document.querySelector('.sheet [data-blocs="' + id + '"]');
+      if (cont) {
+        const pli = cont.closest("details.pli");
+        if (pli) pli.open = true;
+        const h = cont.previousElementSibling;
+        cible = h && h.matches(".sous-titre") ? h : pli || cont;
+      }
+    }
+    if (!cible) return;
+    const pane = document.querySelector(".sheet .pane"), maj = document.querySelector("[data-maj-activite]");
+    const top = cible.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - (maj ? maj.offsetHeight : 0) - 12;
+    pane.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    const section = cible.closest("[data-pane]") || cible;
+    const tete = section.querySelector(":scope > h2") || section;
+    tete.classList.remove("vise"); void tete.offsetWidth; tete.classList.add("vise");
+  }
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-goto]");
+    if (!g) return;
+    e.preventDefault(); e.stopPropagation();
+    aller(g.dataset.goto);
+  }, true);
+
+  /* ───────── Recherche : ouvrir les plis qui cachent une correspondance ───────── */
+
+  function aUneUniteVisible(apres) {
+    for (let n = apres; n; n = n.nextElementSibling) {
+      if (n.classList.contains("sous-titre") || n.matches("details.mode")) break; // « Général » ne couvre pas les modes
+      if (n.hidden) continue;
+      if (n.matches(".row, .pli, .bloc, .card")) return true;
+      if ([...n.children].some((c) => !c.hidden && c.matches(".row, .pli, .bloc, .card"))) return true;
+    }
+    return false;
+  }
+
+  function postRecherche() {
+    const champ = document.querySelector("[data-recherche]");
+    const mode = document.body.classList.contains("recherche");
+    const q = ((champ && champ.value) || "").trim().toLowerCase();
+    document.querySelectorAll(".pane details.pli").forEach((d) => {
+      if (!mode || d.hidden) { if (d.classList.contains("ouvert-recherche")) { d.classList.remove("ouvert-recherche"); d.open = false; } return; }
+      if (d.open) return;
+      const tete = d.querySelector(":scope > summary");
+      if (tete && !tete.textContent.toLowerCase().includes(q) && d.textContent.toLowerCase().includes(q)) { d.classList.add("ouvert-recherche"); d.open = true; }
+    });
+    document.querySelectorAll(".pane .sous-titre:not([data-stockage])").forEach((h) => { h.hidden = mode && !aUneUniteVisible(h.nextElementSibling); });
+    // Le stockage est une liste de fichiers, pas des réglages : ses lignes se filtrent toutes seules.
+    const st = document.querySelector('[data-blocs="stockage"]');
+    const hs = document.querySelector("h3.sous-titre[data-stockage]");
+    if (st) {
+      const hit = st.textContent.toLowerCase().includes(q);
+      st.hidden = mode && !hit;
+      if (hs) hs.hidden = mode && !hit;
+      if (mode && hit) { const p = st.closest("[data-pane]"); if (p) p.hidden = false; }
+      st.querySelectorAll(".data-r").forEach((r) => { r.hidden = mode && !r.textContent.toLowerCase().includes(q); });
+      // Un dossier sans fichier visible n'affiche pas son en-tête.
+      st.querySelectorAll(".data-h").forEach((h) => {
+        let visible = !mode;
+        for (let n = h.nextElementSibling; n && !n.classList.contains("data-h"); n = n.nextElementSibling) if (!n.hidden) visible = true;
+        h.hidden = !visible;
+      });
+    }
+  }
+  let chercheur = null;
+  document.addEventListener("input", (e) => {
+    if (!e.target.closest("[data-recherche]")) return;
+    // Le socle filtre à 120 ms : on passe juste après lui.
+    clearTimeout(chercheur); chercheur = setTimeout(postRecherche, 190);
+  });
+
+  // Le chiffre à côté du curseur de largeur suit le curseur (le socle ne met que la valeur de ligne).
+  document.addEventListener("input", (e) => {
+    const sl = e.target.closest(".slider");
+    if (!sl) return;
+    const v = sl.closest(".ctl")?.querySelector(":scope > .v");
+    if (v) v.textContent = sl.value + " %";
+  });
+
+  /* ───────── Mise en place ───────── */
+  document.addEventListener("DOMContentLoaded", () => {
+    // Une seule colonne : le socle a caché les panneaux au chargement (goto du premier raccourci).
+    document.querySelectorAll(".sheet [data-pane]").forEach((p) => { p.hidden = false; });
+    document.querySelectorAll(".sheet [data-goto]").forEach((b) => { b.classList.remove("on"); b.removeAttribute("aria-current"); });
+    const appCard = document.querySelector("[data-app-card]");
+    if (appCard) appCard.remove();
+    deballerGeneral();
+    pliProfils();
+    ligneStockage();
+    document.querySelectorAll('.pane [data-blocs] > .row:not([data-reglage="stockage-filtres"])').forEach(pliRow);
+    document.querySelectorAll(".pane [data-blocs] > .bloc[data-reglage]:not(.pli), .pane [data-blocs] > .card[data-reglage]:not(.pli)").forEach(pliBloc);
+    document.querySelectorAll(".pane details.mode").forEach(pliMode);
+    activite(document.querySelector("[data-maj-activite]"));
+    postRecherche();
+  });
+})();
+
+</script>
+</body>
+</html>
