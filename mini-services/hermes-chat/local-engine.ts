@@ -18,6 +18,10 @@ export interface TurnCallbacks {
   onReasoning: (text: string) => void;
   onStatus: (status: string) => void;
   onToolEvent: (event: { name: string; status: "running" | "done" | "error"; detail?: string }) => void;
+  /** Browsing agent (§7.8) : une page RÉELLEMENT consultée par un outil du
+   *  tour (web_search, web_extract, browser_*), extraite d'une trame
+   *  tool.complete réussie. Facultatif — le tour gateway l'écoute. */
+  onBrowse?: (hit: import("./shared/chat-protocol").BrowseHit) => void;
   /** Miroir artefacts (file-writes.ts) : chemin d'une écriture réussie de
    *  l'agent (write_file / patch). Facultatif — seul le tour gateway le
    *  reçoit ; le tour relit le fichier sur disque à sa clôture. */

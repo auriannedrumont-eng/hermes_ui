@@ -48,6 +48,9 @@ export function applySchema(db: ChatDatabase): void {
   softAlter(db, "messages", "usage_cost REAL");
   // Migration douce (F-12) : sources citées par un tour avec recherche web.
   softAlter(db, "messages", "sources TEXT");
+  // Migration douce (Browsing agent §7.8) : origine des sources — « pool »
+  // (pré-recherche du bouton Web) ou « tools » (pages consultées par l'agent).
+  softAlter(db, "messages", "sources_origin TEXT");
   // Migration douce : colonne des conversations épinglées
   softAlter(
     db,

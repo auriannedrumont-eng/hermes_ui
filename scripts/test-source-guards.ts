@@ -99,6 +99,7 @@ async function main() {
   gardeVerrouPythonPortable();
   gardeConstatsRevue();
   gardePasserelleParChemin();
+  gardeBrowsingAgent();
 
   console.log(failures === 0 ? "\nGardes de source : 0 échec" : `\nGardes de source : ${failures} échec(s)`);
   process.exit(failures === 0 ? 0 : 1);
@@ -1037,6 +1038,43 @@ function gardeLanceursPasserelle() {
     ps1.includes("-replace '127\\.0\\.0\\.1:81,'") && ps1.includes("-replace 'localhost:81 \\{'") && codeSeul(ps1).includes(SONDE_LIAISON));
   check("lanceur sh : le Caddyfile généré porte le port sur les DEUX noms, la sonde passe par /socket.io/",
     sh.includes("http://127\\.0\\.0\\.1:81, http://localhost:81 {") && codeSeul(sh).includes(SONDE_LIAISON));
+}
+
+/** [199] Browsing agent (§7.8) : les pages consultées viennent des trames
+ *  d'outils du tour gateway — extraction pure, pastille en direct, sources
+ *  persistées avec leur origine. Aucune page inventée, aucun appel tiers
+ *  pour un favicon. */
+function gardeBrowsingAgent() {
+  console.log("[199] Browsing agent : pages consultées des outils, pas d'invention");
+  const extracteur = read("mini-services/hermes-chat/browse-sources.ts");
+  check("extracteur : web_search lit le JSON du moteur, URL validée par URL(), plafond posé",
+    extracteur.includes("data?.web") && extracteur.includes("new URL(") && extracteur.includes("PAGES_MAX"));
+  const sink = read("mini-services/hermes-chat/gateway-events.ts");
+  check("sink : seules les trames tool.complete RÉUSSIES livrent des pages",
+    sink.includes("collecterPages(evt, payload, toolName)") &&
+      sink.includes('evt !== "tool.complete" || payload?.is_error === true'));
+  const tour = read("mini-services/hermes-chat/turn-runner.ts");
+  check("tour : pages poussées en direct (stream:browse) et versées dans les sources",
+    tour.includes('io.emit("stream:browse"') &&
+      tour.includes("sourcesEtOrigine(webSources, browseHits)"));
+  check("tour : le pool garde la priorité (bouton Web) sur les pages de l'agent",
+    tour.includes('if (pool?.length) return { sources: pool, origin: "pool" };') &&
+      tour.indexOf('origin: "pool"') < tour.indexOf('origin: "tools"'));
+  const store = read("mini-services/hermes-chat/store-messages.ts");
+  check("store : l'origine des sources est persistée (colonne sources_origin)",
+    store.includes("sources_origin") && store.includes("msg.sourcesOrigin ?? null"));
+  const schema = read("mini-services/hermes-chat/schema.ts");
+  check("schéma : migration douce additive (sources_origin TEXT)", schema.includes('softAlter(db, "messages", "sources_origin TEXT")'));
+  const fil = read("src/components/chat/message-bubble.tsx");
+  check("fil : la rangée dit la vérité selon l'origine (Sources / Pages consultées (n))",
+    fil.includes('origine?: "pool" | "tools"') && fil.includes("Pages consultées (${sources.length})"));
+  const composer = read("src/components/chat/composer.tsx");
+  check("composer : pastille branchée sur le tour en vol, aucun favicon tiers",
+    composer.includes("useStreamBrowse(") && composer.includes("Pages consultées ({pages.length})") &&
+      !composer.includes("favicon") && !composer.includes("google.com/s2"));
+  const hooks = read("src/hooks/use-chat-stream.ts");
+  check("hooks : stream:browse accumule par URL (pages, pas appels d'outil)",
+    hooks.includes("ajouterPageConsultee") && hooks.includes("s.browse.some((b) => b.url === p.hit.url)"));
 }
 
 main().catch((e) => {

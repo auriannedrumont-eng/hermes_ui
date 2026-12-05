@@ -7,13 +7,14 @@
 // n'a plus qu'à régler sa promesse sur le verdict.
 import type { TurnCallbacks } from "./local-engine";
 import { WRITE_TOOLS } from "./file-writes";
+import { extrairePagesOutils } from "./browse-sources";
 
 export type EventVerdict = "live" | "complete" | "error";
 
 /** Callbacks strictement nécessaires au sink (le tour garde l'abort). */
 export type SinkCallbacks = Pick<
   TurnCallbacks,
-  "onDelta" | "onReasoning" | "onStatus" | "onToolEvent" | "onFileWrite"
+  "onDelta" | "onReasoning" | "onStatus" | "onToolEvent" | "onFileWrite" | "onBrowse"
 >;
 
 export class TurnEventSink {
@@ -117,11 +118,22 @@ export class TurnEventSink {
     // Miroir artefacts : appel inconditionnel, la méthode filtre elle-même
     // (la CC de ce récepteur reste inchangée).
     this.mirrorWrittenPath(evt, payload, toolName);
+    this.collecterPages(evt, payload, toolName);
     this.cb.onToolEvent({
       name: toolName,
       status: evt === "tool.complete" ? "done" : "running",
       detail: payload?.summary ?? payload?.preview,
     });
+  }
+
+  /** Browsing agent (§7.8) : une trame tool.complete RÉUSSIE de recherche ou
+   *  de navigation livre ses pages (extraction pure, browse-sources.ts).
+   *  Un échec (is_error) ne produit AUCUNE page : rien n'a été consulté. */
+  private collecterPages(evt: string, payload: any, toolName: string): void {
+    if (evt !== "tool.complete" || payload?.is_error === true || !this.cb.onBrowse) return;
+    for (const hit of extrairePagesOutils(toolName, payload?.args, payload?.result)) {
+      this.cb.onBrowse(hit);
+    }
   }
 
   closeOpenTools(): void {

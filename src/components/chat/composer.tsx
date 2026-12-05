@@ -52,6 +52,7 @@ import {
 import { useDictation } from "@/hooks/use-dictation";
 import { filterPromptLibrary, type PromptTemplate } from "@/lib/prompt-library";
 import { onSettingsChanged, readClientSetting } from "@/lib/settings";
+import { useFirstStreamId, useStreamBrowse } from "@/lib/stream-store";
 import {
   attachmentsSub,
   buildUsage,
@@ -599,6 +600,68 @@ interface ComposerBarreProps {
   onNewSession: () => void;
 }
 
+/** Hôte lisible d'une URL (repli de libellé — l'hôte est un fait, pas une
+ *  invention). */
+function hoteDe(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+/** Browsing agent (§7.8) — pastille de consultation : OÙ l'agent lit, en
+ *  direct, sans panneau dédié (vision « jamais de panneau »). Rien n'est
+ *  consulté → rien à l'écran ; le tour fini → la pastille s'efface (le
+ *  registre des streams n'a plus d'entrée). Favicon : AUCUN appel tiers —
+ *  globe local + titre ou hôte. */
+function PastilleConsultation() {
+  const premier = useFirstStreamId();
+  const pages = useStreamBrowse(premier?.messageId);
+  const [ouvert, setOuvert] = useState(false);
+  if (pages.length === 0) return null;
+  const derniere = pages[pages.length - 1];
+  return (
+    <div className="relative hidden items-center sm:flex">
+      <button
+        type="button"
+        onClick={() => setOuvert((v) => !v)}
+        aria-expanded={ouvert}
+        title={derniere.title ?? derniere.url}
+        className="flex max-w-[240px] items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-hermes/60 hover:text-foreground"
+      >
+        <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span className="truncate">{derniere.title ?? hoteDe(derniere.url)}</span>
+        <span className="shrink-0 text-muted-foreground/70">
+          {pages.length} page{pages.length > 1 ? "s" : ""}
+        </span>
+      </button>
+      {ouvert ? (
+        <div className="absolute bottom-8 left-0 z-30 w-[320px] rounded-lg border border-border/70 bg-popover p-2 shadow-lg">
+          <p className="px-1 pb-1 text-[11px] font-medium text-muted-foreground">
+            Pages consultées ({pages.length})
+          </p>
+          <ul className="max-h-56 space-y-0.5 overflow-auto">
+            {pages.map((p) => (
+              <li key={p.url}>
+                <a
+                  href={p.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={p.title ?? p.url}
+                  className="block truncate rounded px-1 py-0.5 text-[12px] hover:bg-muted/60"
+                >
+                  {p.title ?? hoteDe(p.url)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function ComposerBarre({
   conversationMode,
   conversationModeConfig,
@@ -668,6 +731,9 @@ function ComposerBarre({
               className="mx-0.5 hidden h-5 w-px bg-border/60 sm:block"
               aria-hidden="true"
             />
+            {/* Browsing agent (§7.8) : pastille « il consulte… » — le tour
+                n'en affiche pas si l'agent n'a ouvert aucune page. */}
+            <PastilleConsultation />
             <TooltipProvider delayDuration={300}>
               <Tooltip>
                 <TooltipTrigger asChild>

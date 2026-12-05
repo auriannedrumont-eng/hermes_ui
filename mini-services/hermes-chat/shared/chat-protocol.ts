@@ -163,6 +163,16 @@ export interface ToolEvent {
   at: string;
 }
 
+/** Page consultée par l'agent pendant un tour (Browsing agent, FORK §7.8) —
+ *  extraite des trames d'outils (browse-sources.ts), jamais devinée.
+ *  `title` absent = l'interface affiche l'hôte de l'URL. */
+export interface BrowseHit {
+  tool: string;
+  url: string;
+  title?: string;
+  snippet?: string;
+}
+
 export interface ChatMessage {
   id: string;
   conversationId: string;
@@ -183,6 +193,11 @@ export interface ChatMessage {
   // ── Jetons & coût (F-21) — rempli quand l'API du fournisseur le renvoie ──
   /** Jetons consommés par le tour (réels si fournis par l'API). */
   usage?: { input?: number; output?: number; cost?: number };
+  /** Origine des sources : « pool » = pré-recherche Tavily/Exa du bouton
+   *  Web (numérotées, citées [n] par le modèle) ; « tools » = pages
+   *  réellement consultées par l'agent (trames d'outils du tour gateway).
+   *  Le fil nomme la rangée en conséquence. */
+  sourcesOrigin?: "pool" | "tools";
   // ── Recherche web (F-12) — sources citées par ce tour ──
   /** Résultats injectés dans le contexte du tour, affichés cliquables. */
   sources?: WebSource[];

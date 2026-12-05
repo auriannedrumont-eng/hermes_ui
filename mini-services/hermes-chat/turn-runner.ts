@@ -9,6 +9,8 @@ import type { Store } from "./store";
 import { toHttpBase, type HermesConnector } from "./hermes-connector";
 import { ensureConversationMotorLink, motorSessionIdFor } from "./motor-rest";
 import { runWebSearch, webSearchSection, type WebSource } from "./web-search";
+import { sourcesDuTour } from "./browse-sources";
+import type { BrowseHit } from "./shared/chat-protocol";
 import { modelLabel, DEFAULT_MODEL_ID } from "./models";
 import {
   MODE_LABELS,
@@ -236,6 +238,8 @@ interface LiveTurnWire {
   reasoning: string;
   status: string | null;
   toolEvents: ToolEvent[];
+  /** Browsing agent (§7.8) : pages consultées — la ré-attache les retrouve. */
+  browse?: BrowseHit[];
   /** F-30 : déroulé multi-voix en vol (débat/conseil/auto) — liste complète
    *  des lignes à chaque émission (le client remplace son état en bloc). */
   modeFlow?: import("./types").ModeFlowRow[];
@@ -649,6 +653,19 @@ ${compact.summary}`,
  *  runAssistantTurn (vague 4). Best effort : un échec n'annule jamais le
  *  tour, l'événement outil l'affiche honnêtement dans la bulle (et le
  *  modèle répond sans contexte). Renvoie les sources à joindre au tour. */
+/** Sources du tour et leur origine (Browsing agent §7.8) : le pool (bouton
+ *  Web) garde la priorité sur les pages consultées par l'agent — ses sources
+ *  sont numérotées et citées [n] par le modèle ; sans aucune page, aucune
+ *  source (jamais d'invention). */
+function sourcesEtOrigine(
+  pool: WebSource[] | undefined,
+  pages: BrowseHit[]
+): { sources: WebSource[] | undefined; origin: "pool" | "tools" | undefined } {
+  if (pool?.length) return { sources: pool, origin: "pool" };
+  const duTour = sourcesDuTour(pages);
+  return duTour.length ? { sources: duTour, origin: "tools" } : { sources: pool, origin: undefined };
+}
+
 async function runWebSearchStage(
   opts: { webSearch?: boolean; content: string },
   connector: HermesConnector,
@@ -775,6 +792,7 @@ function persistDoneTurn({
   modeTagOut,
   modeFlowOut,
   webSources,
+  sourcesOrigin,
   stopped,
   tracker,
 }: {
@@ -799,6 +817,9 @@ function persistDoneTurn({
   modeTagOut: string | undefined;
   modeFlowOut: import("./types").ModeFlowRow[] | undefined;
   webSources: WebSource[] | undefined;
+  /** Browsing agent (§7.8) : origine des sources (« tools » = pages
+   *  consultées par l'agent ; « pool » = pré-recherche du bouton Web). */
+  sourcesOrigin?: "pool" | "tools";
   stopped: boolean;
   tracker: ArtifactTracker;
 }) {
@@ -828,8 +849,10 @@ function persistDoneTurn({
     modeFlow: modeFlowOut,
     // F-21 : jetons réels quand l'API les renvoie (pool de clés)
     usage: result.usage,
-    // F-12 : sources de la recherche web du tour
+    // F-12 : sources de la recherche web du tour (pool) — ou, en gateway,
+    // les pages réellement consultées par l'agent (Browsing agent §7.8).
     sources: webSources,
+    sourcesOrigin,
     ...(opts.versionGroup
       ? { versionGroup: opts.versionGroup, versionIndex: versionIndex ?? 1, versionActive: 1 }
       : {}),
@@ -850,6 +873,7 @@ function persistDoneTurn({
     modeFlow: modeFlowOut,
     usage: result.usage,
     sources: webSources,
+    sourcesOrigin,
     ...(opts.versionGroup
       ? { versions: { group: opts.versionGroup, index: versionIndex ?? 1, count: versionIndex ?? 1 } }
       : {}),
@@ -881,6 +905,7 @@ function persistFailedTurn({
   toolEvents,
   usedModel,
   webSources,
+  sourcesOrigin,
   tracker,
   controller,
   liveClose,
@@ -897,6 +922,7 @@ function persistFailedTurn({
   toolEvents: ToolEvent[];
   usedModel: string;
   webSources: WebSource[] | undefined;
+  sourcesOrigin?: "pool" | "tools";
   tracker: ArtifactTracker;
   controller: AbortController;
   liveClose: () => void;
@@ -927,6 +953,7 @@ function persistFailedTurn({
       // F-12 : la recherche a eu lieu avant l'échec — le partiel garde
       // ses sources (l'événement outil est déjà dans toolEvents).
       sources: webSources,
+      sourcesOrigin,
       ...(opts.versionGroup
         ? { versionGroup: opts.versionGroup, versionIndex: versionIndex ?? 1, versionActive: 1 }
         : {}),
@@ -1009,6 +1036,7 @@ const runAssistantTurn = async (
     reasoning: "",
     status: "Hermes réfléchit…",
     toolEvents: [],
+    browse: [],
   });
 
   // Historique : tout ce qui précède le dernier message utilisateur.
@@ -1036,7 +1064,7 @@ const runAssistantTurn = async (
   // Ré-attache : maintient l'instantané du tour en vol (contenu/reasoning
   // accumulés + patch optionnel). No-op si un tour plus récent a déjà
   // repris la clé (même garde que running.delete dans le finally).
-  const liveSync = (patch?: Partial<Pick<LiveTurnWire, "status" | "toolEvents" | "modeFlow">>) => {
+  const liveSync = (patch?: Partial<Pick<LiveTurnWire, "status" | "toolEvents" | "modeFlow" | "browse">>) => {
     const cur = liveTurns.get(turnKey);
     if (!cur || cur.messageId !== messageId) return;
     liveTurns.set(turnKey, {
@@ -1122,6 +1150,23 @@ const runAssistantTurn = async (
   // Best effort : un échec n'annule jamais le tour, l'événement outil
   // l'affiche honnêtement dans la bulle (et le modèle répond sans contexte).
   let webSources: WebSource[] | undefined;
+  let sourcesOrigin: "pool" | "tools" | undefined;
+  // Browsing agent (§7.8) : les pages consultées par l'agent, tirées des
+  // trames d'outils du tour gateway (browse-sources.ts) — servies en direct
+  // à la pastille du composer, puis persistées comme sources du message.
+  // Aucune page => aucune source : jamais de pastille vide, jamais de
+  // citation inventée.
+  const browseHits: BrowseHit[] = [];
+  const emitBrowse = (hit: BrowseHit) => {
+    browseHits.push(hit);
+    liveSync({ browse: [...browseHits] });
+    io.emit("stream:browse", {
+      conversationId,
+      messageId,
+      hit,
+      ...(varianteSeule(variant)),
+    });
+  };
   const emitTool = creerEmetteurOutil({
     toolEvents,
     io,
@@ -1207,11 +1252,16 @@ const runAssistantTurn = async (
         diffuserStatus,
         diffuserRaisonnement,
         emitTool,
+        emitBrowse,
         writtenFiles,
         localSystemPrompt,
         gatewayContextSection,
       });
     }
+
+    // Browsing agent (§7.8) : pages des outils ou sources du pool — une
+    // seule règle, portée par sourcesEtOrigine.
+    ({ sources: webSources, origin: sourcesOrigin } = sourcesEtOrigine(webSources, browseHits));
 
     // Flush final du contenu restant
     contentAcc = result.content || contentAcc;
@@ -1283,6 +1333,7 @@ const runAssistantTurn = async (
       modeTagOut,
       modeFlowOut,
       webSources,
+      sourcesOrigin,
       stopped,
       tracker,
     });
@@ -1300,6 +1351,7 @@ const runAssistantTurn = async (
       toolEvents,
       usedModel,
       webSources,
+      sourcesOrigin,
       tracker,
       controller,
       liveClose,
@@ -1568,11 +1620,13 @@ async function runConnecteurStage(ctx: {
   diffuserStatus: (status: string) => void;
   diffuserRaisonnement: (delta: string) => void;
   emitTool: (event: { name: string; status: "running" | "done" | "error"; detail?: string }) => void;
+  /** Browsing agent (§7.8) : page consultée poussée à la pastille en direct. */
+  emitBrowse: (hit: BrowseHit) => void;
   writtenFiles: Map<string, string>;
   localSystemPrompt: (conversationId: string) => string;
   gatewayContextSection: (conversationId: string) => string | null;
 }) {
-  const { conversationId, opts, history, model, turnModelId, attachments, store, connector, signal, modeSection, webSources, avalerDelta, diffuserStatus, diffuserRaisonnement, emitTool, writtenFiles, localSystemPrompt, gatewayContextSection } = ctx;
+  const { conversationId, opts, history, model, turnModelId, attachments, store, connector, signal, modeSection, webSources, avalerDelta, diffuserStatus, diffuserRaisonnement, emitTool, emitBrowse, writtenFiles, localSystemPrompt, gatewayContextSection } = ctx;
       // Bascule sessions natives (75) : voir resoudreSessionMoteur (P3).
       const motorSessionId = await resoudreSessionMoteur(
         connector,
@@ -1620,6 +1674,7 @@ async function runConnecteurStage(ctx: {
         onReasoning: diffuserRaisonnement,
         onStatus: diffuserStatus,
         onToolEvent: (event) => emitTool(event),
+        onBrowse: (hit) => emitBrowse(hit),
         onFileWrite: (info) => {
           writtenFiles.set(normalizeWrittenPath(info.path), info.path);
         },

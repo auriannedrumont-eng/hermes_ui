@@ -15,7 +15,7 @@ import type { ConversationMode, ModeConfig } from "@/lib/modes";
 export type { ConversationMode, ModeConfig };
 
 // ── Ré-exports du protocole partagé (source unique front ↔ back) ────────
-import type { ToolEvent } from "../../mini-services/hermes-chat/shared/chat-protocol";
+import type { BrowseHit, ToolEvent } from "../../mini-services/hermes-chat/shared/chat-protocol";
 
 export * from "../../mini-services/hermes-chat/shared/chat-protocol";
 export { resolveMode, CONVERSATION_MODES } from "../../mini-services/hermes-chat/shared/chat-protocol";
@@ -54,6 +54,9 @@ export interface StreamingState {
   reasoning: string;
   status: string | null;
   toolEvents: ToolEvent[];
+  /** Browsing agent (§7.8) : pages consultées par l'agent pendant ce tour
+   *  (événement stream:browse) — alimente la pastille du composer. */
+  browse: BrowseHit[];
 }
 
 /** Activité outil d'un tour — encart terminal du panneau artefacts. */

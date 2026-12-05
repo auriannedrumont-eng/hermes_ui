@@ -24,6 +24,7 @@ import {
 } from "@/lib/stream-store";
 import { getSocket } from "@/lib/socket";
 import type {
+  BrowseHit,
   ChatMessage,
   ConversationMeta,
   ModeFlowRow,
@@ -102,6 +103,13 @@ type PayloadStreamStatus = {
     messageId: string | null;
     status: string;
     variant?: "a" | "b";
+};
+
+type PayloadStreamBrowse = {
+  conversationId: string;
+  messageId: string;
+  hit: BrowseHit;
+  variant?: "a" | "b";
 };
 
 type PayloadStreamTool = {
@@ -211,6 +219,7 @@ function ouvrirStream(
           reasoning: "",
           status: "Hermes réfléchit…",
           toolEvents: [],
+          browse: [],
         },
       }),
       { flush: true, reopen: true }
@@ -288,6 +297,23 @@ function ajouterEvenementOutil(
         ...prev,
         [p.messageId]: { ...s, toolEvents: [...s.toolEvents, p.event], status: null },
       };
+    });
+}
+
+/** Browsing agent (§7.8) : une page consultée s'ajoute au tour en vol de SA
+ *  conversation (même garde que les autres handlers stream:*). Dédoublonnage
+ *  par URL : la pastille compte des PAGES, pas des appels d'outil. */
+function ajouterPageConsultee(
+  { activeIdRef, setStreamsRecord }: Pick<DepsStream, "activeIdRef" | "setStreamsRecord">,
+  p: PayloadStreamBrowse
+) {
+    if (p.conversationId !== activeIdRef.current) return;
+    if (!p.hit?.url) return;
+    setStreamsRecord((prev) => {
+      const s = prev[p.messageId];
+      if (!s) return prev;
+      if (s.browse.some((b) => b.url === p.hit.url)) return prev;
+      return { ...prev, [p.messageId]: { ...s, browse: [...s.browse, p.hit] } };
     });
 }
 
@@ -526,6 +552,9 @@ export function useChatStream({ activeIdRef, setMessages, refreshConversations }
   const onStreamTool = (p: PayloadStreamTool) =>
     ajouterEvenementOutil({ activeIdRef, setStreamsRecord }, p);
 
+  const onStreamBrowse = (p: PayloadStreamBrowse) =>
+    ajouterPageConsultee({ activeIdRef, setStreamsRecord }, p);
+
   const onStreamDone = (p: PayloadStreamDone) =>
     cloreStream(
       { activeIdRef, refreshConversations, setMessages, setModeFlowLive, setStreamsRecord, setTurnError },
@@ -576,6 +605,7 @@ export function useChatStream({ activeIdRef, setMessages, refreshConversations }
     onStreamReasoning,
     onStreamStatus,
     onStreamTool,
+    onStreamBrowse,
     onStreamDone,
     onStreamError,
     onModeFlow,

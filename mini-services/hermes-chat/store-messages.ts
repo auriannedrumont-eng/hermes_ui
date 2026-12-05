@@ -580,6 +580,7 @@ function lireMessages(this: Store, conversationId: string): ChatMessage[] {
               }
             : undefined,
         sources: parseJsonWire<WebSource[] | undefined>(r.sources, undefined),
+        sourcesOrigin: (r.sources_origin as "pool" | "tools" | null) ?? undefined,
       }));
 }
 function ajouterMessage(this: Store,
@@ -596,7 +597,7 @@ function ajouterMessage(this: Store,
       const createdAt = msg.createdAt ?? new Date().toISOString();
       this.db
         .query(
-          "INSERT INTO messages (id, conversation_id, role, content, reasoning, tool_events, attachments, model, created_at, stopped, variant, version_group, version_index, version_active, usage_input, usage_output, usage_cost, sources, mode_tag, mode_flow) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          "INSERT INTO messages (id, conversation_id, role, content, reasoning, tool_events, attachments, model, created_at, stopped, variant, version_group, version_index, version_active, usage_input, usage_output, usage_cost, sources, sources_origin, mode_tag, mode_flow) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )
         .run(
           id,
@@ -617,6 +618,7 @@ function ajouterMessage(this: Store,
           msg.usage?.output ?? null,
           msg.usage?.cost ?? null,
           msg.sources ? JSON.stringify(msg.sources) : null,
+          msg.sourcesOrigin ?? null,
           (msg as { modeTag?: string }).modeTag ?? null,
           (msg as { modeFlow?: ModeFlowRow[] }).modeFlow?.length
             ? JSON.stringify((msg as { modeFlow?: ModeFlowRow[] }).modeFlow)
@@ -833,6 +835,7 @@ function lireMessage(this: Store, conversationId: string, messageId: string): Ch
               }
             : undefined,
         sources: parseJsonWire<WebSource[] | undefined>(r.sources, undefined),
+        sourcesOrigin: (r.sources_origin as "pool" | "tools" | null) ?? undefined,
       };
 }
 
@@ -1155,6 +1158,7 @@ function buildForkSearchMethods(): Pick<
             // dans la branche).
             usage: m.usage,
             sources: m.sources,
+            sourcesOrigin: m.sourcesOrigin,
           });
           messageIdMap.set(m.id, copy.id);
         }

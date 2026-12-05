@@ -222,11 +222,17 @@ function ActionButton({
   );
 }
 
-// ── Sources citées (F-12) — rangée cliquable sous la réponse ───────────
-function SourcesRow({ sources }: { sources: WebSource[] }) {
+// ── Sources citées (F-12) / pages consultées (Browsing agent §7.8) ─────
+// La rangée est la MÊME ; son nom dit la vérité : le pool numérote des
+// sources que le modèle cite [n], l'agent gateway a consulté des pages qu'il
+// ne cite pas forcément.
+function SourcesRow({ sources, origine }: { sources: WebSource[]; origine?: "pool" | "tools" }) {
+  const consultations = origine === "tools";
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
-      <span className="text-muted-foreground">Sources :</span>
+      <span className="text-muted-foreground">
+        {consultations ? `Pages consultées (${sources.length}) :` : "Sources :"}
+      </span>
       {sources.map((s) => (
         <a
           key={s.n}
@@ -236,7 +242,7 @@ function SourcesRow({ sources }: { sources: WebSource[] }) {
           title={`${s.title}\n${s.snippet}`}
           className="max-w-[280px] truncate rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-muted-foreground transition-colors hover:border-hermes/60 hover:text-hermes-text"
         >
-          [{s.n}] {s.title}
+          {consultations ? s.title : `[${s.n}] ${s.title}`}
         </a>
       ))}
     </div>
@@ -609,7 +615,7 @@ export const MessageBubble = memo(function MessageBubble({
 
         {/* F-12 — sources de la recherche web : cliquables, titre au survol */}
         {!isStreaming && message.sources?.length ? (
-          <SourcesRow sources={message.sources} />
+          <SourcesRow sources={message.sources} origine={message.sourcesOrigin} />
         ) : null}
 
         {/* F-21 — jetons & coût du message (repliable) : réels quand

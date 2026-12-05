@@ -12,7 +12,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { ModeFlowRow, StreamingState, ToolEvent } from "@/lib/chat-types";
+import type { BrowseHit, ModeFlowRow, StreamingState, ToolEvent } from "@/lib/chat-types";
 
 // ── L'état du store (une seule source de vérité, hors React) ───────────
 
@@ -44,6 +44,12 @@ const turnToolsCache = new Map<
   string,
   { ref: ToolEvent[]; result: { events: ToolEvent[]; live: boolean } }
 >();
+
+// Cache de référence du hook useStreamBrowse (Browsing agent §7.8) — même
+// contrat que turnToolsCache : référence stable tant que le tableau ne change
+// pas, sinon re-render en boucle du consommateur.
+const browseCache = new Map<string, { ref: BrowseHit[]; result: BrowseHit[] }>();
+const AUCUNE_PAGE: BrowseHit[] = [];
 
 function emit() {
   for (const l of Array.from(listeners)) l();
@@ -142,6 +148,7 @@ export const streamStore = {
    *  orpheline. Seul un stream:start ({ reopen: true }) rouvre. */
   reset() {
     turnToolsCache.clear();
+    browseCache.clear();
     // Revue P1-P7 : les deltas PENDANTS du tour quitté sont JETÉS —
     // l'ancien flushRecord() avant EMPTY provoquait un re-rendu inutile
     // avec d'anciens deltas (l'état vide arrive juste après).
@@ -240,6 +247,29 @@ export function useStreamTurnTools(
       return result;
     },
     () => null
+  );
+}
+
+/** Pages consultées par l'agent dans le tour d'un message (Browsing agent
+ *  §7.8) — consommé par la pastille du composer : elle suit chaque
+ *  stream:browse SANS re-rendre page.tsx. Tour fini → plus d'entrée dans le
+ *  registre → tableau vide (la pastille disparaît d'elle-même). */
+export function useStreamBrowse(messageId?: string): BrowseHit[] {
+  return useSyncExternalStore(
+    streamStore.subscribe,
+    () => {
+      if (!messageId) return AUCUNE_PAGE;
+      const s = snapshot.streamsRecord[messageId];
+      if (!s) {
+        browseCache.delete(messageId);
+        return AUCUNE_PAGE;
+      }
+      const cached = browseCache.get(messageId);
+      if (cached && cached.ref === s.browse) return cached.result;
+      browseCache.set(messageId, { ref: s.browse, result: s.browse });
+      return s.browse;
+    },
+    () => AUCUNE_PAGE
   );
 }
 

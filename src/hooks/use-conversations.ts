@@ -251,6 +251,7 @@ type OuvertureAck = {
             reasoning?: string;
             status?: string | null;
             toolEvents?: ToolEvent[];
+            browse?: import("@/lib/chat-types").BrowseHit[];
             modeFlow?: import("@/lib/chat-types").ModeFlowRow[];
           }[];
 };
@@ -369,6 +370,7 @@ function surOuverture(id: string, deps: DepsAckOuverture) {
                     reasoning: t.reasoning ?? "",
                     status: t.status ?? null,
                     toolEvents: t.toolEvents ?? [],
+                    browse: t.browse ?? [],
                   },
                 },
           { reopen: true }

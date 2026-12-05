@@ -69,6 +69,7 @@ export type ChatSocketEventsDeps = {
   | "onStreamReasoning"
   | "onStreamStatus"
   | "onStreamTool"
+  | "onStreamBrowse"
   | "onStreamDone"
   | "onStreamError"
   | "onModeFlow"
@@ -459,6 +460,7 @@ export function useChatSocketEvents(deps: ChatSocketEventsDeps) {
     onStreamReasoning,
     onStreamStatus,
     onStreamTool,
+    onStreamBrowse,
     onStreamDone,
     onStreamError,
     onModeFlow,
@@ -609,6 +611,7 @@ export function useChatSocketEvents(deps: ChatSocketEventsDeps) {
     socket.on("stream:reasoning", onStreamReasoning);
     socket.on("stream:status", onStreamStatus);
     socket.on("stream:tool", onStreamTool);
+    socket.on("stream:browse", onStreamBrowse);
     socket.on("stream:done", onStreamDone);
     socket.on("stream:error", onStreamError);
     socket.on("conversations:deleted", onConversationsDeleted);
@@ -664,6 +667,7 @@ export function useChatSocketEvents(deps: ChatSocketEventsDeps) {
       socket.off("stream:reasoning", onStreamReasoning);
       socket.off("stream:status", onStreamStatus);
       socket.off("stream:tool", onStreamTool);
+      socket.off("stream:browse", onStreamBrowse);
       socket.off("stream:done", onStreamDone);
       socket.off("stream:error", onStreamError);
       socket.off("conversations:deleted", onConversationsDeleted);
