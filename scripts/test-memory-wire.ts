@@ -17,7 +17,9 @@ import { join } from "node:path";
 import { io, type Socket } from "socket.io-client";
 
 const base = process.argv[2] ?? "http://127.0.0.1:3003";
-const DB = join(import.meta.dir, "..", "db", "hermes-chat.sqlite");
+// La base contrôlée est celle du SERVICE visé : HERMES_CHAT_DB quand un harnais
+// en pose une (service jetable), sinon la base de dev du dépôt.
+const DB = process.env.HERMES_CHAT_DB ?? join(import.meta.dir, "..", "db", "hermes-chat.sqlite");
 
 function emitArite(
   socket: Socket,
@@ -74,9 +76,10 @@ socket.on("connect", async () => {
   const db = new Database(DB, { readonly: true });
   const row = db
     .query("SELECT value FROM settings WHERE key = 'hermes.memory.notes'")
-    .get() as { value: string };
+    .get() as { value: string } | null;
   db.close();
-  const propre = row.value === "";
+  // Ligne absente = jamais écrite (ou retirée) : base propre aussi.
+  const propre = !row || row.value === "";
   console.log(`${propre ? "✓" : "✗"} nettoyage (base = "")`);
   ok = ok && propre;
   socket.disconnect();

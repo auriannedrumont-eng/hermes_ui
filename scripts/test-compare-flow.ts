@@ -97,6 +97,25 @@ function waitOneEnd(conversationId: string, timeoutMs = 120_000) {
   });
 }
 
+/** Attend n `stream:start` (les variantes d'une comparaison) sur une conversation. */
+function waitStarts(conversationId: string, expected = 2, timeoutMs = 30_000): Promise<string[]> {
+  return new Promise((resolve) => {
+    const variants: string[] = [];
+    const timer = setTimeout(() => finish(), timeoutMs);
+    function finish() {
+      clearTimeout(timer);
+      socket.off("stream:start", onStart);
+      resolve(variants);
+    }
+    const onStart = (p: { conversationId: string; variant?: string }) => {
+      if (p.conversationId !== conversationId) return;
+      variants.push(p.variant ?? "");
+      if (variants.length >= expected) finish();
+    };
+    socket.on("stream:start", onStart);
+  });
+}
+
 /** État partagé entre scénarios, créé une fois dans main et passé par référence. */
 interface CompareFlowState {
   convId: string;
@@ -180,12 +199,16 @@ async function scenarioGardesEnVol() {
   createdConversationIds.push(conv.conversation.id);
   const id = conv.conversation.id;
   const end = waitCompareEnd(id);
+  const enVol = waitStarts(id, 2);
   await emit("chat:send", {
     conversationId: id,
     content: "Écris un paragraphe de huit lignes sur l'histoire des cartes marines.",
     compare: [MODEL_A, MODEL_B],
   });
-  await sleep(2500); // les deux tours sont en vol
+  // Les deux tours sont en vol dès leurs stream:start. L'ancien sommeil fixe
+  // (2,5 s) laissait un faux moteur — 1,5 s par tour — déjà terminé : la garde
+  // n'avait alors plus rien à refuser.
+  await enVol;
   const rSend = await emit("chat:send", { conversationId: id, content: "autre" });
   check("chat:send refusé pendant comparaison", Boolean(rSend?.error));
   const rReg = await emit("chat:regenerate", { conversationId: id });

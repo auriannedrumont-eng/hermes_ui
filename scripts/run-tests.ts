@@ -19,6 +19,18 @@
 //                                         moteur (clés fournisseur ou agent) —
 //                                         avec le faux moteur de base, ils
 //                                         échouent chez eux, c'est attendu.
+//   bun scripts/run-tests.ts --e2e --iso → la suite E2E sur une pile JETABLE
+//                                         PRIVÉE (service 3313/3314, base et
+//                                         artefacts jetables, faux moteur
+//                                         local, passerelle de l'agent
+//                                         épinglée FERMÉE) pendant que la
+//                                         pile du lanceur vit : c'est la
+//                                         RÉFÉRENCE E2E. Les bancs gardent
+//                                         leur port 3003 en dur, un
+//                                         préchargement bun les redirige.
+//                                         Les bancs à contenu de réponse
+//                                         et le banc navigateur sont
+//                                         IGNORÉS, avec leur motif.
 //   bun scripts/run-tests.ts --qa-dom   → chaîne les scripts/qa-*-dom.ts
 //                                         (pile complète + navigateur requis,
 //                                         hors CI)
@@ -56,6 +68,14 @@ interface Result {
   detail?: string;
 }
 
+/** Mode isolé : les bancs qui apportent LEUR faux moteur passent EN TÊTE,
+ *  avant le semis du faux moteur commun (différé — voir runSelected). */
+function ordreIso(e2e: TestEntry[], iso: boolean): TestEntry[] {
+  if (!iso) return e2e;
+  const propre = (t: TestEntry) => Number(MOTEUR_PROPRE.has(basename(t.file)));
+  return [...e2e].sort((a, b) => propre(b) - propre(a));
+}
+
 /** Un banc à exécuter, éventuellement adossé à un service de fixture. */
 type TestEntry = { file: string; fixture?: (typeof SERVICE_FIXTURES)[string] };
 
@@ -67,7 +87,15 @@ interface RunnerContext {
   e2e: TestEntry[];
   e2eSelected: TestEntry[];
   wantQaDom: boolean;
+  /** Mode isolé (--iso) : pile jetable privée, préchargement de redirection. */
+  wantIso: boolean;
   e2eRunnable: boolean;
+  /** Faux moteur commun semé (mode isolé : différé — voir runSelected). */
+  moteurSeme: boolean;
+  /** Pile jetable du mode isolé : démarrage tenté (voir runSelected). */
+  pileIsoLancee: boolean;
+  /** Dossier jetable retiré en fin de course ("" : rien à retirer). */
+  dbDir: string;
   sharedProc: ReturnType<typeof spawn> | null;
   sharedLog: string;
 }
@@ -117,6 +145,38 @@ const E2E_MOCK_PORT = 4619;
 const E2E_DB_DIR = join(ROOT, "db-test-e2e");
 let e2eMockServer: ReturnType<typeof createServer> | null = null;
 
+// ── Mode isolé (--iso) : pile jetable PRIVÉE, jamais 3003/3004 ───────────
+// La pile du lanceur tient 3003/3004 AVEC jeton et porte la base RÉELLE de
+// l'utilisatrice : s'y brancher, c'est des bancs refusés (« jeton invalide »)
+// et, sans jeton, des écritures chez elle. Le service jetable vit sur
+// 3313/3314 ; les bancs codent 3003/3004 en dur, `e2e-redirection.ts`
+// (préchargement bun) les redirige. La passerelle de l'agent est épinglée
+// FERMÉE (voir envPileIso).
+const ISO_PORT = 3313;
+const ISO_FILES_PORT = 3314;
+/** Port FERMÉ : rien ne l'écoute — la passerelle reste « non détectée ». */
+const ISO_GATEWAY_PORT = 9199;
+const ISO_DB_DIR = join(ROOT, "db-test-e2e-iso");
+const E2E_PRELOAD = join(SCRIPTS, "e2e-redirection.ts");
+/** Bancs qui apportent LEUR propre faux moteur : ils passent AVANT le semis
+ *  du faux moteur commun (sinon « déjà dans la liste » et modèle par défaut
+ *  volé — 13 échecs lus au tri du 05/12). */
+const MOTEUR_PROPRE = new Set([
+  "test-cost-flow.ts",
+  "test-pool-flow.ts",
+  "test-providers-flow.ts",
+  "test-web-flow.ts",
+]);
+/** Bancs qu'aucun faux moteur ne satisfait : ignorés (neutre, motif affiché)
+ *  en mode isolé — ils restent dans la suite --e2e ordinaire. */
+const ISO_IGNORES: Record<string, string> = {
+  "test-artifact-flow.ts": "exige le vrai moteur (artefacts produits)",
+  "test-expert-flow.ts": "exige le vrai moteur (contenu et troncature de la réponse)",
+  "test-memory-flow.ts": "exige le vrai moteur (réponse citant la mémoire)",
+  "test-system-prompt-flow.ts": "exige le vrai moteur (réponse orientée par le prompt)",
+  "test-single-tab.ts": "exige l'interface servie et un navigateur",
+};
+
 function startE2eMockLlm(): Promise<void> {
   return new Promise((resolve) => {
     e2eMockServer = createServer((req, res) => {
@@ -162,10 +222,10 @@ function startE2eMockLlm(): Promise<void> {
   });
 }
 
-/** Déclare le faux moteur au service E2E (socket éphémère, jeton absent). */
-async function seedE2eProvider(): Promise<boolean> {
+/** Déclare le faux moteur au service E2E visé (socket éphémère, jeton absent). */
+async function seedE2eProvider(port: number): Promise<boolean> {
   return new Promise((resolve) => {
-    const socket = io("http://127.0.0.1:3003", { transports: ["websocket"], timeout: 8000 });
+    const socket = io(`http://127.0.0.1:${port}`, { transports: ["websocket"], timeout: 8000 });
     const done = (ok: boolean) => {
       socket.disconnect();
       resolve(ok);
@@ -202,6 +262,51 @@ async function seedE2eProvider(): Promise<boolean> {
   });
 }
 
+/** Sème un dossier ET une conversation dans la base du service visé. Depuis
+ *  le verrou « première conversation rangée » (25/11), conversations:create
+ *  sans dossier est REFUSÉ sur base vide et le banc qui en dépend pend. Un
+ *  événement SANS payload (projects:list, conversations:list) prend l'ack
+ *  comme SEUL argument : un `null` en payload fait expirer la sonde. */
+function seedE2eDossier(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = io(`http://127.0.0.1:${port}`, { transports: ["websocket"], timeout: 8000 });
+    const emit = (ev: string, payload?: unknown) =>
+      new Promise<any>((r) => {
+        if (payload === undefined) socket.emit(ev, (res: any) => r(res ?? {}));
+        else socket.emit(ev, payload, (res: any) => r(res ?? {}));
+      });
+    const fin = (ok: boolean) => {
+      socket.disconnect();
+      resolve(ok);
+    };
+    const fail = setTimeout(() => fin(false), 15000);
+    socket.on("connect", async () => {
+      try {
+        if (((await emit("projects:list")).projects ?? []).length === 0) {
+          await emit("projects:create", { name: "Dossier de semence E2E" });
+        }
+        const projets = (await emit("projects:list")).projects ?? [];
+        if (((await emit("conversations:list")).conversations ?? []).length === 0) {
+          await emit("conversations:create", {
+            projectId: projets[0]?.id ?? null,
+            title: "Conversation de semence E2E",
+          });
+        }
+        const conversations = (await emit("conversations:list")).conversations ?? [];
+        clearTimeout(fail);
+        fin(conversations.length > 0);
+      } catch {
+        clearTimeout(fail);
+        fin(false);
+      }
+    });
+    socket.on("connect_error", () => {
+      clearTimeout(fail);
+      fin(false);
+    });
+  });
+}
+
 /** Démarre un service de fixture et attend qu'il écoute. */
 async function startFixture(cfg: { port: number; filesPort: number; token?: string }): Promise<ReturnType<typeof spawn>> {
   const child = spawn(
@@ -226,18 +331,70 @@ async function startFixture(cfg: { port: number; filesPort: number; token?: stri
   return child;
 }
 
+/** Retire de l'env les variables HERMES_* : seulement le jeton et les ports
+ *  pour un banc ordinaire ; TOUTES pour la pile jetable et ses bancs (la
+ *  maison d'une session Hermes voisine n'est pas la nôtre). */
+function sansHermes(tout: boolean): Record<string, string | undefined> {
+  const jetonEtPorts = [
+    "HERMES_CHAT_PORT",
+    "HERMES_CHAT_FILES_PORT",
+    "HERMES_SERVICE_TOKEN",
+    "NEXT_PUBLIC_SERVICE_TOKEN",
+  ];
+  const env: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (v === undefined) continue;
+    if (tout ? k.startsWith("HERMES_") : jetonEtPorts.includes(k)) continue;
+    env[k] = v;
+  }
+  return env;
+}
+
 /** Env déterministe pour les tests : les réglages HERMES_* hérités du shell
  *  ne doivent pas influencer le verdict (jeton, ports, mode). */
 function testEnv(): NodeJS.ProcessEnv {
-  const { HERMES_CHAT_PORT, HERMES_CHAT_FILES_PORT, HERMES_SERVICE_TOKEN, NEXT_PUBLIC_SERVICE_TOKEN, ...rest } =
-    process.env as Record<string, string | undefined>;
-  return rest as NodeJS.ProcessEnv;
+  return sansHermes(false) as NodeJS.ProcessEnv;
+}
+
+/** Env du service jetable du mode isolé : aucune HERMES_* héritée, base et
+ *  artefacts jetables, passerelle de l'agent épinglée FERMÉE par la couture
+ *  QA (HERMES_GATEWAY_ATTACH_JSON : ticket et URL d'un port que rien
+ *  n'écoute — sans elle, `gateway attach --json` trouve la passerelle
+ *  VIVANTE et les tours des bancs partiraient chez l'agent de l'utilisatrice). */
+function envPileIso(): NodeJS.ProcessEnv {
+  return {
+    ...sansHermes(true),
+    HERMES_CHAT_PORT: String(ISO_PORT),
+    HERMES_CHAT_FILES_PORT: String(ISO_FILES_PORT),
+    HERMES_CHAT_DB: join(ISO_DB_DIR, "hermes-chat.sqlite"),
+    HERMES_ARTIFACTS_DIR: join(ISO_DB_DIR, "artifacts"),
+    HERMES_AGENT_GATEWAY_PORT: String(ISO_GATEWAY_PORT),
+    HERMES_GATEWAY_ATTACH_JSON: JSON.stringify({
+      ticket: "e2e-iso-sans-agent",
+      url: `ws://127.0.0.1:${ISO_GATEWAY_PORT}/api/ws`,
+    }),
+  } as NodeJS.ProcessEnv;
+}
+
+/** Env d'un banc E2E du mode isolé : aucune HERMES_* héritée, la même base et
+ *  les mêmes artejets jetables que son service (deux bancs importent le
+ *  store EN PROCESSUS — test-versions-flow, test-storage-flow — et liraient
+ *  sinon la base réelle), et le port de la passerelle fermée : le banc de la
+ *  passerelle attend le MÊME défaut que le service. */
+function isoTestEnv(): NodeJS.ProcessEnv {
+  return {
+    ...sansHermes(true),
+    HERMES_CHAT_DB: join(ISO_DB_DIR, "hermes-chat.sqlite"),
+    HERMES_ARTIFACTS_DIR: join(ISO_DB_DIR, "artifacts"),
+    HERMES_AGENT_GATEWAY_PORT: String(ISO_GATEWAY_PORT),
+  } as NodeJS.ProcessEnv;
 }
 
 async function runOne(
   file: string,
   timeoutMs: number,
   fixture?: { port: number; filesPort: number; token?: string },
+  iso = false,
 ): Promise<Result> {
   const name = basename(file);
   const started = Date.now();
@@ -246,9 +403,10 @@ async function runOne(
   let fixtureProc: ReturnType<typeof spawn> | null = null;
   try {
     if (fixture) fixtureProc = await startFixture(fixture);
-    child = spawn("bun", [file], {
+    // Mode isolé : le préchargement bun redirige 3003/3004 vers la pile jetable.
+    child = spawn("bun", iso ? ["--preload", E2E_PRELOAD, file] : [file], {
       cwd: ROOT,
-      env: testEnv(),
+      env: iso ? isoTestEnv() : testEnv(),
       stdio: "inherit",
       // detached : le kill vise le GROUPE — un test qui a démarré son propre
       // service ne le laisse pas orphelin derrière le timeout.
@@ -293,7 +451,8 @@ async function runOne(
 
 async function main() {
   const args = process.argv.slice(2);
-  const wantE2E = args.includes("--e2e");
+  const wantIso = args.includes("--iso");
+  const wantE2E = args.includes("--e2e") || wantIso;
   const wantQaDom = args.includes("--qa-dom");
   const filter = args.find((a) => !a.startsWith("--"));
 
@@ -312,13 +471,26 @@ async function main() {
     else unit.push(entry);
   }
 
+  // Mode isolé : les bancs qu'aucun faux moteur ne satisfait sont IGNORÉS
+  // (neutre, motif affiché) — ils restent dans la suite --e2e ordinaire.
+  const ignores: Result[] = [];
+  if (wantIso) {
+    for (let i = e2e.length - 1; i >= 0; i--) {
+      const motif = ISO_IGNORES[basename(e2e[i].file)];
+      if (motif) {
+        ignores.push({ name: basename(e2e[i].file), status: "SKIP", ms: 0, detail: motif });
+        e2e.splice(i, 1);
+      }
+    }
+  }
+
   let selected: { file: string; fixture?: (typeof SERVICE_FIXTURES)[string] }[] = [];
   if (wantQaDom) selected = selected.concat(qaDomTests.map((f) => ({ file: f })));
   if (!wantQaDom || filter) {
     // Mode normal (ou filtre explicite) : autonome par défaut, E2E seulement
     // si --e2e. Un filtre traverse les deux suites.
     selected = selected.concat(unit);
-    if (wantE2E || filter) selected = selected.concat(e2e);
+    if (wantE2E || filter) selected = selected.concat(ordreIso(e2e, wantIso));
   }
 
   if (filter) selected = selected.filter((t) => t.file.includes(filter));
@@ -343,17 +515,70 @@ async function main() {
     e2e,
     e2eSelected,
     wantQaDom,
+    wantIso,
     e2eRunnable: e2eSelected.length === 0, // rien à démarrer = rien à bloquer
+    moteurSeme: false,
+    pileIsoLancee: false,
+    dbDir: "",
     sharedProc: null,
     sharedLog: "",
   };
+  ctx.results.push(...ignores);
   await prepareE2eShared(ctx);
   try {
     await runSelected(ctx);
   } finally {
-    stopShared(ctx);
+    await stopShared(ctx);
   }
   reportSummary(ctx);
+}
+
+/** Brancher la sortie du service partagé sur le journal du runner (4 000
+ *  derniers caractères : de quoi diagnostiquer un démarrage raté). */
+function capturerSortie(ctx: RunnerContext): void {
+  for (const s of [ctx.sharedProc!.stdout, ctx.sharedProc!.stderr]) {
+    s?.on("data", (d: Buffer) => {
+      ctx.sharedLog += d.toString();
+      if (ctx.sharedLog.length > 4000) ctx.sharedLog = ctx.sharedLog.slice(-4000);
+    });
+  }
+}
+
+/** Suite E2E annulée : service partagé arrêté, bancs restants IGNORÉS avec
+ *  le motif (neutre — précondition absente), jamais comptés deux fois. */
+function annulerE2e(ctx: RunnerContext, motif: string): void {
+  ctx.sharedProc?.kill();
+  ctx.sharedProc = null;
+  ctx.e2eRunnable = false;
+  for (const t of ctx.e2eSelected) ctx.results.push({ name: basename(t.file), status: "SKIP", ms: 0, detail: motif });
+  ctx.e2eSelected.length = 0; // marqués : la boucle d'exécution ne les exécute plus
+}
+
+/** Mode isolé : service jetable privé + faux moteur local + semence d'un
+ *  dossier et d'une conversation. Le semis du faux moteur COMMUN est différé
+ *  jusqu'au premier banc qui n'apporte pas le sien (runSelected). */
+async function demarrerPileIso(ctx: RunnerContext): Promise<void> {
+  console.log("\n• mode isolé : pile jetable privée (3313/3314, faux moteur local, passerelle fermée)…");
+  await startE2eMockLlm();
+  rmSync(ISO_DB_DIR, { recursive: true, force: true });
+  mkdirSync(ISO_DB_DIR, { recursive: true });
+  ctx.dbDir = ISO_DB_DIR;
+  ctx.sharedProc = spawn("bun", [join(ROOT, "mini-services", "hermes-chat", "index.ts")], {
+    cwd: join(ROOT, "mini-services", "hermes-chat"),
+    env: envPileIso(),
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  capturerSortie(ctx);
+  // Budget large (40 s comme les harnais des tests) : un poste froid ne doit
+  // pas faire rater toute la suite.
+  const up = await waitHttp(`http://127.0.0.1:${ISO_PORT}/socket.io/?EIO=4&transport=polling`, 160);
+  if (!up) {
+    console.error(`service jetable injoignable après démarrage — suite E2E annulée\nsortie du service :\n${ctx.sharedLog.trim() || "(aucune)"}`);
+    annulerE2e(ctx, "service jetable indisponible");
+    return;
+  }
+  ctx.e2eRunnable = await seedE2eDossier(ISO_PORT);
+  if (!ctx.e2eRunnable) annulerE2e(ctx, "semence dossier/conversation impossible");
 }
 
 /**
@@ -365,8 +590,17 @@ async function main() {
  */
 async function prepareE2eShared(ctx: RunnerContext): Promise<void> {
   if (ctx.e2eSelected.length > 0) {
+    // Mode isolé : rien ici — la pile jetable démarre au PREMIER banc E2E
+    // (runSelected). Le banc autonome test-providers-opencode démarre son
+    // propre service sur 3313/3314 : démarrée plus tôt, la pile jetable lui
+    // volait ses ports.
+    if (ctx.wantIso) return;
     const alreadyUp = await waitHttp("http://127.0.0.1:3003/socket.io/?EIO=4&transport=polling", 2);
     if (alreadyUp) {
+      // Instance déjà en place : les bancs s'y branchent (et écrivent dans SA
+      // base). Si c'est la pile du lanceur, ils échouent sur le jeton — la
+      // référence sans risque est `--e2e --iso`.
+      console.log("\n⚠ une instance écoute déjà sur 3003 : les bancs E2E s'y branchent — référence sans risque : --e2e --iso");
       ctx.e2eRunnable = true; // instance de dev déjà en place : on s'y branche
     } else {
       console.log("\n• démarrage du mini-service partagé (3003/3004, faux moteur local) pour la suite E2E…");
@@ -381,76 +615,105 @@ async function prepareE2eShared(ctx: RunnerContext): Promise<void> {
         env: { ...testEnv(), HERMES_CHAT_DB: join(E2E_DB_DIR, "hermes-chat.sqlite") },
         stdio: ["ignore", "pipe", "pipe"],
       });
-      for (const s of [ctx.sharedProc.stdout, ctx.sharedProc.stderr]) {
-        s?.on("data", (d: Buffer) => {
-          ctx.sharedLog += d.toString();
-          if (ctx.sharedLog.length > 4000) ctx.sharedLog = ctx.sharedLog.slice(-4000);
-        });
-      }
+      ctx.dbDir = E2E_DB_DIR;
+      capturerSortie(ctx);
       // Budget large (40 s comme les harnais des tests) : un poste froid ne
       // doit pas faire rater toute la suite.
       const up = await waitHttp("http://127.0.0.1:3003/socket.io/?EIO=4&transport=polling", 160);
       if (up) {
         // Pré-seed du faux moteur : sans clé, chaque tour répondrait
         // noEngineError et la suite échouerait entière (Lot 4).
-        ctx.e2eRunnable = await seedE2eProvider();
+        ctx.e2eRunnable = (await seedE2eProvider(3003)) && (await seedE2eDossier(3003));
         if (!ctx.e2eRunnable) {
-          ctx.sharedProc.kill();
-          ctx.sharedProc = null;
           console.error("pré-seed du faux moteur E2E impossible — suite E2E annulée");
-          for (const t of ctx.e2eSelected)
-            ctx.results.push({ name: t.file.split("/").pop()!, status: "SKIP", ms: 0, detail: "faux moteur non déclaré" });
-          ctx.e2eRunnable = false;
-          ctx.e2eSelected.length = 0;
+          annulerE2e(ctx, "faux moteur non déclaré");
         }
       } else {
-        ctx.sharedProc.kill();
         console.error(`service E2E injoignable après démarrage — suite E2E annulée\nsortie du service :\n${ctx.sharedLog.trim() || "(aucune)"}`);
         // Ne PAS exécuter les tests E2E sans service : ils seraient comptés
         // deux fois (échec virtuel + vraie exécution qui rate aussi). SKIP
         // neutre (précondition absente), le diagnostic est imprimé au-dessus.
-        ctx.sharedProc = null;
-        for (const t of ctx.e2eSelected)
-          ctx.results.push({ name: t.file.split("/").pop()!, status: "SKIP", ms: 0, detail: "service partagé indisponible" });
-        ctx.e2eRunnable = false;
-        ctx.e2eSelected.length = 0; // marqués : la boucle d'exécution ne les exécute plus
+        annulerE2e(ctx, "service partagé indisponible");
       }
     }
   }
 }
 
-/** Exécute les bancs retenus, dans l'ordre de sélection. */
+/** Sème le faux moteur commun une seule fois ; un échec ignore les bancs
+ *  E2E non encore exécutés (jamais comptés deux fois). */
+async function semerMoteurCommun(ctx: RunnerContext): Promise<void> {
+  if (ctx.moteurSeme) return;
+  if (await seedE2eProvider(ISO_PORT)) {
+    ctx.moteurSeme = true;
+    return;
+  }
+  console.error("semis du faux moteur commun impossible — bancs E2E restants ignorés");
+  const faits = new Set(ctx.results.map((r) => r.name));
+  ctx.e2eSelected = ctx.e2eSelected.filter((t) => !faits.has(basename(t.file)));
+  annulerE2e(ctx, "faux moteur commun non déclaré");
+}
+
+/** Exécute les bancs retenus, dans l'ordre de sélection. En mode isolé, le
+ *  faux moteur COMMUN est semé juste avant le premier banc qui n'apporte pas
+ *  le sien (les bancs à moteur propre passent en tête — voir ordreIso). */
 async function runSelected(ctx: RunnerContext): Promise<void> {
   for (const t of ctx.selected) {
-    if (ctx.e2e.includes(t) && !ctx.e2eRunnable) continue; // SKIP déjà compté
-    ctx.results.push(await runOne(t.file, ctx.wantQaDom && !ctx.unit.includes(t) ? 600_000 : 300_000, t.fixture));
+    const iso = ctx.wantIso && ctx.e2e.includes(t);
+    if (iso && !ctx.pileIsoLancee) {
+      // La pile jetable démarre ICI : après les bancs autonomes (l'un d'eux,
+      // test-providers-opencode, occupe 3313/3314 pour son propre service).
+      ctx.pileIsoLancee = true;
+      await demarrerPileIso(ctx);
+    }
+    if (ctx.e2e.includes(t) && !ctx.e2eRunnable) continue; // ignoré : pile ou semis impossible (déjà compté)
+    if (iso && !MOTEUR_PROPRE.has(basename(t.file))) {
+      await semerMoteurCommun(ctx);
+      if (!ctx.e2eRunnable) continue;
+    }
+    const qa = ctx.wantQaDom && !ctx.unit.includes(t);
+    ctx.results.push(await runOne(t.file, qa ? 600_000 : 300_000, t.fixture, iso));
   }
 }
 
 /** Arrête le service partagé, le faux moteur et la base jetable. */
-function stopShared(ctx: RunnerContext): void {
-  ctx.sharedProc?.kill();
+async function stopShared(ctx: RunnerContext): Promise<void> {
+  const proc = ctx.sharedProc;
+  proc?.kill();
   e2eMockServer?.close();
   // Hygiène (audit) : la base jetable de la suite E2E ne doit pas survivre
-  // au passage — db-test-e2e/ s'accumulait à chaque --e2e. Best effort :
-  // sous Windows le fichier SQLite peut rester ouvert un instant après le
-  // kill (échec silencieux, le prochain passage nettoie au départ de toute
-  // façon).
-  if (ctx.sharedProc) {
-    try {
-      rmSync(E2E_DB_DIR, { recursive: true, force: true });
-    } catch {
-      /* fichier encore ouvert : nettoyé au prochain départ */
-    }
+  // au passage — db-test-e2e/ s'accumulait à chaque --e2e. Sous Windows le
+  // fichier SQLite reste ouvert un instant après le kill : on attend la fin
+  // réelle du processus (2 s au plus) et on retente la suppression.
+  if (!ctx.dbDir) return;
+  if (proc) {
+    await new Promise((r) => {
+      proc.once("exit", r);
+      setTimeout(r, 2000);
+    });
+  }
+  try {
+    rmSync(ctx.dbDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch {
+    /* fichier encore ouvert : nettoyé au prochain départ */
   }
 }
 
 /** Résumé final : une ligne par banc, les totaux, puis le code de sortie. */
 function reportSummary(ctx: RunnerContext): void {
+  // Filet : un banc retenu sans verdict ni marque d'ignoré ne doit pas
+  // disparaître du décompte — un « 34/43 » se lirait comme une référence.
+  const vus = new Set(ctx.results.map((r) => r.name));
+  for (const t of ctx.selected) {
+    if (vus.has(basename(t.file))) continue;
+    ctx.results.push({ name: basename(t.file), status: "SKIP", ms: 0, detail: "non exécuté (état du runner — voir ci-dessus)" });
+  }
   const results = ctx.results;
   const failed = results.filter((r) => r.status === "ÉCHEC" || r.status === "TIMEOUT");
   const skipped = results.filter((r) => r.status === "SKIP");
   console.log("\n════════ Résumé ════════");
+  if (ctx.wantIso) {
+    console.log("Mode isolé — pile jetable 3313/3314, faux moteur local, passerelle fermée ; les ignorés portent leur motif.");
+  }
   for (const r of results) {
     const ms = r.ms >= 1000 ? `${(r.ms / 1000).toFixed(1)} s` : `${r.ms} ms`;
     console.log(`${r.status.padEnd(7)}  ${r.name}  (${ms})${r.detail ? ` — ${r.detail}` : ""}`);

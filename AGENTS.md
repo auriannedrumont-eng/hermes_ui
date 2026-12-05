@@ -32,7 +32,9 @@
    datée au journal FORK.md §9 pour toute décision structurante).
 6. **Tests** : les scripts `scripts/test-*-flow.ts` sont la QA de référence —
    lancer ceux du périmètre touché (`bun run scripts/test-…ts`), ne pas tout
-   rejouer à chaque fois.
+   rejouer à chaque fois. Un banc E2E (service sur 3003) ne se lance JAMAIS seul
+   contre la pile vivante : `bun scripts/run-tests.ts --e2e --iso <filtre>` (pile
+   jetable privée — docs/ETAT.md, § Dettes).
 7. **Livrables documents en Markdown uniquement** (demande de l'utilisatrice,
    2026-11-21) : quand elle demande un document — audit, plan, review, rapport,
    synthèse — livrer **un fichier `.md`** (dans le repo sous `docs/`, ou en

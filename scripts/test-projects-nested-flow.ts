@@ -1,14 +1,14 @@
 // Test E2E du flux dossiers imbriqués (F-59) : création racine/sous-dossier,
 // refus de parenté invalide (inconnu, trop profond), création et déplacement
 // de conversation dans un sous-dossier, réordonnancement de frères (positions
-// globales), suppression d'un parent (conversations → « Sans dossier »,
-// sous-dossiers promus racine), troncature à 80, liaison disque (J5 : chemin
-// HOME validé, hors HOME refusé). Complète scripts/test-projects-flow.ts
-// (qui doit rester vert sans modification — non-régression).
+// globales), suppression d'un parent (cascade, décision du 26/11 : le
+// sous-arbre et ses conversations partent avec lui), troncature à 80,
+// liaison disque (J5 : tout dossier EXISTANT se lie, la borne HOME est
+// levée). Complète scripts/test-projects-flow.ts (non-régression).
 import { io } from "socket.io-client";
 import { homedir } from "node:os";
 import { mkdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const socket = io("http://localhost:3003", { transports: ["websocket"] });
 const seen: string[] = [];
@@ -38,10 +38,10 @@ function emit(event: string, payload?: unknown): Promise<any> {
 // relus par un scenario ulterieur (suppression du parent, reordonnancement,
 // nettoyage final). L'objet est cree UNE fois dans `main` et passe par
 // reference : chaque champ ecrit ici est lu plus loin dans le MEME ordre
-// d'appel qu'a HEAD (rootId sert du 1 au 6, subId du 1 au 7, les conversations
-// du 4 au 9, la reponse `linked` seulement au nettoyage — gardee entiere pour
-// que sa garde `linked.project?.id` reste identique a HEAD). Les deux chemins
-// disque sont des constantes posees une fois dans `main`.
+// d'appel (rootId sert du 1 au 6, subId du 1 au 6, les conversations du 4 au
+// 6, `linked` et `hors` seulement au nettoyage — gardes entieres pour que
+// leur garde `project?.id` tienne). Les chemins disque sont des constantes
+// posees une fois dans `main`.
 type Contexte = {
   diskRoot: string;
   diskSub: string;
@@ -50,7 +50,13 @@ type Contexte = {
   sub2Id: string | undefined;
   convSubId: string | undefined;
   convRootId: string | undefined;
+  root2Id: string | undefined;
+  sub3Id: string | undefined;
+  convSub3Id: string | undefined;
   linked: any;
+  /** Dossier EXISTANT hors du HOME : se lie depuis que la borne est levée. */
+  horsHome: string;
+  hors: any;
 };
 
 // Fixtures disque sous le HOME (borne de validation du service) — nettoyees en fin.
@@ -122,34 +128,53 @@ async function scenarioReordonnancementFreres(ctx: Contexte): Promise<void> {
   check("la racine n'a pas bougé de segment", roots.length >= 1, `${roots.length} racine(s)`);
 }
 
-// 6. Suppression du parent : conversations → « Sans dossier », sous-dossiers promus
+// 6. Suppression du dossier parent : CASCADE — décision du 26/11 ((108)) : le
+//    sous-arbre entier part avec lui et ses conversations sont supprimées des
+//    DEUX côtés (interface + moteur). L'ancien contrat F-59 (sous-dossiers
+//    promus racine, conversations → « Sans dossier ») ne survit qu'à la
+//    méthode du store, servie par `projects:unlink` (délier).
 async function scenarioSuppressionParent(ctx: Contexte): Promise<void> {
   const del = await emit("projects:delete", { id: ctx.rootId });
   check("projects:delete ok + liste complète diffusée", del.ok === true && Array.isArray(del.projects));
   const list1 = await emit("projects:list");
-  check("racine disparue", !list1.projects.some((p: any) => p.id === ctx.rootId));
-  check("sous-dossiers PROMUS racine (pas supprimés)", list1.projects.some((p: any) => p.id === ctx.subId && p.parentId == null) && list1.projects.some((p: any) => p.id === ctx.sub2Id && p.parentId == null));
+  const restent = [ctx.rootId, ctx.subId, ctx.sub2Id].filter((id) => list1.projects.some((p: any) => p.id === id));
+  check("racine et sous-dossiers supprimés (cascade)", restent.length === 0, `${restent.length} restant(s)`);
   const convs1 = await emit("conversations:list");
-  const c1 = convs1.conversations.find((c: any) => c.id === ctx.convSubId);
-  const c2 = convs1.conversations.find((c: any) => c.id === ctx.convRootId);
-  check("conv du sous-dossier retombe dans Sans dossier", c1?.projectId == null);
-  check("conv déplacée retombe dans Sans dossier", c2?.projectId == null);
+  const convsRestent = [ctx.convSubId, ctx.convRootId].filter((id) => convs1.conversations.some((c: any) => c.id === id));
+  check("conversations du sous-arbre supprimées", convsRestent.length === 0, `${convsRestent.length} restante(s)`);
 }
 
-// 7. Suppression d'un sous-dossier promu : convs → Sans dossier uniquement
+// 7. Suppression d'un sous-dossier SEUL : ses conversations partent avec
+//    lui, son parent reste
 async function scenarioSuppressionSousDossier(ctx: Contexte): Promise<void> {
-  const delSub = await emit("projects:delete", { id: ctx.subId });
-  check("sous-dossier supprimé", delSub.ok === true);
+  const root2 = await emit("projects:create", { name: "Racine F59 bis" });
+  ctx.root2Id = root2.project.id;
+  const sub3 = await emit("projects:create", { name: "Sous F59 ter", parentId: ctx.root2Id });
+  ctx.sub3Id = sub3.project.id;
+  const conv3 = await emit("conversations:create", { projectId: ctx.sub3Id });
+  ctx.convSub3Id = conv3.conversation.id;
+  const delSub = await emit("projects:delete", { id: ctx.sub3Id });
+  check("sous-dossier supprimé", delSub.ok === true, delSub.error);
+  const list2 = await emit("projects:list");
+  check(
+    "sous-dossier disparu, parent conservé",
+    !list2.projects.some((p: any) => p.id === ctx.sub3Id) && list2.projects.some((p: any) => p.id === ctx.root2Id),
+  );
+  const convs2 = await emit("conversations:list");
+  check("conversation du sous-dossier supprimée avec lui", !convs2.conversations.some((c: any) => c.id === ctx.convSub3Id));
 }
 
-// 8. Liaison disque (J5) : chemin HOME validé, hors HOME refusé
+// 8. Liaison disque (J5) : tout dossier EXISTANT se lie — la borne HOME est
+//    levée ((107), 26/11 : « lier ce que l'on peut naviguer », navigation
+//    tous disques). Un chemin inexistant reste refusé.
 async function scenarioLiaisonDisque(ctx: Contexte): Promise<void> {
   const linked = await emit("projects:create", { name: "Contrats 2026", diskPath: ctx.diskSub });
   check("dossier lié au disque créé", !!linked.project?.id, linked.error ?? "");
   check("disk_path conservé", linked.project?.diskPath === ctx.diskSub, linked.project?.diskPath);
   ctx.linked = linked;
-  const badDisk = await emit("projects:create", { name: "Hors HOME", diskPath: "/tmp" });
-  check("chemin hors HOME refusé", !!badDisk.error, badDisk.error);
+  const hors = await emit("projects:create", { name: "Hors HOME F59", diskPath: ctx.horsHome });
+  check("chemin hors HOME accepté — borne levée ((107))", !!hors.project?.id, hors.error);
+  ctx.hors = hors;
   const weirdDisk = await emit("projects:create", { name: "Chemin fantôme", diskPath: join(ctx.diskRoot, "inexistant") });
   check("chemin inexistant refusé", !!weirdDisk.error, weirdDisk.error);
 }
@@ -157,9 +182,8 @@ async function scenarioLiaisonDisque(ctx: Contexte): Promise<void> {
 // 9. Nettoyage complet
 async function scenarioNettoyage(ctx: Contexte): Promise<void> {
   if (ctx.linked.project?.id) await emit("projects:delete", { id: ctx.linked.project.id });
-  if (ctx.sub2Id) await emit("projects:delete", { id: ctx.sub2Id });
-  await emit("conversations:delete", { id: ctx.convSubId });
-  await emit("conversations:delete", { id: ctx.convRootId });
+  if (ctx.hors.project?.id) await emit("projects:delete", { id: ctx.hors.project.id });
+  if (ctx.root2Id) await emit("projects:delete", { id: ctx.root2Id });
   try {
     rmSync(ctx.diskRoot, { recursive: true, force: true });
   } catch {
@@ -174,14 +198,21 @@ async function scenarioNettoyage(ctx: Contexte): Promise<void> {
 async function main() {
   const diskRoot = join(homedir(), ".hermes-test-f59");
   const diskSub = join(diskRoot, "Contrats 2026");
+  // Le parent du HOME existe toujours et est hors HOME sur tout système.
+  const horsHome = dirname(homedir());
   const ctx: Contexte = {
     diskRoot,
     diskSub,
+    horsHome,
+    hors: {},
     rootId: undefined,
     subId: undefined,
     sub2Id: undefined,
     convSubId: undefined,
     convRootId: undefined,
+    root2Id: undefined,
+    sub3Id: undefined,
+    convSub3Id: undefined,
     linked: {},
   };
 
@@ -202,10 +233,10 @@ async function main() {
   // ── 5. Réordonnancement de frères ───────────────────────────────────────
   await scenarioReordonnancementFreres(ctx);
 
-  // ── 6. Suppression du parent (promotion des sous-dossiers) ──────────────
+  // ── 6. Suppression du parent (cascade du sous-arbre) ─────────────────────
   await scenarioSuppressionParent(ctx);
 
-  // ── 7. Suppression d'un sous-dossier promu ──────────────────────────────
+  // ── 7. Suppression d'un sous-dossier seul ────────────────────────────────
   await scenarioSuppressionSousDossier(ctx);
 
   // ── 8. Liaison disque (J5) ──────────────────────────────────────────────

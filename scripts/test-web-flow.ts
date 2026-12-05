@@ -211,10 +211,14 @@ async function scenarioTourAvecRecherche(ctx: Contexte): Promise<void> {
   try {
     const done = await doneP;
     const web = (done.message?.toolEvents ?? []).filter((e: any) => e.name === "Recherche web");
+    // 24/11 ((94), « spinner sans orphelin ») : un done FERME la carte
+    // « running » du même outil EN PLACE. Le fil persiste donc UNE entrée,
+    // close ; le flux live, lui, a bien montré running PUIS done.
+    const live = toolEvents.filter((e: any) => e.name === "Recherche web");
     check(
-      "événements outil « Recherche web » (running puis done)",
-      web.length >= 2 && web[0].status === "running" && web[web.length - 1].status === "done",
-      web.map((e: any) => `${e.status}(${e.detail})`).join(" → "),
+      "recherche web : running puis done sur le flux, carte fermée en place",
+      live.length >= 2 && live[0].status === "running" && live[live.length - 1].status === "done" && web.length === 1 && web[0].status === "done",
+      `flux : ${live.map((e: any) => e.status).join(" → ")} | persisté : ${web.map((e: any) => `${e.status}(${e.detail})`).join(" → ")}`,
     );
     check(
       "sources persistées sur le message",

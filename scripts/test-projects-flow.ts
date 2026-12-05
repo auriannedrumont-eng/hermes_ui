@@ -92,39 +92,53 @@ async function runRenameReorderScenario(state: ProjectsFlowState) {
   check("projects:reorder", posB === 0 && posA === 1, `Beta=${posB}, Alpha=${posA}`);
 }
 
+/** Clé du tour de réglages : AUTORISÉE par la liste blanche stricte de
+ *  settings:set (revue P1-P7, B7 — une clé libre comme `fork.test` est
+ *  refusée). `hermes.pricing` est sans effet tant que ce n'est pas un JSON
+ *  de tarifs valide ; la valeur d'avant est remise en fin de bloc. */
+const CLE_REGLAGE = "hermes.pricing";
+
 /** Bloc 10 : réglages serveur persistés. */
 async function runSettingsScenario() {
   // 10. Réglages serveur persistés
-  const set1 = await emit("settings:set", { key: "fork.test", value: "v1" });
-  check("settings:set", set1.ok === true);
-  const get1 = await emit("settings:get", { key: "fork.test" });
+  const avant = await emit("settings:get", { key: CLE_REGLAGE });
+  const set1 = await emit("settings:set", { key: CLE_REGLAGE, value: "v1" });
+  check("settings:set", set1.ok === true, set1.error);
+  const get1 = await emit("settings:get", { key: CLE_REGLAGE });
   check("settings:get", get1.value === "v1", get1.value);
-  const set2 = await emit("settings:set", { key: "fork.test", value: "v2" });
-  const get2 = await emit("settings:get", { key: "fork.test" });
+  const set2 = await emit("settings:set", { key: CLE_REGLAGE, value: "v2" });
+  const get2 = await emit("settings:get", { key: CLE_REGLAGE });
   check("settings:set écrase", get2.value === "v2", get2.value);
+  const refuse = await emit("settings:set", { key: "fork.test", value: "x" });
+  check("clé hors liste blanche refusée (B7)", !!refuse.error, refuse.error);
+  await emit("settings:set", { key: CLE_REGLAGE, value: avant.value ?? "" });
 }
 
-/** Bloc 11 : suppression de Beta — ses conversations retombent dans « Sans projet ». */
+/** Bloc 11 : suppression de Beta — cascade : ses conversations partent avec lui. */
 async function runDeletionScenario(state: ProjectsFlowState) {
-  // 11. Suppression de Beta : ses conversations retombent dans « Sans projet »
+  // 11. Suppression de Beta : ses conversations partent avec lui (cascade)
   const moved2 = await emit("conversations:move", { id: state.conv.conversation.id, projectId: state.b.project.id });
   check("pré-suppression : conv dans Beta", moved2.conversation?.projectId === state.b.project.id);
   const del = await emit("projects:delete", { id: state.b.project.id });
   check("projects:delete", del.ok === true);
   const convs2 = await emit("conversations:list");
   const after = convs2.conversations.find((c: any) => c.id === state.conv.conversation.id);
-  check("conv retombe dans Sans projet", after?.projectId == null, JSON.stringify(after?.projectId));
+  // Décision du 26/11 ((108)) : supprimer un dossier purge ses conversations
+  // des DEUX côtés — elles ne « retombent » plus dans « Sans projet ».
+  // L'ancien contrôle (`after?.projectId == null`) passait à vide dès que
+  // la conversation avait disparu.
+  check("conv du dossier supprimée avec lui (cascade)", !after, JSON.stringify(after?.projectId ?? "absente"));
   const listEnd = await emit("projects:list");
   check("Beta disparu de la liste", !listEnd.projects.some((p: any) => p.id === state.b.project.id));
 }
 
-/** Bloc 12 : supprime la conversation de test, le projet Alpha et le réglage de test. */
+/** Bloc 12 : supprime la conversation de test et le projet Alpha (le réglage
+ *  est remis par le bloc 10 lui-même). */
 async function runCleanupScenario(state: ProjectsFlowState) {
-  // 12. Nettoyage : conversation de test + projet Alpha + réglage de test
+  // 12. Nettoyage : conversation de test + projet Alpha
   await emit("conversations:delete", { id: state.conv.conversation.id });
   await emit("conversations:delete", { id: state.conv2.conversation.id });
   await emit("projects:delete", { id: state.a.project.id });
-  await emit("settings:set", { key: "fork.test", value: "" });
   log("nettoyage effectué");
 }
 

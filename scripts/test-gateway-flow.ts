@@ -88,9 +88,11 @@ async function scenarioGatewayInjoignable(ctx: Contexte): Promise<void> {
 
 async function scenarioDebranchement(ctx: Contexte): Promise<void> {
   // Lot 4 : contrat ACTUEL du service (connecteur) — une URL vide revient au
-  // DÉFAUT automatique (ws://127.0.0.1:9120/api/ws : l'agent lancé
-  // localement se branche seul), pas à null. L'ancien test encodait null.
-  const DEFAULT_URL = "ws://127.0.0.1:9120/api/ws";
+  // DÉFAUT automatique (l'agent lancé localement se branche seul), pas à null.
+  // L'ancien test encodait null. Le défaut suit HERMES_AGENT_GATEWAY_PORT
+  // ((104) : posé par le lanceur, plus de 9120 figé) — le banc lit la même
+  // variable que le service.
+  const DEFAULT_URL = `ws://127.0.0.1:${process.env.HERMES_AGENT_GATEWAY_PORT ?? "9120"}/api/ws`;
   const off2 = await emitAck(ctx.socket, "gateway:set", { url: "" });
   check("url vide → débranchement {ok:true} (retour au défaut)",
     off2?.ok === true && off2?.url === DEFAULT_URL, JSON.stringify(off2));

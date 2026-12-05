@@ -396,9 +396,12 @@ async function verifierRepliCataloguePuisSdk(convId1: string): Promise<void> {
         String(done.message?.model),
       );
     } else {
+      // Loi « une seule voix » (24/11, (94)) : sans moteur du tout, le tour dit
+      // [HERMES_OFFLINE] et oriente vers Paramètres → Système — l'ancien
+      // message « Fournisseurs & clés » n'existe plus.
       check(
-        "sans SDK : erreur pédagogique orientant vers les clés",
-        /\.z-ai-config/.test(String(done.error)) && /Fournisseurs & clés/.test(String(done.error)),
+        "sans SDK ni clé : erreur unique [HERMES_OFFLINE] vers Paramètres → Système",
+        /HERMES_OFFLINE/.test(String(done.error)) && /Paramètres → Système/.test(String(done.error)),
         String(done.error).slice(0, 140),
       );
     }

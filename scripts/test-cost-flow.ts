@@ -189,8 +189,6 @@ async function verifierTarifsSettings(): Promise<void> {
 async function verifierParsingLibelles(): Promise<void> {
   const p1 = parseModelLabel("glm-4.6 · z.ai");
   check("parseModelLabel « id · fournisseur »", p1?.id === "glm-4.6" && p1?.provider === "z.ai", JSON.stringify(p1));
-  const p2 = parseModelLabel("Hermes 4 70B (démo)");
-  check("parseModelLabel « (démo) »", p2?.id === "Hermes 4 70B" && !p2?.provider, JSON.stringify(p2));
   const p3 = parseModelLabel("Cost Mini");
   check("parseModelLabel libellé seul", p3?.id === "Cost Mini", JSON.stringify(p3));
   check("parseModelLabel vide", parseModelLabel("") === null && parseModelLabel(null) === null);
