@@ -48,8 +48,8 @@ function row(partial: Partial<ProviderRow>): ProviderRow {
 describe("matchEngineProvider", () => {
   const s = snap({
     providers: [
-      { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", hasKey: true, preview: "«redacted»", modelCount: 37 },
-      { slug: "zai", label: "Z.AI (GLM)", envVar: "GLM_API_KEY", hasKey: false, preview: "", modelCount: 15 },
+      { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", setVar: null, hasKey: true, preview: "«redacted»", modelCount: 37 },
+      { slug: "zai", label: "Z.AI (GLM)", envVar: "GLM_API_KEY", setVar: null, hasKey: false, preview: "", modelCount: 15 },
     ],
     endpoints: [
       { id: "hermes-web-groq", name: "Groq", baseUrl: "https://api.groq.com/openai/v1", model: "m", models: ["m"], hasKey: true, keyPreview: "", isCurrent: false },
@@ -84,8 +84,8 @@ describe("matchEngineProvider", () => {
 describe("resolveEngineRow — le lien déclaré l'emporte sur le préfixe", () => {
   const s = snap({
     providers: [
-      { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", hasKey: false, preview: "", modelCount: 37 },
-      { slug: "opencode-zen", label: "OpenCode Zen", envVar: "OPENCODE_ZEN_API_KEY", hasKey: false, preview: "", modelCount: 21 },
+      { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", setVar: null, hasKey: false, preview: "", modelCount: 37 },
+      { slug: "opencode-zen", label: "OpenCode Zen", envVar: "OPENCODE_ZEN_API_KEY", setVar: null, hasKey: false, preview: "", modelCount: 21 },
     ],
   });
 
@@ -137,8 +137,8 @@ describe("providersWire — une seule liste, deux origines", () => {
   it("ajoute les fournisseurs du moteur que l'écran ignore", () => {
     const s = snap({
       providers: [
-        { slug: "openrouter", label: "OpenRouter", envVar: "OPENROUTER_API_KEY", hasKey: true, preview: "«redacted:sk-o...c31d»", modelCount: 46 },
-        { slug: "deepseek", label: "DeepSeek", envVar: "DEEPSEEK_API_KEY", hasKey: false, preview: "", modelCount: 0 },
+        { slug: "openrouter", label: "OpenRouter", envVar: "OPENROUTER_API_KEY", setVar: null, hasKey: true, preview: "«redacted:sk-o...c31d»", modelCount: 46 },
+        { slug: "deepseek", label: "DeepSeek", envVar: "DEEPSEEK_API_KEY", setVar: null, hasKey: false, preview: "", modelCount: 0 },
       ],
     });
     const out = providersWire([], () => [], s);
@@ -155,7 +155,7 @@ describe("providersWire — une seule liste, deux origines", () => {
   it("ne duplique pas un fournisseur déjà tenu par l'application", () => {
     const s = snap({
       providers: [
-        { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", hasKey: true, preview: "x", modelCount: 37 },
+        { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", setVar: null, hasKey: true, preview: "x", modelCount: 37 },
       ],
     });
     const out = providersWire([row({ name: "opencode Go" })], () => [], s);
@@ -169,7 +169,7 @@ describe("providersWire — une seule liste, deux origines", () => {
     // l'adresse /zen/go/v1 ; le moteur la nomme « OpenCode Go ».
     const s = snap({
       providers: [
-        { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", hasKey: true, preview: "x", modelCount: 49 },
+        { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", setVar: null, hasKey: true, preview: "x", modelCount: 49 },
       ],
     });
     const out = providersWire(

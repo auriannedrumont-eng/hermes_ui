@@ -46,7 +46,11 @@ export interface EngineEndpointRow {
 export interface EngineProviderRow {
   slug: string;
   label: string;
+  /** Variable où ÉCRIRE une clé (celle que le fournisseur lit en priorité). */
   envVar: string | null;
+  /** Variable qui PORTE réellement la clé présente (z.ai : GLM_API_KEY est la
+   *  principale, mais la clé vit dans ZAI_API_KEY). */
+  setVar: string | null;
   hasKey: boolean;
   preview: string;
   modelCount: number;
@@ -200,6 +204,7 @@ export async function readEngine(target: EngineTarget): Promise<EngineSnapshot> 
         slug: row.provider,
         label: row.label || modeles.labels.get(row.provider) || row.provider,
         envVar: row.primary ? row.env : null,
+        setVar: row.isSet ? row.env : null,
         hasKey: row.isSet,
         preview: row.isSet ? row.preview : "",
         modelCount: modeles.counts.get(row.provider) ?? 0,
@@ -209,9 +214,10 @@ export async function readEngine(target: EngineTarget): Promise<EngineSnapshot> 
     if (row.isSet && !existing.hasKey) {
       existing.hasKey = true;
       existing.preview = row.preview;
+      existing.setVar = row.env;
     }
-    if (!existing.envVar) {
-      existing.envVar = row.primary || existing.hasKey ? row.env : existing.envVar;
+    if (!existing.envVar && row.primary) {
+      existing.envVar = row.env;
     }
   }
   // Fournisseurs modèles sans variable connue (points d'accès, pool) : on les
@@ -222,6 +228,7 @@ export async function readEngine(target: EngineTarget): Promise<EngineSnapshot> 
       slug,
       label: modeles.labels.get(slug) ?? slug,
       envVar: null,
+      setVar: null,
       hasKey: true,
       preview: "",
       modelCount: count,
@@ -276,6 +283,7 @@ export function matchEngineProvider(
         slug: ep.id,
         label: ep.name,
         envVar: null,
+        setVar: null,
         hasKey: ep.hasKey,
         preview: ep.keyPreview,
         modelCount: ep.models.length,

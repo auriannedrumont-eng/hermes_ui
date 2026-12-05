@@ -178,11 +178,11 @@ function fournisseursDuMoteur(
       strategy: "fill_first",
       baseUrl: null,
       keyless: false,
-      keys: [cleDuMoteur(p.slug, p.envVar, p.preview)],
+      keys: [cleDuMoteur(p.slug, p.setVar ?? p.envVar, p.preview)],
       modelCount: p.modelCount,
       origin: "engine",
       engineId: null,
-      engineVar: p.envVar,
+      engineVar: p.setVar ?? p.envVar,
     });
   }
   for (const ep of snap.endpoints) {
