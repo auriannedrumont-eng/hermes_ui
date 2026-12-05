@@ -95,9 +95,22 @@ export interface FakeGateway {
   close(): Promise<void>;
 }
 
+/** Sortie RÉELLE de l'outil web_search du moteur (JSON, cf. web_tools.py). */
+const RESULTAT_WEB = JSON.stringify({
+  success: true,
+  data: {
+    web: [
+      { title: "Bun — Documentation", url: "https://bun.com/docs", description: "Bun est une boîte à outils JavaScript.", position: 1 },
+      { title: "Bun — Accueil", url: "https://bun.sh/", description: "Le site officiel de Bun.", position: 2 },
+    ],
+  },
+});
+
 /** Démarre la fausse gateway canonique. `slowMs` retarde le
- *  message.complete (fenêtre de coupe du harnais). */
-export function startFakeGateway(port = 9321, slowMs = 600): FakeGateway {
+ *  message.complete (fenêtre de coupe du harnais). `withTools` ajoute la
+ *  phase Browsing agent (§7.8) : un web_search réussi dans le tour, avec la
+ *  sortie réelle du moteur — le banc test-browse-flow en tire ses preuves. */
+export function startFakeGateway(port = 9321, slowMs = 600, withTools = false): FakeGateway {
   const stats: FakeGatewayStats = {
     connections: 0,
     disconnects: 0,
@@ -205,6 +218,21 @@ export function startFakeGateway(port = 9321, slowMs = 600): FakeGateway {
           session.running = true;
           reply(ws, req.id, { status: "streaming" });
           event(ws, "status.update", { text: "Hermes réfléchit…" });
+          const demande = String(p?.text ?? "");
+          // La phase outils ne joue QUE si le prompt la demande (« cherche ») :
+          // un tour sans recherche ne doit produire aucune page (§7.8).
+          if (withTools && /cherche/i.test(demande)) {
+            // Browsing agent (§7.8) : une trame tool.start/complete RÉELLE
+            // (contrat run_turn_progress : args dict, result chaîne).
+            event(ws, "tool.start", { tool_call_id: "call-web-1", name: "web_search", args: { query: "bun" } });
+            event(ws, "tool.complete", {
+              tool_call_id: "call-web-1",
+              name: "web_search",
+              args: { query: "bun" },
+              result: RESULTAT_WEB,
+              is_error: false,
+            });
+          }
           event(ws, "message.delta", { text: "réponse " });
           event(ws, "message.delta", { text: "canonique" });
           const text = String(p?.text ?? "");
