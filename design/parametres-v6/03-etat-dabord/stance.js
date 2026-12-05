@@ -41,7 +41,7 @@
       else if (enCours) note = "depuis " + mmss(depuis) + " · durée habituelle " + esc(j.duree);
       else note = "à venir · " + esc(j.duree);
       const cls = fait ? "done" : arret ? "ko" : enCours ? "now" : "";
-      return '<li class="etape ' + cls + '"><i>' + (fait ? "✓" : arret ? "✕" : "") + "</i><div><b>" + esc(j.label) + "</b><small>" + note + "</small></div></li>";
+      return '<li class="etape ' + cls + '"><i>' + (fait ? MajVue.ico.ok : arret ? MajVue.ico.ko : "") + "</i><div><b>" + esc(j.label) + "</b><small>" + note + "</small></div></li>";
     }).join("") + "</ol>";
   }
 

@@ -108,6 +108,12 @@ svg.ic { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ── Scrollbars discret façon ChatGPT ─────────────────────────────────── */
+/* Surfaces du navigateur thémées : sélection, curseur de saisie ; état vide de la recherche. */
+::selection { background: color-mix(in oklch, var(--hermes) 28%, transparent); }
+input, textarea { caret-color: var(--hermes); }
+.vide-recherche { display: none; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 12.5px; color: var(--muted-foreground); }
+.vide-recherche.show { display: flex; }
+.vide-recherche b { color: var(--foreground); font-weight: 600; }
 * { scrollbar-width: thin; scrollbar-color: color-mix(in oklch, var(--muted-foreground) 28%, transparent) transparent; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -201,11 +207,14 @@ svg.ic { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none
 h1.titre { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
 p.sous { margin: 4px 0 20px; max-width: 560px; font-size: 12.5px; line-height: 1.6; color: var(--muted-foreground); }
 h2.groupe { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-h3.bloc, .bloc-titre { font-size: 14px; font-weight: 600; }
+.bloc-titre { font-size: 14px; font-weight: 600; }
 .bloc { padding: 14px 0; border-bottom: 1px solid var(--border); }
 .bloc:last-child { border-bottom: 0; }
 .card { border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 16px; }
 .card + .card { margin-top: 12px; }
+/* Jamais de boîte dans une boîte : une liste .data dans une carte perd son bord,
+   ses filets suffisent. */
+.card .data { border: 0; border-radius: 0; background: transparent; }
 .card p.sous { margin: 4px 0 0; max-width: 520px; }
 .ficelle { font-size: 11px; color: var(--muted-foreground); line-height: 1.6; }
 
@@ -336,9 +345,13 @@ body.recherche .pane [data-pane]:first-of-type h1.titre { margin-top: 0; }
 .fil { display: flex; flex-direction: column; gap: 4px; }
 .fil p { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; }
 .fil p.cur { color: var(--foreground); }
-.fil p.cur::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 9999px; background: var(--hermes); flex: none; align-self: center; animation: pulse 1s ease-in-out infinite; }
-.fil p.ok { color: var(--foreground); } .fil p.ok::before { content: "✓"; font-weight: 700; color: var(--success); }
-.fil p.ko { color: var(--foreground); } .fil p.ko::before { content: "✕"; font-weight: 700; color: var(--destructive); }
+.fil p.cur::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 9999px; background: var(--hermes); flex: none; align-self: center; }
+.fil p.ok, .fil p.ko { color: var(--foreground); }
+.mark { display: inline-flex; flex: none; align-self: center; color: var(--success); }
+.mark svg.ic { width: 12px; height: 12px; stroke-width: 2.75; }
+.fil p.ko .mark, .mark.ko { color: var(--destructive); }
+.jalons .j i svg.ic, .bandeau .mini .pt svg.ic, .etape > i svg.ic, .okmark svg.ic { width: 11px; height: 11px; stroke-width: 2.75; }
+.etape > i svg.ic { width: 12px; height: 12px; }
 .fil p .h { flex: none; font-size: 11px; color: var(--muted-foreground); opacity: .8; }
 .fil p .age { flex: none; margin-left: auto; font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .fil p > span.txt { flex: 1; min-width: 0; }
@@ -346,7 +359,7 @@ body.recherche .pane [data-pane]:first-of-type h1.titre { margin-top: 0; }
 .garde b { color: var(--foreground); }
 .note-reco { margin-top: 8px; font-size: 11px; color: var(--muted-foreground); }
 .chrono { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chrono i { width: 6px; height: 6px; border-radius: 9999px; background: var(--hermes); animation: pulse 1s ease-in-out infinite; }
+.chrono i { width: 6px; height: 6px; border-radius: 9999px; background: var(--hermes); }
 
 /* Toast de sauvegarde */
 .toast { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%) translateY(8px); display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 10px; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 12.5px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 200ms, transform 200ms; z-index: 60; }
@@ -357,7 +370,7 @@ body.recherche .pane [data-pane]:first-of-type h1.titre { margin-top: 0; }
 .demo { position: fixed; right: 14px; bottom: 14px; z-index: 100; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 12.5px; }
 .demo-titre { font-size: 11px; color: #fff; background: #6b7280; padding: 3px 8px; border-radius: 9999px; opacity: .9; }
 .demo-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1.5px dashed #9ca3af; border-radius: 14px; background: rgb(255 255 255 / 0.96); color: #111827; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
-.demo-bar .lb { font-size: 11px; font-weight: 700; color: #6b7280; margin-right: 2px; }
+.demo-bar .lb { font-size: 11px; font-weight: 700; color: #4b5563; margin-right: 2px; }
 .demo-bar button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; font-size: 12px; font-weight: 600; color: #111827; }
 .demo-bar button:hover { background: #f3f4f6; }
 .demo-bar button.on { background: #111827; color: #fff; border-color: #111827; }
@@ -407,7 +420,7 @@ body.recherche .pane [data-pane]:first-of-type h1.titre { margin-top: 0; }
 .bandeau .sp { flex: 1; }
 .bandeau .lien { font-weight: 500; color: var(--muted-foreground); }
 .bandeau .lien:hover { color: var(--foreground); opacity: 1; }
-.bandeau .okmark { color: var(--success); font-weight: 700; }
+.bandeau .okmark { display: inline-flex; color: var(--success); }
 .fixe[data-etat="erreur"] .bandeau b { color: var(--destructive); }
 .bandeau .meta { font-size: 11px; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bandeau .nouvelle { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--foreground); }
@@ -415,7 +428,7 @@ body.recherche .pane [data-pane]:first-of-type h1.titre { margin-top: 0; }
 .bandeau-l2 { flex-basis: 100%; font-size: 12.5px; font-weight: 500; line-height: 1.5; padding: 2px 0 4px; }
 .bandeau.stale .bandeau-l2 { color: var(--warning); }
 
-/* 4 mini-étapes reliées : fait = ✓ vert, en cours = point terracotta qui pulse, à venir = point bordé. */
+/* 4 mini-étapes reliées : fait = coche dessinée verte, en cours = point terracotta qui pulse, à venir = point bordé. */
 .bandeau .mini { display: inline-flex; align-items: center; flex: none; margin-right: 4px; }
 .bandeau .mini .pt { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 9999px; border: 2px solid var(--border); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 .bandeau .mini .pt.done { background: var(--success); border-color: var(--success); }
@@ -609,7 +622,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     </div>
   </div>
   <div class="bloc" data-reglage="tarifs" style="padding-bottom:4px">
-    <h3 class="bloc-titre">Tarifs des modèles</h3>
+    <h2 class="bloc-titre">>Tarifs des modèles</h3>
     <p class="ficelle" style="margin:2px 0 8px">Prix en $ par million de jetons (entrée, sortie) — le coût de chaque réponse s'affiche sous la bulle.</p>
     <div class="data" style="background:var(--card)">
       <div class="data-r" style="border-top:0;font-weight:600;font-size:11px;color:var(--muted-foreground)"><span style="flex:1.4">Modèle</span><span style="flex:1;text-align:right">Entrée $/M</span><span style="flex:1;text-align:right">Sortie $/M</span><span style="width:27px"></span></div>
@@ -624,7 +637,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <!-- Sujet : Modes de chat — une carte par mode, dans l'ordre du sélecteur. -->
 <div class="blocs" data-blocs="modes">
   <div class="bloc" data-reglage="modes-general" style="padding-top:4px">
-    <h3 class="bloc-titre">Général <span class="chip on" style="margin-left:6px">ce que toute nouvelle conversation utilise</span></h3>
+    <h2 class="bloc-titre">>Général <span class="chip on" style="margin-left:6px">ce que toute nouvelle conversation utilise</span></h3>
     <div class="row" data-reglage="mode-defaut">
       <div class="lbl"><b>Mode des nouvelles conversations</b><span>Le mode de démarrage — Chat pour parler simplement.</span></div>
       <div class="ctl"><span class="val">Chat</span><span class="select"><select aria-label="Mode des nouvelles conversations"><option>Chat — la conversation ordinaire</option><option>Plan — un plan d'étapes d'abord</option><option>Code — lire avant de changer</option><option>Comparer — deux modèles côte à côte</option><option>Débat — trois conseillers, un juge</option><option>Conseil — des membres en parallèle</option><option>Auto — débat, plan, code, test</option></select></span></div>
@@ -679,7 +692,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <div class="row"><div class="lbl"><b>Tours par défaut</b><span>3 à 10 — le compteur s'arrête ici.</span></div><div class="ctl"><span class="val">3 tours</span><span class="stepper" data-min="3" data-max="10" data-unite=" tours"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
     <div class="row"><div class="lbl"><b>Longueur des interventions</b><span>500 à 8 000 caractères par voix — plus court = débat plus rapide.</span></div><div class="ctl"><span class="val">2 000 car.</span><span class="stepper" data-min="500" data-max="8000" data-unite=" car."><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2000</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
     <div class="row"><div class="lbl"><b>Angles des conseillers</b><span>Trois postures fixes — le débat n'invente pas ses conseillers.</span></div><div class="ctl"><span class="val">Sceptique · Pragmatique · Innovateur</span><span class="chip on">Sceptique</span><span class="chip on">Pragmatique</span><span class="chip on">Innovateur</span></div></div>
-    <div class="bloc"><h4 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Sceptique</b><span>cherche ce qui casse</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Sceptique"><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Pragmatique</b><span>pèse le coût réel</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Pragmatique"><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Innovateur</b><span>cherche l'angle neuf</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Innovateur"><option>Modèle de la conversation</option></select></span></div></div>
@@ -693,7 +706,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <summary><b>Conseil</b><span>membres en parallèle · lecture seule · le président fusionne</span><span class="sp"></span><span class="pastille ok"><i></i>3 membres</span></summary>
     <div class="row"><div class="lbl"><b>Membres par défaut</b><span>2 à 5 — anonymisés A, B, C… dans la conversation.</span></div><div class="ctl"><span class="val">3 membres</span><span class="stepper" data-min="2" data-max="5" data-unite=" membres"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
     <div class="row"><div class="lbl"><b>Lecture seule</b><span>Les membres répondent sans pouvoir rien modifier.</span></div><div class="ctl"><span class="val">Toujours en place</span><span class="chip on">toujours en place</span></div></div>
-    <div class="bloc"><h4 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Membre A</b><span>lecture seule — ne voit pas les autres</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Membre B</b><span>lecture seule</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0;border-bottom:0"><div class="lbl"><b>Président</b><span>compare les avis anonymisés, fusionne</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div></div>
@@ -706,7 +719,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <summary><b>Auto</b><span>débat → plan → code → test · sans confirmation</span><span class="sp"></span><span class="pastille ok"><i></i>4 étapes</span></summary>
     <div class="row"><div class="lbl"><b>Débat préalable</b><span>Cadrage avant d'agir — désactivable pour les tâches évidentes.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Débat préalable"></button></div></div>
     <div class="row"><div class="lbl"><b>Reprises après échec</b><span>0 à 3 — on corrige la vraie cause, jamais une rustine.</span></div><div class="ctl"><span class="val">2 reprises</span><span class="stepper" data-min="0" data-max="3" data-unite=" reprises"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
-    <div class="bloc"><h4 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des étapes — sans choix, celui de la conversation</h4>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des étapes — sans choix, celui de la conversation</h4>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Débat</b><span>cadrage préalable — 3 tours</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Plan</b><span>chef de projet — étapes</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Code</b><span>constructeur — applique</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
@@ -725,7 +738,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <!-- Sujet : Comptes & clés — les accès aux modèles, aux services et aux chats IA du web. -->
 <div class="blocs" data-blocs="comptes">
   <div class="bloc" data-reglage="fournisseurs" style="padding-top:4px">
-    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px">Fournisseurs de modèles <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un fournisseur</button></h3>
+    <h2 class="bloc-titre"> style="display:flex;align-items:center;gap:10px">Fournisseurs de modèles <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un fournisseur</button></h3>
     <p class="ficelle" style="margin:2px 0 8px">Plusieurs clés par fournisseur : quand l'une atteint sa limite, la suivante prend le relais.</p>
     <div class="data">
       <div class="data-h"><span class="prov-mark">O</span>OpenRouter<span class="sp"></span><small>3 clés · 12 modèles</small><span class="st ok"><span class="pastille ok"><i></i>tout répond</span></span></div>
@@ -744,7 +757,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
   </div>
 
   <div class="bloc" data-reglage="cles">
-    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px">Services <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un service</button></h3>
+    <h2 class="bloc-titre"> style="display:flex;align-items:center;gap:10px">Services <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un service</button></h3>
     <p class="ficelle" style="margin:2px 0 8px">Recherche web, images, vidéo — chaque service demande sa propre clé. Les clés restent sur votre machine, dans Hermes — jamais dans le navigateur.</p>
     <div class="data">
       <div class="data-h">Tavily <small>recherche web</small><span class="sp"></span><span class="pastille ok"><i></i>tout répond</span></div>
@@ -754,7 +767,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
   </div>
 
   <div class="bloc" data-reglage="chatsweb">
-    <h3 class="bloc-titre">Chats IA du web</h3>
+    <h2 class="bloc-titre">>Chats IA du web</h3>
     <p class="ficelle" style="margin:2px 0 8px">Faire travailler des chats publics (z.ai, AI Studio…) dans leur vrai navigateur. Vous vous connectez une fois, à la main — rien n'est saisi ni stocké par l'interface.</p>
     <div class="row" style="padding-top:6px">
       <div class="lbl"><b>Navigateur de pilotage</b><span>Profil dédié à l'application, jamais votre navigateur personnel. Il se ferme seul après 5 min d'inactivité.</span></div>
@@ -783,14 +796,14 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <div class="ctl"><input class="champ" placeholder="nom ou adresse" aria-label="Nom ou adresse de l'outil" style="min-width:220px"><button class="btn btn-primary" data-sauver type="button">Ajouter</button></div>
   </div>
   <div class="bloc" data-reglage="depots">
-    <h3 class="bloc-titre">Dépôts & serveurs ajoutés</h3>
+    <h2 class="bloc-titre">>Dépôts & serveurs ajoutés</h3>
     <div class="data" style="margin-top:8px">
       <div class="data-h">webchat-pilot <small>dépôt GitHub</small><span class="sp"></span><span class="pastille ok"><i></i>à jour</span><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
       <div class="data-h" style="border-top:1px solid var(--border)">mem-local <small>serveur local · 127.0.0.1</small><span class="sp"></span><span class="pastille warn"><i></i>mise à jour dispo</span><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
     </div>
   </div>
   <div class="bloc" data-reglage="savoir-faire">
-    <h3 class="bloc-titre">Ce qu'Hermes sait faire</h3>
+    <h2 class="bloc-titre">>Ce qu'Hermes sait faire</h3>
     <div class="row" style="padding-top:6px"><div class="lbl"><b>Recherche web</b><span>Cherche sur le web (Tavily, Exa) et cite ses sources — bascule « Web » de la barre de saisie.</span></div><div class="ctl"><span class="pastille ok"><i></i>Tavily branché</span><button class="btn btn-quiet" data-goto="comptes" type="button">Gérer les clés</button></div></div>
     <div class="row"><div class="lbl"><b>Analyse d'images</b><span>Les modèles vision analysent les images jointes.</span></div><div class="ctl"><span class="pastille ok"><i></i>selon le modèle</span></div></div>
     <div class="row"><div class="lbl"><b>Voix — dictée et lecture</b><span>Dictée par le micro de la barre de saisie, lecture à voix haute sous chaque réponse.</span></div><div class="ctl"><span class="pastille ok"><i></i>présente</span></div></div>
@@ -811,7 +824,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver type="button">Enregistrer · prochain tour</button></div>
   </div>
   <div class="bloc" data-reglage="memoire">
-    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Mémoire <span class="pastille off"><i style="background:var(--border)"></i>vide</span></h3>
+    <h2 class="bloc-titre"> style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Mémoire <span class="pastille off"><i style="background:var(--border)"></i>vide</span></h3>
     <p class="ficelle" style="margin:2px 0 6px">Ce qu'Hermes retient de vous, réutilisé à chaque conversation.</p>
     <textarea class="zone" maxlength="12000" aria-label="Notes de mémoire" placeholder="Ce que Hermes doit savoir de vous : goûts, projets, habitudes"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap">
@@ -821,13 +834,13 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <p class="ficelle" style="margin-top:8px">L'apprentissage automatique (enrichir la mémoire tout seul) se règle dans la configuration de l'agent Hermes.</p>
   </div>
   <div class="bloc" data-reglage="conversations-longues">
-    <h3 class="bloc-titre">Conversations longues</h3>
+    <h2 class="bloc-titre">>Conversations longues</h3>
     <div class="row" style="padding-top:6px"><div class="lbl"><b>Fenêtre du modèle</b><span>Elle suit le modèle choisi — détectée automatiquement.</span></div><div class="ctl"><span class="val">128k jetons</span><span class="mono" style="font-size:12.5px;font-weight:600">128k jetons <span class="muted" style="font-weight:400">(estimée)</span></span></div></div>
     <div class="row"><div class="lbl"><b>Résumé automatique</b><span>Quand la conversation approche de la limite, Hermes la résume et poursuit — rien n'est coupé.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Résumé automatique"></button></div></div>
     <p class="ficelle" style="margin-top:6px">Vous pouvez aussi lancer le résumé à la main : jauge de contexte (anneau de la barre de saisie) → « Compacter ».</p>
   </div>
   <div class="bloc" data-reglage="prompts">
-    <h3 class="bloc-titre" style="display:flex;align-items:center;gap:10px">Bibliothèque de prompts <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Nouveau preset</button></h3>
+    <h2 class="bloc-titre"> style="display:flex;align-items:center;gap:10px">Bibliothèque de prompts <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Nouveau preset</button></h3>
     <p class="ficelle" style="margin:2px 0 8px">Des prompts prêts à appliquer — bouton « prompt » de l'en-tête.</p>
     <div class="data">
       <div class="data-r"><b>Revue de code stricte</b><span class="sp"></span><small class="muted" style="font-size:11px">utilisé hier</small><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
@@ -886,11 +899,11 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     </div>
     <p class="sous">Ce qui a été vérifié avant d'allumer quoi que ce soit.</p>
     <ul class="prereq">
-      <li><span style="color:var(--success)">✓</span><b>Python portable</b><span class="muted"> — 3.11.9</span></li>
-      <li><span style="color:var(--success)">✓</span><b>Bun</b><span class="muted"> — 1.2.21</span></li>
-      <li><span style="color:var(--success)">✓</span><b>Interface reconstruite</b><span class="muted"> — à jour</span></li>
-      <li><span style="color:var(--success)">✓</span><b>Fichiers de clés lus</b><span class="muted"> — 3 fournisseurs</span></li>
-      <li><span style="color:var(--success)">✓</span><b>Hermes branché</b><span class="muted"> — tout répond, 4 vérifications sur 4</span></li>
+      <li><span class="mark"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><b>Python portable</b><span class="muted"> — 3.11.9</span></li>
+      <li><span class="mark"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><b>Bun</b><span class="muted"> — 1.2.21</span></li>
+      <li><span class="mark"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><b>Interface reconstruite</b><span class="muted"> — à jour</span></li>
+      <li><span class="mark"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><b>Fichiers de clés lus</b><span class="muted"> — 3 fournisseurs</span></li>
+      <li><span class="mark"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><b>Hermes branché</b><span class="muted"> — tout répond, 4 vérifications sur 4</span></li>
     </ul>
   </div>
 </div>
@@ -1062,6 +1075,8 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
 
   /* ─────────────── Rendu par défaut de la carte « L'application » ─────────────── */
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Icônes dessinées (mêmes traits que Lucide) : jamais un caractère typographique comme icône.
+  const ICO = { ok: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>', ko: '<svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>', chev: '<svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>' };
   function pastille(tone, label) { return '<span class="pastille ' + tone + '"><i></i>' + esc(label) + "</span>"; }
   function jalonsHtml(s) {
     const cur = s.verdict === "ok" ? -1 : s.jalon;
@@ -1069,7 +1084,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     s.jalons.forEach((j, i) => {
       const done = cur === -1 || i < cur, now = i === cur, echec = now && s.etat === "erreur";
       if (i > 0) out += '<span class="sep' + (done ? " done" : "") + '"></span>';
-      out += '<span class="j ' + (done ? "done" : echec ? "ko" : now ? "now" : "") + '"><i>' + (done ? "✓" : echec ? "✕" : "") + "</i>" + esc(j.label);
+      out += '<span class="j ' + (done ? "done" : echec ? "ko" : now ? "now" : "") + '"><i>' + (done ? ICO.ok : echec ? ICO.ko : "") + "</i>" + esc(j.label);
       if (now && s.etat === "encours") out += " <small>depuis " + duree(s.jalonAge) + " · durée habituelle " + esc(j.duree) + "</small>";
       out += "</span>";
     });
@@ -1078,7 +1093,8 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
   function filHtml(s, max) {
     const lignes = s.lignes.slice(-(max || 6));
     return '<div class="fil">' + lignes.map((l) =>
-      '<p class="' + l.classe + '"><span class="h mono">' + l.h + '</span><span class="txt">' + esc(l.txt) + "</span>" +
+      '<p class="' + l.classe + '">' + (l.classe === "ok" ? '<span class="mark">' + ICO.ok + "</span>" : l.classe === "ko" ? '<span class="mark">' + ICO.ko + "</span>" : "") +
+      '<span class="h mono">' + l.h + '</span><span class="txt">' + esc(l.txt) + "</span>" +
       (l.age !== null && l.age !== undefined ? '<span class="age">il y a ' + duree(l.age) + "</span>" : "") + "</p>").join("") + "</div>";
   }
   function gardeHtml(s) {
@@ -1126,7 +1142,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     });
   }
   window.carteApplication = carteApplication;
-  window.MajVue = { esc, pastille, jalonsHtml, filHtml, gardeHtml, chronoHtml, duree };
+  window.MajVue = { esc, pastille, jalonsHtml, filHtml, gardeHtml, chronoHtml, duree, ico: ICO };
 
   document.addEventListener("click", (e) => {
     const l = e.target.closest("[data-lancer]"); if (l) { Maj.lancer(); return; }
@@ -1163,7 +1179,8 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
   window.goto = goto;
   var searchTimer = null;
   function recherche(q) {
-    q = (q || "").trim().toLowerCase();
+    var q_ = (q || "").trim();
+    q = q_.toLowerCase();
     var mode = q.length >= 2;
     document.body.classList.toggle("recherche", mode);
     document.querySelectorAll(".sheet [data-pane]").forEach(function (p) {
@@ -1176,17 +1193,30 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       });
       p.hidden = n === 0;
     });
+    // État vide de la recherche : une ligne qui nomme la recherche et propose la sortie.
+    var quelconque = Array.prototype.some.call(document.querySelectorAll(".sheet [data-pane]"), function (p) { return !p.hidden; });
+    var vide = document.querySelector(".sheet [data-vide]");
+    if (mode && !quelconque) {
+      if (!vide) {
+        vide = document.createElement("p"); vide.className = "vide-recherche"; vide.setAttribute("data-vide", ""); vide.setAttribute("role", "status");
+        vide.innerHTML = 'Rien ne correspond à « <b data-vide-q></b> » <button type="button" class="btn btn-quiet" data-effacer-recherche>Effacer la recherche</button>';
+        (document.querySelector(".sheet .pane") || document.querySelector(".sheet")).appendChild(vide);
+      }
+      var q = vide.querySelector("[data-vide-q]"); if (q) q.textContent = q_;
+      vide.classList.add("show"); vide.hidden = false;
+    } else if (vide) { vide.classList.remove("show"); }
   }
   window.recherche = recherche;
 
   function majValeur(row, val) { if (!row) return; row.querySelectorAll(".val, .row-val").forEach((v) => { v.textContent = val; }); }
   document.addEventListener("click", (e) => {
     const g = e.target.closest("[data-goto]"); if (g) { e.preventDefault(); goto(g.dataset.goto); return; }
+    const ef = e.target.closest("[data-effacer-recherche]"); if (ef) { var champ = document.querySelector("[data-recherche]"); if (champ) { champ.value = ""; recherche(""); champ.focus(); } return; }
     const sw = e.target.closest(".switch"); if (sw) { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true"); return; }
     const seg = e.target.closest(".seg button"); if (seg) { seg.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === seg)); majValeur(seg.closest(".row"), seg.textContent.trim()); return; }
     const st = e.target.closest(".stepper button"); if (st) { const box = st.parentElement, v = box.querySelector(".v"), min = +box.dataset.min || 0, max = +box.dataset.max || 99; let n = +v.textContent + (st.dataset.sens === "+" ? 1 : -1); n = Math.min(max, Math.max(min, n)); v.textContent = n; majValeur(box.closest(".row"), n + (box.dataset.unite || "")); return; }
     const th = e.target.closest("[data-theme-toggle]"); if (th) { document.documentElement.classList.toggle("dark"); return; }
-    const save = e.target.closest("[data-sauver]"); if (save) { const old = save.textContent; save.textContent = "Enregistré ✓"; toast("Enregistré — pris en compte au prochain tour"); setTimeout(() => { save.textContent = old; }, 2000); return; }
+    const save = e.target.closest("[data-sauver]"); if (save) { const old = save.textContent; save.innerHTML = "Enregistré " + ICO.ok; toast("Enregistré — pris en compte au prochain tour"); setTimeout(() => { save.textContent = old; }, 2000); return; }
     const d = e.target.closest("[data-demo]"); if (d) {
       const a = d.dataset.demo;
       document.querySelectorAll("[data-demo]").forEach((b) => b.classList.toggle("on", b === d));
@@ -1329,7 +1359,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     if (s.etat === "disponible") {
       return '<i class="dot"></i><b>Mise à jour disponible</b><span class="meta" style="font-size:12.5px">1 à 3 minutes, tout seul</span><span class="sp"></span>' +
         '<button type="button" class="btn btn-primary" data-lancer>Mettre à jour</button>' +
-        '<button type="button" class="btn btn-quiet lien" data-goto="systeme">voir le détail ›</button>';
+        '<button type="button" class="btn btn-quiet lien" data-goto="systeme">voir le détail ' + MajVue.ico.chev + '</button>';
     }
     if (s.etat === "encours") {
       let mini = "";
@@ -1344,7 +1374,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
         ((s.stale || s.reco) ? '<div class="bandeau-l2" data-l2></div>' : "");
     }
     if (s.etat === "termine") {
-      return '<span class="okmark">✓</span><b>Mise à jour installée à <span data-fin></span></b><span class="sp"></span>' +
+      return '<span class="okmark">' + MajVue.ico.ok + '</span><b>Mise à jour installée à <span data-fin></span></b><span class="sp"></span>' +
         '<button type="button" class="btn btn-outline" data-recharger>Recharger la page</button>';
     }
     if (s.etat === "erreur") {
@@ -1360,7 +1390,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     s.jalons.forEach((x, i) => {
       const pt = bandeau.querySelector('[data-pt="' + i + '"]');
       pt.className = "pt" + (i < j ? " done" : i === j ? " now" : "");
-      pt.textContent = i < j ? "✓" : "";
+      pt.innerHTML = i < j ? MajVue.ico.ok : "";
       if (i > 0) bandeau.querySelector('[data-trait="' + i + '"]').className = "trait" + (i <= j ? " done" : "");
     });
     bandeau.querySelector("[data-etape]").textContent = j >= 0 ? s.jalons[j].label : "Démarrage…";

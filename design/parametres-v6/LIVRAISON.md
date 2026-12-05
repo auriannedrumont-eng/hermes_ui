@@ -120,3 +120,31 @@ la mise à jour de vue.
 - Rendu dans un navigateur visible (le headless ralentit les animations) ; clavier et
   lecteur d'ecran non exerces ; largeurs autres que 1440 × 900 ; le vrai rythme du
   programme d'installation (les phrases sont reelles, les durees sont compressees).
+
+## Audit « impeccable » (plancher de craft, fait après coup le 05/12)
+
+La règle maison impose de charger la skill impeccable pour toute surface d'UI nouvelle.
+Elle avait été appelée mais son contenu était revenu tronqué : lu réellement ensuite,
+avec `reference/craft-floor.md`, `reference/mode-operate.md` et `reference/onboard.md`.
+Le détecteur mécanique (`impeccable detect --json`) a tourné sur les 4 fichiers.
+
+| Contrôle du plancher | Verdict | Ce qui a été fait |
+|---|---|---|
+| Contraste ≥ 4,5:1 | Pass | textes mesurés ; garde-fou en clair foncé pour passer ; étiquette de la pilule Démo foncée |
+| Ombres avec décalage et flou | Pass | aucune auréole décorative |
+| Espacement : plus d'air au-dessus des titres | Pass | marges lues (22–26 px avant, 2–4 px après) |
+| Échelle de texte, mesure 65–75 caractères | Pass | échelle du produit 11 · 12.5 · 14 · 19 ; descriptions ≤ 520 px |
+| Mouvement : un moment, pas des effets dispersés | Corrigé | une seule pulsation par vue (l'étape en cours) ; lignes et chronomètre fixes |
+| États : survol, désactivé, chargement, erreur, vide | Corrigé | état vide de la recherche (« Rien ne correspond à « … » · Effacer la recherche ») ajouté aux 4 |
+| Surfaces du navigateur thémées | Corrigé | sélection et curseur de saisie aux couleurs du produit (ascenseurs et focus l'étaient) |
+| Copie : la langue du produit, l'erreur nomme le problème et la sortie | Pass | phrases de `fil-live.tsx` conservées |
+| Couverture de la demande | Pass | 7 sujets, mise à jour lisible à la seconde |
+| Interdit : boîte dans une boîte | Corrigé | les listes dans les cartes perdent leur bord (filets seuls) |
+| Interdit : caractères ✓ ✕ › comme icônes | Corrigé | icônes SVG dessinées (mêmes traits que Lucide) dans les 4 étapes, le fil, la liste de démarrage, les liens |
+| Interdit : titre d'annonce au-dessus d'un titre | Pass | aucun |
+| Hiérarchie des titres (h1 → h2 → h3) | Corrigé | blocs en h2, sous-blocs en h3 (6 sauts de niveau en moins) |
+| Mode « Operate » : contrôles standards, compas qui varient l'organisation | Pass | boutons, segments, sélecteurs, interrupteurs, plis natifs ; 4 organisations différentes |
+
+Restent signalés par le détecteur, par choix (la demande du produit prime) : les textes de
+11 px (métadonnées : pastilles, comptes, heures — échelle déclarée du produit), le
+segmenté à 2 px d'insertion (dessin du produit), les tirets cadratins (voix du produit).

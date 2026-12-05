@@ -97,7 +97,7 @@
     if (s.etat === "disponible") {
       return '<i class="dot"></i><b>Mise à jour disponible</b><span class="meta" style="font-size:12.5px">1 à 3 minutes, tout seul</span><span class="sp"></span>' +
         '<button type="button" class="btn btn-primary" data-lancer>Mettre à jour</button>' +
-        '<button type="button" class="btn btn-quiet lien" data-goto="systeme">voir le détail ›</button>';
+        '<button type="button" class="btn btn-quiet lien" data-goto="systeme">voir le détail ' + MajVue.ico.chev + '</button>';
     }
     if (s.etat === "encours") {
       let mini = "";
@@ -112,7 +112,7 @@
         ((s.stale || s.reco) ? '<div class="bandeau-l2" data-l2></div>' : "");
     }
     if (s.etat === "termine") {
-      return '<span class="okmark">✓</span><b>Mise à jour installée à <span data-fin></span></b><span class="sp"></span>' +
+      return '<span class="okmark">' + MajVue.ico.ok + '</span><b>Mise à jour installée à <span data-fin></span></b><span class="sp"></span>' +
         '<button type="button" class="btn btn-outline" data-recharger>Recharger la page</button>';
     }
     if (s.etat === "erreur") {
@@ -128,7 +128,7 @@
     s.jalons.forEach((x, i) => {
       const pt = bandeau.querySelector('[data-pt="' + i + '"]');
       pt.className = "pt" + (i < j ? " done" : i === j ? " now" : "");
-      pt.textContent = i < j ? "✓" : "";
+      pt.innerHTML = i < j ? MajVue.ico.ok : "";
       if (i > 0) bandeau.querySelector('[data-trait="' + i + '"]').className = "trait" + (i <= j ? " done" : "");
     });
     bandeau.querySelector("[data-etape]").textContent = j >= 0 ? s.jalons[j].label : "Démarrage…";

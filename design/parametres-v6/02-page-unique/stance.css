@@ -33,7 +33,7 @@
 .bandeau .sp { flex: 1; }
 .bandeau .lien { font-weight: 500; color: var(--muted-foreground); }
 .bandeau .lien:hover { color: var(--foreground); opacity: 1; }
-.bandeau .okmark { color: var(--success); font-weight: 700; }
+.bandeau .okmark { display: inline-flex; color: var(--success); }
 .fixe[data-etat="erreur"] .bandeau b { color: var(--destructive); }
 .bandeau .meta { font-size: 11px; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bandeau .nouvelle { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--foreground); }
@@ -41,7 +41,7 @@
 .bandeau-l2 { flex-basis: 100%; font-size: 12.5px; font-weight: 500; line-height: 1.5; padding: 2px 0 4px; }
 .bandeau.stale .bandeau-l2 { color: var(--warning); }
 
-/* 4 mini-étapes reliées : fait = ✓ vert, en cours = point terracotta qui pulse, à venir = point bordé. */
+/* 4 mini-étapes reliées : fait = coche dessinée verte, en cours = point terracotta qui pulse, à venir = point bordé. */
 .bandeau .mini { display: inline-flex; align-items: center; flex: none; margin-right: 4px; }
 .bandeau .mini .pt { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 9999px; border: 2px solid var(--border); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 .bandeau .mini .pt.done { background: var(--success); border-color: var(--success); }

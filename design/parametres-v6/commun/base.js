@@ -122,6 +122,8 @@
 
   /* ─────────────── Rendu par défaut de la carte « L'application » ─────────────── */
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Icônes dessinées (mêmes traits que Lucide) : jamais un caractère typographique comme icône.
+  const ICO = { ok: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>', ko: '<svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>', chev: '<svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>' };
   function pastille(tone, label) { return '<span class="pastille ' + tone + '"><i></i>' + esc(label) + "</span>"; }
   function jalonsHtml(s) {
     const cur = s.verdict === "ok" ? -1 : s.jalon;
@@ -129,7 +131,7 @@
     s.jalons.forEach((j, i) => {
       const done = cur === -1 || i < cur, now = i === cur, echec = now && s.etat === "erreur";
       if (i > 0) out += '<span class="sep' + (done ? " done" : "") + '"></span>';
-      out += '<span class="j ' + (done ? "done" : echec ? "ko" : now ? "now" : "") + '"><i>' + (done ? "✓" : echec ? "✕" : "") + "</i>" + esc(j.label);
+      out += '<span class="j ' + (done ? "done" : echec ? "ko" : now ? "now" : "") + '"><i>' + (done ? ICO.ok : echec ? ICO.ko : "") + "</i>" + esc(j.label);
       if (now && s.etat === "encours") out += " <small>depuis " + duree(s.jalonAge) + " · durée habituelle " + esc(j.duree) + "</small>";
       out += "</span>";
     });
@@ -138,7 +140,8 @@
   function filHtml(s, max) {
     const lignes = s.lignes.slice(-(max || 6));
     return '<div class="fil">' + lignes.map((l) =>
-      '<p class="' + l.classe + '"><span class="h mono">' + l.h + '</span><span class="txt">' + esc(l.txt) + "</span>" +
+      '<p class="' + l.classe + '">' + (l.classe === "ok" ? '<span class="mark">' + ICO.ok + "</span>" : l.classe === "ko" ? '<span class="mark">' + ICO.ko + "</span>" : "") +
+      '<span class="h mono">' + l.h + '</span><span class="txt">' + esc(l.txt) + "</span>" +
       (l.age !== null && l.age !== undefined ? '<span class="age">il y a ' + duree(l.age) + "</span>" : "") + "</p>").join("") + "</div>";
   }
   function gardeHtml(s) {
@@ -186,7 +189,7 @@
     });
   }
   window.carteApplication = carteApplication;
-  window.MajVue = { esc, pastille, jalonsHtml, filHtml, gardeHtml, chronoHtml, duree };
+  window.MajVue = { esc, pastille, jalonsHtml, filHtml, gardeHtml, chronoHtml, duree, ico: ICO };
 
   document.addEventListener("click", (e) => {
     const l = e.target.closest("[data-lancer]"); if (l) { Maj.lancer(); return; }
@@ -223,7 +226,8 @@
   window.goto = goto;
   var searchTimer = null;
   function recherche(q) {
-    q = (q || "").trim().toLowerCase();
+    var q_ = (q || "").trim();
+    q = q_.toLowerCase();
     var mode = q.length >= 2;
     document.body.classList.toggle("recherche", mode);
     document.querySelectorAll(".sheet [data-pane]").forEach(function (p) {
@@ -236,17 +240,30 @@
       });
       p.hidden = n === 0;
     });
+    // État vide de la recherche : une ligne qui nomme la recherche et propose la sortie.
+    var quelconque = Array.prototype.some.call(document.querySelectorAll(".sheet [data-pane]"), function (p) { return !p.hidden; });
+    var vide = document.querySelector(".sheet [data-vide]");
+    if (mode && !quelconque) {
+      if (!vide) {
+        vide = document.createElement("p"); vide.className = "vide-recherche"; vide.setAttribute("data-vide", ""); vide.setAttribute("role", "status");
+        vide.innerHTML = 'Rien ne correspond à « <b data-vide-q></b> » <button type="button" class="btn btn-quiet" data-effacer-recherche>Effacer la recherche</button>';
+        (document.querySelector(".sheet .pane") || document.querySelector(".sheet")).appendChild(vide);
+      }
+      var q = vide.querySelector("[data-vide-q]"); if (q) q.textContent = q_;
+      vide.classList.add("show"); vide.hidden = false;
+    } else if (vide) { vide.classList.remove("show"); }
   }
   window.recherche = recherche;
 
   function majValeur(row, val) { if (!row) return; row.querySelectorAll(".val, .row-val").forEach((v) => { v.textContent = val; }); }
   document.addEventListener("click", (e) => {
     const g = e.target.closest("[data-goto]"); if (g) { e.preventDefault(); goto(g.dataset.goto); return; }
+    const ef = e.target.closest("[data-effacer-recherche]"); if (ef) { var champ = document.querySelector("[data-recherche]"); if (champ) { champ.value = ""; recherche(""); champ.focus(); } return; }
     const sw = e.target.closest(".switch"); if (sw) { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true"); return; }
     const seg = e.target.closest(".seg button"); if (seg) { seg.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === seg)); majValeur(seg.closest(".row"), seg.textContent.trim()); return; }
     const st = e.target.closest(".stepper button"); if (st) { const box = st.parentElement, v = box.querySelector(".v"), min = +box.dataset.min || 0, max = +box.dataset.max || 99; let n = +v.textContent + (st.dataset.sens === "+" ? 1 : -1); n = Math.min(max, Math.max(min, n)); v.textContent = n; majValeur(box.closest(".row"), n + (box.dataset.unite || "")); return; }
     const th = e.target.closest("[data-theme-toggle]"); if (th) { document.documentElement.classList.toggle("dark"); return; }
-    const save = e.target.closest("[data-sauver]"); if (save) { const old = save.textContent; save.textContent = "Enregistré ✓"; toast("Enregistré — pris en compte au prochain tour"); setTimeout(() => { save.textContent = old; }, 2000); return; }
+    const save = e.target.closest("[data-sauver]"); if (save) { const old = save.textContent; save.innerHTML = "Enregistré " + ICO.ok; toast("Enregistré — pris en compte au prochain tour"); setTimeout(() => { save.textContent = old; }, 2000); return; }
     const d = e.target.closest("[data-demo]"); if (d) {
       const a = d.dataset.demo;
       document.querySelectorAll("[data-demo]").forEach((b) => b.classList.toggle("on", b === d));

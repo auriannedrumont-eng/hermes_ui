@@ -119,7 +119,7 @@
   function deballerGeneral() {
     const g = document.querySelector('.bloc[data-reglage="modes-general"]');
     if (!g) return;
-    const h = g.querySelector("h3.bloc-titre");
+    const h = g.querySelector("h2.bloc-titre, h3.bloc-titre");
     if (h) { h.classList.add("sous-titre"); g.before(h); }
     while (g.firstElementChild) g.before(g.firstElementChild);
     g.remove();

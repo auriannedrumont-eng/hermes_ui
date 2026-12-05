@@ -49,7 +49,7 @@
 .groupe-tete .chip { margin-left: auto; }
 .chip.err { color: var(--destructive); border-color: color-mix(in oklch, var(--destructive) 35%, transparent); }
 .pane .sous-titre { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-bottom: 2px; font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); }
-.pane h3.bloc-titre.sous-titre { font-size: 12.5px; }
+.pane .bloc-titre.sous-titre { font-size: 12.5px; }
 .pane .sous-titre > .row-val { margin-left: auto; }
 
 /* ── Une ligne = titre + description · valeur · chevron ── */
