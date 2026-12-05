@@ -18,6 +18,7 @@ import type {
   ProviderKeyView,
   } from "./types";
 import { isAllowedProviderUrl } from "./providers-validate";
+import { entetesOpencode } from "./opencode";
 
 // ── Catalogue des fournisseurs connus ─────────────────────────────────
 // `match` s'applique au nom saisi par l'utilisatrice (ou à l'adresse) ;
@@ -77,6 +78,35 @@ const KNOWN_PROVIDERS: KnownProvider[] = [
     defaultBaseUrl: "https://api.z.ai/api/paas/v4",
     test: {
       url: "https://api.z.ai/api/paas/v4/models",
+      method: "GET",
+      auth: "bearer",
+    },
+  },
+  // OpenCode Go / Zen : surfaces DISTINCTES de « inference » (une clé Go sur
+  // la surface inference → 402, le modèle y est facturé au solde). L'ordre
+  // tranche : ces deux entrées sont AVANT l'entrée « opencode » générique.
+  {
+    match: /opencode\s*[-_]?\s*go|zen\/go|go\s*sub/i,
+    name: "opencode Go",
+    label: "opencode Go — abonnement (zen/go)",
+    tagline: "l'abonnement OpenCode Go, surface /zen/go/v1",
+    kind: "llm",
+    defaultBaseUrl: "https://opencode.ai/zen/go/v1",
+    test: {
+      url: "https://opencode.ai/zen/go/v1/models",
+      method: "GET",
+      auth: "bearer",
+    },
+  },
+  {
+    match: /opencode\s*[-_]?\s*zen|zen\/v1/i,
+    name: "opencode Zen",
+    label: "opencode Zen — recharge à l'usage",
+    tagline: "OpenCode Zen, surface /zen/v1",
+    kind: "llm",
+    defaultBaseUrl: "https://opencode.ai/zen/v1",
+    test: {
+      url: "https://opencode.ai/zen/v1/models",
       method: "GET",
       auth: "bearer",
     },
@@ -477,6 +507,7 @@ async function probeGeneration(
   secret: string,
   model: string,
   okLabel: string,
+  extra?: Record<string, string>,
 ): Promise<KeyTestResult | null> {
   try {
     const res = await fetch(url, { redirect: "error",
@@ -484,6 +515,7 @@ async function probeGeneration(
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${secret}`,
+        ...(extra ?? {}),
       },
       body: JSON.stringify({
         model,
@@ -779,6 +811,9 @@ async function lancerAppelDeTest(
         ...(caps?.test.body ? { "Content-Type": "application/json" } : {}),
         ...(secret ? authHeaders(caps?.test.auth ?? "bearer", secret) : {}),
         ...(caps?.test.extraHeaders ?? {}),
+        // OpenCode exige x-opencode-session sur CHAQUE requête (400 sinon) ;
+        // le nom du fournisseur et l'hôte de l'adresse testée l'identifient.
+        ...entetesOpencode(caps?.name, testUrl),
       },
       body: caps?.test.body ? JSON.stringify(caps.test.body) : undefined,
       signal: AbortSignal.timeout(7000),
@@ -821,6 +856,7 @@ async function resultatHttp200DeTest(
           secret,
           model,
           `${frModels(models ?? ids.length)} — compte actif`,
+          entetesOpencode(caps.name, probeBase),
         );
         if (probed) return probed;
       }

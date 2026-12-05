@@ -14,6 +14,7 @@
 import type { KeyRow, ProviderRow, Store } from "./store";
 import type { ModelOption, ModelsResult, ProviderStrategy } from "./types";
 import type { TurnCallbacks, TurnRequest } from "./local-engine";
+import { entetesOpencode } from "./opencode";
 import {
   pickActiveKey,
   providerCapabilities,
@@ -104,6 +105,9 @@ const KNOWN_LLM_BASES: Record<string, string> = {
   // CANONIQUE de ce fournisseur (clés d'abonnement GLM Coding Plan).
   "z.ai Coding Plan": ZAI_CODING_BASE,
   opencode: "https://opencode.ai/inference/openai/v1",
+  // Surfaces OpenCode Go/Zen (abonnements distincts de « inference »).
+  "opencode Go": "https://opencode.ai/zen/go/v1",
+  "opencode Zen": "https://opencode.ai/zen/v1",
   OpenRouter: "https://openrouter.ai/api/v1",
   Anthropic: "https://api.anthropic.com/v1",
   Mistral: "https://api.mistral.ai/v1",
@@ -201,6 +205,11 @@ function resolveLlmEndpoint(row: ProviderRow): LlmEndpoint | null {
   }
   if (!base) return null;
   if (!safeBase(base)) return null;
+  // OpenCode : x-opencode-session exigé sur chaque requête (400 sinon) —
+  // portée de PROCESSUS (la conversation n'est pas connue ici ; le relais ne
+  // demande qu'une valeur opaque et stable, cf. opencode.ts).
+  const opencode = entetesOpencode(row.name, base);
+  if (Object.keys(opencode).length) extraHeaders = { ...(extraHeaders ?? {}), ...opencode };
   return { base: trimSlash(base), style, auth, extraHeaders, keyless, providerLabel };
 }
 

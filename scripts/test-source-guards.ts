@@ -100,6 +100,7 @@ async function main() {
   gardeConstatsRevue();
   gardePasserelleParChemin();
   gardeBrowsingAgent();
+  gardeOpencodeAffinite();
 
   console.log(failures === 0 ? "\nGardes de source : 0 échec" : `\nGardes de source : ${failures} échec(s)`);
   process.exit(failures === 0 ? 0 : 1);
@@ -1075,6 +1076,32 @@ function gardeBrowsingAgent() {
   const hooks = read("src/hooks/use-chat-stream.ts");
   check("hooks : stream:browse accumule par URL (pages, pas appels d'outil)",
     hooks.includes("ajouterPageConsultee") && hooks.includes("s.browse.some((b) => b.url === p.hit.url)"));
+}
+
+/** [201] OpenCode Go/Zen : surfaces distinctes + `x-opencode-session`
+ *  (sans cet en-tête le relais répond 400 MissingSessionID, mesuré). Le
+ *  test de clé ET les tours du pool doivent le porter. */
+function gardeOpencodeAffinite() {
+  console.log("[201] OpenCode Go/Zen : surface dédiée + x-opencode-session partout");
+  const mod = read("mini-services/hermes-chat/opencode.ts");
+  check("module d'affinité : l'en-tête est celui du moteur, valeur stable en processus",
+    mod.includes('OPENCODE_SESSION_HEADER = "x-opencode-session"') &&
+      mod.includes("OPENCODE_GO_BASE") && mod.includes("porteeProcessus") &&
+      mod.includes("hostname === \"opencode.ai\""));
+  const prov = read("mini-services/hermes-chat/providers.ts");
+  const iGo = prov.indexOf('name: "opencode Go"');
+  const iGenerique = prov.indexOf('name: "opencode",');
+  check("catalogue : l'entrée Go précède l'entrée « opencode » générique", iGo > 0 && iGenerique > iGo);
+  check("catalogue : surface Go = /zen/go/v1, test sur SA liste de modèles",
+    prov.includes('defaultBaseUrl: "https://opencode.ai/zen/go/v1"') &&
+      prov.includes('url: "https://opencode.ai/zen/go/v1/models"'));
+  check("test de clé : x-opencode-session part avec la liste", prov.includes("entetesOpencode(caps?.name, testUrl)"));
+  check("test de clé : la mini-génération le porte aussi", prov.includes("entetesOpencode(caps.name, probeBase)"));
+  const pool = read("mini-services/hermes-chat/llm-pool.ts");
+  check("pool : l'endpoint d'appel porte l'en-tête (tous les chemins : chat, liste, compaction)",
+    pool.includes("entetesOpencode(row.name, base)") && pool.includes("extraHeaders = { ...(extraHeaders ?? {}), ...opencode }"));
+  check("pool : les deux surfaces sont des bases connues",
+    pool.includes('"opencode Go": "https://opencode.ai/zen/go/v1"') && pool.includes('"opencode Zen": "https://opencode.ai/zen/v1"'));
 }
 
 main().catch((e) => {
