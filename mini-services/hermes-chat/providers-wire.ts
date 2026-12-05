@@ -149,15 +149,28 @@ function fournisseursDuMoteur(
   rows: ProviderRow[],
   snap: EngineSnapshot,
 ): ProviderView[] {
-  const dejaVus = new Set(
-    rows.map((r) => r.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "")),
-  );
-  const engineIds = new Set(rows.map((r) => r.engine_id).filter(Boolean) as string[]);
+  // Un fournisseur du moteur déjà REPRÉSENTÉ par une ligne de l'application
+  // n'est pas réaffiché : la résolution passe par le même lien déclaré que la
+  // confiance d'une clé (sinon « opencode » et « OpenCode Go » — la même
+  // surface — apparaissaient deux fois, mesure 05/12).
+  const servis = new Set<string>();
+  for (const row of rows) {
+    const caps = providerCapabilities(row.name, row.base_url);
+    const cible = resolveEngineRow(
+      snap,
+      row.name,
+      effectiveBaseUrl(row.base_url, caps?.defaultBaseUrl ?? null),
+    );
+    if (cible) servis.add(cible.slug);
+    if (row.engine_id) servis.add(row.engine_id);
+  }
+  const norm = (s: string) =>
+    s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  const noms = new Set(rows.map((r) => norm(r.name)));
   const out: ProviderView[] = [];
   for (const p of snap.providers) {
     if (!p.hasKey) continue; // sans clé : rien à montrer, rien à servir
-    const norm = p.label.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
-    if (dejaVus.has(norm)) continue;
+    if (servis.has(p.slug) || noms.has(norm(p.label))) continue;
     out.push({
       id: engineProviderId(p.slug),
       name: p.label,
@@ -173,10 +186,7 @@ function fournisseursDuMoteur(
     });
   }
   for (const ep of snap.endpoints) {
-    if (engineIds.has(ep.id)) continue; // déjà représenté par sa ligne d'application
-    if (dejaVus.has(ep.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""))) {
-      continue;
-    }
+    if (servis.has(ep.id) || noms.has(norm(ep.name))) continue;
     out.push({
       id: engineEndpointId(ep.id),
       name: ep.name,

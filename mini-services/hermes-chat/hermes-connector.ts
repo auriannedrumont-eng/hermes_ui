@@ -249,9 +249,22 @@ function optionDeModele(m: any, id: string, provider: string | undefined): Model
 function ajouterModele(out: ModelOption[], m: any, provider?: string): void {
     const id = typeof m === "string" ? m : (m?.id ?? m?.name ?? m?.model);
     if (!id || typeof id !== "string") return;
-    if (out.some((x) => x.id === id)) return;
+    // Déduplication PAR FOURNISSEUR : deux surfaces servent souvent les mêmes
+    // identifiants (z.ai coding et z.ai standard partagent glm-5.3). Dédupliquer
+    // sur le seul id effaçait la seconde — et le tour partait alors sur le
+    // fournisseur de la première, avec la clé de l'autre (mesure 05/12).
+    // Exception : une entrée SANS fournisseur (liste plate du moteur) est le
+    // même catalogue sans attribution — elle ne crée pas un second doublon.
+    const p = provider ?? "Gateway";
+    if (
+      out.some(
+        (x) => x.id === id && (x.provider === p || p === "Gateway" || x.provider === "Gateway"),
+      )
+    ) {
+      return;
+    }
     if (typeof m === "string") {
-      out.push({ id, label: id, provider: provider ?? "Gateway" });
+      out.push({ id, label: id, provider: p });
       return;
     }
   out.push(optionDeModele(m, id, provider));

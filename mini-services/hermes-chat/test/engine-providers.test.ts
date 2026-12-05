@@ -164,6 +164,23 @@ describe("providersWire — une seule liste, deux origines", () => {
     expect(out[0].modelCount).toBe(37);
   });
 
+  it("une ligne « opencode » (surface Go par son adresse) ne double pas « OpenCode Go »", () => {
+    // Cas réel du 05/12 : la ligne ajoutée s'appelle « opencode » et porte
+    // l'adresse /zen/go/v1 ; le moteur la nomme « OpenCode Go ».
+    const s = snap({
+      providers: [
+        { slug: "opencode-go", label: "OpenCode Go", envVar: "OPENCODE_GO_API_KEY", hasKey: true, preview: "x", modelCount: 49 },
+      ],
+    });
+    const out = providersWire(
+      [row({ name: "opencode", base_url: "https://opencode.ai/zen/go/v1" })],
+      () => [],
+      s,
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0].name).toBe("opencode");
+  });
+
   it("un point d'accès inconnu de la base apparaît, sans test possible", () => {
     const s = snap({
       endpoints: [
