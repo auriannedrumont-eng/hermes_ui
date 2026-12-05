@@ -45,7 +45,8 @@ Terminer. La lune de l'en-tête bascule clair / sombre.
    *Zéro clic pour voir ; page longue ; le bandeau occupe une ligne pendant la mise à jour.*
 3. **État d'abord** — un tableau de bord de 4 tuiles (« tout va bien ? ») au-dessus des
    réglages repliés avec leur résumé ; pendant la mise à jour, la tuile devient une grande
-   chronologie verticale, étape par étape.
+   chronologie verticale, étape par étape, et une pilule collante en bas du volet rappelle
+   l'état quand on est descendu dans les réglages.
    *La meilleure lecture de la mise à jour ; un clic de plus pour déplier un réglage.*
 4. **Liste directe** — une liste où chaque réglage montre sa valeur sans rien ouvrir (les
    interrupteurs restent directs), et une « activité en direct » épinglée en haut qui se
@@ -81,3 +82,41 @@ la mise à jour de vue.
   `stance.css`, `stance.js`).
 - `python assembler.py` écrit les 4 fichiers autonomes `0N-….html`.
 - `SPEC.md` : la consigne de construction (sujets, moteur, règles de design).
+
+## Ce qui a été vérifié (05/12, navigateur headless dédié, 1440 × 900)
+
+- Les 4 fichiers s'ouvrent sans erreur JavaScript ; les 7 sujets sont présents dans
+  chacun (aucun réglage perdu : contrôle des libellés du DOM vivant contre les blocs).
+- Scénarios joués sur les 4 : À jour · Disponible · Lancer (60 s réelles) · Silence
+  (garde-fou à 30 s) · Échec (arrêt au Téléchargement, « Réessayer ») · Terminer
+  (« Recharger la page »). Le bandeau de la 2, la chronologie de la 3 et l'activité de la 4
+  restent visibles pendant qu'on défile.
+- Recherche « thème » : seule la ligne « Thème » reste, dans la seule section Interface ;
+  effacement : tout revient.
+- Thème clair et sombre regardés sur les 4 ; aucun élément hors du volet.
+- Defauts du socle trouves par les maquettes 2 à 4 et corriges pour les 4 : lignes que la
+  recherche ne cachait pas, valeurs non mises a jour apres un clic, « depuis » qui repartait
+  a 0 a chaque ligne d'une etape, navigation initiale qui cachait les sections d'une page unique.
+
+## Revue adversariale — faiblesses trouvees moi-meme
+
+1. **Maquette 1, mise a jour vue d'ailleurs** : depuis une autre section, on ne voit qu'un
+   trait de progression, pas les nouvelles. C'est le prix de la continuite ; la 2, la 3 et
+   la 4 repondent mieux a la demande « savoir a chaque seconde ».
+2. **Maquette 2, action en double** : « Mettre a jour » existait dans le bandeau ET dans la
+   carte Systeme. Corrige : le bandeau porte seule l'action, la carte ne fait que raconter.
+3. **Maquette 3, case vide** : pendant la mise a jour, la tuile pleine largeur laissait un
+   trou dans la grille 2 × 2. Corrige : les trois autres tuiles passent sur une rangee de trois.
+4. **Durees du scenario** : la reconstruction dure 42 s dans la maquette alors que l'etape
+   annonce « 1 a 3 min ». Compression volontaire pour la demo ; a l'ecran, le produit vera
+   de vraies minutes.
+5. **Seuil « apres 4 minutes » du garde-fou** : proposition honnete (3 min annoncees + marge),
+   pas une mesure du produit. A valider.
+6. **Mots techniques qui restent** : « jetons » (128k jetons, prix par million de jetons),
+   « depot GitHub » : vocabulaire deja present dans le produit, conserve.
+
+## Non verifie
+
+- Rendu dans un navigateur visible (le headless ralentit les animations) ; clavier et
+  lecteur d'ecran non exerces ; largeurs autres que 1440 × 900 ; le vrai rythme du
+  programme d'installation (les phrases sont reelles, les durees sont compressees).
