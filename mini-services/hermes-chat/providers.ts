@@ -842,10 +842,12 @@ async function resultatHttp200DeTest(
       // Test approfondi opencode : la liste des modèles réussit même sur
       // un compte incapable de générer (quota gratuit épuisé — cas réel) ;
       // la mini-génération dit la vérité, cf. probeGeneration. La base du
-      // probe suit l'endpoint effectif (canonique ou édité).
+      // probe suit l'endpoint effectif (canonique ou édité). Vaut pour TOUTES
+      // les surfaces opencode (inference, Go, Zen) : la liste de la surface
+      // Go répond aussi avec une clé à sec.
       // (z.ai est traité plus haut, surface par portefeuille.)
       const ids = modelIds(json);
-      if (caps && secret && ids.length > 0 && caps.name === "opencode" && caps.defaultBaseUrl) {
+      if (caps && secret && ids.length > 0 && /^opencode/.test(caps.name) && caps.defaultBaseUrl) {
         const probeBase = baseUrl
           ? applyExplicitBase(caps.defaultBaseUrl, caps.defaultBaseUrl, baseUrl)
           : caps.defaultBaseUrl;
