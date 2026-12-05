@@ -1,17 +1,17 @@
 <!-- Sujet : Modes de chat — une carte par mode, dans l'ordre du sélecteur. -->
 <div class="blocs" data-blocs="modes">
   <div class="bloc" data-reglage="modes-general" style="padding-top:4px">
-    <h2 class="bloc-titre">>Général <span class="chip on" style="margin-left:6px">ce que toute nouvelle conversation utilise</span></h3>
+    <h2 class="bloc-titre" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Général <span class="chip on">ce que toute nouvelle conversation utilise</span></h2>
     <div class="row" data-reglage="mode-defaut">
-      <div class="lbl"><b>Mode des nouvelles conversations</b><span>Le mode de démarrage — Chat pour parler simplement.</span></div>
+      <div class="lbl"><b>Mode des nouvelles conversations</b><span>Le mode de démarrage.</span></div>
       <div class="ctl"><span class="val">Chat</span><span class="select"><select aria-label="Mode des nouvelles conversations"><option>Chat — la conversation ordinaire</option><option>Plan — un plan d'étapes d'abord</option><option>Code — lire avant de changer</option><option>Comparer — deux modèles côte à côte</option><option>Débat — trois conseillers, un juge</option><option>Conseil — des membres en parallèle</option><option>Auto — débat, plan, code, test</option></select></span></div>
     </div>
     <div class="row" data-reglage="deroule">
-      <div class="lbl"><b>Déroulé dans la conversation</b><span>Tours du débat, membres du conseil, étapes de l'auto s'affichent au-dessus de la réponse.</span></div>
+      <div class="lbl"><b>Déroulé dans la conversation</b><span>Tours, membres et étapes s'affichent au-dessus de la réponse.</span></div>
       <div class="ctl"><span class="val">Affiché</span><button class="switch" role="switch" aria-checked="true" aria-label="Déroulé dans la conversation"></button></div>
     </div>
     <div class="row" data-reglage="modeles-deroule">
-      <div class="lbl"><b>Modèles dans le déroulé</b><span>Chaque voix affiche son modèle ; désactivé, les modèles ne restent visibles que dans « qui travaille ».</span></div>
+      <div class="lbl"><b>Modèles dans le déroulé</b><span>Chaque voix affiche son modèle.</span></div>
       <div class="ctl"><span class="val">Affichés</span><button class="switch" role="switch" aria-checked="true" aria-label="Modèles dans le déroulé"></button></div>
     </div>
   </div>
@@ -30,7 +30,7 @@
     <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne du mode Plan</b><span>appliquée à chaque message d'une conversation en mode Plan</span></div>
       <textarea class="zone" maxlength="4000" aria-label="Consigne du mode Plan">Propose un plan numéroté avant toute action. Attends mon accord avant de modifier quoi que ce soit.</textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">110 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div>
-      <p class="ficelle" style="margin-top:6px">Au premier message, le moteur est aussi prié de se mettre en mode plan — la consigne reste la garantie.</p></div>
+    </div>
   </details>
 
   <details class="mode" data-reglage="mode-code">
@@ -48,15 +48,15 @@
     <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne commune</b><span>ajoutée aux deux colonnes si renseignée — sinon le message part tel quel</span></div>
       <textarea class="zone" maxlength="4000" aria-label="Consigne commune"></textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div>
-      <p class="ficelle" style="margin-top:6px">Comparer n'a qu'une consigne : la différence doit venir des modèles, pas des instructions.</p></div>
+    </div>
   </details>
 
   <details class="mode" data-reglage="mode-debat">
     <summary><b>Débat</b><span>3 conseillers dialoguent, un juge tranche</span><span class="sp"></span><span class="pastille ok"><i></i>3 tours · 2 000 car.</span></summary>
-    <div class="row"><div class="lbl"><b>Tours par défaut</b><span>3 à 10 — le compteur s'arrête ici.</span></div><div class="ctl"><span class="val">3 tours</span><span class="stepper" data-min="3" data-max="10" data-unite=" tours"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
-    <div class="row"><div class="lbl"><b>Longueur des interventions</b><span>500 à 8 000 caractères par voix — plus court = débat plus rapide.</span></div><div class="ctl"><span class="val">2 000 car.</span><span class="stepper" data-min="500" data-max="8000" data-unite=" car."><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2000</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="row"><div class="lbl"><b>Tours par défaut</b><span>3 à 10 tours.</span></div><div class="ctl"><span class="val">3 tours</span><span class="stepper" data-min="3" data-max="10" data-unite=" tours"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="row"><div class="lbl"><b>Longueur des interventions</b><span>500 à 8 000 caractères par voix.</span></div><div class="ctl"><span class="val">2 000 car.</span><span class="stepper" data-min="500" data-max="8000" data-unite=" car."><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2000</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
     <div class="row"><div class="lbl"><b>Angles des conseillers</b><span>Trois postures fixes — le débat n'invente pas ses conseillers.</span></div><div class="ctl"><span class="val">Sceptique · Pragmatique · Innovateur</span><span class="chip on">Sceptique</span><span class="chip on">Pragmatique</span><span class="chip on">Innovateur</span></div></div>
-    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h3>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Sceptique</b><span>cherche ce qui casse</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Sceptique"><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Pragmatique</b><span>pèse le coût réel</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Pragmatique"><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Innovateur</b><span>cherche l'angle neuf</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Innovateur"><option>Modèle de la conversation</option></select></span></div></div>
@@ -70,7 +70,7 @@
     <summary><b>Conseil</b><span>membres en parallèle · lecture seule · le président fusionne</span><span class="sp"></span><span class="pastille ok"><i></i>3 membres</span></summary>
     <div class="row"><div class="lbl"><b>Membres par défaut</b><span>2 à 5 — anonymisés A, B, C… dans la conversation.</span></div><div class="ctl"><span class="val">3 membres</span><span class="stepper" data-min="2" data-max="5" data-unite=" membres"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
     <div class="row"><div class="lbl"><b>Lecture seule</b><span>Les membres répondent sans pouvoir rien modifier.</span></div><div class="ctl"><span class="val">Toujours en place</span><span class="chip on">toujours en place</span></div></div>
-    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h3>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Membre A</b><span>lecture seule — ne voit pas les autres</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Membre B</b><span>lecture seule</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0;border-bottom:0"><div class="lbl"><b>Président</b><span>compare les avis anonymisés, fusionne</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div></div>
@@ -81,9 +81,9 @@
 
   <details class="mode" data-reglage="mode-auto">
     <summary><b>Auto</b><span>débat → plan → code → test · sans confirmation</span><span class="sp"></span><span class="pastille ok"><i></i>4 étapes</span></summary>
-    <div class="row"><div class="lbl"><b>Débat préalable</b><span>Cadrage avant d'agir — désactivable pour les tâches évidentes.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Débat préalable"></button></div></div>
-    <div class="row"><div class="lbl"><b>Reprises après échec</b><span>0 à 3 — on corrige la vraie cause, jamais une rustine.</span></div><div class="ctl"><span class="val">2 reprises</span><span class="stepper" data-min="0" data-max="3" data-unite=" reprises"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
-    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des étapes — sans choix, celui de la conversation</h4>
+    <div class="row"><div class="lbl"><b>Débat préalable</b><span>Un cadrage avant d'agir.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Débat préalable"></button></div></div>
+    <div class="row"><div class="lbl"><b>Reprises après échec</b><span>0 à 3 reprises.</span></div><div class="ctl"><span class="val">2 reprises</span><span class="stepper" data-min="0" data-max="3" data-unite=" reprises"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des étapes — sans choix, celui de la conversation</h3>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Débat</b><span>cadrage préalable — 3 tours</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Plan</b><span>chef de projet — étapes</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Code</b><span>constructeur — applique</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>

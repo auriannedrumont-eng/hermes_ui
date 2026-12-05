@@ -1,5 +1,10 @@
 # Paramètres — 4 maquettes complètes (v6, 05/12/2026)
 
+**Décision (05/12) : la maquette 1 « Volet regroupé » est retenue**, en version 2 :
+12 entrées courtes en 5 groupes (rien à faire défiler pour trouver), contrôles d'une
+seule hauteur, plis fermés au repos — voir `01-volet-regroupe/README.md`. Les trois
+autres maquettes restent livrées telles quelles pour mémoire.
+
 Quatre façons d'organiser la MÊME page Paramètres, dans la coquille réelle de l'app
 (fond de chat, volet, palette blanc chaud + terracotta, sombre charbon), avec les mêmes
 réglages. La différence est le TYPE de design : où l'on regarde, combien de clics, et

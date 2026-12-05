@@ -209,6 +209,7 @@
 
   var courantId = null;
   function goto(id) {
+    if (window.GOTO_ALIAS && window.GOTO_ALIAS[id]) id = window.GOTO_ALIAS[id]; // un lien transversal peut changer de maison selon l'arbre
     var cible = document.querySelector(".sheet [data-pane='" + id + "']");
     if (!cible) {
       // Pas de panneau à ce nom : le sujet vit dans un panneau (ancre interne).
@@ -239,6 +240,17 @@
         el.hidden = !hit; if (hit) n++;
       });
       p.hidden = n === 0;
+    });
+    // Un pli qui contient une correspondance s'ouvre le temps de la recherche,
+    // et se referme quand la correspondance disparaît ou que la recherche se vide.
+    document.querySelectorAll(".sheet details.fold, .sheet details.mode").forEach(function (d) {
+      var parRecherche = d.dataset.ouvertParRecherche === "1";
+      if (!mode) { if (parRecherche) { d.open = false; delete d.dataset.ouvertParRecherche; } return; }
+      var pan = d.closest("[data-pane]");
+      var visible = !d.hidden && pan && !pan.hidden;
+      var contient = visible && d.querySelector(".row:not([hidden]), .bloc:not([hidden]), .card:not([hidden])");
+      if (contient && !d.open) { d.open = true; d.dataset.ouvertParRecherche = "1"; }
+      else if (parRecherche && !contient) { d.open = false; delete d.dataset.ouvertParRecherche; }
     });
     // État vide de la recherche : une ligne qui nomme la recherche et propose la sortie.
     var quelconque = Array.prototype.some.call(document.querySelectorAll(".sheet [data-pane]"), function (p) { return !p.hidden; });

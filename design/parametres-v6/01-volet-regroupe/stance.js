@@ -1,12 +1,19 @@
-// Maquette 1 — « Volet regroupé » : la carte « L'application » (rendu par défaut du
-// socle) et le trait de progression sous l'entrée « Système & stockage » du rail.
+// Maquette 1 — « Volet regroupé » (v2) : carte « L'application », trait de progression
+// sous l'entrée « Mise à jour », plis de mode fermés au repos, liens transversaux.
 (function () {
   "use strict";
   const carte = document.querySelector("[data-app-card]");
   if (carte) carteApplication(carte);
 
-  const entree = document.querySelector(".rn-systeme");
-  const fin = entree?.querySelector("[data-end-systeme]");
+  // Au repos, aucun mode de chat n'est ouvert : la liste se lit d'un coup d'œil.
+  document.querySelectorAll("details.mode[open]").forEach((d) => { d.open = false; });
+
+  // Les liens transversaux des blocs (« Gérer les clés », « Documents → Ouvrir »)
+  // pointent vers la maison de ce nouvel arbre.
+  window.GOTO_ALIAS = { comptes: "cles", systeme: "maj" };
+
+  const entree = document.querySelector(".rn-maj");
+  const fin = entree?.querySelector("[data-end-maj]");
   if (entree && fin) {
     const point = fin.innerHTML;
     Maj.on((s) => {

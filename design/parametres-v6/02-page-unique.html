@@ -186,7 +186,7 @@ input, textarea { caret-color: var(--hermes); }
 .rail-head b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
 .rail-list { display: flex; flex-direction: column; gap: 2px; }
 .rn {
-  display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px;
   font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); transition: background 150ms, color 150ms; text-align: left; width: 100%;
 }
 .rn:hover { background: var(--muted); color: var(--foreground); }
@@ -204,11 +204,12 @@ input, textarea { caret-color: var(--hermes); }
 .pane-foot .sp { flex: 1; }
 .pane-foot .encours { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 9999px; background: color-mix(in oklch, var(--hermes) 10%, transparent); font-size: 11px; font-weight: 600; color: var(--hermes-text); }
 
-h1.titre { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+h1.titre { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 6px; }
 p.sous { margin: 4px 0 20px; max-width: 560px; font-size: 12.5px; line-height: 1.6; color: var(--muted-foreground); }
 h2.groupe { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .bloc-titre { font-size: 14px; font-weight: 600; }
 .bloc { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.bloc-tete { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
 .bloc:last-child { border-bottom: 0; }
 .card { border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 16px; }
 .card + .card { margin-top: 12px; }
@@ -219,7 +220,7 @@ h2.groupe { font-size: 14px; font-weight: 700; display: flex; align-items: cente
 .ficelle { font-size: 11px; color: var(--muted-foreground); line-height: 1.6; }
 
 /* Une ligne de réglage */
-.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 28px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 28px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .row:last-child { border-bottom: 0; }
 .row > .lbl { flex: 1; min-width: 200px; }
 .lbl > b { display: block; font-size: 14px; font-weight: 500; }
@@ -228,7 +229,7 @@ h2.groupe { font-size: 14px; font-weight: 700; display: flex; align-items: cente
 .row .ctl { flex: none; display: flex; align-items: center; gap: 8px; }
 .row .val { display: none; }
 .plein { flex-basis: 100%; }
-.zone { width: 100%; min-height: 96px; resize: vertical; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); padding: 10px 12px; font: inherit; font-size: 12.5px; line-height: 1.55; }
+.zone { width: 100%; min-height: 72px; resize: vertical; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); padding: 10px 12px; font: inherit; font-size: 12.5px; line-height: 1.55; }
 .zone:focus { outline: 2px solid var(--hermes); outline-offset: 0; }
 .compteur { font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 
@@ -257,23 +258,20 @@ h2.groupe { font-size: 14px; font-weight: 700; display: flex; align-items: cente
 .seg button:hover { color: var(--foreground); }
 .seg button.on { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
 .select { position: relative; display: inline-flex; }
-.select select { appearance: none; height: 36px; min-width: 150px; padding: 0 30px 0 12px; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; }
-.select::after { content: ""; position: absolute; right: 12px; top: 14px; width: 7px; height: 7px; border-right: 1.5px solid var(--muted-foreground); border-bottom: 1.5px solid var(--muted-foreground); transform: rotate(45deg); pointer-events: none; }
-.select.sm select { height: 32px; font-size: 12.5px; }
-.select.sm::after { top: 12px; }
+.select select { appearance: none; height: 32px; min-width: 150px; padding: 0 30px 0 12px; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12.5px; font-weight: 500; }
+.select::after { content: ""; position: absolute; right: 12px; top: 12px; width: 7px; height: 7px; border-right: 1.5px solid var(--muted-foreground); border-bottom: 1.5px solid var(--muted-foreground); transform: rotate(45deg); pointer-events: none; }
 .slider { -webkit-appearance: none; appearance: none; width: 150px; height: 18px; background: transparent; }
 .slider::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: linear-gradient(var(--hermes-strong), var(--hermes-strong)) 0 / var(--p, 50%) 100% no-repeat, var(--border); }
 .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 9999px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
 .slider::-moz-range-track { height: 4px; border-radius: 9999px; background: var(--border); }
 .slider::-moz-range-progress { height: 4px; border-radius: 9999px; background: var(--hermes-strong); }
 .slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 9999px; background: var(--card); border: 1px solid var(--border); }
-.champ { height: 36px; min-width: 180px; padding: 0 12px; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; }
-.champ.sm { height: 32px; font-size: 12.5px; }
+.champ { height: 32px; min-width: 180px; padding: 0 12px; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12.5px; }
 .champ:focus { outline: 2px solid var(--hermes); outline-offset: 0; border-color: transparent; }
-.stepper { display: inline-flex; align-items: center; border: 1px solid var(--input); border-radius: 10px; height: 36px; overflow: hidden; }
-.stepper button { width: 34px; height: 100%; font-size: 16px; color: var(--muted-foreground); }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--input); border-radius: 10px; height: 32px; overflow: hidden; }
+.stepper button { width: 30px; height: 100%; font-size: 14px; color: var(--muted-foreground); }
 .stepper button:hover { background: var(--muted); color: var(--foreground); }
-.stepper .v { min-width: 36px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stepper .v { min-width: 36px; text-align: center; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 9999px; border: 1px solid var(--border); font-size: 11px; font-weight: 500; color: var(--muted-foreground); white-space: nowrap; }
 .chip.on { border-color: color-mix(in oklch, var(--hermes) 50%, transparent); background: var(--hermes-soft); color: var(--hermes-text); font-weight: 600; }
 .chip:hover { color: var(--foreground); }
@@ -304,14 +302,15 @@ h2.groupe { font-size: 14px; font-weight: 700; display: flex; align-items: cente
 .prov-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--muted); font-size: 11px; font-weight: 700; color: var(--foreground); }
 
 /* Carte par mode de chat (plis) */
-details.mode { border-bottom: 1px solid var(--border); }
-details.mode summary { display: flex; align-items: center; gap: 10px; padding: 12px 0; cursor: pointer; list-style: none; font-size: 14px; }
-details.mode summary::-webkit-details-marker { display: none; }
-details.mode summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--muted-foreground); border-bottom: 1.5px solid var(--muted-foreground); transform: rotate(-45deg); transition: transform 150ms; flex: none; margin-left: 2px; }
-details.mode[open] summary::before { transform: rotate(45deg); }
+details.mode, details.fold { border-bottom: 1px solid var(--border); }
+details.mode summary, details.fold > summary { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; list-style: none; font-size: 14px; }
+details.mode summary::-webkit-details-marker, details.fold > summary::-webkit-details-marker { display: none; }
+details.mode summary::before, details.fold > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--muted-foreground); border-bottom: 1.5px solid var(--muted-foreground); transform: rotate(-45deg); transition: transform 150ms; flex: none; margin-left: 2px; }
+details.mode[open] summary::before, details.fold[open] > summary::before { transform: rotate(45deg); }
 details.mode summary > span:nth-of-type(1) { font-size: 12.5px; color: var(--muted-foreground); }
-details.mode summary .sp { flex: 1; }
-details.mode[open] summary { padding-bottom: 4px; }
+details.mode summary .sp, details.fold > summary .sp { flex: 1; }
+details.mode[open] summary, details.fold[open] > summary { padding-bottom: 4px; }
+details.fold > summary .val-fold { font-size: 12.5px; color: var(--muted-foreground); font-weight: 500; }
 details.mode > .row, details.mode > .bloc { margin-left: 16px; }
 
 /* Recherche « Rechercher un réglage » : pendant la recherche, toutes les sections
@@ -580,7 +579,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     </div>
   </div>
   <div class="row" data-reglage="ordre">
-    <div class="lbl"><b>Ordre des conversations</b><span>À l'intérieur de chaque projet — les plus récentes d'abord, ou par nom.</span></div>
+    <div class="lbl"><b>Ordre des conversations</b><span>Les plus récentes d'abord, ou par nom.</span></div>
     <div class="ctl"><span class="val">Récents</span>
       <span class="select"><select aria-label="Ordre des conversations"><option>Récents</option><option>Nom (A → Z)</option></select></span>
     </div>
@@ -607,23 +606,27 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <h1 class="titre">Modèles &amp; modes</h1>
       <p class="sous">Qui répond, avec quel effort, et ce que chaque mode ajoute à vos conversations.</p>
       <h2 class="groupe">Modèles</h2>
-      <!-- Sujet : Modèles & modes — qui répond, avec quel effort, et ce que chaque mode ajoute. -->
+      <!-- Sujet : Modèles — qui répond, avec quel effort. -->
 <div class="blocs" data-blocs="modeles">
   <div class="row" data-reglage="modele">
-    <div class="lbl"><b>Modèle de conversation</b><span>Le modèle des nouvelles conversations — celui de la barre de saisie reste celui de la conversation en cours.</span></div>
+    <div class="lbl"><b>Modèle de conversation</b><span>Le modèle des nouvelles conversations.</span></div>
     <div class="ctl"><span class="val">hermes-4-70b</span>
       <span class="select"><select aria-label="Modèle de conversation"><option>hermes-4-70b</option><option>hermes-4-405b</option><option>glm-5.4</option><option>deepseek-v4.1-flash</option></select></span>
     </div>
   </div>
   <div class="row" data-reglage="effort">
-    <div class="lbl"><b>Effort de raisonnement</b><span>La profondeur de réflexion avant de répondre — les niveaux proposés dépendent du modèle choisi.</span></div>
+    <div class="lbl"><b>Effort de raisonnement</b><span>La profondeur de réflexion avant de répondre.</span></div>
     <div class="ctl"><span class="val">Moyen</span>
       <div class="seg" role="group" aria-label="Effort de raisonnement"><button type="button">Désactivé</button><button type="button">Léger</button><button type="button" class="on">Moyen</button><button type="button">Élevé</button><button type="button">Max</button></div>
     </div>
   </div>
+</div>
+
+<!-- Sujet : Tarifs des modèles — prix par million de jetons. -->
+<div class="blocs" data-blocs="tarifs">
   <div class="bloc" data-reglage="tarifs" style="padding-bottom:4px">
-    <h2 class="bloc-titre">>Tarifs des modèles</h3>
-    <p class="ficelle" style="margin:2px 0 8px">Prix en $ par million de jetons (entrée, sortie) — le coût de chaque réponse s'affiche sous la bulle.</p>
+    <h2 class="bloc-titre">Tarifs des modèles</h2>
+    <p class="ficelle" style="margin:2px 0 8px">Prix en $ par million de jetons ; le coût s'affiche sous chaque réponse.</p>
     <div class="data" style="background:var(--card)">
       <div class="data-r" style="border-top:0;font-weight:600;font-size:11px;color:var(--muted-foreground)"><span style="flex:1.4">Modèle</span><span style="flex:1;text-align:right">Entrée $/M</span><span style="flex:1;text-align:right">Sortie $/M</span><span style="width:27px"></span></div>
       <div class="data-r"><span style="flex:1.4">hermes-4-70b</span><span class="mono" style="flex:1;text-align:right">0,30</span><span class="mono" style="flex:1;text-align:right">1,20</span><button class="iconbtn" title="Retirer ce tarif" style="width:27px;height:27px"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
@@ -637,17 +640,17 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <!-- Sujet : Modes de chat — une carte par mode, dans l'ordre du sélecteur. -->
 <div class="blocs" data-blocs="modes">
   <div class="bloc" data-reglage="modes-general" style="padding-top:4px">
-    <h2 class="bloc-titre">>Général <span class="chip on" style="margin-left:6px">ce que toute nouvelle conversation utilise</span></h3>
+    <h2 class="bloc-titre" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Général <span class="chip on">ce que toute nouvelle conversation utilise</span></h2>
     <div class="row" data-reglage="mode-defaut">
-      <div class="lbl"><b>Mode des nouvelles conversations</b><span>Le mode de démarrage — Chat pour parler simplement.</span></div>
+      <div class="lbl"><b>Mode des nouvelles conversations</b><span>Le mode de démarrage.</span></div>
       <div class="ctl"><span class="val">Chat</span><span class="select"><select aria-label="Mode des nouvelles conversations"><option>Chat — la conversation ordinaire</option><option>Plan — un plan d'étapes d'abord</option><option>Code — lire avant de changer</option><option>Comparer — deux modèles côte à côte</option><option>Débat — trois conseillers, un juge</option><option>Conseil — des membres en parallèle</option><option>Auto — débat, plan, code, test</option></select></span></div>
     </div>
     <div class="row" data-reglage="deroule">
-      <div class="lbl"><b>Déroulé dans la conversation</b><span>Tours du débat, membres du conseil, étapes de l'auto s'affichent au-dessus de la réponse.</span></div>
+      <div class="lbl"><b>Déroulé dans la conversation</b><span>Tours, membres et étapes s'affichent au-dessus de la réponse.</span></div>
       <div class="ctl"><span class="val">Affiché</span><button class="switch" role="switch" aria-checked="true" aria-label="Déroulé dans la conversation"></button></div>
     </div>
     <div class="row" data-reglage="modeles-deroule">
-      <div class="lbl"><b>Modèles dans le déroulé</b><span>Chaque voix affiche son modèle ; désactivé, les modèles ne restent visibles que dans « qui travaille ».</span></div>
+      <div class="lbl"><b>Modèles dans le déroulé</b><span>Chaque voix affiche son modèle.</span></div>
       <div class="ctl"><span class="val">Affichés</span><button class="switch" role="switch" aria-checked="true" aria-label="Modèles dans le déroulé"></button></div>
     </div>
   </div>
@@ -666,7 +669,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne du mode Plan</b><span>appliquée à chaque message d'une conversation en mode Plan</span></div>
       <textarea class="zone" maxlength="4000" aria-label="Consigne du mode Plan">Propose un plan numéroté avant toute action. Attends mon accord avant de modifier quoi que ce soit.</textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">110 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div>
-      <p class="ficelle" style="margin-top:6px">Au premier message, le moteur est aussi prié de se mettre en mode plan — la consigne reste la garantie.</p></div>
+    </div>
   </details>
 
   <details class="mode" data-reglage="mode-code">
@@ -684,15 +687,15 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <div class="bloc" style="padding-bottom:0"><div class="lbl" style="margin-bottom:6px"><b>Consigne commune</b><span>ajoutée aux deux colonnes si renseignée — sinon le message part tel quel</span></div>
       <textarea class="zone" maxlength="4000" aria-label="Consigne commune"></textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver style="height:28px;font-size:12.5px">Enregistrer</button></div>
-      <p class="ficelle" style="margin-top:6px">Comparer n'a qu'une consigne : la différence doit venir des modèles, pas des instructions.</p></div>
+    </div>
   </details>
 
   <details class="mode" data-reglage="mode-debat">
     <summary><b>Débat</b><span>3 conseillers dialoguent, un juge tranche</span><span class="sp"></span><span class="pastille ok"><i></i>3 tours · 2 000 car.</span></summary>
-    <div class="row"><div class="lbl"><b>Tours par défaut</b><span>3 à 10 — le compteur s'arrête ici.</span></div><div class="ctl"><span class="val">3 tours</span><span class="stepper" data-min="3" data-max="10" data-unite=" tours"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
-    <div class="row"><div class="lbl"><b>Longueur des interventions</b><span>500 à 8 000 caractères par voix — plus court = débat plus rapide.</span></div><div class="ctl"><span class="val">2 000 car.</span><span class="stepper" data-min="500" data-max="8000" data-unite=" car."><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2000</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="row"><div class="lbl"><b>Tours par défaut</b><span>3 à 10 tours.</span></div><div class="ctl"><span class="val">3 tours</span><span class="stepper" data-min="3" data-max="10" data-unite=" tours"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="row"><div class="lbl"><b>Longueur des interventions</b><span>500 à 8 000 caractères par voix.</span></div><div class="ctl"><span class="val">2 000 car.</span><span class="stepper" data-min="500" data-max="8000" data-unite=" car."><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2000</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
     <div class="row"><div class="lbl"><b>Angles des conseillers</b><span>Trois postures fixes — le débat n'invente pas ses conseillers.</span></div><div class="ctl"><span class="val">Sceptique · Pragmatique · Innovateur</span><span class="chip on">Sceptique</span><span class="chip on">Pragmatique</span><span class="chip on">Innovateur</span></div></div>
-    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h3>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Sceptique</b><span>cherche ce qui casse</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Sceptique"><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Pragmatique</b><span>pèse le coût réel</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Pragmatique"><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Innovateur</b><span>cherche l'angle neuf</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select aria-label="Innovateur"><option>Modèle de la conversation</option></select></span></div></div>
@@ -706,7 +709,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <summary><b>Conseil</b><span>membres en parallèle · lecture seule · le président fusionne</span><span class="sp"></span><span class="pastille ok"><i></i>3 membres</span></summary>
     <div class="row"><div class="lbl"><b>Membres par défaut</b><span>2 à 5 — anonymisés A, B, C… dans la conversation.</span></div><div class="ctl"><span class="val">3 membres</span><span class="stepper" data-min="2" data-max="5" data-unite=" membres"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">3</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
     <div class="row"><div class="lbl"><b>Lecture seule</b><span>Les membres répondent sans pouvoir rien modifier.</span></div><div class="ctl"><span class="val">Toujours en place</span><span class="chip on">toujours en place</span></div></div>
-    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h4>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des voix — sans choix, celui de la conversation</h3>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Membre A</b><span>lecture seule — ne voit pas les autres</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Membre B</b><span>lecture seule</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0;border-bottom:0"><div class="lbl"><b>Président</b><span>compare les avis anonymisés, fusionne</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div></div>
@@ -717,9 +720,9 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
 
   <details class="mode" data-reglage="mode-auto">
     <summary><b>Auto</b><span>débat → plan → code → test · sans confirmation</span><span class="sp"></span><span class="pastille ok"><i></i>4 étapes</span></summary>
-    <div class="row"><div class="lbl"><b>Débat préalable</b><span>Cadrage avant d'agir — désactivable pour les tâches évidentes.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Débat préalable"></button></div></div>
-    <div class="row"><div class="lbl"><b>Reprises après échec</b><span>0 à 3 — on corrige la vraie cause, jamais une rustine.</span></div><div class="ctl"><span class="val">2 reprises</span><span class="stepper" data-min="0" data-max="3" data-unite=" reprises"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
-    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des étapes — sans choix, celui de la conversation</h4>
+    <div class="row"><div class="lbl"><b>Débat préalable</b><span>Un cadrage avant d'agir.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Débat préalable"></button></div></div>
+    <div class="row"><div class="lbl"><b>Reprises après échec</b><span>0 à 3 reprises.</span></div><div class="ctl"><span class="val">2 reprises</span><span class="stepper" data-min="0" data-max="3" data-unite=" reprises"><button type="button" data-sens="-" aria-label="Moins">−</button><span class="v">2</span><button type="button" data-sens="+" aria-label="Plus">+</button></span></div></div>
+    <div class="bloc"><h3 class="ficelle" style="font-size:11px;font-weight:600;margin-bottom:4px">Modèles des étapes — sans choix, celui de la conversation</h3>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Débat</b><span>cadrage préalable — 3 tours</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Plan</b><span>chef de projet — étapes</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
       <div class="row" style="padding:8px 0"><div class="lbl"><b>Code</b><span>constructeur — applique</span></div><div class="ctl"><span class="val">Modèle de la conversation</span><span class="select sm"><select><option>Modèle de la conversation</option></select></span></div></div>
@@ -735,11 +738,11 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <section data-pane="comptes">
       <h1 class="titre">Comptes &amp; clés</h1>
       <p class="sous">Vos accès aux modèles, aux services et aux chats IA du web.</p>
-      <!-- Sujet : Comptes & clés — les accès aux modèles, aux services et aux chats IA du web. -->
-<div class="blocs" data-blocs="comptes">
+      <!-- Sujet : Fournisseurs — qui fournit les modèles, avec quelles clés. -->
+<div class="blocs" data-blocs="fournisseurs">
   <div class="bloc" data-reglage="fournisseurs" style="padding-top:4px">
-    <h2 class="bloc-titre"> style="display:flex;align-items:center;gap:10px">Fournisseurs de modèles <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un fournisseur</button></h3>
-    <p class="ficelle" style="margin:2px 0 8px">Plusieurs clés par fournisseur : quand l'une atteint sa limite, la suivante prend le relais.</p>
+    <div class="bloc-tete"><h2 class="bloc-titre">Fournisseurs de modèles</h2><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un fournisseur</button></div>
+    <p class="ficelle" style="margin:2px 0 8px">Plusieurs clés par fournisseur : la suivante prend le relais à la limite.</p>
     <div class="data">
       <div class="data-h"><span class="prov-mark">O</span>OpenRouter<span class="sp"></span><small>3 clés · 12 modèles</small><span class="st ok"><span class="pastille ok"><i></i>tout répond</span></span></div>
       <div class="data-r"><span class="mono">sk-…7f2a</span><span class="st ok">utilisée</span><span class="sp"></span><span class="mono">relais par défaut</span></div>
@@ -755,22 +758,28 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <div class="data-r"><span class="mono">nvapi-…b7</span><span class="st err">clé refusée (401)</span><span class="sp"></span><button class="btn btn-quiet" type="button" style="font-size:12.5px">Vérifier</button></div>
     </div>
   </div>
+</div>
 
+<!-- Sujet : Clés de services — recherche web, images, vidéo. -->
+<div class="blocs" data-blocs="cles">
   <div class="bloc" data-reglage="cles">
-    <h2 class="bloc-titre"> style="display:flex;align-items:center;gap:10px">Services <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un service</button></h3>
-    <p class="ficelle" style="margin:2px 0 8px">Recherche web, images, vidéo — chaque service demande sa propre clé. Les clés restent sur votre machine, dans Hermes — jamais dans le navigateur.</p>
+    <div class="bloc-tete"><h2 class="bloc-titre">Services</h2><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ajouter un service</button></div>
+    <p class="ficelle" style="margin:2px 0 8px">Chaque service demande sa propre clé. Elles restent sur votre machine, jamais dans le navigateur.</p>
     <div class="data">
       <div class="data-h">Tavily <small>recherche web</small><span class="sp"></span><span class="pastille ok"><i></i>tout répond</span></div>
       <div class="data-r"><span class="mono">tvly-…3a90</span><span class="st ok">utilisée</span></div>
       <div class="data-h" style="border-top:1px solid var(--border)">Exa <small>recherche web</small><span class="sp"></span><span class="pastille warn"><i></i>sans clé</span></div>
     </div>
   </div>
+</div>
 
+<!-- Sujet : Chats web — les chats IA publics pilotés dans leur navigateur. -->
+<div class="blocs" data-blocs="chatsweb">
   <div class="bloc" data-reglage="chatsweb">
-    <h2 class="bloc-titre">>Chats IA du web</h3>
-    <p class="ficelle" style="margin:2px 0 8px">Faire travailler des chats publics (z.ai, AI Studio…) dans leur vrai navigateur. Vous vous connectez une fois, à la main — rien n'est saisi ni stocké par l'interface.</p>
+    <h2 class="bloc-titre">Chats IA du web</h2>
+    <p class="ficelle" style="margin:2px 0 8px">Des chats publics (z.ai, AI Studio…) qui travaillent dans leur propre navigateur. Vous vous connectez une fois, à la main.</p>
     <div class="row" style="padding-top:6px">
-      <div class="lbl"><b>Navigateur de pilotage</b><span>Profil dédié à l'application, jamais votre navigateur personnel. Il se ferme seul après 5 min d'inactivité.</span></div>
+      <div class="lbl"><b>Navigateur de pilotage</b><span>Un navigateur dédié, jamais le vôtre. Se ferme seul après 5 min sans activité.</span></div>
       <div class="ctl"><span class="pastille off"><i style="background:var(--border)"></i>arrêté</span><button class="btn btn-outline" type="button">Ouvrir le navigateur</button></div>
     </div>
     <div class="row">
@@ -792,19 +801,19 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <!-- Sujet : Outils & extensions — ce qu'Hermes sait faire, et ce que vous lui avez ajouté. -->
 <div class="blocs" data-blocs="outils">
   <div class="row" data-reglage="ajout-outil" style="padding-top:4px">
-    <div class="lbl"><b>Ajouter un outil</b><span>Un nom (tavily…) ou une adresse (dépôt GitHub, https) : Hermes trouve et installe. La clé, si le service en demande une, se règle dans « Comptes & clés ».</span></div>
+    <div class="lbl"><b>Ajouter un outil</b><span>Un nom ou une adresse : Hermes trouve et installe. La clé, s'il en faut une, se règle dans « Clés de services ».</span></div>
     <div class="ctl"><input class="champ" placeholder="nom ou adresse" aria-label="Nom ou adresse de l'outil" style="min-width:220px"><button class="btn btn-primary" data-sauver type="button">Ajouter</button></div>
   </div>
   <div class="bloc" data-reglage="depots">
-    <h2 class="bloc-titre">>Dépôts & serveurs ajoutés</h3>
+    <h2 class="bloc-titre">Dépôts & serveurs ajoutés</h2>
     <div class="data" style="margin-top:8px">
       <div class="data-h">webchat-pilot <small>dépôt GitHub</small><span class="sp"></span><span class="pastille ok"><i></i>à jour</span><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
       <div class="data-h" style="border-top:1px solid var(--border)">mem-local <small>serveur local · 127.0.0.1</small><span class="sp"></span><span class="pastille warn"><i></i>mise à jour dispo</span><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
     </div>
   </div>
   <div class="bloc" data-reglage="savoir-faire">
-    <h2 class="bloc-titre">>Ce qu'Hermes sait faire</h3>
-    <div class="row" style="padding-top:6px"><div class="lbl"><b>Recherche web</b><span>Cherche sur le web (Tavily, Exa) et cite ses sources — bascule « Web » de la barre de saisie.</span></div><div class="ctl"><span class="pastille ok"><i></i>Tavily branché</span><button class="btn btn-quiet" data-goto="comptes" type="button">Gérer les clés</button></div></div>
+    <h2 class="bloc-titre">Ce qu'Hermes sait faire</h2>
+    <div class="row" style="padding-top:6px"><div class="lbl"><b>Recherche web</b><span>Cherche sur le web et cite ses sources — bouton « Web » de la barre de saisie.</span></div><div class="ctl"><span class="pastille ok"><i></i>Tavily branché</span><button class="btn btn-quiet" data-goto="comptes" type="button">Gérer les clés</button></div></div>
     <div class="row"><div class="lbl"><b>Analyse d'images</b><span>Les modèles vision analysent les images jointes.</span></div><div class="ctl"><span class="pastille ok"><i></i>selon le modèle</span></div></div>
     <div class="row"><div class="lbl"><b>Voix — dictée et lecture</b><span>Dictée par le micro de la barre de saisie, lecture à voix haute sous chaque réponse.</span></div><div class="ctl"><span class="pastille ok"><i></i>présente</span></div></div>
     <div class="row"><div class="lbl"><b>Skills</b><span>Les procédures du moteur — 3 installées.</span></div><div class="ctl"><span class="pastille ok"><i></i>3 actives</span></div></div>
@@ -816,7 +825,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <section data-pane="hermes">
       <h1 class="titre">Hermes</h1>
       <p class="sous">Le comportement de l'agent — instructions qui s'ajoutent aux siennes.</p>
-      <!-- Sujet : Hermes — le comportement de l'agent. -->
+      <!-- Sujet : Hermes — ce qu'on lui dit et ce qu'il retient. -->
 <div class="blocs" data-blocs="hermes">
   <div class="bloc" data-reglage="instructions" style="padding-top:4px">
     <div class="lbl" style="margin-bottom:6px"><b class="bloc-titre">Instructions personnalisées</b><p class="ficelle" style="margin-top:2px">Vos préférences durables, appliquées à toutes les conversations. <span class="pastille off" style="margin-left:6px"><i style="background:var(--border)"></i>inactives</span></p></div>
@@ -824,24 +833,26 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="compteur">0 / 4 000</span><button class="btn btn-primary" data-sauver type="button">Enregistrer · prochain tour</button></div>
   </div>
   <div class="bloc" data-reglage="memoire">
-    <h2 class="bloc-titre"> style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Mémoire <span class="pastille off"><i style="background:var(--border)"></i>vide</span></h3>
-    <p class="ficelle" style="margin:2px 0 6px">Ce qu'Hermes retient de vous, réutilisé à chaque conversation.</p>
+    <h2 class="bloc-titre" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Mémoire <span class="pastille off"><i style="background:var(--border)"></i>vide</span></h2>
+    <p class="ficelle" style="margin:2px 0 6px">Ce qu'Hermes retient de vous, d'une conversation à l'autre.</p>
     <textarea class="zone" maxlength="12000" aria-label="Notes de mémoire" placeholder="Ce que Hermes doit savoir de vous : goûts, projets, habitudes"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap">
       <span class="compteur">0 / 12 000</span>
       <span style="display:inline-flex;gap:10px;align-items:center"><button class="btn btn-destructive" type="button" disabled>Effacer</button><button class="btn btn-primary" data-sauver type="button">Enregistrer · prochain tour</button></span>
     </div>
-    <p class="ficelle" style="margin-top:8px">L'apprentissage automatique (enrichir la mémoire tout seul) se règle dans la configuration de l'agent Hermes.</p>
   </div>
   <div class="bloc" data-reglage="conversations-longues">
-    <h2 class="bloc-titre">>Conversations longues</h3>
+    <h2 class="bloc-titre">Conversations longues</h2>
     <div class="row" style="padding-top:6px"><div class="lbl"><b>Fenêtre du modèle</b><span>Elle suit le modèle choisi — détectée automatiquement.</span></div><div class="ctl"><span class="val">128k jetons</span><span class="mono" style="font-size:12.5px;font-weight:600">128k jetons <span class="muted" style="font-weight:400">(estimée)</span></span></div></div>
     <div class="row"><div class="lbl"><b>Résumé automatique</b><span>Quand la conversation approche de la limite, Hermes la résume et poursuit — rien n'est coupé.</span></div><div class="ctl"><span class="val">Activé</span><button class="switch" role="switch" aria-checked="true" aria-label="Résumé automatique"></button></div></div>
-    <p class="ficelle" style="margin-top:6px">Vous pouvez aussi lancer le résumé à la main : jauge de contexte (anneau de la barre de saisie) → « Compacter ».</p>
   </div>
+</div>
+
+<!-- Sujet : Prompts — la bibliothèque de prompts prêts à appliquer. -->
+<div class="blocs" data-blocs="prompts">
   <div class="bloc" data-reglage="prompts">
-    <h2 class="bloc-titre"> style="display:flex;align-items:center;gap:10px">Bibliothèque de prompts <span class="sp" style="flex:1"></span><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Nouveau preset</button></h3>
-    <p class="ficelle" style="margin:2px 0 8px">Des prompts prêts à appliquer — bouton « prompt » de l'en-tête.</p>
+    <div class="bloc-tete"><h2 class="bloc-titre">Bibliothèque de prompts</h2><button class="addline" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Nouveau preset</button></div>
+    <p class="ficelle" style="margin:2px 0 8px">Des prompts prêts à appliquer depuis l'en-tête.</p>
     <div class="data">
       <div class="data-r"><b>Revue de code stricte</b><span class="sp"></span><small class="muted" style="font-size:11px">utilisé hier</small><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
       <div class="data-r"><b>Rédaction ASD-STE100</b><span class="sp"></span><small class="muted" style="font-size:11px">utilisé le 2 déc.</small><button class="iconbtn" title="Options"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="19" r="1"/></svg></button></div>
@@ -857,7 +868,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <!-- Sujet : Profils — des préréglages complets, applicables en un clic. -->
 <div class="blocs" data-blocs="profils">
   <div class="row" data-reglage="profils" style="padding-top:4px;border-bottom:0">
-    <div class="lbl"><b>Vos profils</b><span>« Créer » capture les réglages actuels ; « Appliquer » les remet en place instantanément.</span></div>
+    <div class="lbl"><b>Vos profils</b><span>« Créer » garde les réglages actuels ; « Appliquer » les remet en place.</span></div>
     <div class="ctl"><button class="btn btn-outline" type="button"><svg class="ic" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Créer un profil</button></div>
   </div>
   <div class="data" style="margin-top:10px">
@@ -872,7 +883,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
     <section data-pane="systeme">
       <h1 class="titre">Système &amp; stockage</h1>
       <p class="sous">Deux programmes travaillent pour vous : cette application, et Hermes. Chacun se met à jour en un clic et vous dit tout, en direct.</p>
-      <!-- Sujet : Système — deux programmes travaillent pour vous, chacun vous dit tout en direct. -->
+      <!-- Sujet : Mise à jour — les deux programmes, leur état et leur fil. -->
 <div class="blocs" data-blocs="systeme">
   <!-- La carte « L'application » est rendue par le moteur de mise à jour (base.js). -->
   <div class="card app-card" data-app-card aria-live="polite"></div>
@@ -891,7 +902,10 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <div class="data-r"><span>Historique des mises à jour</span><span class="sp"></span><span class="mono">3 étapes · la dernière le 2 déc.</span><button class="btn btn-quiet" type="button">Voir</button></div>
     </div>
   </div>
+</div>
 
+<!-- Sujet : Dernier démarrage — ce qui a été vérifié avant d'allumer. -->
+<div class="blocs" data-blocs="demarrage">
   <div class="card" data-reglage="demarrage">
     <div class="app-h">
       <div class="app-h-l"><h2 class="groupe">Dernier démarrage <span class="pastille ok"><i></i>tout est allumé</span></h2></div>
@@ -918,7 +932,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
       <span class="seg" role="group" aria-label="Filtrer"><button type="button" class="on">Tous</button><button type="button">HTML</button><button type="button">Scripts</button><button type="button">Images</button></span>
     </div>
   </div>
-  <p class="ficelle" style="margin:6px 0 8px">38 fichiers · 12 Mo. Les versions dépassées peuvent être nettoyées ; les documents épinglés sont toujours conservés. Chaque suppression est annulable pendant 7 secondes.</p>
+  <p class="ficelle" style="margin:6px 0 8px">38 fichiers · 12 Mo. Les versions dépassées se nettoient ; les documents épinglés restent. Une suppression s'annule pendant 7 secondes.</p>
   <div class="data">
     <div class="data-h" style="font-size:12.5px">Projets Hermes <small>· 21 fichiers · 7,4 Mo</small><span class="sp"></span><button class="btn btn-quiet" type="button" style="font-size:12.5px">Nettoyer les versions dépassées</button></div>
     <div class="data-r"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Rapport-ventes-novembre.html</span><span class="sp"></span><span class="mono">3 versions · 420 Ko</span><span class="mono">aujourd'hui</span></div>
@@ -1162,6 +1176,7 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
 
   var courantId = null;
   function goto(id) {
+    if (window.GOTO_ALIAS && window.GOTO_ALIAS[id]) id = window.GOTO_ALIAS[id]; // un lien transversal peut changer de maison selon l'arbre
     var cible = document.querySelector(".sheet [data-pane='" + id + "']");
     if (!cible) {
       // Pas de panneau à ce nom : le sujet vit dans un panneau (ancre interne).
@@ -1192,6 +1207,17 @@ section[data-pane], .ancre { scroll-margin-top: calc(var(--h-fixe, 100px) + 16px
         el.hidden = !hit; if (hit) n++;
       });
       p.hidden = n === 0;
+    });
+    // Un pli qui contient une correspondance s'ouvre le temps de la recherche,
+    // et se referme quand la correspondance disparaît ou que la recherche se vide.
+    document.querySelectorAll(".sheet details.fold, .sheet details.mode").forEach(function (d) {
+      var parRecherche = d.dataset.ouvertParRecherche === "1";
+      if (!mode) { if (parRecherche) { d.open = false; delete d.dataset.ouvertParRecherche; } return; }
+      var pan = d.closest("[data-pane]");
+      var visible = !d.hidden && pan && !pan.hidden;
+      var contient = visible && d.querySelector(".row:not([hidden]), .bloc:not([hidden]), .card:not([hidden])");
+      if (contient && !d.open) { d.open = true; d.dataset.ouvertParRecherche = "1"; }
+      else if (parRecherche && !contient) { d.open = false; delete d.dataset.ouvertParRecherche; }
     });
     // État vide de la recherche : une ligne qui nomme la recherche et propose la sortie.
     var quelconque = Array.prototype.some.call(document.querySelectorAll(".sheet [data-pane]"), function (p) { return !p.hidden; });

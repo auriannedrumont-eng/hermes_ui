@@ -1,18 +1,37 @@
-/* Maquette 1 — « Volet regroupé » : la partie propre (recherche du rail, barre
-   de progression miniature dans le rail pendant la mise à jour). */
+/* Maquette 1 — « Volet regroupé » (v2) : groupes du rail, plis fermés par défaut,
+   un titre par entrée (le titre du bloc répète l'entrée quand il la nomme : il se tait). */
 
-.rail-search { display: flex; align-items: center; gap: 8px; height: 32px; margin: 2px 0 6px; padding: 0 8px; border-radius: 8px; background: var(--muted); color: var(--muted-foreground); margin-left: 4px; margin-right: 4px; }
+.rail-search { display: flex; align-items: center; gap: 8px; height: 32px; margin: 2px 4px 4px; padding: 0 8px; border-radius: 8px; background: var(--muted); color: var(--muted-foreground); }
 .rail-search:focus-within { outline: 2px solid var(--hermes); outline-offset: 0; }
 .rail-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--foreground); font: inherit; font-size: 12.5px; }
 .rail-search input::placeholder { color: var(--muted-foreground); }
 body.recherche .rail-list .rn { opacity: .55; }
 body.recherche .rail-list .rn.on { opacity: 1; }
 
-/* Le sujet « Système & stockage » montre, depuis n'importe quelle section, que la
-   mise à jour avance : un fin trait de progression sous le libellé (jamais assez
-   large pour faire passer le nom à la ligne). */
+/* Groupes du rail : un libellé discret, pas un titre */
+.rail-grp { padding: 12px 10px 3px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+.rail-list > .rail-grp:first-child { padding-top: 4px; }
+
+/* Un titre de bloc qui ne dit que le nom de l'entrée se tait ; son action reste, à droite. */
+.pane[data-pane="fournisseurs"] .bloc-titre, .pane[data-pane="cles"] .bloc-titre,
+.pane[data-pane="chatsweb"] .bloc-titre, .pane[data-pane="prompts"] .bloc-titre { display: none; }
+.pane[data-pane="fournisseurs"] .bloc-tete, .pane[data-pane="cles"] .bloc-tete, .pane[data-pane="prompts"] .bloc-tete { justify-content: flex-end; }
+.pane[data-pane="fournisseurs"] .bloc, .pane[data-pane="cles"] .bloc, .pane[data-pane="chatsweb"] .bloc, .pane[data-pane="prompts"] .bloc { padding-top: 4px; }
+
+/* Plis fermés par défaut : le résumé porte l'état, un clic ouvre le détail */
+details.fold { margin-top: 4px; }
+details.fold > summary { color: var(--foreground); font-weight: 600; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary:hover { color: var(--hermes-text); }
+.fold-tarifs .bloc-titre, .fold-tarifs .bloc { padding-top: 0; border-bottom: 0; }
+.fold-demarrage .card { border: 0; padding: 0; background: transparent; }
+.fold-demarrage .card > .app-h, .fold-demarrage .card > .sous { display: none; }
+.fold-demarrage .prereq { margin-top: 0; padding: 4px 0 8px; }
+
+/* L'entrée « Mise à jour » montre, depuis n'importe quelle entrée, que la mise à jour avance :
+   un fin trait de progression sous le libellé. */
 .rn > span:first-of-type { white-space: nowrap; }
-.rn-systeme { position: relative; }
-.rn-systeme .progress { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 2px; border-radius: 2px; background: color-mix(in oklch, var(--hermes) 25%, transparent); overflow: hidden; }
-.rn-systeme .progress > span { display: block; height: 100%; background: var(--hermes); border-radius: 2px; transition: width 300ms; }
+.rn-maj { position: relative; }
+.rn-maj .progress { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 2px; border-radius: 2px; background: color-mix(in oklch, var(--hermes) 25%, transparent); overflow: hidden; }
+.rn-maj .progress > span { display: block; height: 100%; background: var(--hermes); border-radius: 2px; transition: width 300ms; }
 .rn .end:empty { display: none; }
