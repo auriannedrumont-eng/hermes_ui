@@ -61,7 +61,7 @@ async function main() {
   await wait(2500);
 
   const s = await new Promise<any>((resolve, reject) => {
-    const sock = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 6000, auth: { token: TOKEN } });
+    const sock = io(SOCK_URL, { transports: ["websocket"], timeout: 6000, auth: { token: TOKEN } });
     sock.on("connect", () => resolve(sock));
     sock.on("connect_error", (e: any) => reject(new Error(e?.message)));
   });

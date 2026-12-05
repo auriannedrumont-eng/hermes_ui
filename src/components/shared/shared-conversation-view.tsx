@@ -1,6 +1,6 @@
 // Page publique de partage (F-13) — lecture seule, accessible sans session.
 // Le client fetch le snapshot figé servi par le mini-service (3004) via la
-// passerelle Caddy (XTransformPort). Aucune donnée interne ne circule : la
+// passerelle (Caddy : le chemin /share/ choisit le service des fichiers). Aucune donnée interne ne circule : la
 // vue publique ne contient que le titre, les messages et les noms de pièces
 // jointes. Un lien révoqué affiche un message sobre et un lien vers l'app.
 "use client";

@@ -58,7 +58,12 @@ async function main() {
     );
     check(
       "serviceUrl({auth:false}) sans jeton",
-      !serviceUrl("/uploads/x.png", undefined, { auth: false }).includes("token=")
+      !serviceUrl("/uploads/x.png", { auth: false }).includes("token=")
+    );
+    check(
+      "serviceUrl ne transporte plus de port (plus d'étiquette XTransformPort)",
+      !serviceUrl("/uploads/x.png").includes("XTransformPort") &&
+        !serviceUrl("/uploads/x.png", { auth: false }).includes("XTransformPort")
     );
     check(
       "routes /share/ toujours publiques",

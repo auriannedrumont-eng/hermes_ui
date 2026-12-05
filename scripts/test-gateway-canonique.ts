@@ -112,7 +112,7 @@ function startService(gw: FakeGateway): Promise<ChildProcess> {
 
 function connectSocket(): Promise<any> {
   return new Promise((resolve, reject) => {
-    const s = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 6000, auth: { token: TOKEN } });
+    const s = io(SOCK_URL, { transports: ["websocket"], timeout: 6000, auth: { token: TOKEN } });
     const guard = setTimeout(() => { s.close(); reject(new Error("timeout connexion socket")); }, 7000);
     s.on("connect", () => { clearTimeout(guard); resolve(s); });
     s.on("connect_error", (e: any) => { clearTimeout(guard); reject(new Error(e?.message)); });

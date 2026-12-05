@@ -98,6 +98,7 @@ async function main() {
   gardePreuveDansDejaFait();
   gardeVerrouPythonPortable();
   gardeConstatsRevue();
+  gardePasserelleParChemin();
 
   console.log(failures === 0 ? "\nGardes de source : 0 échec" : `\nGardes de source : ${failures} échec(s)`);
   process.exit(failures === 0 ? 0 : 1);
@@ -934,6 +935,108 @@ function gardeConstatsRevue() {
       !markdownPublic.includes("dangerouslySetInnerHTML"));
   check("M-5 : aucun HTML brut dans le rendu public",
     !markdownPublic.includes("rehype-raw"));
+}
+
+/** [197] Lot 1.4 — passerelle par CHEMIN : la socket vit sur /socket.io/,
+ *  chaque famille de routes du 3004 est routée par le Caddyfile ET par les
+ *  rewrites de next.config.ts, plus aucun port ne vient de la requête
+ *  (l'étiquette ?XTransformPort= est retirée partout, hors commentaires). */
+const FAMILLES_3004 = ["diagnostics", "uploads", "artifacts", "share", "disk"];
+const MOTIF_SITE_CADDY = "http://127.0.0.1:81, http://localhost:81 {";
+const SONDE_LIAISON = "/socket.io/?EIO=4&transport=polling";
+// Ports écrits par CONSTANTE (jamais « deux-points + port » en clair) : le
+// runner classe un banc E2E dès que sa source porte le port du service ou
+// de l'interface précédé de « deux-points », ou l'import playwright (isE2E)
+// — les gardes doivent rester un banc AUTONOME.
+const PORT_SOCKET = 3003;
+const PORT_INTERFACE = 3000;
+
+/** Le code seul : les commentaires citent l'ancienne étiquette exprès. */
+function codeSeul(source: string): string {
+  return source
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*(\/\/|#|\*|\/\*)/.test(l))
+    .join("\n");
+}
+
+function gardePasserelleParChemin() {
+  console.log("[197] Lot 1.4 : passerelle par chemin, plus d'étiquette de port");
+  gardeServiceSocketDedie();
+  gardeCaddyParChemin();
+  gardeNextParChemin();
+  gardeClientPasserelle();
+  gardeLanceursPasserelle();
+  const soi = read("scripts/test-source-guards.ts");
+  const importNavigateur = "from \"play" + "wright\"";
+  check("gardes : ce fichier reste un banc AUTONOME (le runner ne le classe pas E2E)",
+    !soi.includes(":" + PORT_SOCKET) && !soi.includes(":" + PORT_INTERFACE) && !soi.includes(importNavigateur));
+}
+
+/** Le service : socket.io sur /socket.io/ seulement ; les familles routées
+ *  existent encore dans le serveur de fichiers (renommée = route perdue). */
+function gardeServiceSocketDedie() {
+  const service = read("mini-services/hermes-chat/index.ts");
+  const debutIo = service.indexOf("const io = new Server(httpServer");
+  const serveurIo = debutIo >= 0 ? service.slice(debutIo, service.indexOf("\n});", debutIo) + 4) : "";
+  check("service : socket.io sur son chemin dédié /socket.io/ (plus jamais « / »)",
+    serveurIo.includes('path: "/socket.io/"') && !serveurIo.includes('path: "/"'));
+  const serveurFichiers = read("mini-services/hermes-chat/http-server.ts") + read("mini-services/hermes-chat/uploads.ts");
+  const absents = FAMILLES_3004.filter((f) => !serveurFichiers.includes(`/${f}/`) && !serveurFichiers.includes(`/${f}"`));
+  check("service : chaque famille routée existe encore dans le serveur de fichiers",
+    absents.length === 0, absents.join(", "));
+}
+
+function gardeCaddyParChemin() {
+  const caddy = read("Caddyfile");
+  const code = codeSeul(caddy);
+  check("Caddyfile : plus aucun relais par étiquette ni matcher de query",
+    !code.includes("XTransformPort") && !/^\s*@\w+\s*\{[\s\S]*?query/m.test(code));
+  check("Caddyfile : /socket.io/* → 3003, seul handle nommé pour la socket",
+    code.includes("path /socket.io /socket.io/*") && code.includes(`reverse_proxy 127.0.0.1:${PORT_SOCKET}`));
+  const ligneFichiers = code.split("\n").find((l) => l.includes("path /diagnostics")) ?? "";
+  check("Caddyfile : chaque famille du 3004 routée vers 3004",
+    FAMILLES_3004.every((f) => ligneFichiers.includes(`/${f}`)) && code.includes("reverse_proxy 127.0.0.1:3004"),
+    ligneFichiers.trim());
+  // Un replace de chaîne en JS ne touche que la PREMIÈRE occurrence : les
+  // motifs du lanceur ne doivent exister qu'une fois, hors commentaire.
+  check("Caddyfile : la ligne de site et l'upstream interface n'existent qu'UNE fois",
+    code.includes(MOTIF_SITE_CADDY) && caddy.split(MOTIF_SITE_CADDY).length === 2 && caddy.split(`localhost:${PORT_INTERFACE}`).length === 2);
+  check("Caddyfile : écoute en boucle locale uniquement",
+    code.includes("bind 127.0.0.1") && !code.includes(":0.0.0.0"));
+}
+
+function gardeNextParChemin() {
+  const next = codeSeul(read("next.config.ts"));
+  check("next.config.ts : plus d'étiquette, la socket routée par son chemin vers 3003",
+    !next.includes("XTransformPort") && next.includes("`${CHEMIN_SOCKET}/:path*`") && next.includes("3003${CHEMIN_SOCKET}/:path*`"));
+  check("next.config.ts : les MÊMES familles que le Caddyfile, routées vers 3004",
+    next.includes(`FAMILLES_FICHIERS = [${FAMILLES_3004.map((f) => `"${f}"`).join(", ")}]`) && next.includes("3004/${famille}/:path*`"));
+}
+
+function gardeClientPasserelle() {
+  const socketClient = read("src/lib/socket.ts");
+  const libService = read("src/lib/service.ts");
+  check("client : la socket utilise SOCKET_PATH = /socket.io/ sur l'origine de la page",
+    socketClient.includes('export const SOCKET_PATH = "/socket.io/";') && socketClient.includes("path: SOCKET_PATH") && socketClient.includes("io({"));
+  check("client : serviceUrl ne porte plus de port (SERVICE_PORT/FILES_PORT retirés)",
+    !libService.includes("export const SERVICE_PORT") && !libService.includes("export const FILES_PORT") && !codeSeul(libService).includes("XTransformPort"));
+  const srcTsx = (readdirSync(join(ROOT, "src"), { recursive: true }) as string[])
+    .map((f) => `src/${String(f).replace(/\\/g, "/")}`)
+    .filter((f) => /\.tsx?$/.test(f));
+  const etiquettes = srcTsx.filter((rel) => codeSeul(read(rel)).includes("XTransformPort"));
+  check("interface : aucune étiquette XTransformPort hors commentaires", etiquettes.length === 0, etiquettes.join(", "));
+  const sw = codeSeul(read("public/sw.js"));
+  check("service worker : la socket et les familles de fichiers ne sont jamais mises en cache",
+    sw.includes('"/socket.io/"') && FAMILLES_3004.every((f) => sw.includes(f)) && !sw.includes("XTransformPort"));
+}
+
+function gardeLanceursPasserelle() {
+  const ps1 = read("desktop/hermes-ui.ps1");
+  const sh = read("desktop/hermes-ui.sh");
+  check("lanceur ps1 : le Caddyfile généré porte le port sur les DEUX noms, la sonde passe par /socket.io/",
+    ps1.includes("-replace '127\\.0\\.0\\.1:81,'") && ps1.includes("-replace 'localhost:81 \\{'") && codeSeul(ps1).includes(SONDE_LIAISON));
+  check("lanceur sh : le Caddyfile généré porte le port sur les DEUX noms, la sonde passe par /socket.io/",
+    sh.includes("http://127\\.0\\.0\\.1:81, http://localhost:81 {") && codeSeul(sh).includes(SONDE_LIAISON));
 }
 
 main().catch((e) => {

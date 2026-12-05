@@ -1,16 +1,22 @@
-// Singleton socket.io vers le mini-service hermes-chat (port 3003 via Caddy)
+// Singleton socket.io vers le mini-service hermes-chat (3003), sur l'origine
+// de la page : la passerelle (Caddyfile, ou les rewrites de next.config.ts
+// sans Caddy) route le chemin dédié /socket.io/ vers le service.
 "use client";
 
 import { io } from "socket.io-client";
 import { SERVICE_TOKEN } from "@/lib/service";
 
+/** Chemin dédié de la socket : le défaut de socket.io, partagé avec le
+ *  service (mini-services/hermes-chat/index.ts) et les deux routeurs
+ *  (Caddyfile, next.config.ts). Aucun port ne voyage dans la requête. */
+export const SOCKET_PATH = "/socket.io/";
+
 let socket: ReturnType<typeof io> | null = null;
 
 export function getSocket() {
   if (!socket) {
-    // Never use PORT in the URL, always use XTransformPort
-    // DO NOT change the path, it is used by Caddy to forward the request to the correct port
-    socket = io("/?XTransformPort=3003", {
+    socket = io({
+      path: SOCKET_PATH,
       transports: ["websocket", "polling"],
       // Résilience de reconnexion : si la poignée de main websocket échoue
       // (intermédiaire qui casse les upgrades — proxy redémarré, réseau

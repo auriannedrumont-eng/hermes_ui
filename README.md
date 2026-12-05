@@ -33,8 +33,11 @@ bun run dev
 ```
 
 Le rendu des artefacts HTML passe par un pipeline `chrome-headless-shell`
-(voir le `README.md` du mini-service). Caddy (facultatif) sert de reverse
-proxy : port 81 vers localhost:3000 (cf. `Caddyfile`).
+(voir le `README.md` du mini-service). Caddy (facultatif) sert de passerelle
+: port 81 vers l'interface (3000) et, par chemin, `/socket.io/` vers le
+service (3003) et `/uploads`, `/artifacts`, `/share`, `/disk`, `/diagnostics`
+vers le service de fichiers (3004) — cf. `Caddyfile`. Sans Caddy, les
+rewrites de `next.config.ts` font le même routage.
 
 ## Fonctionnalités du fork
 

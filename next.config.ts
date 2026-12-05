@@ -20,6 +20,18 @@ function buildRevision(): string {
   }
 }
 
+// Chemins routés vers le mini-service quand Caddy est absent (Lot 1.4,
+// §9 (197)) — MÊMES familles que le Caddyfile (garde de source [197]) :
+// la socket vit sur son chemin dédié /socket.io/, les fichiers (pièces
+// jointes, artefacts, partages publics, disque, diagnostic) sur le 3004.
+// Aucun port ne vient de la requête (l'ancienne étiquette ?XTransformPort=
+// est retirée). Next redirige d'abord tout chemin terminé par « / » vers
+// sa forme sans barre (308 interne, avant les rewrites) : la forme exacte
+// « /socket.io » est donc routée aussi, et le chemin d'arrivée porte
+// toujours sa barre finale — ce qu'engine.io attend.
+const CHEMIN_SOCKET = "/socket.io";
+const FAMILLES_FICHIERS = ["diagnostics", "uploads", "artifacts", "share", "disk"];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   /* config options here */
@@ -29,30 +41,14 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   devIndicators: false,
-  // Lot audit passe 2 : passerelle INTÉGRÉE sans Caddy. Le client transporte
-  // le port cible dans la requête ?XTransformPort= (jamais dans le chemin —
-  // cf. src/lib/service.ts et src/lib/socket.ts) ; README.md:45 et
-  // DEMARRAGE.md:26 présentent Caddy comme FACULTATIF (`bun dev` + mini-
-  // service), mais aucune règle ne relayait ces requêtes : l'application sur
-  // :3000 était 100 % hors ligne sans Caddy. Ces rewrites reprennent le
-  // filtrage du Caddyfile (SEULS 3003 socket.io et 3004 pièces jointes sont
-  // joignables — toute autre valeur tombe sur l'interface Next). Réécritures
-  // « afterFiles » par défaut : la page « / » reste rendue par Next, seuls les
-  // chemins non servis par l'UI (socket.io, fichiers, artefacts, partage)
-  // partent vers le mini-service. La query d'origine (token, EIO…) est
-  // transmise telle quelle — la destination n'a pas de query propre.
   async rewrites() {
     return [
-      {
-        source: "/:path*",
-        has: [{ type: "query", key: "XTransformPort", value: "3003" }],
-        destination: "http://127.0.0.1:3003/:path*",
-      },
-      {
-        source: "/:path*",
-        has: [{ type: "query", key: "XTransformPort", value: "3004" }],
-        destination: "http://127.0.0.1:3004/:path*",
-      },
+      { source: CHEMIN_SOCKET, destination: `http://127.0.0.1:3003${CHEMIN_SOCKET}/` },
+      { source: `${CHEMIN_SOCKET}/:path*`, destination: `http://127.0.0.1:3003${CHEMIN_SOCKET}/:path*` },
+      ...FAMILLES_FICHIERS.flatMap((famille) => [
+        { source: `/${famille}`, destination: `http://127.0.0.1:3004/${famille}` },
+        { source: `/${famille}/:path*`, destination: `http://127.0.0.1:3004/${famille}/:path*` },
+      ]),
     ];
   },
   // Inlinée à la compilation : chaque composant client voit la même

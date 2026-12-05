@@ -151,7 +151,6 @@ async function lancerServiceJetable(): Promise<ChildProcess> {
 async function connecterSocket(): Promise<any> {
   const s = await new Promise<any>((resolve, reject) => {
     const sock = io(SOCK_URL, {
-      path: "/",
       transports: ["websocket"],
       timeout: 6000,
       auth: { token: TOKEN },

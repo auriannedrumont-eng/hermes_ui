@@ -1,7 +1,7 @@
 // QA visuelle v0.3.3 — CAS « mise à jour disponible » : le service tourne
 // avec HERMES_UPDATE_TEST_URL=stub (pointe f07f084 « version future »).
 // Le front est chargé VIA CADDY :81 (comme en prod — le socket.io passe
-// par ?XTransformPort=3003). À prouver : (1) point orange sur l'engrenage
+// par son chemin dédié /socket.io/). À prouver : (1) point orange sur l'engrenage
 // SANS page Système ouverte ; (2) toast une seule fois ; (3) badge sur
 // l'onglet Système ; (4) carte « disponible » + bouton Mettre à jour.
 import { chromium } from "playwright";

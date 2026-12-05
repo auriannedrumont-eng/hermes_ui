@@ -1309,7 +1309,10 @@ function Start-Gateway {
     # Caddyfile genere avec les ports choisis a l'execution
     $cf = Join-Path $RuntimeDir 'Caddyfile'
     $tpl = Get-Content (Join-Path $Root 'Caddyfile') -Raw
-    $tpl = $tpl -replace ':81 \{', ":$port {"
+    # Les DEUX noms d'hôte de la ligne de site portent le port (alias
+    # localhost, (122)) — l'ancien motif ne touchait que « localhost:81 { ».
+    $tpl = $tpl -replace '127\.0\.0\.1:81,', ("127.0.0.1:{0}," -f $port)
+    $tpl = $tpl -replace 'localhost:81 \{', ("localhost:{0} {{" -f $port)
     $tpl = $tpl -replace 'localhost:3000', ("localhost:{0}" -f (State-Get 'UI_PORT'))
     Set-Content -Path $cf -Value $tpl -Encoding ASCII
     Log ("• demarrage de la passerelle Caddy sur :$port (-> interface :" + (State-Get 'UI_PORT') + ")...")
@@ -2561,10 +2564,11 @@ function Do-Start {
     [void](Start-Gateway)
     Set-SanteMaillon 'passerelle' 'répondu'
     # Chemin COMPLET (refonte (69)) : la vraie liaison que la page utilise —
-    # la poignée de main temps réel à travers la passerelle (XTransformPort).
+    # la poignée de main temps réel à travers la passerelle, sur le chemin
+    # dédié de la socket ((197) : /socket.io/* → 3003, plus d'étiquette).
     # Le « OK passerelle » à l'ancienne ne prouvait que la PAGE, pas cette
     # liaison : c'est elle qui disait « Hors ligne » à l'écran (23/11).
-    $via = Get-HttpCode ("http://127.0.0.1:{0}/?EIO=4&transport=polling&XTransformPort=3003" -f (State-Get 'GW_PORT')) 6
+    $via = Get-HttpCode ("http://127.0.0.1:{0}/socket.io/?EIO=4&transport=polling" -f (State-Get 'GW_PORT')) 6
     if ($via -eq 200) {
         Set-SanteMaillon 'passerelle' 'répondue — page ET liaison temps réelle vérifiées'
         Log "  OK liaison temps réelle à travers la passerelle vérifiée"

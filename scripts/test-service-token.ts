@@ -25,7 +25,6 @@ function check(label: string, ok: boolean, extra = "") {
 function tryConnect(url: string, auth?: Record<string, unknown>): Promise<{ ok: boolean; err?: string }> {
   return new Promise((resolve) => {
     const s = io(url, {
-      path: "/",
       transports: ["websocket"],
       timeout: 2500,
       ...(auth ? { auth } : {}),

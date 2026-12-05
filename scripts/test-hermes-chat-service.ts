@@ -4,7 +4,7 @@ import { io } from "socket.io-client";
 
 const URL = "http://localhost:3003";
 const FILES_URL = "http://localhost:3004";
-const socket = io(URL, { path: "/", transports: ["websocket"], timeout: 8000 });
+const socket = io(URL, { transports: ["websocket"], timeout: 8000 });
 
 // 1x1 pixel PNG rouge
 const PNG_B64 =

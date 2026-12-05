@@ -62,7 +62,7 @@ import {
   LiveSourceView,
 } from "@/components/chat/artifact-views";
 import { ArtifactTerminal } from "@/components/chat/artifact-terminal";
-import { FILES_PORT, serviceFetchInit, serviceUrl } from "@/lib/service";
+import { serviceFetchInit, serviceUrl } from "@/lib/service";
 import { useStreamTurnTools } from "@/lib/stream-store";
 
 // ── Encart terminal du tour porteur (F-29, régression §60) ───────────────
@@ -145,7 +145,7 @@ function corpsHtml(deps: {
           // nouvelle version recharge la vue.
           <iframe
             key={`${artifact.id}-${artifact.version}`}
-            src={serviceUrl(artifact.viewUrl, FILES_PORT, { auth: false })}
+            src={serviceUrl(artifact.viewUrl, { auth: false })}
             title={`Aperçu interactif de ${artifact.name}`}
             allow="autoplay; fullscreen; clipboard-write"
             className="min-h-0 flex-1 border-0 bg-background"

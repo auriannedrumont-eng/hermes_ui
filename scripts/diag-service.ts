@@ -2,7 +2,7 @@
 import { io } from "socket.io-client";
 
 const URL = "http://localhost:3003";
-const socket = io(URL, { path: "/", transports: ["websocket"], timeout: 8000 });
+const socket = io(URL, { transports: ["websocket"], timeout: 8000 });
 
 const PNG_B64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

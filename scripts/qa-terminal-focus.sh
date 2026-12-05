@@ -16,7 +16,7 @@ trap cleanup EXIT
 
 for i in $(seq 1 80); do
   n=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8181/ 2>/dev/null)
-  s=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8181/socket.io/?EIO=4&transport=polling&XTransformPort=3003" 2>/dev/null)
+  s=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8181/socket.io/?EIO=4&transport=polling" 2>/dev/null)
   [ "$n" = "200" ] && [ "$s" = "200" ] && break
   sleep 0.5
 done

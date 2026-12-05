@@ -6,7 +6,7 @@
 // ((127), 29/11) Les TROIS appels au service (lecteurs, dossier, création)
 // vivent ici aussi : la modale « Dossier de la conversation » navigue le
 // disque avec le même code, sans copie.
-import { FILES_PORT, serviceFetchInit, serviceUrl } from "@/lib/service";
+import { serviceFetchInit, serviceUrl } from "@/lib/service";
 
 /** Réponse de GET /disk/list?path=… (service HTTP 3004). */
 export interface DiskListing {
@@ -60,15 +60,14 @@ async function lireJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 /** GET /disk/drives — les lecteurs du poste. Lève en cas d'échec. */
 export function lireLecteurs(): Promise<DrivesListing> {
-  return lireJson<DrivesListing>(serviceUrl("/disk/drives", FILES_PORT));
+  return lireJson<DrivesListing>(serviceUrl("/disk/drives"));
 }
 
 /** GET /disk/list?path=… — dossiers du dossier demandé ; sans chemin, le
  *  dossier personnel. Lève en cas d'échec. */
 export function lireDossier(path?: string): Promise<DiskListing> {
   const url = serviceUrl(
-    path ? `/disk/list?path=${encodeURIComponent(path)}` : "/disk/list",
-    FILES_PORT
+    path ? `/disk/list?path=${encodeURIComponent(path)}` : "/disk/list"
   );
   return lireJson<DiskListing>(url);
 }
@@ -77,7 +76,7 @@ export function lireDossier(path?: string): Promise<DiskListing> {
  *  Retourne le message d'erreur du service, ou null au succès. */
 export async function creerDossier(parent: string, name: string): Promise<string | null> {
   try {
-    await lireJson<{ name: string; path: string }>(serviceUrl("/disk/mkdir", FILES_PORT), {
+    await lireJson<{ name: string; path: string }>(serviceUrl("/disk/mkdir"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ path: parent, name }),

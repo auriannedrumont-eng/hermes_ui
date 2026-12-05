@@ -152,7 +152,6 @@ async function startService(): Promise<ChildProcess> {
 function connectSocket(): Promise<any> {
   return new Promise((resolve, reject) => {
     const s = io(SOCK_URL, {
-      path: "/",
       transports: ["websocket"],
       timeout: 6000,
       auth: { token: TOKEN },
@@ -190,7 +189,7 @@ type Contexte = {
 async function verifierRefusSansJeton(): Promise<void> {
     // sans jeton → refus
     const noTok = await new Promise<{ ok: boolean; err?: string }>((resolve) => {
-      const s = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 2500 });
+      const s = io(SOCK_URL, { transports: ["websocket"], timeout: 2500 });
       const t = setTimeout(() => { s.close(); resolve({ ok: false, err: "timeout" }); }, 3000);
       s.on("connect", () => { clearTimeout(t); s.close(); resolve({ ok: true }); });
       s.on("connect_error", (e: any) => { clearTimeout(t); s.close(); resolve({ ok: false, err: e?.message }); });
@@ -201,7 +200,7 @@ async function verifierRefusSansJeton(): Promise<void> {
 async function verifierRefusMauvaisJeton(): Promise<void> {
     // mauvais jeton → refus
     const badTok = await new Promise<{ ok: boolean; err?: string }>((resolve) => {
-      const s = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 2500, auth: { token: "mauvais" } });
+      const s = io(SOCK_URL, { transports: ["websocket"], timeout: 2500, auth: { token: "mauvais" } });
       const t = setTimeout(() => { s.close(); resolve({ ok: false, err: "timeout" }); }, 3000);
       s.on("connect", () => { clearTimeout(t); s.close(); resolve({ ok: true }); });
       s.on("connect_error", (e: any) => { clearTimeout(t); s.close(); resolve({ ok: false, err: e?.message }); });
@@ -214,7 +213,6 @@ async function verifierRefusJetonEnQuery(): Promise<void> {
     // d'authentification socket (réservé aux URLs HTTP img/iframe du 3004)
     const queryTok = await new Promise<{ ok: boolean; err?: string }>((resolve) => {
       const s = io(`${SOCK_URL}/?token=${encodeURIComponent(TOKEN)}`, {
-        path: "/",
         transports: ["websocket"],
         timeout: 2500,
       });

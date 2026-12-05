@@ -832,7 +832,8 @@ start_gateway() {
   if port_open "$port"; then die "le port $port est occupé sans servir l'interface — libérez-le."; fi
   # Caddyfile généré avec les ports choisis à l'exécution
   local cf="$RUNTIME_DIR/Caddyfile"
-  sed -e "s|^http://127\.0\.0\.1:81 {|http://127.0.0.1:$port {|" -e "s#localhost:3000#localhost:$(state_get UI_PORT)#" \
+  sed -e "s|^http://127\.0\.0\.1:81, http://localhost:81 {|http://127.0.0.1:$port, http://localhost:$port {|" \
+    -e "s#localhost:3000#localhost:$(state_get UI_PORT)#" \
     "$ROOT/Caddyfile" > "$cf"
   log "• démarrage de la passerelle Caddy sur :$port (→ interface :$(state_get UI_PORT))…"
   ( cd "$ROOT" && exec nohup caddy run --config "$cf" --adapter caddyfile >>"$GW_LOG" 2>&1 </dev/null ) &
@@ -1261,10 +1262,11 @@ do_start() {
   start_gateway
   set_sante_maillon passerelle "répondu"
   # Chemin COMPLET (refonte (69)) : la vraie liaison que la page utilise —
-  # la poignée de main temps réel à travers la passerelle (XTransformPort).
+  # la poignée de main temps réel à travers la passerelle, sur le chemin
+  # dédié de la socket ((197) : /socket.io/* → 3003, plus d'étiquette).
   # Le « OK passerelle » à l'ancienne ne prouvait que la PAGE, pas cette
   # liaison : c'est elle qui disait « Hors ligne » à l'écran (23/11).
-  via="$(http_code "http://127.0.0.1:$gw/?EIO=4&transport=polling&XTransformPort=3003" 6)"
+  via="$(http_code "http://127.0.0.1:$gw/socket.io/?EIO=4&transport=polling" 6)"
   if [ "$via" = "200" ]; then
     set_sante_maillon passerelle "répondue — page ET liaison temps réelle vérifiées"
     log "  OK liaison temps réelle à travers la passerelle vérifiée"

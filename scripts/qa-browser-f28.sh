@@ -1,6 +1,6 @@
 #!/bin/bash
 # QA navigateur « vue onglet + terminal » (F-28/F-29) — tout-en-un : la pile
-# (service + proxy XTransformPort + Next) vit le temps du script uniquement.
+# (service + proxy de QA + Next) vit le temps du script uniquement.
 set -u
 cd "$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -22,7 +22,7 @@ trap cleanup EXIT
 ok=0
 for i in $(seq 1 80); do
   n=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ 2>/dev/null)
-  s=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8181/socket.io/?EIO=4&transport=polling&XTransformPort=3003" 2>/dev/null)
+  s=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8181/socket.io/?EIO=4&transport=polling" 2>/dev/null)
   if [ "$n" = "200" ] && [ "$s" = "200" ]; then ok=1; break; fi
   sleep 0.5
 done

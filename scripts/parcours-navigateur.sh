@@ -27,7 +27,7 @@ fi
 UI=""; CHAT=""
 for i in $(seq 1 30); do
   UI=$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 http://localhost:3000/ 2>/dev/null)
-  CHAT=$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 "http://localhost:3003/?EIO=4&transport=polling" 2>/dev/null)
+  CHAT=$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 "http://localhost:3003/socket.io/?EIO=4&transport=polling" 2>/dev/null)
   [ "$UI" = "200" ] && [ "$CHAT" = "200" ] && break
   sleep 1
 done

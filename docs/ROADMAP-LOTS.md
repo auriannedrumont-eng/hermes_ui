@@ -17,7 +17,7 @@ Objectif : plus aucun crash d'usage courant, service local non exposé, Stop hon
 | 1.1 | Importer `resolve` (crash webchat fichiers) | `webchat/engine.ts:8` | 1 ligne |
 | 1.2 | Déclarer `hermes.modes.models` au registre | `src/lib/settings.ts` | 5 lignes |
 | 1.3 | CORS loopback sans jeton + `Origin` check + jeton généré par le lanceur | `index.ts:795,829`, `desktop/hermes-ui.ps1` | 0,5 j |
-| 1.4 | Caddy : `reverse_proxy 127.0.0.1:3003` en dur, supprimer `XTransformPort` | `Caddyfile:7` | 1 ligne (+ `desktop/hermes-ui.sh` sed à ajuster) |
+| 1.4 | Caddy : `reverse_proxy 127.0.0.1:3003` en dur, supprimer `XTransformPort` — **FAIT le 05/12 (§9 (197))** : routage par chemin (`/socket.io/*` → 3003, familles du 3004 → 3004), étiquette retirée partout, garde de source [197] | `Caddyfile`, `next.config.ts`, `src/lib/socket.ts`, `src/lib/service.ts`, lanceurs | fait |
 | 1.5 | `guard.done()` sur `!res.ok` (fuite streams fantômes) | `llm-pool.ts:544-575,660-690` | 10 lignes |
 | 1.6 | Garde abort avant Verdict/Président/étapes Auto + abort câblé gateway | `orchestrator.ts`, `hermes-connector.ts` | 0,5 j |
 | 1.7 | Garde `activeIdRef` sur ack `conversations:open` + filtrage `stream:*` par conversation | `use-hermes-chat.ts:1020`, handlers stream | 0,5 j |

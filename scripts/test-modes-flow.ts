@@ -509,7 +509,7 @@ interface ServiceCtx {
 async function serviceTests() {
   console.log("[qa] B — service réel (ports dédiés)");
   const SOCK_URL = process.env.QA_SOCK_URL ?? "http://localhost:3013";
-  const socket = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 6000 });
+  const socket = io(SOCK_URL, { transports: ["websocket"], timeout: 6000 });
   await connectSocket(socket);
 
   const ctx: ServiceCtx = { socket, emitAck: makeEmitAck(socket) };

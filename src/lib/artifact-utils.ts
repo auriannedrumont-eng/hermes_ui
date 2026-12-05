@@ -2,7 +2,7 @@
 // téléchargements (fichier seul ou archive zip).
 "use client";
 
-import { FILES_PORT, serviceUrl } from "@/lib/service";
+import { serviceUrl } from "@/lib/service";
 import type { Artifact } from "@/lib/chat-types";
 
 /** URL complète d'une ressource d'artefact (via la gateway, port fichiers). */
@@ -29,7 +29,7 @@ export function openArtifactInTab(artifact: Artifact): void {
   const path = artifact.viewUrl ?? artifact.rawUrl;
   // /view est public (rendu sandboxé) ; /raw garde son jeton pour <img>/<fetch>.
   const url = artifact.viewUrl
-    ? serviceUrl(path, FILES_PORT, { auth: false })
+    ? serviceUrl(path, { auth: false })
     : artifactUrl(path);
   window.open(url, "_blank", "noopener");
 }

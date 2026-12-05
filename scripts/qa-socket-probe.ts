@@ -2,9 +2,8 @@
 import { io } from "socket.io-client";
 
 const url = process.argv[2] ?? "http://localhost:8181";
-const s = io(`${url}/?XTransformPort=3003`, {
+const s = io(url, {
   transports: ["websocket"],
-  path: "/",
   timeout: 4000,
 });
 s.on("connect", () => {

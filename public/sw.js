@@ -1,7 +1,8 @@
 // Service worker minimal de Hermes Web : cache hors-ligne partiel.
 // Stratégie : network-first pour la navigation et les assets, avec repli
-// sur le cache ; les requêtes vers la gateway (XTransformPort) et les
-// websockets ne sont jamais mises en cache.
+// sur le cache ; les requêtes du mini-service (socket, fichiers, artefacts,
+// partages, disque, diagnostic — routées par chemin) et les websockets ne
+// sont jamais mises en cache.
 const CACHE = "hermes-web-v1";
 const SHELL = ["/", "/icon-192.png", "/icon-512.png", "/logo.svg", "/manifest.webmanifest"];
 
@@ -27,10 +28,10 @@ function isCacheable(request) {
   const url = new URL(request.url);
   if (request.method !== "GET") return false;
   if (url.origin !== self.location.origin) return false;
-  // Jamais de cache pour la gateway Caddy (sockets, uploads, API)
-  if (url.searchParams.has("XTransformPort")) return false;
+  // Jamais de cache pour le mini-service (Caddyfile / next.config.ts) :
+  // la socket sur son chemin dédié, les fichiers du 3004 par famille.
   if (url.pathname.startsWith("/socket.io/")) return false;
-  if (url.pathname.startsWith("/uploads/")) return false;
+  if (/^\/(uploads|artifacts|share|disk|diagnostics)(\/|$)/.test(url.pathname)) return false;
   if (url.pathname.startsWith("/api/")) return false;
   return true;
 }

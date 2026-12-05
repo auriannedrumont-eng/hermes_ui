@@ -35,7 +35,7 @@ export function conversationToMarkdown(
           // Sans jeton (audit passe 3, F-01) : un export est fait pour être
           // partagé — il ne doit jamais divulguer le jeton de service.
           lines.push(
-            `- [${a.name}](${serviceUrl(a.url, undefined, { auth: false })}) (${a.kind}, ${a.size} o)`
+            `- [${a.name}](${serviceUrl(a.url, { auth: false })}) (${a.kind}, ${a.size} o)`
           );
         }
         lines.push("");

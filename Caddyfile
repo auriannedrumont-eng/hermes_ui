@@ -1,21 +1,28 @@
 # Passerelle locale Hermes Web (Lot 1, audit L1-1) :
 #   • écoute en boucle uniquement (127.0.0.1) — la pile n'est jamais exposée
 #     au réseau local ;
-#   • le client transporte le port cible dans la requête ?XTransformPort=
-#     (jamais dans le chemin — cf. src/lib/service.ts). Jusqu'ici Caddy
-#     relayait vers N'IMPORTE QUEL port : une page web pouvait pivoter vers
-#     un service local (base, panneau d'admin…) via la passerelle. Seuls les
-#     DEUX ports du service restent joignables : 3003 (socket.io) et 3004
-#     (pièces jointes/artefacts) — toute autre valeur tombe sur l'interface,
-#     comme sans paramètre.
+#   • le CHEMIN de la requête choisit le service (Lot 1.4, §9 (197)) :
+#       /socket.io/*   → 3003 (socket.io du mini-service)
+#       /diagnostics, /uploads, /artifacts, /share, /disk
+#                      → 3004 (fichiers, artefacts, partages publics, disque,
+#                        diagnostic)
+#       tout le reste  → l'interface Next
+#     Plus aucun port ne vient de la requête : l'ancien relais
+#     ?XTransformPort=<port> permettait à une page web de pivoter vers un
+#     service local ; il est retiré. Chaque famille de routes du 3004
+#     (mini-services/hermes-chat/http-server.ts) figure ICI et dans les
+#     rewrites de next.config.ts — garde de source [197] du
+#     scripts/test-source-guards.ts.
 #
 # Les lanceurs (desktop/hermes-ui.sh, desktop/hermes-ui.ps1) génèrent une
-# copie avec http://127.0.0.1:81 remplacé par le port passerelle choisi et
-# localhost:3000 par le port interface réel — leurs motifs de réécriture
-# restent valables sur ce fichier. NB : le schéma http:// explicite est
-# OBLIGATOIRE — une adresse avec hôte sans schéma activerait l'HTTPS
-# automatique de Caddy (certificat interne, redirection), et la passerelle
-# doit rester du HTTP simple sur la boucle locale.
+# copie avec le port 81 de la ligne de site (les DEUX noms d'hôte) remplacé
+# par le port passerelle choisi, et l'upstream de l'interface (port 3000)
+# par le port interface réel — leurs motifs de réécriture s'appuient sur ces
+# chaînes EXACTES : ne pas les recopier dans un commentaire (un replace de
+# chaîne en JS ne touche que la première occurrence). NB : le schéma
+# http:// explicite est OBLIGATOIRE — une adresse avec hôte sans schéma
+# activerait l'HTTPS automatique de Caddy (certificat interne, redirection),
+# et la passerelle doit rester du HTTP simple sur la boucle locale.
 # ((122)) `localhost` est le nom que tapent l'utilisatrice et TOUS les outils
 # (QA, scripts, captures) : sans alias de site, Caddy répond une page VIDE
 # en 200 sur localhost:81 alors que 127.0.0.1:81 sert l'application. Le bind
@@ -26,11 +33,9 @@ http://127.0.0.1:81, http://localhost:81 {
 	# du réseau local (vérifié au test Lot 1). Le bind TCP force la boucle.
 	bind 127.0.0.1
 
-	@via_service {
-		query XTransformPort=3003
-	}
-
-	handle @via_service {
+	# Socket du chat : chemin dédié de socket.io (le défaut de la bibliothèque).
+	@socket path /socket.io /socket.io/*
+	handle @socket {
 		reverse_proxy 127.0.0.1:3003 {
 			header_up Host {host}
 			header_up X-Forwarded-For {remote_host}
@@ -39,11 +44,9 @@ http://127.0.0.1:81, http://localhost:81 {
 		}
 	}
 
-	@via_files {
-		query XTransformPort=3004
-	}
-
-	handle @via_files {
+	# Fichiers du service : une entrée par famille de routes du 3004.
+	@fichiers path /diagnostics /uploads/* /artifacts/* /share/* /disk/*
+	handle @fichiers {
 		reverse_proxy 127.0.0.1:3004 {
 			header_up Host {host}
 			header_up X-Forwarded-For {remote_host}
@@ -52,6 +55,7 @@ http://127.0.0.1:81, http://localhost:81 {
 		}
 	}
 
+	# Tout le reste : l'interface Next.
 	handle {
 		reverse_proxy localhost:3000 {
 			header_up Host {host}

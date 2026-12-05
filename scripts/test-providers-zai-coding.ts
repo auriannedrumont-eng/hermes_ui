@@ -184,7 +184,7 @@ function startService(): Promise<ChildProcess> {
 
 function connectSocket(): Promise<any> {
   return new Promise((resolve, reject) => {
-    const s = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 6000, auth: { token: TOKEN } });
+    const s = io(SOCK_URL, { transports: ["websocket"], timeout: 6000, auth: { token: TOKEN } });
     s.on("connect", () => resolve(s));
     s.on("connect_error", (e: any) => reject(new Error(e?.message)));
     setTimeout(() => { s.close(); reject(new Error("timeout connexion socket")); }, 7000);

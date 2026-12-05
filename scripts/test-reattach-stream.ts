@@ -139,7 +139,7 @@ function startService(): Promise<ChildProcess> {
 
 function connectSocket(): Promise<any> {
   return new Promise((resolve, reject) => {
-    const s = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 6000, auth: { token: TOKEN } });
+    const s = io(SOCK_URL, { transports: ["websocket"], timeout: 6000, auth: { token: TOKEN } });
     // Le garde-fou de connexion s'annule dès la connexion : sans clear, il
     // fermerait le socket à t+7 s EN PLEIN TOUR (le tour conseil du test
     // dure plus de 7 s — la déconnexion « io client disconnect » observée).

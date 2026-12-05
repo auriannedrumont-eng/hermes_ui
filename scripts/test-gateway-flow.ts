@@ -47,7 +47,7 @@ type Contexte = {
 };
 
 async function connecter(): Promise<any> {
-  const socket = io(SOCK_URL, { path: "/", transports: ["websocket"], timeout: 6000 });
+  const socket = io(SOCK_URL, { transports: ["websocket"], timeout: 6000 });
   await new Promise<void>((resolve, reject) => {
     socket.on("connect", () => resolve());
     socket.on("connect_error", (e: any) => reject(new Error(e?.message)));

@@ -441,11 +441,22 @@ function enforceVersionQuota(conversationId: string, keys: Iterable<string>): vo
   }
 }
 
-const httpServer = createServer();
+// Toute requête HTTP du 3003 qui n'est PAS une requête socket.io reçoit un
+// 404 net : engine.io ne sert que /socket.io/ (Lot 1.4, §9 (197)) et laisse
+// sans réponse ce qui ne le concerne pas — un client qui se trompe de port
+// (l'ancien « / » répondait 400) ne doit pas attendre jusqu'au timeout.
+const httpServer = createServer((_req, res) => {
+  res.writeHead(404, { "Content-Type": "text/plain" });
+  res.end("Introuvable — le service de fichiers est sur un autre port");
+});
 
 const io = new Server(httpServer, {
-  // DO NOT change the path, it is used by Caddy to forward the request to the correct port
-  path: "/",
+  // Chemin dédié de la socket (Lot 1.4, §9 (197)) : le défaut de socket.io.
+  // Le « / » d'origine laissait engine.io capter TOUTE requête HTTP du
+  // 3003 — d'où l'étiquette ?XTransformPort= pour choisir le service à la
+  // passerelle. Le chemin choisit désormais : /socket.io/* → 3003
+  // (Caddyfile et rewrites de next.config.ts, garde de source [197]).
+  path: "/socket.io/",
   // CORS (Lot 1, audit L1-1) : plus de « origin: * » — seules les origines
   // boucle locale obtiennent des en-têtes CORS (le client vit sur 127.0.0.1,
   // derrière Caddy ou en dev). Une page tierce reçoit une réponse sans

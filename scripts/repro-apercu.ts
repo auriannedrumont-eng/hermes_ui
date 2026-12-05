@@ -110,11 +110,11 @@ try {
   // ── 2. Contrôles HTTP directs (le chemin que fait l'iframe/<img>) ────────
   const direct = await fetch(`http://127.0.0.1:3004/artifacts/${artId}/raw?token=${TOKEN}`);
   ok(`/raw via :3004 avec ?token= seul (iframe sans header)`, direct.status === 200, `${direct.status}`);
-  const viaCaddy = await fetch(`${FRONT}/artifacts/${artId}/raw?XTransformPort=3004&token=${TOKEN}`);
-  ok(`/raw via Caddy :81 (XTransformPort + ?token=)`, viaCaddy.status === 200, `${viaCaddy.status}`);
+  const viaCaddy = await fetch(`${FRONT}/artifacts/${artId}/raw?token=${TOKEN}`);
+  ok(`/raw via Caddy :81 (chemin /artifacts + ?token=)`, viaCaddy.status === 200, `${viaCaddy.status}`);
   const sans = await fetch(`http://127.0.0.1:3004/artifacts/${artId}/raw`);
   ok(`/raw sans jeton → 401 attendu`, sans.status === 401, `${sans.status}`);
-  const vue = await fetch(`${FRONT}/artifacts/${artId}/view?XTransformPort=3004`);
+  const vue = await fetch(`${FRONT}/artifacts/${artId}/view`);
   ok(`/view publique via Caddy → 200`, vue.status === 200, `${vue.status}`);
   const corps = vue.status === 200 ? (await vue.text()).slice(0, 60) : "";
   ok(`/view sert le HTML semé`, corps.includes("<!doctype html>") || corps.includes("<!DOCTYPE html>"), corps);

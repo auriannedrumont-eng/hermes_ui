@@ -17,7 +17,7 @@ import { io } from "socket.io-client";
 
 const URL = "http://localhost:3003";
 const ERROR_MODE = process.argv.includes("--erreur");
-const socket = io(URL, { path: "/", transports: ["websocket"], timeout: 8000 });
+const socket = io(URL, { transports: ["websocket"], timeout: 8000 });
 
 function emit(event: string, payload?: any): Promise<any> {
   return new Promise((resolve) =>

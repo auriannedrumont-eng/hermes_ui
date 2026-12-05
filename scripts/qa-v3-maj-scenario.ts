@@ -11,7 +11,6 @@ import { io } from "socket.io-client";
 const LOG = "/home/z/my-project/hermes_ui/desktop/runtime/maj.log";
 
 const socket = io("http://127.0.0.1:3003", {
-  path: "/",
   transports: ["websocket"],
   timeout: 8000,
 });
