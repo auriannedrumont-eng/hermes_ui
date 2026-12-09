@@ -1,8 +1,10 @@
 # Paramètres Hermes Web — l'épuration : moins de choses à l'écran (09/12/2026)
 
 Verdict de l'utilisatrice (09/12) : « la maquette est trop chargée visuellement, pas assez épurée ».
-Passe de conception. Rien n'est codé ; la maquette 05 et la page d'aperçu ne sont pas modifiées.
-**Proposition en attente de verdict** sur les neuf mouvements (§4) et le dixième, facultatif.
+Passe de conception. Au moment de cette passe, rien n'était codé ; la maquette 05 et la page d'aperçu
+n'étaient pas modifiées.
+**Verdict de l'utilisatrice (09/12) : « ok » — les neuf mouvements sont retenus ; le dixième est appliqué sur
+recommandation.** Mise en œuvre et mesures : §12.
 
 ## 1. Chargé, regardé, non regardé
 
@@ -117,8 +119,10 @@ reste en rouge ; « Mise à jour disponible » en orange. Prolonge la règle dé
 seulement pour ce qui demande une action).
 
 **E6. Deux tailles de texte, une police, ni italique ni police de code au repos.**
-14 px pour les noms et les valeurs ; 12 px pour les étiquettes de groupe, les notes et les étiquettes de
-famille du rail ; le titre garde sa taille. Deux graisses (normal, demi-gras). La police de code reste
+14 px pour les noms et les valeurs ; 12,5 px pour les étiquettes de groupe, les notes et les étiquettes de
+famille du rail — les deux crans du dépôt (son échelle : 11 · 12,5 · 14 · 15 · 17 · 19 · 26 px ; 12 et 13,5,
+utilisés par l'aperçu d'avant, y sont interdits) ; le titre garde sa taille. Trois graisses en tout (normal,
+demi-gras pour les titres de pli et les étiquettes, gras pour le titre). La police de code reste
 seulement là où l'on lit ou copie un texte brut (journal du moteur, diagnostic).
 
 **E7. L'orange a trois usages : interrupteur allumé, entrée active du rail, bouton principal (un seul par
@@ -148,7 +152,9 @@ Contre : on ne voit plus les lignes voisines.
 Aujourd'hui (mesuré) : 41 morceaux de texte, 121 mots, 9 cadres, 4 tailles de texte. Chaque ligne : un nom,
 une phrase, une pastille, un lien.
 
-Demain (esquisse, estimation : 17 morceaux, 41 mots, 2 cadres — à mesurer sur l'aperçu corrigé) :
+Demain — **mesuré sur l'aperçu corrigé, pli ouvert avec sa ligne de titre : 19 bouts de texte, 44 mots,
+2 cadres, une taille de texte, 501 px de haut** (l'esquisse comptait 17 bouts et 41 mots hors la ligne de
+titre) :
 
 ```
 Model                                   hermes-4-70b  ⌃
@@ -214,18 +220,74 @@ groupe en 12 px gris.
 
 Le thème clair (le gris des valeurs y est mesuré AA depuis la passe 2 : 5,76:1) ; les largeurs sous 1200 px ;
 l'infobulle au doigt ; les 28 écrans non ouverts ; le contenu des écrans secondaires (ils suivront la même
-ligne) ; les états de la passe C. Les chiffres « après » sont des estimations : ils se mesureront avec le
-même relevé sur l'aperçu corrigé (objectif pour « Model » ouvert : 20 morceaux, 45 mots, 3 cadres, 2 tailles).
+ligne) ; les états de la passe C. Les chiffres « après » du §5 étaient des estimations ; ils sont mesurés au §12
+(objectif pour « Model » ouvert : 20 morceaux, 45 mots, 3 cadres, 2 tailles — atteint : 19, 44, 2, 1).
 
 ## 11. Repéré au passage (hors sujet)
 
-- L'aperçu en ligne ne montre pas les étiquettes de famille « Ajouts » et « Application » dans le rail
-  (décision de l'arbre v4) : écart de fidélité à corriger quand le rail est repris.
+- L'aperçu en ligne ne montrait pas les étiquettes de famille « Ajouts » et « Application » dans le rail
+  (décision de l'arbre v4) : remises le 09/12.
 - Jusqu'au 09/12, les documents du dossier `parametres-v7`, la maquette 05, ses générateurs et ses quinze
-  partiels n'étaient pas enregistrés dans git (le commit 213 ne contient que les composants).
+  partiels n'étaient pas enregistrés dans git (le commit 213 ne contient que les composants). Enregistrés le
+  09/12 (218) ; `sonde-donnees.json` reste hors dépôt et ignoré (titres de conversations de la gateway
+  locale : le dépôt est public).
+- Deux entrées du rail partagent la même icône (Skills et Data & Privacy ; Providers et System).
 
-## 12. Suite
+## 12. Verdict et mise en œuvre (09/12)
 
-1. Verdict de l'utilisatrice sur les neuf mouvements (et le dixième).
-2. Corriger l'aperçu « Hermes » en premier : un pli avant / après, mesuré.
-3. Les neuf autres entrées, puis la passe C (les états), puis l'UI réelle.
+Verdict : « ok » — les neuf mouvements sont retenus ; le dixième (l'écran remplace la liste) est appliqué
+sur recommandation, faute de refus.
+
+Fait, sur la page d'aperçu `src/app/parametres-apercu/page.tsx` (données fictives, panneau réel intact) :
+- les huit plis de Hermes en ligne « nom + valeur » : plus de phrase sous les noms, plus de pastille, plus de
+  point ; un pli fermé dit une valeur (« Model — hermes-4-70b ») ;
+- à droite d'une ligne, une seule chose : une valeur, une commande ou une flèche ; lignes de 44 px, groupes
+  séparés de 24 px, contenu d'un pli en retrait de 12 px, filet court entre les lignes ;
+- « au redémarrage » ne s'écrit plus sur les lignes : toucher un réglage qui attend fait paraître en bas
+  « En attente — 1 réglage appliqué au redémarrage du moteur » ; « Enregistrer » répond « Enregistré —
+  appliqué à la prochaine session » ;
+- une taille de texte dans un pli (14 px), une police, ni italique ni police de code ; 12,5 px pour les
+  étiquettes ; orange sur les interrupteurs allumés, l'entrée active du rail et le bouton plein ;
+- « Effort de raisonnement » en menu qui montre la valeur ; les tarifs derrière une porte ; aucun cadre
+  à l'intérieur d'un pli ;
+- cinq écrans de Model dessinés (Tarifs, Paramètres experts, Modèles auxiliaires, Agents délégués, Modèles de
+  repli) : ils prennent la place de la liste, « ‹ Model » ou Échap revient, le focus revient à sa porte ;
+  les dix autres portes ouvrent un écran qui dit qu'il n'est pas encore dessiné ;
+- les renvois (Fournisseurs et clés, Clé Tavily, Règles du dossier, Mise à jour de l'application) disent
+  leur cible dans une note du bas du volet.
+
+Noms changés pour se passer de leur phrase : « Coût des réponses » → « Coût affiché sous les réponses » ;
+« Petits modèles auxiliaires » → « Modèles auxiliaires » ; « Aucun modèle de repli » → « Modèles de repli —
+Aucun » ; « L'application se met à jour dans System » → « Mise à jour de l'application ». Deux boutons
+passent derrière une porte (« Envoyer… », « Importer » / « Exporter »). Aucun réglage retiré : 36 lignes et
+2 zones de texte avant, 36 et 2 après.
+
+Mesuré sur le rendu servi (1440 × 900), pli « Model » ouvert avec sa ligne de titre :
+
+| | Avant | Après |
+|---|---|---|
+| Bouts de texte | 41 | 19 |
+| Mots | 121 | 44 |
+| Tailles de texte | 4 | 1 |
+| Polices | 2 | 1 |
+| Cadres (hors filets) | 9 | 2 |
+| Commandes | 13 | 10 |
+| Hauteur du pli | 718 px | 501 px |
+
+Vérifié par vraie souris et vrai clavier sur le build servi : ouverture d'un pli, entrée dans un écran,
+retour par le bouton et par Échap, focus rendu à la porte, compteur ±, « Enregistrer » et sa confirmation,
+interrupteur et ligne d'attente, note d'un renvoi ; aucun débordement, aucune troncature, aucune erreur
+console ; sombre et clair ; chaque ligne des huit plis et des cinq écrans finit au même bord.
+
+Appris en route : deux relances de 2 minutes ont été payées pour l'alignement à droite (une ligne sans
+interaction garde une largeur automatique ; le bouton d'une ligne a besoin d'une largeur pleine). Mesurer le
+bord droit de chaque ligne, dans tous les états, avant de reconstruire.
+
+Non vérifié : l'état de survol (le harnais n'a pas pu le jouer), les largeurs sous 1200 px, le thème clair
+sur les écrans ouverts, les noms longs.
+
+## 13. Suite
+
+1. Regard de l'utilisatrice sur l'aperçu « Hermes ».
+2. Les neuf autres entrées de l'aperçu, sur la même ligne.
+3. La passe C (les états), puis le panneau réel.
