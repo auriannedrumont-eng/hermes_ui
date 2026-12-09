@@ -1,0 +1,278 @@
+- model | dans_l_arbre | Hermes › Model › Main model | config_defaults.py:23 | RPC config.get/set model, session.mutate ; app: hermes.model (client, settings.ts:56)
+- providers | dans_l_arbre | Ajouts › Providers › Model providers | config_defaults.py:24 | RPC model.options/save_key ; app providers-section.tsx [E] + service providers-engine.ts
+- fallback_providers | MANQUANT | Hermes › Model › Fallback chain | config_defaults.py:25 | chaîne de repli ; config.yaml seul, aucune RPC
+- fallback.min_switch_reset_seconds | hors_perimetre | - | config_defaults.py:29 | heuristique rate-limit, expert
+- credential_pool_strategies | dans_l_arbre | Ajouts › Providers › Model providers (pool de clés) | config_defaults.py:30 | config.yaml, aucune RPC
+- toolsets | dans_l_arbre | Hermes › Capabilities | config_defaults.py:31 | RPC toolsets.list / tools.configure (immédiat) ; agent.disabled_toolsets l.267
+- database.* | hors_perimetre | - | config_defaults.py:34 | pragmas SQLite
+- runtime.* | hors_perimetre | - | config_defaults.py:41 | fd/malloc serveur
+- max_concurrent_sessions | hors_perimetre | - | config_defaults.py:43 | plafond serveur
+- max_live_sessions | hors_perimetre | - | config_defaults.py:47 | éviction gateway
+- session.terminal_continue | hors_perimetre | - | config_defaults.py:48 | reprise par terminal CLI
+- attachments.storage | hors_perimetre | - | config_defaults.py:61 | dossier de staging hermes-home|workspace (conteneurs)
+- agent.max_turns | MANQUANT | Hermes › Engine › Limits | config_defaults.py:67 | null = illimité ; config.yaml
+- agent.budget_warning_ratio | hors_perimetre | - | config_defaults.py:70 | dépend de max_turns
+- agent.run_budget_seconds | MANQUANT | Hermes › Engine › Limits | config_defaults.py:74 | budget mur par run ; config.yaml
+- agent.gateway_timeout | MANQUANT | Hermes › Engine › Timeouts | config_defaults.py:77 | 1800 s d'inactivité tue le tour ; config.yaml
+- agent.gateway_turn_lease_timeout | hors_perimetre | - | config_defaults.py:81 | routage alias messagerie
+- agent.agent_cache.* | hors_perimetre | - | config_defaults.py:84 | cache mémoire gateway
+- agent.restart_drain_timeout / cron_drain_timeout / restart_after_turn_timeout | hors_perimetre | - | config_defaults.py:100-112 | arrêt du processus
+- agent.build_wait_timeout | hors_perimetre | - | config_defaults.py:118 | build suspendu (MCP lent)
+- agent.api_max_retries | MANQUANT | Hermes › Engine › Timeouts | config_defaults.py:121 | config.yaml
+- agent.codex_request_compression | hors_perimetre | - | config_defaults.py:122 | Codex
+- agent.auto_recovery_cycles | MANQUANT | Hermes › Engine › Timeouts | config_defaults.py:128 | compteur « retrying automatically » ; config.yaml
+- agent.stream_drain_timeout / empty_response_guard.* | hors_perimetre | - | config_defaults.py:133-142 | garde-fous internes
+- agent.service_tier + fast_auto_seconds | MANQUANT | Hermes › Model › Fast mode | config_defaults.py:145-146 | RPC config.get/set `fast` (session, methods_config.py:270) ; /fast ; aucun réglage dans l'arbre
+- agent.text_verbosity | MANQUANT | Hermes › Model › Advanced parameters | config_defaults.py:148 | Responses API ; config.yaml
+- agent.daybreak | MANQUANT | Hermes › Model › Advanced parameters | config_defaults.py:149 | RPC config.set daybreak (methods_config_set.py:561) ; modèles Codex du catalogue
+- agent.tool_use_enforcement … max_verify_nudges (tool_use_enforcement, execution_guidance, intent_ack_continuation, stall_guards, task_completion_guidance, parallel_tool_call_guidance, environment_probe, bot_mode_protocol, verify_guidance, max_verify_nudges) | hors_perimetre | - | config_defaults.py:153-204 | blocs de prompt internes
+- agent.environment_hint | hors_perimetre | - | config_defaults.py:187 | intégrateur
+- agent.coding_context | MANQUANT | Hermes › Instructions | config_defaults.py:194 | auto|focus|on|off ; focus réduit les toolsets ; config.yaml
+- agent.coding_instructions | MANQUANT | Hermes › Instructions › Project instructions | config_defaults.py:198 | consignes opérateur du brief de codage ; config.yaml
+- agent.verify_on_stop | MANQUANT | Hermes › Capabilities › Terminal & files | config_defaults.py:210 | false|auto|true ; config.yaml
+- agent.gateway_timeout_warning | MANQUANT | Hermes › Engine › Timeouts | config_defaults.py:212 | accompagne gateway_timeout
+- agent.clarify_timeout | MANQUANT | Hermes › Engine › Timeouts | config_defaults.py:219 | 90 s ; question sans réponse
+- agent.gateway_notify_interval / session_stall_timeout / sanitizer_heal_escalation_threshold | hors_perimetre | - | config_defaults.py:222-235 | watchdogs
+- agent.reconnect_attention_after | hors_perimetre | - | config_defaults.py:239 | santé plateformes messagerie
+- agent.gateway_auto_continue_freshness / gateway_startup_restore_drain_timeout / gateway_startup_warmup_timeout | hors_perimetre | - | config_defaults.py:244-255 | démarrage gateway
+- agent.local_stream_stale_timeout / stream_max_lifetime | MANQUANT | Hermes › Engine › Timeouts | config_defaults.py:259-260 | modèles locaux
+- agent.image_input_mode | dans_l_arbre | Hermes › Capabilities › Vision & image generation | config_defaults.py:266 | auto|native|text ; l'app joint via image.attach_bytes ; config.yaml
+- agent.reasoning_overrides | MANQUANT | Hermes › Model › Reasoning effort (par modèle) | config_defaults.py:270 | config.yaml seul (points dans les clés)
+- agent.reasoning_echo / turn_liveness.* | hors_perimetre | - | config_defaults.py:276-282 | quirk fournisseur / watchdog
+- terminal.backend, modal_mode, degraded_mode, cwd, timeout, persistent_shell, home_mode | dans_l_arbre | Hermes › Capabilities › Terminal & files | config_defaults.py:286-377 | backends local/docker/ssh/modal/daytona ; cwd par RPC config.set terminal.cwd (methods_config_set.py:501) ; le reste config.yaml
+- terminal.temp_dir, env_passthrough, client_env_passthrough, sync_back_max_bytes, shell_init_files, auto_source_bashrc | hors_perimetre | - | config_defaults.py:297-334 | env shell expert
+- terminal.font_family | hors_perimetre | - | config_defaults.py:301 | xterm.js du bureau
+- terminal.daemon_term_grace_seconds, oneshot_completion_wait_seconds, process_wait_auto_notify | hors_perimetre | - | config_defaults.py:305-312 | processus
+- terminal.docker_* / modal_image / daytona_image / vercel_* / container_* | hors_perimetre | - | config_defaults.py:338-374 | sandboxes conteneurs (à revoir si l'app pilote Docker)
+- web.* | a_comprendre | Hermes › Capabilities › Web search / Ajouts › Providers › Service keys | config_defaults.py:380-409 | backend/search_backend/extract_backend/keyless_fallback/provider_tier ; choix par `hermes tools` ; le bouton Web de l'app est côté app (settings.ts:161, Tavily/Exa) : décider si Web search = outil moteur ou injection app
+- browser.* | dans_l_arbre | Hermes › Capabilities › Browser | config_defaults.py:411-466 | RPC browser.manage ; headed/engine/use_real_profile/cdp_url/dialog_policy : config.yaml
+- worktrees.* | hors_perimetre | - | config_defaults.py:472 | cycle de vie worktrees git (/worktree cli_only)
+- checkpoints.* | dans_l_arbre | Hermes › Permissions › Checkpoints | config_defaults.py:486-505 | enabled=false par défaut ; RPC rollback.list/restore/diff ; plafonds config.yaml
+- context_file_max_chars / context_file_read_timeout | MANQUANT | Hermes › Instructions › Project instructions | config_defaults.py:509-512 | cap de chargement AGENTS.md/SOUL.md ; config.yaml
+- file_read_max_chars | MANQUANT | Hermes › Capabilities › Terminal & files | config_defaults.py:515 | config.yaml
+- mcp_discovery_timeout / mcp_single_query_discovery_timeout | MANQUANT | Ajouts › Connectors › MCP servers (avancé) | config_defaults.py:521-526 | latence premier tour ; config.yaml
+- mcp.auto_reload_on_config_change / discovery_concurrency | MANQUANT | Ajouts › Connectors › MCP servers (avancé) | config_defaults.py:527-538 | auto-reload casse le cache de prompt ; RPC reload.mcp pour appliquer
+- tool_output.* | hors_perimetre | - | config_defaults.py:542 | troncature sorties d'outils
+- tool_loop_guardrails.* | hors_perimetre | - | config_defaults.py:545 | garde-fous
+- compression.enabled / threshold / threshold_tokens / model_thresholds | a_comprendre | Hermes › Memory & context › Auto-summary | config_defaults.py:565-580 | compression DU MOTEUR (50 %) ; le [E] Auto-summary est l'implémentation de l'app (hermes.compaction.*, settings.ts:130-151, lib/compaction.ts) : deux mécanismes homonymes ; session.compress = /compress manuel
+- compression.tail_mode / target_ratio / protect_last_n / protect_first_n / min_tail_user_messages / max_attempts | hors_perimetre | - | config_defaults.py:582-650 | réglage interne du résumé
+- compression.proactive_prune_* / micro_compact* / idle_compact_after_seconds / prepare_ahead | hors_perimetre | - | config_defaults.py:602-683 | opt-in coût/cache, expert
+- compression.codex_gpt55_autoraise* / codex_app_server_auto / codex_responses_native / codex_responses_compact_threshold | hors_perimetre | - | config_defaults.py:655-667 | route Codex
+- compression.hygiene_* / context_timeout* / checkpoint_required / progress_notices / abort_on_summary_failure / in_place | hors_perimetre | - | config_defaults.py:568-650 | interne
+- prompt_caching.* | MANQUANT | Ajouts › Providers › Model providers (avancé) | config_defaults.py:689 | TTL cache Anthropic ; config.yaml
+- openrouter.* | MANQUANT | Ajouts › Providers › Model providers (avancé) | config_defaults.py:696 | response_cache, min_coding_score (pareto-code)
+- bedrock.* | dans_l_arbre | Ajouts › Providers › Model providers | config_defaults.py:697 | region/discovery/guardrail ; config.yaml
+- auxiliary.{vision,compression,title_generation,review,mcp,approval,memory_query_rewrite,tts_audio_tags,voice_chat,curator,background_review,goal_judge,profile_describer,moa_reference,moa_aggregator} | dans_l_arbre | Hermes › Model › Auxiliary models | config_defaults.py:746-800 | config.yaml seul (config.get refuse) ; title_generation.enabled et background_review.enabled sont des interrupteurs utilisateur
+- auxiliary.transient_retries / free_only / openrouter_model / stream_only_base_urls | dans_l_arbre | Hermes › Model › Auxiliary models (avancé) | config_defaults.py:729-741 | chaîne auto OpenRouter
+- auxiliary.triage_specifier / kanban_decomposer / group_router / monitor | hors_perimetre | - | config_defaults.py:777-785 | Kanban, messagerie, mail
+- display.compact, resume_*, busy_input_mode, cli_multiline_shortcuts, interface, cli_layout, tui_native, tui_auto_resume_recent, tui_agents_nudge, bell_*, program_status, persistent_output*, cli_rebuild_*, persist_prompts, inline_diffs, inline_images, cli_refresh_interval, vim_mode, user_message_preview, turn_summary, spinner_token_flow, tool_preview_length, friendly_tool_labels, tui_status_indicator, skin | hors_perimetre | - | config_defaults.py:804-922 | CLI/TUI uniquement ; skins du terminal = hors périmètre déclaré (arbre l.226)
+- display.resume_last_session | dans_l_arbre | Application › General › Startup | config_defaults.py:833 | clé du bureau ; équivalent app à créer
+- display.show_reasoning / reasoning_full / details_mode / thinking_mode / focus_view / focus_saved_tool_progress / timestamps / timestamp_format / tui_theme / tui_statusbar / battery / mouse_tracking / skin / indicator | hors_perimetre | - | config_defaults.py:840-884,966 | présentation TUI/bureau ; l'app a ses propres clés (Theme, Reasoning blocks, Context gauge [E] ; Timestamps [+]) ; RPC config.set expose ces clés pour le TUI (methods_config_set.py:420-488)
+- display.memory_notifications / background_process_notifications / suppress_warning_notifications / show_commentary / interim_assistant_messages / tool_progress_command / tool_progress_grouping / status_phrases / reasoning_style / ephemeral_system_ttl / runtime_footer / platforms.* / streaming / final_response_markdown / turn_completion_explainer / file_mutation_verifier / credits_notices / show_cost / pet | hors_perimetre | - | config_defaults.py:847-971 | messagerie/TUI/bureau ; petdex hors périmètre ; RPC display.* = écran du bureau, pas display.*
+- display.personality + personalities | dans_l_arbre | Hermes › Instructions › Personality & style | config_defaults.py:805,1697 | RPC config.get/set personality (methods_config.py:199, methods_config_set.py:533) ; /personality
+- display.language | hors_perimetre | - | config_defaults.py:887 | langue des messages statiques du moteur (CLI/gateway), pas de l'interface ; Language [+] = réglage app
+- webapp.* | hors_perimetre | - | config_defaults.py:983 | listener web interne du moteur (gateway/webapp_listener.py), pas Hermes Web
+- dashboard.* | hors_perimetre | - | config_defaults.py:984 | autre UI (dashboard) + auth ; hors périmètre
+- privacy.redact_pii | dans_l_arbre | Hermes › Permissions › Rules & blocklist | config_defaults.py:1054 | config.yaml
+- tts.* | hors_perimetre | - | config_defaults.py:1060-1138 | TTS du moteur (CLI/TUI/gateway) ; Voice [P] de l'app = Web Speech API (use-speech.ts) ; RPC voice.tts existe
+- stt.* | hors_perimetre | - | config_defaults.py:1140-1196 | STT du moteur ; dictée app = Web Speech (use-dictation.ts) ; RPC voice.record existe
+- voice.* | hors_perimetre | - | config_defaults.py:1198 ; config_defaults_voice.py:9-37 | voice chat CLI/TUI ; RPC voice.toggle ; config.set voice.voice_chat_mode
+- wake_word.* | hors_perimetre | - | config_defaults.py:1212-1243 | micro locale ; /wake cli_only ; RPC wake.*
+- human_delay.* | hors_perimetre | - | config_defaults.py:1245 | voice chat
+- context.engine / memory_trim | hors_perimetre | - | config_defaults.py:1250-1260 | moteur de contexte / RAM
+- memory.memory_enabled / user_profile_enabled / write_approval / nudge_interval / memory_char_limit / user_char_limit | a_comprendre | Hermes › Memory & context › Memory | config_defaults.py:1262-1272 | mémoire DU MOTEUR (MEMORY.md, profil) ; la carte Memory [E] pilote la mémoire du service (hermes.memory.*, memory-card.tsx, settings-system.ts:764-822) : deux mémoires homonymes ; /memory = approbation des écritures
+- memory.provider / prefetch_spill_enabled | MANQUANT | Ajouts › Connectors (fournisseur de mémoire externe) | config_defaults.py:1264,1275 | honcho/mem0/supermemory/… (clés _tool l.2881-2911)
+- delegation.* | dans_l_arbre | Hermes › Model › Subagents | config_defaults.py:1278-1345 | RPC delegation.status/pause, subagent.* ; modèle/limites config.yaml ; subagent_auto_approve → Permissions
+- prefill_messages_file | hors_perimetre | - | config_defaults.py:1348 | few-shot expert
+- goals.max_turns | dans_l_arbre | Hermes › Automation › Loops & heartbeats | config_defaults.py:1352 | RPC session.control ; plafond config.yaml
+- loops.* | dans_l_arbre | Hermes › Automation › Loops & heartbeats | config_defaults.py:1360 | idem
+- moa.* | MANQUANT | Hermes › Model › Mixture of Agents (avancé) | config_defaults.py:1369-1395 | /moa built-in (methods_tools.py:979) ; presets config.yaml
+- skills.external_dirs / create_dir / trusted_project_dirs / project_discovery / auto_load | dans_l_arbre | Ajouts › Skills › Sources & bundles | config_defaults.py:1399-1412 | config.yaml
+- skills.write_approval / guard_agent_created / inline_shell / tier1_advisory | dans_l_arbre | Ajouts › Skills › Discover (contrôle de sécurité) ; Hermes › Permissions › Rules & blocklist | config_defaults.py:1417-1431 | /skills approval via command.dispatch (tranche review, methods_tools.py:960-976)
+- skills.index_desc_limit / template_vars / inline_shell_timeout / ledger / ledger_max_bytes | MANQUANT | Ajouts › Skills › Maintenance (avancé) | config_defaults.py:1400,1414,1418,1436-1440 | ledger = base de `curator ledger/rollback`
+- curator.* | dans_l_arbre | Ajouts › Skills › Maintenance | config_defaults.py:1447-1471 | config.yaml ; /curator status|run|pin
+- timezone | MANQUANT | Hermes › Engine › General | config_defaults.py:1473 | IANA ; vide = heure serveur ; config.yaml
+- slack / discord / whatsapp / telegram / mattermost / matrix | hors_perimetre | - | config_defaults.py:1475-1601 | messageries (hors périmètre)
+- approvals.mode | dans_l_arbre | Hermes › Permissions › Approval mode | config_defaults.py:1622 | RPC config.get/set approvals.mode (methods_config.py:273) ; le toggle app hermes.permissions.mode est client seul (settings.ts:117)
+- approvals.deny / command_allowlist | dans_l_arbre | Hermes › Permissions › Rules & blocklist | config_defaults.py:1636,1647 | config.yaml seul
+- approvals.cron_mode / single_query_mode / unattended_mode / timeout / discord_prompt_timeout / approvers | hors_perimetre | - | config_defaults.py:1623-1638 | sans surveillance / messagerie
+- approvals.smart_policy / denial_breaker_threshold / mcp_reload_confirm / destructive_slash_confirm | MANQUANT | Hermes › Permissions › Rules & blocklist (avancé) | config_defaults.py:1630-1644 | config.yaml
+- quick_commands | hors_perimetre | - | config_defaults.py:1649 | raccourcis exec CLI (command.dispatch quick)
+- platform_hints | hors_perimetre | - | config_defaults.py:1654 | prompts messagerie
+- plugins.auto_update_check_hours / auto_apply | dans_l_arbre | Ajouts › Connectors › Plugins & extensions | config_defaults.py:1671-1674 | RPC plugins.list/manage/catalog.lookup ; /plugins auto-update
+- plugins.clone_timeout_seconds / hook_callback_timeout / load_timeout_seconds / isolation / host | MANQUANT | Ajouts › Connectors › Plugins & extensions (avancé) | config_defaults.py:1660-1684 | config.yaml
+- hooks / hooks_auto_accept | dans_l_arbre | Ajouts › Connectors › Plugins & extensions (hooks) | config_defaults.py:1690-1694 | config.yaml (hooks.md)
+- auth.* | dans_l_arbre | Ajouts › Providers › Accounts | config_defaults.py:1698-1712 | adopt_external_logins, codex_login_flow ; RPC connectors.accounts / mcp.servers.oauth.*
+- security.allow_private_urls | dans_l_arbre | Hermes › Capabilities › Browser | config_defaults.py:1714 | config.yaml
+- security.fake_ip_ranges | hors_perimetre | - | config_defaults.py:1718 | proxy (hors périmètre)
+- security.redact_secrets / redact_phone_numbers | dans_l_arbre | Hermes › Permissions › Rules & blocklist | config_defaults.py:1719-1720 | config.yaml
+- security.allow_data_training_tiers_noninteractive | dans_l_arbre | Application › Data & Privacy › Data sharing | config_defaults.py:1722 | « ce que voient les fournisseurs »
+- security.approval.* | hors_perimetre | - | config_defaults.py:1727 | transport plugin
+- security.protected_instruction_files / protected_instruction_extra_patterns | dans_l_arbre | Hermes › Permissions › Rules & blocklist | config_defaults.py:1731-1732 | config.yaml
+- security.website_blocklist | dans_l_arbre | Hermes › Permissions › Rules & blocklist (sites bloqués) | config_defaults.py:1733 | config.yaml
+- security.acked_advisories | MANQUANT | Hermes › Engine › Health check | config_defaults.py:1737 | avis sécurité acquittés (`hermes doctor --ack`)
+- security.allow_lazy_installs | hors_perimetre | - | config_defaults.py:1741 | env restreint
+- cron.catch_up_missed / model / model_provider / preflight / wrap_response / delivery.notify / mirror_delivery / max_parallel_jobs / output_retention / allow_agent_scheduling | MANQUANT | Hermes › Automation › Scheduled jobs (avancé) | config_defaults.py:1745-1804 | jobs par RPC cron.manage ; politique par config.yaml
+- cron.provider / chronos.* | hors_perimetre | - | config_defaults.py:1767-1781 | ordonnanceur managé NAS
+- cron.* timeouts / require_restart_safe_scope / failure_repeat_alert_hours | hors_perimetre | - | config_defaults.py:1807-1825 | interne
+- kanban | hors_perimetre | - | config_defaults.py:1830 | Kanban hors périmètre
+- bot_mode / bot_desktop | hors_perimetre | - | config_defaults.py:1903,2461 | Bot Mode hors périmètre
+- code_execution.mode / kernel_* | MANQUANT | Hermes › Capabilities › Terminal & files (execute_code) | config_defaults.py:1913-1929 | project|strict
+- tools.tool_search.* | hors_perimetre | - | config_defaults.py:1935-1970 | pont d'outils différés
+- tools.connectors.enabled | dans_l_arbre | Ajouts › Connectors › Add connector | config_defaults.py:1974 | RPC connectors.* ×11
+- logging.* | MANQUANT | Hermes › Engine › Logs | config_defaults.py:1976-1980 | level/max_size_mb/backup_count ; config.yaml ; Logs [P] = journaux complets à créer
+- model_catalog.* / models_dev.url / model_overrides | MANQUANT | Ajouts › Providers › Model providers (avancé) | config_defaults.py:1984-2014 | catalogue de modèles, métadonnées par modèle
+- network.force_ipv4 | MANQUANT | Hermes › Engine › Connection (avancé) | config_defaults.py:2016-2020 | config.yaml
+- monitoring.* | hors_perimetre | - | config_defaults.py:2025-2043 | export OTLP opérateur
+- hosted_rooms | hors_perimetre | - | config_defaults.py:2047 | salons hébergés
+- gateway.* | hors_perimetre | - | config_defaults.py:2053-2197 | passerelle de messagerie (watchdogs, multiplex, média strict, api_server) ; trust_env/proxy hors périmètre
+- streaming.* | hors_perimetre | - | config_defaults.py:2200 | streaming messagerie
+- sessions.auto_prune / retention_days / auto_archive / auto_archive_days / show_subagents | dans_l_arbre | Application › Conversations › History ; Data & Privacy › Storage | config_defaults.py:2225-2235 | /autoprune (slash.exec) ; config.yaml ; `hermes sessions prune`
+- sessions.vacuum_after_prune / min_vacuum_interval_days / min_interval_hours / fts_optimize_notice / search_slow_ms / max_resume_messages / max_export_messages / orphan_end_grace_s | hors_perimetre | - | config_defaults.py:2238-2264 | maintenance interne
+- onboarding.* | hors_perimetre | - | config_defaults.py:2267 | premier lancement du bureau ; RPC onboarding.*
+- telemetry.shared_metrics | dans_l_arbre | Application › Data & Privacy › Data sharing | config_defaults.py:2277-2285 | RPC shared_metrics.set/status (immédiat)
+- doctor.live_probe_timeout | hors_perimetre | - | config_defaults.py:2290 | sondes doctor
+- updates.check / pre_update_backup / backup_keep | dans_l_arbre | Hermes › Engine › Version & updates | config_defaults.py:2295-2308 | config.yaml ; /update via slash.exec ; /snapshot cli_only
+- updates.non_interactive_local_changes / auto_switch_parked_branch / parked_branch_strategy / refresh_cua_driver | hors_perimetre | - | config_defaults.py:2313-2326 | stratégie git / macOS
+- lsp.enabled (+ install_strategy, servers) | MANQUANT | Hermes › Capabilities › Terminal & files (diagnostics LSP) | config_defaults.py:2331-2377 | config.yaml ; autres clés lsp expert
+- x_search.* | hors_perimetre | - | config_defaults.py:2380 | X via identifiants xAI + toolset
+- vault.* | dans_l_arbre | Hermes › Permissions › Saved logins | config_defaults.py:2396-2409 | RPC vault.* ×8 ; key_storage/onepassword/bitwarden config.yaml
+- secrets.* | MANQUANT | Ajouts › Providers › Accounts (sources de secrets Bitwarden SM / 1Password) | config_defaults.py:2410-2450 | config.yaml ; jeton d'amorçage dans .env (BWS_ACCESS_TOKEN, OP_SERVICE_ACCOUNT_TOKEN)
+- paste_collapse_threshold / _fallback / _char_threshold | MANQUANT | Application › Conversations › Composer (préférences de collage) | config_defaults.py:2455-2457 | seuils TUI+CLI lus par la RPC paste.collapse ; le compositeur de l'app a son propre collage (use-composer-attachments.ts)
+- computer_use.* | dans_l_arbre | Hermes › Capabilities › Browser (pilotage de l'ordinateur) | config_defaults.py:2488-2534 | config.yaml ; cua_telemetry → Data sharing
+- proxy.* | hors_perimetre | - | config_defaults.py:2539-2561 | proxy de sortie iron-proxy (hors périmètre) ; /egress
+- desktop.* | hors_perimetre | - | config_defaults.py:2562-2619 | bureau Electron
+- nous.* | dans_l_arbre | Ajouts › Providers › Model providers (Nous Portal) | config_defaults.py:2621-2640 | keepalive/anthropic_wire/guest ; config.yaml
+- vertex.* | dans_l_arbre | Ajouts › Providers › Model providers | config_defaults.py:2644 | config.yaml
+- local_runtime.* | dans_l_arbre | Ajouts › Providers › Local models | config_defaults.py:2653-2664 | CORRECTION arbre l.213 : llama.cpp managé EMBARQUÉ (`local_runtime`, backend cuda/metal/vulkan) ; config.yaml
+- _config_version | hors_perimetre | - | config_defaults.py:2665 | schéma v54
+- /start (Session; gateway_only) | hors_perimetre | - | commands.py:85 | ping de démarrage messagerie
+- /new (alias reset) (Session; interrupt_then_dispatch) | dans_l_app | Application › Conversations | commands.py:87 | nouvelle conversation native (session.create) ; slash.exec possible
+- /topic (Session; gateway_only) | hors_perimetre | - | commands.py:90 | topics Telegram
+- /clear (Session; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:92 | écran terminal
+- /redraw (Session; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:94 | terminal
+- /history (Session; cli_only) | hors_perimetre | - | commands.py:96 | l'app affiche l'historique nativement
+- /save (Session) | dans_l_app | Application › Data & Privacy › Export & delete [P] | commands.py:98 | export Markdown natif (lib/export.ts) ; /save json|md|html via slash.exec
+- /retry (Session) | hors_perimetre | Application › Conversations › Composer (geste) | commands.py:100 | geste de session, pas un réglage ; slash.exec / command.dispatch
+- /prompt (alias compose) (Session; cli_only) | hors_perimetre | - | commands.py:101 | $EDITOR
+- /undo (Session) | hors_perimetre | Application › Conversations (geste) | commands.py:103 | geste ; command.dispatch
+- /rewind (Session; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:105 | Esc Esc terminal
+- /title (Session) | dans_l_app | Application › Conversations › History | commands.py:107 | renommage natif (use-conversations.ts)
+- /handoff (Session; cli_only) | hors_perimetre | - | commands.py:108 | vers messagerie
+- /branch (alias fork) (Session) | hors_perimetre | - | commands.py:110 | threads messagerie ; geste
+- /worktree (Session; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:112 | git
+- /compress (alias compact) (Session) | dans_l_arbre | Hermes › Memory & context › Auto-summary | commands.py:115 | /compress manuel = built-in command.dispatch (methods_tools.py:983) ; ≠ résumé automatique de l'app
+- /rollback (Session) | dans_l_arbre | Hermes › Permissions › Checkpoints | commands.py:117 | RPC rollback.list/restore/diff
+- /snapshot (alias snap) (Session; cli_only; desktop=terminal) | dans_l_arbre | Hermes › Engine › Version & updates (retour arrière) | commands.py:119 | restore via command.dispatch (methods_tools.py:1047)
+- /export (Configuration; cli_only) | dans_l_arbre | Hermes › Profiles › Import & export | commands.py:122 | CLI
+- /import (Configuration; cli_only) | dans_l_arbre | Hermes › Profiles › Import & export | commands.py:124 | CLI ; RPC session.foreign.* pour les sessions
+- /stop (Session; interrupt_then_dispatch) | dans_l_app | Application › Conversations › Composer | commands.py:126 | session.interrupt natif
+- /discard (Session; gateway_only) | hors_perimetre | - | commands.py:128 | messagerie
+- /pause (Session; gateway_only) | hors_perimetre | - | commands.py:130 | arrêt d'urgence messagerie
+- /approve (Session; gateway_only) | dans_l_arbre | Hermes › Permissions › Approval mode | commands.py:132 | RPC approval.pending/received/respond
+- /deny (Session; gateway_only) | dans_l_arbre | Hermes › Permissions › Approval mode | commands.py:134 | idem
+- /bg (Session) | MANQUANT | Application › Conversations (tâches en arrière-plan) | commands.py:136 | RPC prompt.background ; hors arbre
+- /btw (Session) | MANQUANT | Application › Conversations (question à côté) | commands.py:138 | RPC prompt.btw
+- /agents (alias tasks) (Session) | dans_l_arbre | Hermes › Model › Subagents | commands.py:140 | RPC subagent.list/roster/tail
+- /journey (learning, memory-graph) (Session; cli_only) | hors_perimetre | - | commands.py:142 | timeline CLI ; RPC learning.* existent
+- /queue (q) (Session) | MANQUANT | Application › Conversations › Composer (file d'attente) | commands.py:145 | built-in command.dispatch
+- /steer (s) (Session) | MANQUANT | Application › Conversations › Composer | commands.py:149 | RPC session.steer
+- /goal (Session) | dans_l_arbre | Hermes › Automation › Loops & heartbeats | commands.py:151 | RPC session.control
+- /heartbeat (hb) (Session) | dans_l_arbre | Hermes › Automation › Loops & heartbeats | commands.py:154 | RPC session.control
+- /refine (Session) | dans_l_arbre | Hermes › Memory & context › Memory (moteur) | commands.py:158 | apprentissage manuel vers mémoire/skills DU MOTEUR
+- /review (Session) | MANQUANT | Hermes › Model › Subagents (relecteur) | commands.py:160 | auxiliary.review l.756
+- /loop (proactive) (Session) | dans_l_arbre | Hermes › Automation › Loops & heartbeats | commands.py:162 | RPC session.control
+- /plan (Session) | dans_l_arbre | Application › Modes › Plan [E] | commands.py:166 | le mode Plan de l'app ≠ /plan du moteur (écrit .hermes/plans/ ; command.dispatch _cmd_plan)
+- /moa (Session) | MANQUANT | Hermes › Model › Mixture of Agents | commands.py:168 | built-in command.dispatch ; config moa.*
+- /subgoal (Session) | dans_l_arbre | Hermes › Automation › Loops & heartbeats | commands.py:170 | RPC session.control
+- /status (Session) | dans_l_app | Hermes › Memory & context › Context usage [P] | commands.py:172 | RPC session.usage / session.context_breakdown
+- /egress (Session) | hors_perimetre | - | commands.py:174 | proxy de sortie
+- /context (ctx) (Session) | dans_l_app | Hermes › Memory & context › Context usage [P] | commands.py:177 | RPC session.context_breakdown
+- /whoami (Info) | hors_perimetre | - | commands.py:179 | droits slash messagerie
+- /profile (Info) | dans_l_arbre | Hermes › Profiles › Agent profiles | commands.py:180 | profil actif ; RPC profiles.list
+- /sethome (set-home) (Session; gateway_only) | hors_perimetre | - | commands.py:182 | messagerie
+- /resume (Session) | dans_l_app | Application › Conversations › History [P] | commands.py:184 | session.resume natif
+- /sessions (Session) | dans_l_app | Application › Conversations › History [P] | commands.py:186 | liste native
+- /config (Configuration; cli_only) | hors_perimetre | - | commands.py:189 | RPC config.show reste lisible depuis l'app
+- /model (Configuration; desktop=hidden) | dans_l_arbre | Hermes › Model › Main model | commands.py:191 | RPC config.set model / session.mutate
+- /codex-runtime (Configuration) | MANQUANT | Hermes › Engine (avancé) | commands.py:194 | bascule app-server Codex ; compression.codex_app_server_auto l.661
+- /personality (Configuration) | dans_l_arbre | Hermes › Instructions › Personality & style | commands.py:197 | RPC config.set personality
+- /statusbar (sb) (Configuration; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:199 | TUI
+- /battery (Configuration; cli_only) | hors_perimetre | - | commands.py:201 | TUI
+- /timestamps (ts) (Configuration; cli_only) | hors_perimetre | - | commands.py:204 | CLI ; Timestamps [+] de l'app = réglage app propre
+- /diff (Info) | hors_perimetre | - | commands.py:207 | git CLI
+- /verbose (Configuration; cli_only; gate display.tool_progress_command) | hors_perimetre | - | commands.py:210 | TUI ; RPC config.set verbose
+- /focus (Configuration; cli_only) | hors_perimetre | - | commands.py:213 | TUI
+- /footer (Configuration; desktop=terminal) | hors_perimetre | - | commands.py:216 | footer messagerie
+- /yolo (Configuration) | dans_l_arbre | Hermes › Permissions › Approval mode | commands.py:219 | RPC config.set yolo (session|global)
+- /approvals (Configuration) | dans_l_arbre | Hermes › Permissions › Approval mode | commands.py:221 | RPC config.set approvals.mode
+- /reasoning (Configuration) | dans_l_arbre | Hermes › Model › Reasoning effort | commands.py:224 | RPC config.get/set reasoning
+- /fast (Configuration; desktop=advanced) | MANQUANT | Hermes › Model › Fast mode | commands.py:227 | RPC config.set fast ; hors arbre
+- /skin (Configuration; cli_only) | hors_perimetre | - | commands.py:231 | skins terminal (hors périmètre)
+- /indicator (Configuration; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:233 | TUI
+- /voice (Configuration; desktop=composer-voice) | dans_l_arbre | Application › Conversations › Voice [P] | commands.py:236 | RPC voice.toggle ; l'app utilise le Web Speech API
+- /wake (Configuration; cli_only) | hors_perimetre | - | commands.py:239 | micro locale
+- /busy (Configuration; desktop=terminal) | MANQUANT | Application › Conversations › Composer (messages pendant un tour) | commands.py:241 | queue|steer|interrupt ; RPC config.set busy → display.busy_input_mode ; l'arbre n'a que « touche Entrée »
+- /autoprune (Configuration) | dans_l_arbre | Application › Data & Privacy › Storage [E] | commands.py:245 | on|off|later ; config.yaml sessions.auto_prune ; execute=autoprune
+- /tools (Tools & Skills; cli_only) | dans_l_arbre | Hermes › Capabilities | commands.py:250 | RPC tools.list/configure/show
+- /toolsets (Tools & Skills; cli_only; desktop=terminal) | dans_l_arbre | Hermes › Capabilities | commands.py:252 | RPC toolsets.list
+- /skills (Tools & Skills; cli_only; gate skills.write_approval; desktop_subcommands=pending,approve,reject,diff,approval) | dans_l_arbre | Ajouts › Skills | commands.py:254 | RPC skills.manage (list/browse/inspect/install) ; review via command.dispatch
+- /memory (Tools & Skills) | dans_l_arbre | Hermes › Memory & context › Memory (moteur) | commands.py:266 | approbation des écritures mémoire moteur ; config memory.write_approval
+- /bundles (Tools & Skills) | dans_l_arbre | Ajouts › Skills › Sources & bundles | commands.py:269 | execute=bundles
+- /pet (Tools & Skills; cli_only) | hors_perimetre | - | commands.py:271 | mascottes hors périmètre
+- /hatch (generate-pet) (Tools & Skills; cli_only) | hors_perimetre | - | commands.py:273 | mascottes
+- /learn (Tools & Skills) | dans_l_arbre | Ajouts › Skills › Create | commands.py:275 | built-in command.dispatch _cmd_learn
+- /init (Tools & Skills) | dans_l_arbre | Hermes › Instructions › Project instructions | commands.py:277 | built-in command.dispatch _cmd_init ; génère AGENTS.md
+- /cron (Tools & Skills; cli_only; desktop=terminal) | dans_l_arbre | Hermes › Automation › Scheduled jobs | commands.py:279 | RPC cron.manage
+- /suggestions (suggest) (Tools & Skills) | MANQUANT | Hermes › Automation › Scheduled jobs (suggestions) | commands.py:283 | accept|dismiss|catalog ; hors arbre
+- /blueprint (bp) (Tools & Skills) | MANQUANT | Hermes › Automation (gabarits d'automatisation) | commands.py:286 | hors arbre
+- /curator (Tools & Skills; desktop=advanced) | dans_l_arbre | Ajouts › Skills › Maintenance | commands.py:288 | status|run|pin|archive ; config curator.*
+- /kanban (Tools & Skills; desktop=advanced) | hors_perimetre | - | commands.py:292 | Kanban hors périmètre
+- /reload (Tools & Skills; cli_only; desktop=terminal) | MANQUANT | Ajouts › Providers › Service keys (bouton « recharger .env ») | commands.py:301 | RPC reload.env (contrat) ; l'arbre ne dit pas quand une clé ajoutée prend effet
+- /reload-mcp (Tools & Skills; desktop=advanced) | dans_l_arbre | Ajouts › Connectors › MCP servers | commands.py:303 | RPC reload.mcp
+- /reload-skills (Tools & Skills; desktop=advanced) | dans_l_arbre | Ajouts › Skills › Installed | commands.py:305 | RPC skills.reload
+- /browser (Tools & Skills; cli_only) | dans_l_arbre | Hermes › Capabilities › Browser | commands.py:307 | RPC browser.manage
+- /plugins (Tools & Skills; cli_only; desktop=terminal) | dans_l_arbre | Ajouts › Connectors › Plugins & extensions | commands.py:310 | RPC plugins.list/manage/catalog.lookup
+- /commands (Info; gateway_only) | hors_perimetre | - | commands.py:315 | pager messagerie
+- /help (Info) | hors_perimetre | - | commands.py:318 | aide gateway
+- /palette (Info; cli_only) | hors_perimetre | - | commands.py:320 | l'app a sa palette (command-palette.tsx)
+- /restart (Session; gateway_only; desktop=terminal) | a_comprendre | Hermes › Engine › Connection | commands.py:322 | redémarrer la passerelle ; l'app a déjà son redémarrage moteur (agent-motor-card) : décider lequel
+- /usage (Info) | dans_l_arbre | Hermes › Model › Usage & pricing [E] | commands.py:324 | RPC usage.bars / session.usage
+- /subscription (upgrade) (Info; cli_only) | dans_l_arbre | Ajouts › Providers › Accounts | commands.py:326 | RPC subscription.*
+- /login (Info; desktop=settings) | dans_l_arbre | Ajouts › Providers › Accounts | commands.py:328 | RPC free_tier.* ; config nous.guest
+- /topup (Info) | dans_l_arbre | Ajouts › Providers › Accounts (facturation Nous) | commands.py:330 | RPC billing.*
+- /insights (Info; desktop=advanced) | dans_l_arbre | Hermes › Model › Usage & pricing | commands.py:331 | RPC insights.get
+- /platforms (gateway) (Info; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:333 | messagerie
+- /platform (Info; gateway_only) | hors_perimetre | - | commands.py:335 | messagerie
+- /copy (Info; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:337 | presse-papiers natif
+- /paste (Info; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:339 | presse-papiers image natif
+- /image (Info; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:341 | image.attach_bytes natif
+- /update (Info; desktop=terminal) | dans_l_arbre | Hermes › Engine › Version & updates [E] | commands.py:343 | slash.exec ; agent-motor-card.tsx
+- /version (v) (Info) | dans_l_arbre | Hermes › Engine › Version & updates | commands.py:345 | execute=version
+- /debug (Info) | MANQUANT | Hermes › Engine › Logs / Health check | commands.py:347 | rapport de débogage ; RPC diagnostics.share_nous
+- /quit (exit) (Exit; cli_only; desktop=terminal) | hors_perimetre | - | commands.py:352 | CLI
+- OPTIONAL_ENV_VARS.catégorie provider (54) | dans_l_arbre | Ajouts › Providers › Model providers [E] | config_defaults.py:2676-2785 | NOUS_BASE_URL, HERMES_ANON_API_SECRET, OPENROUTER_API_KEY, GOOGLE/GEMINI_API_KEY, GEMINI_BASE_URL, VERTEX_CREDENTIALS_PATH, XAI_*, NVIDIA_*, LM_*, GLM/ZAI/Z_AI_*, KIMI_*, KIMI_CN_API_KEY, STEPFUN_*, ARCEEAI/ARCEE_*, GMI_*, ACTUAL_API_KEY, FIREWORKS_API_KEY, MINIMAX_*, MINIMAX_CN_*, DEEPSEEK_*, DASHSCOPE_*, HERMES_QWEN_BASE_URL, OPENCODE_ZEN_*, COMMANDCODE_API_KEY, OPENCODE_GO_*, HF_*, OLLAMA_*, XIAOMI_*, UPSTAGE_*, AWS_REGION, AWS_PROFILE, AZURE_FOUNDRY_* ; _prov = advanced par défaut (config_defaults_env.py:107)
+- OPTIONAL_ENV_VARS.clé OPENAI/ANTHROPIC (hors table) | dans_l_arbre | Ajouts › Providers › Model providers | config.py:190-191 | _EXTRA_ENV_KEYS : OPENAI_API_KEY, OPENAI_BASE_URL, ANTHROPIC_API_KEY, ANTHROPIC_TOKEN (gérées par le wizard)
+- OPTIONAL_ENV_VARS.tool : recherche web (EXA, PARALLEL, FIRECRAWL_API_KEY, TAVILY, PERPLEXITY, KEENABLE, SEARXNG_URL, BRAVE_SEARCH) | dans_l_arbre | Ajouts › Providers › Service keys [E] | config_defaults.py:2787-2835 | tools=web_search/web_extract ; relie à Capabilities › Web search [P]
+- OPTIONAL_ENV_VARS.tool : passerelle Nous (FIRECRAWL_API_URL, FIRECRAWL_GATEWAY_URL, TOOL_GATEWAY_URL/DOMAIN/SCHEME/USER_TOKEN, CONNECTOR_GATEWAY_URL) | hors_perimetre | - | config_defaults.py:2793-2817 | abonnés Nous, advanced=True
+- OPTIONAL_ENV_VARS.tool : navigateur cloud (BROWSERBASE_API_KEY/PROJECT_ID, BROWSER_USE_API_KEY, FIRECRAWL_BROWSER_TTL) | dans_l_arbre | Ajouts › Providers › Service keys ; Hermes › Capabilities › Browser | config_defaults.py:2836-2851 | tools=browser_exec
+- OPTIONAL_ENV_VARS.tool : images (FAL_KEY, KREA_API_KEY) | dans_l_arbre | Hermes › Capabilities › Vision & image generation (clé → Service keys) | config_defaults.py:2852-2855 | image_generate/video_generate
+- OPTIONAL_ENV_VARS.tool : voix (VOICE_TOOLS_OPENAI_KEY, ELEVENLABS_API_KEY, MISTRAL_API_KEY, PORCUPINE_ACCESS_KEY) | hors_perimetre | - | config_defaults.py:2856-2869 | STT/TTS du moteur ; Voice [P] de l'app = Web Speech API ; à ranger dans Service keys si l'app adoptait voice.*
+- OPTIONAL_ENV_VARS.tool : GITHUB_TOKEN | dans_l_arbre | Ajouts › Skills › Discover | config_defaults.py:2870 | hub de skills
+- OPTIONAL_ENV_VARS.skill (3) : NOTION_API_KEY, LINEAR_API_KEY, TENOR_API_KEY | dans_l_arbre | Ajouts › Providers › Service keys | config_defaults.py:2872-2880 | clés de skills bundlés (_skill advanced, config_defaults_env.py:110)
+- OPTIONAL_ENV_VARS.tool : mémoire externe (HONCHO_*, HINDSIGHT_*, SUPERMEMORY_API_KEY, MEM0_API_KEY, RETAINDB_*, BRV_API_KEY, OPENVIKING_*) | MANQUANT | Ajouts › Connectors (fournisseur de mémoire) | config_defaults.py:2881-2911 | relie à config memory.provider l.1275
+- OPTIONAL_ENV_VARS.messaging (52) | hors_perimetre | - | config_defaults.py:2912-3058 | TELEGRAM_*, DISCORD_*, SLACK_*, MATTERMOST_*, MATRIX_*, BLUEBUBBLES_*, QQ_*, IRC_*, GATEWAY_ALLOW_ALL_USERS ; hors périmètre messageries
+- OPTIONAL_ENV_VARS.messaging : API_SERVER_* et GATEWAY_PROXY_* | hors_perimetre | - | config_defaults.py:3026-3051 | serveur API OpenAI-compat / proxy distant, advanced=True
+- OPTIONAL_ENV_VARS.messaging : WEBHOOK_ENABLED/PORT/SECRET | hors_perimetre | - | config_defaults.py:3052-3058 | Webhooks sortis de l'arbre (conséquence 1, arbre l.219)
+- OPTIONAL_ENV_VARS.setting (3) : SUDO_PASSWORD, HERMES_PREFILL_MESSAGES_FILE, HERMES_EPHEMERAL_SYSTEM_PROMPT | hors_perimetre | - | config_defaults.py:3059-3073 | secret sudo terminal ; préfill ; prompt éphémère
+- config.get : 21 clés (provider, profile, project, full, prompt, skin, indicator, personality, reasoning, fast, daybreak, busy, approval_mode/approvals.mode, details_mode, thinking_mode, density, theme, statusbar, focus, mouse, mtime) | dans_l_arbre | - | tui_gateway/methods_config.py:258-283 | `full` renvoie TOUT le config effectif (_load_cfg, server.py:870) : toute clé est LISIBLE en un appel, jamais écrivable ; le reste → config.yaml + redémarrage
+- config.set : model, fast, busy, verbose, focus, approval_mode/approvals.mode, yolo, reasoning, details_mode(+.<section>), thinking_mode, density, battery, timestamps, theme, statusbar, mouse, indicator, voice.voice_chat_mode, cwd/terminal.cwd/workdir, prompt(custom_prompt), personality, skin, daybreak, display.message_reactions/in_app_tips/in_app_tours | dans_l_arbre | - | tui_gateway/methods_config_set.py:573-603 ; server.py:1243 | effet immédiat ; model refusé hors session (session.mutate)
+- paste.collapse | MANQUANT | Application › Conversations › Composer (préférences de collage) | tui_gateway/methods_tools.py (contrat PasteCollapseParams) | RPC dédiée ; seuls config.yaml paste_collapse_* règlent le seuil
+- shared_metrics.set / .status | dans_l_arbre | Application › Data & Privacy › Data sharing | contrat SharedMetricsSetParams | écrit telemetry.shared_metrics.enabled+send (immédiat)
+- voice.record / voice.toggle / voice.tts ; wake.* | hors_perimetre | - | contrat VoiceToggleParams, WakeStartParams | voix du moteur ; l'app est en Web Speech API
+- session.control / session.control.read | dans_l_arbre | Hermes › Automation › Loops & heartbeats | contrat SessionControlParams | goal / loop / subgoal / heartbeat
+- slash.exec / command.dispatch | dans_l_arbre | - | tui_gateway/methods_tools.py:979-1030 | slash.exec = tout CommandDef non cli_only (travailleur slash de la session) ; command.dispatch = quick/plugin/bundle/skill + 18 built-ins (queue, learn, plan, init, moa, focus, retry, steer, goal, loop, undo, snapshot, compress, memory, skills)
+- config.show / commands.catalog / i18n.* / cli.exec / shell.exec / display.* (écran du bureau) | hors_perimetre | - | contrat : config.show, commands.catalog, i18n.languages, cli.exec, shell.exec, display.start | config.show = résumé masqué (Engine › Connection) ; display.* = bureau Bot Screen, pas display.*
+
+COMPTES: dans_l_arbre=93, dans_l_app=8, hors_perimetre=118, MANQUANT=52, a_comprendre=4
+NON_TRAITES: sonde live du contrat non relancée (statuts RPC repris de l'arbre v4 l.186 et du code tui_gateway/, aucune méthode appelée) ; schémas SkillsManageParams/PluginsManageParams/CronManageParams non ouverts (Updates de skills « partiel » reste à lire avant maquette) ; contenu de F:\hermes_web\data\config.yaml et .env non lus (règle lecture seule) — les clés réellement présentes chez l'utilisateur sont donc inconnues ; clés display.* de second niveau non énumérées une à une (groupées par statut) ; `web.*` et `memory.*` : arbitrage nécessaire (mécanisme moteur vs implémentation app homonyme) ; /restart : doublon potentiel avec le redémarrage moteur de l'app.

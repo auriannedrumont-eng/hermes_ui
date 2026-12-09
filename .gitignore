@@ -84,3 +84,7 @@ tools/
 # lanceur silencieux — binaire compilé localement (desktop/build-lanceur.bat),
 # source versionnée dans desktop/src-lanceur/
 /Hermes-Web.exe
+
+# relevé brut de la sonde de la maquette 05 : titres de conversations de la
+# gateway locale — le dépôt est public, jamais versionné (09/12)
+/design/parametres-v6/05-trois-familles/sonde-donnees.json

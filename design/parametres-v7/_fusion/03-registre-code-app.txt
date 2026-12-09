@@ -1,0 +1,302 @@
+Chemins relatifs à F:\hermes_web. `h/` = mini-services/hermes-chat/handlers/, `svc/` = mini-services/hermes-chat/, `c/` = src/components/. Copie intégrale : F:\hermes\data\cache\scratch\registre-vs-arbre-v4.md.
+
+## A — ROADMAP_FRONT.md (35 F-xx, pas 32) + ETAT.md
+- F-01 Streaming + Stop | dans_l_app | - | docs/ROADMAP_FRONT.md:30 ; h/conversations.ts:603,605,968 | comportement, aucun réglage ; états idle/streaming/stopped/error dans use-hermes-chat
+- F-02 Rendu markdown | dans_l_app | - | docs/ROADMAP_FRONT.md:31 ; c/chat/markdown-content.tsx:1-5 | shiki, blocs brut pendant le stream ; aucun réglage
+- F-03 Actions message | dans_l_app | - | docs/ROADMAP_FRONT.md:32 ; h/conversations.ts:962,964 | copier/régénérer/éditer/supprimer/brancher ; aucun réglage
+- F-04 Erreurs persistantes | dans_l_app | Hermes›Engine | c/chat/message-list.tsx:585-630 ; docs/ROADMAP_FRONT.md:33 | carte [HERMES_OFFLINE] → « Configurer dans Paramètres » : c'est l'entrée Engine (arbre l.176)
+- F-05 Historique conversations | dans_l_arbre | App›Conversations›History [P] | docs/ROADMAP_FRONT.md:34 ; h/conversations.ts:116,120 | recherche/épingler/groupes livrés ; « reprise et archivage » des conversations à créer (F-60 n'archive que les dossiers)
+- F-06 Composer v2 | dans_l_arbre | App›Conversations›Composer [P] ; App›Appearance›Context gauge [E] | docs/ROADMAP_FRONT.md:35 ; c/chat/composer.tsx:310,964-1001 | Entrée=envoi codé en dur ; brouillons `hermes.draft.<id>` en localStorage direct
+- F-07 Upload fichiers | dans_l_app | App›Conversations›Composer | docs/ROADMAP_FRONT.md:36 ; src/hooks/use-composer-attachments.ts:11-12 ; svc/uploads.ts:10-11 | limites fixes 15 Mo × 6 ; rien dans l'arbre sur les pièces jointes
+- F-08 Sélecteur de modèle | dans_l_arbre | Hermes›Model›Main model [E] ; App›Conversations›Favorite models [P] | docs/ROADMAP_FRONT.md:37 ; c/chat/model-picker.tsx:42-43 | mémorisation globale `hermes.model`
+- F-09 Toggles capacités | dans_l_arbre | Hermes›Capabilities›Web search [P] ; Vision & image generation [P] | docs/ROADMAP_FRONT.md:38 ; c/chat/composer.tsx:760 ; c/settings/outils-extensions-section.tsx:96-110 | seul le toggle Web subsiste (Image/Agent disparus) ; « Analyse d'images : selon le modèle » ; génération d'images absente
+- F-10 Slash commands | dans_l_arbre | App›Conversations›Prompt library [E] | docs/ROADMAP_FRONT.md:44 ; src/lib/prompt-library.ts:1-11 ; c/chat/slash-menu.tsx:1-4 | DEUX bibliothèques : templates slash `PROMPT_LIBRARY` en dur ≠ presets `system_prompts` éditables ; l'arbre n'en voit qu'une
+- F-11 Prompt système par conversation | dans_l_app | App›Conversations | docs/ROADMAP_FRONT.md:45 ; h/settings-system.ts:581-589 ; c/settings/system-prompt-panel.tsx:1-5 | action par conversation (sheet 460 px), pas un réglage global
+- F-12 Citations web | dans_l_arbre | Hermes›Capabilities›Web search [P] | docs/ROADMAP_FRONT.md:46 ; docs/ETAT.md:24 ; svc/browse-sources.ts | sources cliquables + browsing agent (stream:browse) ; pas un réglage
+- F-13 Partage / export | dans_l_arbre | App›Data & Privacy›Shared links [P] ; Export & delete [P] | docs/ROADMAP_FRONT.md:47 ; h/artifacts-shares.ts:134,150,183 ; c/chat/chat-header.tsx:309,386 ; src/lib/export.ts:76-102 | MD + JSON + PDF + PNG plein page (l'arbre ne dit que « Markdown »)
+- F-14 Édition avec branchement / versions | dans_l_app | App›Conversations›History | docs/ROADMAP_FRONT.md:48 ; h/conversations.ts:118,966 ; src/hooks/use-turn-actions.ts:1-4 | ‹ n/m ›, fork, setVersion : aucun réglage ; absent de l'arbre
+- F-15 Panneau artefacts | dans_l_arbre | App›Conversations›Artifacts [+] | docs/ROADMAP_FRONT.md:49 ; c/chat/artifact-panel.tsx:1-4 ; src/hooks/use-chat-socket-events.ts:186-189 | ouverture AUTO à la naissance d'un artefact : comportement fixe
+- F-16 Voix | dans_l_arbre | App›Conversations›Voice [P] | docs/ROADMAP_FRONT.md:55 ; src/hooks/use-dictation.ts:12 ; src/hooks/use-speech.ts:1-5 | dictée 60 s max, TTS, lecture continue ; aucun réglage
+- F-17 Comparaison modèles | dans_l_arbre | App›Modes›Compare [E] | docs/ROADMAP_FRONT.md:56 ; h/conversations.ts:869-903 ; src/lib/settings.ts:157-159 | `hermes.compare.models` retiré du registre
+- F-18 Mémoire utilisateur | dans_l_arbre | Hermes›Memory & context›Memory [E] | docs/ROADMAP_FRONT.md:57 ; h/settings-system.ts:764-824 ; svc/prompts.ts:87-92 | clés serveur dédiées ; autoLearn « nécessite le moteur réel »
+- F-19 Instructions personnalisées | dans_l_arbre | Hermes›Instructions›Custom instructions [E] | docs/ROADMAP_FRONT.md:58 ; h/settings-system.ts:724-749 ; svc/prompts.ts:81,98 | max 4 000 car. ; en gateway part dans le TEXTE du tour (svc/hermes-connector.ts:795-797)
+- F-20 Projets / dossiers | dans_l_arbre | App›Conversations›Projects & folders [E] | docs/ROADMAP_FRONT.md:59 ; h/conversations.ts:374-388 | rangement seul ; aucun lien au dossier de travail du moteur (session.create {} : svc/hermes-connector.ts:789)
+- F-21 Compteur tokens/coût | dans_l_arbre | Hermes›Model›Usage & pricing [E] | docs/ROADMAP_FRONT.md:65 ; c/chat/usage-row.tsx:1-6 ; src/lib/pricing.ts | tarifs déclarés par l'utilisatrice
+- F-22 Mode expert | dans_l_arbre | Hermes›Model›Advanced parameters [P] | docs/ROADMAP_FRONT.md:66 ; src/lib/settings.ts:86-115 ; svc/hermes-connector.ts:798-800 | température/plafond/graine JAMAIS transmis en gateway (« badges local ») : réglage sans effet sur le moteur réel
+- F-23 Raccourcis clavier | dans_l_arbre | App›General›Keyboard shortcuts [P] | docs/ROADMAP_FRONT.md:67 ; src/app/page.tsx:229-240 | Ctrl+K, Ctrl+Maj+O, Échap fixes ; aucun panneau
+- F-24 Feedback 👍/👎 | hors_perimetre | - | docs/ROADMAP_FRONT.md:68 ; FORK.md:522 | retiré le 16/11
+- F-25 Page Paramètres | dans_l_arbre | (structure) | docs/ROADMAP_FRONT.md:74 ; c/settings/settings-panel.tsx:74-91 | rail 11 entrées (Interface, Modèles, Modes de chat, Fournisseurs, Clés de services, Chats web, Outils & extensions, Hermes, Profils, Système, Stockage) → v4 10
+- F-26 Versionnage fichiers | dans_l_arbre | App›Data & Privacy›Storage [E] | docs/ROADMAP_FRONT.md:75 ; h/artifacts-shares.ts:63-110 ; svc/versions.ts:14-20 | quotas fixes 50/fichier, 10 épingles, libellé 80
+- F-27 Chats IA web | dans_l_arbre | Ajouts›Providers›Web chats [E] | docs/ROADMAP_FRONT.md:76 ; c/settings/webchat-section.tsx:1-10 ; h/settings-system.ts:522-563 | preuve E2E réelle à faire (docs/ETAT.md:57)
+- F-28 Artefact nouvel onglet | dans_l_app | App›Conversations›Artifacts | docs/ROADMAP_FRONT.md:487 ; svc/http-server.ts:4,79-84 | route /artifacts/<id>/view (CSP sandbox)
+- F-29 Terminal du tour | dans_l_app | App›Conversations›Artifacts | docs/ROADMAP_FRONT.md:488 ; c/chat/artifact-terminal.tsx:1-3 | pas un réglage
+- F-30 Modes du compositeur | dans_l_arbre | App›Modes ×7 [E] | docs/ROADMAP_FRONT.md:489 ; h/conversations.ts:102 ; svc/modes.ts:64,67 | 13 consignes serveur, max 4 000 car.
+- F-30b Modèle webchat par mode | dans_l_arbre | App›Modes ; Ajouts›Providers›Web chats | docs/ROADMAP_FRONT.md:490 ; c/chat/mode-picker.tsx:504 ; src/lib/settings.ts:253-271 | hermes.modes.voices / hermes.modes.models
+- F-31 Pont de dépannage | dans_l_app | App›System›Health check [E] | FORK.md:1110 ; c/chat/debug-bridge.tsx:1-14 ; svc/http-server.ts:7,112 | absent du registre F-xx ; `?debug=1` en localStorage direct (debug-bridge.tsx:100)
+- F-57 Débat parallèle | dans_l_app | App›Modes›Debate | svc/modes.ts:82 ; c/chat/mode-picker.tsx:386-391 | réglage PAR CONVERSATION (mode_config.debateParallel) ; absent de ROADMAP et de l'arbre
+- F-58 Longueur des voix | dans_l_arbre | App›Modes›Debate [E] | svc/modes.ts:380-383 ; c/settings/modes-section.tsx:122 | hermes.modes.voiceChars 500–8000 ; absent du registre F-xx
+- F-59 Dossiers imbriqués + liaison disque | dans_l_arbre | App›Conversations›Projects & folders [E] | docs/ROADMAP_FRONT.md:492 ; h/conversations.ts:376,378 ; svc/http-server.ts:124,131 | diskPath = rangement (rien n'est lu)
+- F-60 Archivage des dossiers | dans_l_arbre | App›Conversations›History [P] | docs/ROADMAP_FRONT.md:494 ; h/conversations.ts:382 | archive les DOSSIERS ; archivage des CONVERSATIONS inexistant
+- F-61 Sidebar Archives / masquage | dans_l_arbre | App›Appearance›Layout [E] | docs/ROADMAP_FRONT.md:496 ; src/lib/settings.ts:287 ; c/chat/chat-header.tsx:133-148 | `fork.sidebar.hidden` ; docs/ETAT.md:33 cite `fork.archives.collapsed` : absent du code et du registre
+- F-62 Retrait bouton Nouvelle conversation | dans_l_app | - | docs/ROADMAP_FRONT.md:498 | pur UI
+- ETAT §7.16/7.17 Fournisseurs confiés au moteur | dans_l_arbre | Ajouts›Providers›Model providers [E] | docs/ETAT.md:22 ; h/providers-extensions.ts:195 ; svc/engine-providers.ts:119-162,336-389 | /api/env, /api/providers/custom-endpoints, /api/model/options
+- ETAT Ligne de fournisseur `hermes.model.provider` | a_comprendre | Ajouts›Providers›Model providers | src/hooks/use-chat-settings.ts:28,145,227-228 ; src/lib/settings.ts:416 | BUG : lue/écrite via readClientSetting/writeClientSetting mais ABSENTE du registre → écrit refusé en silence, la ligne choisie n'est jamais persistée
+- ETAT OpenCode Go/Zen | dans_l_arbre | Ajouts›Providers›Model providers [E] | docs/ETAT.md:23 ; svc/providers.ts:97,111 ; svc/opencode.ts | entrées de catalogue + surfaces dédiées
+- ETAT Browsing agent §7.8 | dans_l_arbre | Hermes›Capabilities›Web search [P] | docs/ETAT.md:24 ; svc/browse-sources.ts ; c/chat/composer.tsx:752 | pastille « il consulte », stream:browse
+- ETAT Socket sur /socket.io/ | hors_perimetre | - | docs/ETAT.md:25 ; src/lib/socket.ts | transport
+- ETAT Reconnexion | dans_l_app | - | docs/ETAT.md:41 ; src/lib/socket.ts:29 | tryAllTransports + resync : fixe
+- Garde un seul onglet | dans_l_app | App›General | src/components/single-tab-guard.tsx:1-20,27-28 | localStorage direct `hermes.single.tab`/`hermes.dup.signal` ; non désactivable
+- PWA | dans_l_app | - | src/components/pwa-register.tsx:11 | service worker
+- Labo sidebar (/sidebar-lab) | dans_l_arbre | App›General›Experimental features [P] | src/app/sidebar-lab/page.tsx:1-6 | page cachée = « le labo caché »
+
+## B — src/lib/settings.ts (27 clés) + SETTINGS_ALLOWED_KEYS (11)
+- hermes.model (client, « Agent Hermes ») | dans_l_arbre | Hermes›Model›Main model [E] | src/lib/settings.ts:56 ; src/hooks/use-chat-settings.ts | category à renommer (arbre l.179)
+- hermes.models.favorites (client) | dans_l_arbre | App›Conversations›Favorite models [P] | src/lib/settings.ts:66 ; c/chat/model-picker.tsx:42 | étoile du sélecteur
+- hermes.reasoning.effort (client) | dans_l_arbre | Hermes›Model›Reasoning effort [E] | src/lib/settings.ts:75 ; c/settings/models-section.tsx | valeur brute du fournisseur
+- hermes.expert.temperature (client) | dans_l_arbre | Hermes›Model›Advanced parameters [P] | src/lib/settings.ts:86 | sans effet en gateway (svc/hermes-connector.ts:798)
+- hermes.expert.maxTokens (client) | dans_l_arbre | Hermes›Model›Advanced parameters [P] | src/lib/settings.ts:97 | idem ; borne 1–8192
+- hermes.expert.seed (client) | dans_l_arbre | Hermes›Model›Advanced parameters [P] | src/lib/settings.ts:107 | idem
+- hermes.permissions.mode (client, enum ask/auto) | dans_l_arbre | Hermes›Permissions›Approval mode [P] | src/lib/settings.ts:117 ; c/chat/composer.tsx:797-816,859-895 | « préférence enregistrée » : aucun réglage de permissions dans le contrat gateway ; reset « ask » à chaque session
+- hermes.compaction.auto (client) | dans_l_arbre | Hermes›Memory & context›Auto-summary [E] | src/lib/settings.ts:130 ; h/conversations.ts:1183 | résumé côté APP, pas la compression du moteur
+- hermes.compaction.threshold (client, 50–95) | dans_l_arbre | Hermes›Memory & context›Auto-summary [E] | src/lib/settings.ts:141 ; c/settings/hermes-section.tsx:200-215 | curseur
+- hermes.tools.web (client, interne) | dans_l_arbre | Hermes›Capabilities›Web search [P] | src/lib/settings.ts:161 ; c/chat/composer.tsx:760 | non listé dans le volet ; en gateway la recherche est gérée par l'agent
+- hermes.profiles.applied (client, interne) | dans_l_arbre | App›Conversations›Presets [E] | src/lib/settings.ts:172 ; c/settings/profiles-section.tsx | dernier profil appliqué
+- hermes.modes.defaultMode (client, enum ×7) | dans_l_arbre | App›Conversations›Defaults [E] | src/lib/settings.ts:186 ; c/settings/modes-section.tsx | —
+- hermes.modes.debateRounds (client, 3–10) | dans_l_arbre | App›Modes›Debate [E] | src/lib/settings.ts:197 ; c/chat/mode-picker.tsx | —
+- hermes.modes.councilMembers (client, 2–5) | dans_l_arbre | App›Modes›Council [E] | src/lib/settings.ts:206 ; c/chat/mode-picker.tsx | —
+- hermes.modes.autoRetries (client, 0–3) | dans_l_arbre | App›Modes›Auto [E] | src/lib/settings.ts:215 ; c/chat/mode-picker.tsx | —
+- hermes.modes.autoDebate (client) | dans_l_arbre | App›Modes›Auto [E] | src/lib/settings.ts:224 ; c/chat/mode-picker.tsx | —
+- hermes.modes.showFlow (client) | dans_l_arbre | App›Conversations›Defaults [E] (« déroulé affiché ») | src/lib/settings.ts:233 ; c/chat/message-list.tsx | —
+- hermes.modes.showModels (client) | dans_l_arbre | App›Conversations›Defaults [E] (« modèles affichés ») | src/lib/settings.ts:243 ; c/chat/message-list.tsx | —
+- hermes.modes.voices (client, JSON interne) | dans_l_arbre | App›Modes (modèles des voix) [E] | src/lib/settings.ts:253 ; c/chat/mode-picker.tsx:504 | —
+- hermes.modes.models (client, JSON interne) | dans_l_arbre | App›Modes›Chat/Plan/Code [E] | src/lib/settings.ts:263 ; c/chat/mode-picker.tsx | —
+- fork.ui.sidebar.width (client, 12–34 %) | dans_l_arbre | App›Appearance›Layout [E] | src/lib/settings.ts:277 ; c/settings/interface-section.tsx:176-198 | registre « Largeur de la sidebar » vs écran « Largeur de la colonne »
+- fork.sidebar.hidden (client) | dans_l_arbre | App›Appearance›Layout [E] (« masquage ») | src/lib/settings.ts:287 ; src/app/page.tsx ; c/chat/chat-header.tsx:133 | aucune ligne dans le volet
+- fork.projects.sort (client, enum ×3) | dans_l_arbre | App›Conversations›History [P] (« ordre des conversations ») | src/lib/settings.ts:298 ; c/settings/interface-section.tsx:200-222 ; c/chat/sidebar.tsx | vit dans l'écran Interface aujourd'hui
+- fork.context.gauge (client) | dans_l_arbre | App›Appearance›Context gauge [E] | src/lib/settings.ts:308 ; c/chat/composer.tsx | —
+- fork.ui.showReasoning (client) | dans_l_arbre | App›Appearance›Reasoning blocks [E] | src/lib/settings.ts:317 ; c/chat/message-bubble.tsx | —
+- fork.agent.update.autoCheck (serveur, « Système ») | dans_l_arbre | Hermes›Engine›Version & updates [E] ; App›General›Notifications [P] | src/lib/settings.ts:328 ; svc/agent-motor.ts:141 | sonde 6 h ; chevauche App›System›App updates
+- hermes.conversations.defaultProject (serveur, « Projets », dans FORK_SETTINGS) | dans_l_arbre | App›Conversations›Projects & folders [E] | src/lib/settings.ts:340 ; h/settings-system.ts:213 | préfixe hermes.* dans le registre fork ; verrou de la première conversation
+- fork.webchat.port (serveur, 1024–65535) | dans_l_arbre | Ajouts›Providers›Web chats [E] | h/settings-system.ts:205 ; c/settings/webchat-section.tsx:378-384 | —
+- fork.webchat.timeoutS (serveur, 30–1800) | dans_l_arbre | Ajouts›Providers›Web chats [E] | h/settings-system.ts:206 ; c/settings/webchat-section.tsx:392-398 | —
+- fork.webchat.idleMin (serveur, 1–60) | dans_l_arbre | Ajouts›Providers›Web chats [E] | h/settings-system.ts:207 ; c/settings/webchat-section.tsx:406-412 | —
+- fork.webchat.outDir (serveur) | dans_l_arbre | Ajouts›Providers›Web chats [E] | h/settings-system.ts:208,220-226 | borné db/ ou HOME
+- fork.webchat.profileDir (serveur) | dans_l_arbre | Ajouts›Providers›Web chats [E] | h/settings-system.ts:209 | —
+- fork.webchat.browserPath (serveur) | dans_l_arbre | Ajouts›Providers›Web chats [E] | h/settings-system.ts:210,232-238 | binaire à nom connu uniquement
+- hermes.modes.prompts (serveur, 13 consignes) | dans_l_arbre | App›Modes [E] | h/settings-system.ts:211 ; svc/modes.ts:64,67 ; c/settings/modes-section.tsx | —
+- hermes.modes.voiceChars (serveur, 500–8000) | dans_l_arbre | App›Modes›Debate [E] | h/settings-system.ts:212 ; svc/modes.ts:380-383 | —
+- hermes.pricing (serveur) | dans_l_arbre | Hermes›Model›Usage & pricing [E] | h/settings-system.ts:214 ; src/lib/pricing.ts | —
+- hermes.profiles (serveur) | dans_l_arbre | App›Conversations›Presets [E] | h/settings-system.ts:215 ; src/lib/profiles.ts | —
+- hermes.memory.{enabled,autoLearn,notes} (serveur, routes dédiées) | dans_l_arbre | Hermes›Memory & context›Memory [E] | svc/prompts.ts:87-91 ; h/settings-system.ts:764-824 | hors liste blanche (routes memory:*)
+- hermes.instructions.custom (serveur, 4 000 car.) | dans_l_arbre | Hermes›Instructions›Custom instructions [E] | svc/prompts.ts:81,98 ; h/settings-system.ts:724-749 | —
+- hermes.gateway.url / hermes.gateway.token (serveur, via gateway:set) | dans_l_arbre | Hermes›Engine›Connection [P] | svc/index.ts:695-696 ; h/settings-system.ts:355-443 | jeton jamais renvoyé ; garde SSRF
+- fork.agent.journal / previousVersion / installedVersion (serveur, service seul) | dans_l_arbre | Hermes›Engine›Version & updates [E] | svc/agent-motor.ts:138-140 | —
+- hermes.compare.models | hors_perimetre | - | src/lib/settings.ts:157-159 | sortie du registre
+- fork.archives.collapsed | a_comprendre | App›Conversations›History | docs/ETAT.md:33 ; zéro occurrence dans src/ | document périmé : ni registre ni code
+- hermes.debug-bridge | dans_l_app | App›System›Health check | c/chat/debug-bridge.tsx:100 | localStorage direct
+- hermes.single.tab / dup.signal / last.reload / reload.count / tab.id | dans_l_app | App›General | src/components/single-tab-guard.tsx:27-28 | localStorage direct, hors registre (règle FORK §6)
+- hermes.draft.<id> | dans_l_app | App›Conversations›Composer | c/chat/composer.tsx:964-1001 | brouillons, localStorage direct
+
+## C — src/hooks (20 fichiers, pas 18)
+- use-hermes-chat.ts (886 l.) | dans_l_app | - | src/hooks/use-hermes-chat.ts:1-2 | orchestrateur ; lit hermes.model/effort/permissions/expert.*/modes.defaultMode ; MAX_HISTORY 30
+- use-chat-settings.ts | dans_l_app | - | src/hooks/use-chat-settings.ts:1-5,28 | état modèles/effort/expert/permissions/web ; porte la clé non enregistrée hermes.model.provider
+- use-chat-socket-events.ts (699 l.) | dans_l_app | - | src/hooks/use-chat-socket-events.ts:1-6,186-189 | 35 listeners ; auto-open panneau artefact ; « Paramètres → Interface » l.133 à renommer (arbre l.178)
+- use-chat-stream.ts (614 l.) | dans_l_app | - | src/hooks/use-chat-stream.ts:1-8,45 | streams a/b, mode:flow, erreur persistante, notice de silence 360 s (fixe)
+- use-turn-actions.ts (611 l.) | dans_l_app | - | src/hooks/use-turn-actions.ts:1-5 | compaction auto/manuelle (lit hermes.compaction.*), send/stop/regenerate/versions/réessai
+- use-conversations.ts (658 l.) | dans_l_app | - | src/hooks/use-conversations.ts:1-4 | CRUD, modes.defaultMode, defaultProject ; garde double create
+- use-projects.ts | dans_l_app | - | src/hooks/use-projects.ts:1-5 | projets, reorder, move
+- use-artifacts-panel.ts | dans_l_app | - | src/hooks/use-artifacts-panel.ts:1-6 | panneau, sélection de version, retry
+- use-attachments-wiring.ts | dans_l_app | - | src/hooks/use-attachments-wiring.ts:1-3,11 | upload base64 + transcription ; 15 Mo
+- use-composer-attachments.ts | dans_l_app | - | src/hooks/use-composer-attachments.ts:1-4,11-12 | 6 pièces max, 15 Mo, purge au changement de conversation
+- use-dictation.ts | dans_l_app | App›Conversations›Voice [P] | src/hooks/use-dictation.ts:1-2,12 | MediaRecorder 60 s → audio:transcribe
+- use-speech.ts | dans_l_app | App›Conversations›Voice [P] | src/hooks/use-speech.ts:1-5 | speechSynthesis ; aucun choix de voix
+- use-memory.ts | dans_l_app | - | src/hooks/use-memory.ts:1-10 | miroir memory:* ; erreurs toastées
+- use-system-prompts.ts | dans_l_app | - | src/hooks/use-system-prompts.ts:1-7 | prompt de conversation + presets + instructions globales
+- use-pricing.ts | dans_l_app | - | src/hooks/use-pricing.ts:1-10 | hermes.pricing partagé ; loaded/error
+- use-profiles.ts | dans_l_app | - | src/hooks/use-profiles.ts:1-12 | hermes.profiles ; verrou avant chargement
+- use-providers.ts | dans_l_app | - | src/hooks/use-providers.ts:1-5 | fournisseurs, clés, extensions ; secrets client→service seulement
+- use-share-conversation.ts | dans_l_app | - | src/hooks/use-share-conversation.ts:1-5 | lien public create/revoke
+- use-mobile.ts | dans_l_app | - | src/hooks/use-mobile.ts:1 | seuil 768 px (store externe)
+- use-toast.ts | hors_perimetre | - | src/hooks/use-toast.ts:1 | primitive UI
+
+## D — src/components/chat (30 fichiers, pas 33)
+- composer.tsx (1346 l.) | dans_l_arbre | App›Conversations›Composer [P] | c/chat/composer.tsx:1-3,287-310,760,797 | Entrée/Maj+Entrée fixes ; toggle Web ; permissions ask/auto + bandeau ; paste/drop ; slash ; brouillons ; jauge
+- model-picker.tsx (739 l.) | dans_l_arbre | Hermes›Model›Main model [E] ; Favorite models [P] ; Advanced parameters [P] | c/chat/model-picker.tsx:1-12,42-43 | effort, favoris (étoile), expert, groupe « Chats IA web », recherche
+- mode-picker.tsx (773 l.) | dans_l_arbre | App›Modes [E] | c/chat/mode-picker.tsx:1-12,386-391,504 | 7 modes ; bornes 3–10 / 2–5 / 0–3 ; « qui travaille » ; parallèle par conversation
+- context-gauge.tsx (327 l.) | dans_l_arbre | Hermes›Memory & context›Context usage [P] (fusion Auto-summary) ; App›Appearance›Context gauge [E] | c/chat/context-gauge.tsx:1-8 | seuils 50/80 % fixes ; actions Compacter / Nouvelle session
+- usage-row.tsx | dans_l_arbre | Hermes›Model›Usage & pricing [E] | c/chat/usage-row.tsx:1-6 | repliable ; « tarifs non renseignés »
+- version-popover.tsx (440 l.) | dans_l_arbre | App›Data & Privacy›Storage [E] | c/chat/version-popover.tsx:1-14 | restaurer / épingler / étiqueter / télécharger
+- artifact-panel.tsx (1156 l.) | dans_l_arbre | App›Conversations›Artifacts [+] | c/chat/artifact-panel.tsx:1-4 | split 45 % ; code/MD/CSV/JSON/SVG/PDF/HTML ; diff ; visionneuse mobile
+- artifact-views.tsx | dans_l_app | - | c/chat/artifact-views.tsx:1-5 | vues pures ; cache 50 sources
+- artifact-card.tsx | dans_l_app | - | c/chat/artifact-card.tsx:1-3 | états génération / rendu / prêt / erreur (Réessayer)
+- artifact-terminal.tsx | dans_l_app | - | c/chat/artifact-terminal.tsx:1-3 | activité outil du tour ; absent sans données
+- attach-disk-dialog.tsx | dans_l_arbre | App›Conversations›Projects & folders [E] | c/chat/attach-disk-dialog.tsx:1-7 | une case par dossier ; /disk/drives + /disk/list
+- attach-navigateur.tsx | dans_l_app | - | c/chat/attach-navigateur.tsx:1-3 | feuille de navigation disque
+- champ-mkdir-dossier.tsx | dans_l_app | - | c/chat/champ-mkdir-dossier.tsx:1-4 | POST /disk/mkdir
+- dialog-dossier-conversation.tsx | dans_l_app | App›Conversations›Projects & folders | c/chat/dialog-dossier-conversation.tsx:1-12 | « dossier de la conversation » = rangement projet, PAS le cwd de la session moteur
+- sidebar.tsx (818 l.) | dans_l_arbre | App›Conversations›History [P] ; Projects & folders [E] | c/chat/sidebar.tsx:1-8 | lit fork.projects.sort ; Archives ; repli des dossiers en état local (non persisté)
+- sidebar-demarrage.tsx | dans_l_arbre | App›Conversations›Projects & folders [E] | c/chat/sidebar-demarrage.tsx:1-10 | premier démarrage : base vide → première conversation RANGÉE obligatoire ; pas de parcours guidé complet
+- en-tete-sidebar.tsx | dans_l_app | - | c/chat/en-tete-sidebar.tsx:1-4 | marque, créations, recherche
+- conversation-item.tsx | dans_l_app | - | c/chat/conversation-item.tsx:1-5 | titre, épingle, renommage, menu, drag
+- ligne-dossier.tsx (542 l.) | dans_l_app | - | c/chat/ligne-dossier.tsx:1-7 | ligne/groupe de dossier, menus, drop
+- gardes-suppression.tsx | dans_l_app | - | c/chat/gardes-suppression.tsx:1-4 | dialogues de confirmation
+- chat-header.tsx (575 l.) | dans_l_arbre | App›Appearance›Theme [E] ; Layout [E] ; App›Data & Privacy›Shared links [P] ; Export & delete [P] | c/chat/chat-header.tsx:1-2,54,133,309,386,422 | thème clair↔sombre (bouton) ; masquage sidebar ; Partager ; Exporter MD/JSON/PDF ; point de maj ; dépannage
+- message-bubble.tsx (742 l.) | dans_l_arbre | App›Appearance›Reasoning blocks [E] ; App›Conversations›Voice [P] | c/chat/message-bubble.tsx:1-4 | lit fork.ui.showReasoning ; écouter / lire en continu ; PAS d'heure par message
+- message-list.tsx (943 l.) | dans_l_app | - | c/chat/message-list.tsx:1-2,28,302,585 | accueil + suggestions fixes ; bandeau hors ligne ; carte [HERMES_OFFLINE] ; lit modes.showFlow/showModels
+- markdown-content.tsx | dans_l_app | - | c/chat/markdown-content.tsx:1-5 | shiki + copier ; brut pendant le stream
+- mode-flow.tsx | dans_l_app | - | c/chat/mode-flow.tsx:1-6 | déroulé multi-voix
+- command-palette.tsx | dans_l_arbre | App›General›Keyboard shortcuts [P] | c/chat/command-palette.tsx:1-2 | Ctrl+K : actions, modèle, ouverture, recherche
+- slash-menu.tsx | dans_l_arbre | App›Conversations›Prompt library [E] | c/chat/slash-menu.tsx:1-4 | liste filtrée + clavier
+- attachments.tsx | dans_l_app | - | c/chat/attachments.tsx:1 | images, vidéo, audio, PDF, fichiers
+- debug-bridge.tsx | dans_l_app | App›System›Health check [E] | c/chat/debug-bridge.tsx:1-14,100 | état socket, 40 événements, copier le diagnostic
+- hermes-logo.tsx | hors_perimetre | - | c/chat/hermes-logo.tsx:1 | logo
+
+## E — src/components/settings (19 fichiers)
+- settings-panel.tsx (375 l.) | dans_l_arbre | (structure 10 entrées) | c/settings/settings-panel.tsx:74-91,200-257 | rail 11 → 10 ; Sheet 860 px ; plein écran < 1100 px
+- interface-section.tsx | dans_l_arbre | App›Appearance (Theme, Layout, Reasoning blocks, Context gauge) ; Conversations›History / Projects & folders | c/settings/interface-section.tsx:159-277 | 6 lignes : Thème, Largeur de la colonne, Ordre des conversations, Dossier des premières conversations, Jauge, Raisonnement ; 4 sur 6 n'y ont pas leur place en v4
+- models-section.tsx | dans_l_arbre | Hermes›Model›Main model / Reasoning effort / Usage & pricing [E] | c/settings/models-section.tsx:1-4 | écrit hermes.model SANS fournisseur → efface la ligne mémorisée (docs/ETAT.md:57)
+- modes-section.tsx (1348 l.) | dans_l_arbre | App›Modes [E] ; App›Conversations›Defaults [E] | c/settings/modes-section.tsx:1-14 | 9 clés client + hermes.modes.prompts + voiceChars
+- hermes-section.tsx (497 l.) | dans_l_arbre | Hermes›Instructions›Custom instructions ; Hermes›Memory›Memory ; Memory›Auto-summary ; App›Conversations›Prompt library | c/settings/hermes-section.tsx:1-8,200-215 | mélange cœur (instructions, mémoire, résumé) et application (presets de prompt) : à scinder en v4
+- memory-card.tsx | dans_l_arbre | Hermes›Memory & context›Memory [E] | c/settings/memory-card.tsx:1-5 | 12 000 car. ; autoLearn « nécessite le moteur réel » ; effacement confirmé
+- system-prompt-panel.tsx | dans_l_app | App›Conversations | c/settings/system-prompt-panel.tsx:1-5 | sheet par conversation, effet au prochain tour
+- providers-section.tsx (1229 l.) | dans_l_arbre | Ajouts›Providers›Model providers [E] ; Service keys [E] | c/settings/providers-section.tsx:1-16,55-58 ; svc/providers.ts:67-284 | porte-clés multi-clés ; stratégies ×3 ; test réel ; adresse ; catalogue 12 LLM + 4 services ; Ollama seul « modèle local »
+- webchat-section.tsx (634 l.) | dans_l_arbre | Ajouts›Providers›Web chats [E] | c/settings/webchat-section.tsx:1-10,378-442,529-595 | 6 clés ; Ouvrir/Fermer le navigateur ; site non vérifié = « indisponible »
+- outils-extensions-section.tsx | dans_l_arbre | Ajouts›Connectors ; Hermes›Capabilities ; Ajouts›Skills | c/settings/outils-extensions-section.tsx:95-175 | outils « réellement disponibles » (Web, images selon modèle, voix) ; Skills = « à venir » (état vide honnête)
+- extensions-section.tsx | dans_l_arbre | Ajouts›Connectors›Plugins & extensions [E] ; MCP servers [E] | c/settings/extensions-section.tsx:1-3 | Vérifier / Mettre à jour / Épingler / activer-désactiver / retirer
+- add-anything.tsx | dans_l_arbre | Ajouts›Connectors›Add connector [E] | c/settings/add-anything.tsx:1-5 | un champ nom ou adresse → registry:install
+- profiles-section.tsx | dans_l_arbre | App›Conversations›Presets [E] | c/settings/profiles-section.tsx:1-14 | créer / appliquer / dupliquer / supprimer ; verrou avant chargement
+- system-section.tsx (857 l.) | dans_l_arbre | App›System›App updates [E] | c/settings/system-section.tsx:1-14,406,534 | carte « L'application » : maj installée / en cours / disponible, journal, reprise F5
+- agent-motor-card.tsx (1455 l.) | dans_l_arbre | Hermes›Engine›Version & updates [E] ; Connection [P] ; Logs [P] | c/settings/agent-motor-card.tsx:1-12,82-83,543-625 | carte « Hermes » : version + release, maj `hermes update --backup`, retour arrière, contrôle des sens, repli « autre poste » (gateway:set), carnet de bord
+- sante-card.tsx | dans_l_arbre | App›System›Health check [E] | c/settings/sante-card.tsx:1-9 | manifeste du dernier démarrage ; absente si manifeste absent
+- storage-section.tsx (1117 l.) | dans_l_arbre | App›Data & Privacy›Storage [E] | c/settings/storage-section.tsx:1-12,284-306,454-503,591-620 | inventaire, recherche, tri, filtre type, nettoyer un projet, supprimer une version, annuler 7 s
+- fil-live.tsx | dans_l_app | - | c/settings/fil-live.tsx:1-12 | mécanique du fil (application / moteur)
+- bits.tsx | hors_perimetre | - | c/settings/bits.tsx:1-3 | Pastille, AddLine
+
+## F — Routes socket (92 + 2 internes) ; préfixe mini-services/hermes-chat/
+- agent:motor-state | dans_l_arbre | Hermes›Engine›Version & updates [E] | handlers/agent-motor.ts:36 | état + carnet de bord ; re-sonde si > 15 min
+- agent:update-log | dans_l_arbre | Hermes›Engine›Logs [P] | handlers/agent-motor.ts:49 | journal de mise à jour du moteur
+- agent:update-request | dans_l_arbre | Hermes›Engine›Version & updates [E] | handlers/agent-motor.ts:62 | hermes update --backup
+- agent:rollback-request | dans_l_arbre | Hermes›Engine›Version & updates [E] (« retour à la version d'avant ») | handlers/agent-motor.ts:78 | —
+- agent:check-request | dans_l_arbre | Hermes›Engine›Connection [P] | handlers/agent-motor.ts:93 | contrôle des sens (liaison, modèles, version)
+- agent:journal | dans_l_arbre | Hermes›Engine›Logs [P] | handlers/agent-motor.ts:100 | carnet de bord daté ; PAS les journaux complets
+- artifact:versions | dans_l_arbre | App›Data & Privacy›Storage [E] ; App›Conversations›Artifacts [+] | handlers/artifacts-shares.ts:19 | —
+- artifact:retry | dans_l_app | App›Conversations›Artifacts | handlers/artifacts-shares.ts:36 | relance le rendu HTML
+- artifact:restore | dans_l_arbre | App›Data & Privacy›Storage [E] | handlers/artifacts-shares.ts:63 | v(n+1), jamais d'écrasement
+- artifact:label | dans_l_arbre | App›Data & Privacy›Storage [E] | handlers/artifacts-shares.ts:92 | —
+- artifact:pin | dans_l_arbre | App›Data & Privacy›Storage [E] (« épinglés ») | handlers/artifacts-shares.ts:110 | —
+- share:get | dans_l_arbre | App›Data & Privacy›Shared links [P] | handlers/artifacts-shares.ts:134 | —
+- share:create | dans_l_arbre | App›Data & Privacy›Shared links [P] | handlers/artifacts-shares.ts:150 | snapshot figé, 1 lien actif
+- share:revoke | dans_l_arbre | App›Data & Privacy›Shared links [P] | handlers/artifacts-shares.ts:183 | 410 ensuite
+- conversations:list | dans_l_arbre | App›Conversations›History [P] | handlers/conversations.ts:98 | —
+- conversations:create | dans_l_arbre | App›Conversations›Projects & folders [E] | handlers/conversations.ts:100 | verrou : première conversation rangée
+- conversations:setMode | dans_l_arbre | App›Modes [E] | handlers/conversations.ts:102 | mode relu à chaque envoi, inconnu → chat
+- conversations:rename | dans_l_arbre | App›Conversations›History [P] | handlers/conversations.ts:104 | —
+- conversations:delete | dans_l_arbre | App›Data & Privacy›Export & delete [P] (« supprimer ») | handlers/conversations.ts:106 | liens de partage → 410
+- conversations:open | dans_l_app | App›Conversations›History (« reprise ») | handlers/conversations.ts:108 | paramètre reopen (ré-attache)
+- conversations:export | dans_l_arbre | App›Data & Privacy›Export & delete [P] | handlers/conversations.ts:110 | Markdown
+- artifacts:list | dans_l_arbre | App›Conversations›Artifacts [+] | handlers/conversations.ts:114 | —
+- conversations:pin | dans_l_arbre | App›Conversations›History [P] | handlers/conversations.ts:116 | —
+- conversations:fork | dans_l_app | App›Conversations›History | handlers/conversations.ts:118 | branchement F-14, absent de l'arbre
+- conversations:search | dans_l_arbre | App›Conversations›History [P] | handlers/conversations.ts:120 | titre + contenu
+- projects:list | dans_l_arbre | App›Conversations›Projects & folders [E] | handlers/conversations.ts:374 | —
+- projects:create | dans_l_arbre | App›Conversations›Projects & folders [E] | handlers/conversations.ts:376 | parentId, diskPath
+- projects:unlink | dans_l_arbre | App›Conversations›Projects & folders [E] | handlers/conversations.ts:378 | —
+- projects:rename | dans_l_arbre | App›Conversations›Projects & folders [E] | handlers/conversations.ts:380 | —
+- projects:setArchived | dans_l_arbre | App›Conversations›History [P] (« archivage ») | handlers/conversations.ts:382 | dossiers seulement
+- projects:delete | dans_l_arbre | App›Conversations›Projects & folders [E] | handlers/conversations.ts:384 | sessions moteur supprimées aussi
+- projects:reorder | dans_l_arbre | App›Conversations›Projects & folders [E] | handlers/conversations.ts:386 | —
+- conversations:move | dans_l_arbre | App›Conversations›Projects & folders [E] | handlers/conversations.ts:388 | —
+- chat:send | dans_l_app | - | handlers/conversations.ts:603 | tour (modèle, effort, expert, web, mode, pièces jointes)
+- chat:regenerate | dans_l_app | - | handlers/conversations.ts:605 | —
+- message:edit | dans_l_app | - | handlers/conversations.ts:962 | —
+- message:delete | dans_l_app | - | handlers/conversations.ts:964 | —
+- message:setVersion | dans_l_app | App›Conversations›History | handlers/conversations.ts:966 | versions des réponses F-14
+- chat:stop | dans_l_app | - | handlers/conversations.ts:968 | —
+- conversation:compact | dans_l_arbre | Hermes›Memory & context›Auto-summary [E] | handlers/conversations.ts:1183 | résumé manuel ou auto (seuil), un seul ack
+- hello | dans_l_arbre | Hermes›Engine›Connection [P] | handlers/providers-extensions.ts:46 | mode, modèle, gatewayUrl/tokenSet, revision, update, manifeste, chromeHeadless
+- models:list | dans_l_arbre | Hermes›Model›Main model [E] | handlers/providers-extensions.ts:50 | liste du moteur seul
+- attachments:upload | dans_l_app | App›Conversations›Composer | handlers/providers-extensions.ts:73 | —
+- audio:transcribe | dans_l_app | App›Conversations›Voice [P] | handlers/providers-extensions.ts:109 | 20 Mo max (svc/asr.ts:15)
+- providers:list | dans_l_arbre | Ajouts›Providers›Model providers [E] ; Service keys [E] | handlers/providers-extensions.ts:144 | —
+- providers:catalog | dans_l_arbre | Ajouts›Providers›Model providers [E] | handlers/providers-extensions.ts:155 | —
+- providers:add | dans_l_arbre | Ajouts›Providers›Model providers [E] | handlers/providers-extensions.ts:175 | nom, kind, baseUrl
+- providers:remove | dans_l_arbre | Ajouts›Providers›Model providers [E] | handlers/providers-extensions.ts:178 | —
+- providers:set-strategy | dans_l_arbre | Ajouts›Providers›Model providers [E] (« pool de clés ») | handlers/providers-extensions.ts:180 | —
+- providers:set-base | dans_l_arbre | Ajouts›Providers›Model providers [E] (« adresse ») | handlers/providers-extensions.ts:189 | —
+- providers:sync | dans_l_arbre | Ajouts›Providers›Model providers [E] | handlers/providers-extensions.ts:195 | confie les fournisseurs au moteur
+- providers:add-key | dans_l_arbre | Ajouts›Providers›Model providers [E] (« pool de clés ») | handlers/providers-extensions.ts:398 | —
+- providers:remove-key | dans_l_arbre | Ajouts›Providers›Model providers [E] | handlers/providers-extensions.ts:463 | —
+- providers:test-key | dans_l_arbre | Ajouts›Providers›Model providers [E] ; Service keys [E] | handlers/providers-extensions.ts:504 | appel réseau réel
+- extensions:list | dans_l_arbre | Ajouts›Connectors›MCP servers [E] ; Plugins & extensions [E] | handlers/providers-extensions.ts:591 | —
+- extensions:toggle | dans_l_arbre | Ajouts›Connectors›Plugins & extensions [E] | handlers/providers-extensions.ts:596 | « N en attente » au redémarrage
+- extensions:remove | dans_l_arbre | Ajouts›Connectors›MCP servers [E] (« retirer ») ; Plugins & extensions [E] | handlers/providers-extensions.ts:617 | —
+- extensions:pin | dans_l_arbre | Ajouts›Connectors›MCP servers [E] (« version épinglée ») | handlers/providers-extensions.ts:628 | —
+- extensions:add | dans_l_arbre | Ajouts›Connectors›Plugins & extensions [E] | handlers/providers-extensions.ts:653 | import GitHub réel
+- registry:install | dans_l_arbre | Ajouts›Connectors›Add connector [E] | handlers/providers-extensions.ts:721 | dépôt / https → MCP / commande → MCP / nom connu → fournisseur
+- extensions:check | dans_l_arbre | Ajouts›Connectors›Plugins & extensions [E] (« vérifier ») | handlers/providers-extensions.ts:822 | —
+- extensions:update | dans_l_arbre | Ajouts›Connectors›Plugins & extensions [E] (« mettre à jour ») | handlers/providers-extensions.ts:861 | —
+- system:sante-manifeste | dans_l_arbre | App›System›Health check [E] | handlers/settings-system.ts:253 | —
+- settings:get | dans_l_arbre | (infrastructure) | handlers/settings-system.ts:259 | liste sans le jeton gateway ; tokenSet seul
+- settings:set | dans_l_arbre | (infrastructure) | handlers/settings-system.ts:290,204-216 | liste blanche de 11 clés + bornes de chemins
+- gateway:get | dans_l_arbre | Hermes›Engine›Connection [P] | handlers/settings-system.ts:355 | —
+- gateway:set | dans_l_arbre | Hermes›Engine›Connection [P] | handlers/settings-system.ts:363 | URL ws/http + jeton facultatif ; vide = débranché ; SSRF gardée
+- system:update-request | dans_l_arbre | App›System›App updates [E] (« installer en direct ») | handlers/settings-system.ts:460 | drapeau ramassé par le lanceur
+- system:update-log | dans_l_arbre | App›System›App updates [E] (« historique ») | handlers/settings-system.ts:493 | —
+- system:renderCache | dans_l_app | App›System›Health check | handlers/settings-system.ts:503 | profils Chrome du tmp : mesure, pas un réglage
+- system:clearRenderCache | dans_l_app | App›System›Health check | handlers/settings-system.ts:507 | purge
+- webchat:status | dans_l_arbre | Ajouts›Providers›Web chats [E] | handlers/settings-system.ts:522 | —
+- webchat:open | dans_l_arbre | Ajouts›Providers›Web chats [E] | handlers/settings-system.ts:526 | onglet du site ou about:blank
+- webchat:close | dans_l_arbre | Ajouts›Providers›Web chats [E] | handlers/settings-system.ts:563 | —
+- system-prompt:get | dans_l_app | App›Conversations | handlers/settings-system.ts:581 | prompt de la conversation
+- system-prompt:set | dans_l_app | App›Conversations | handlers/settings-system.ts:585 | max 12 000, presetTitle 80
+- system-prompt:clear | dans_l_app | App›Conversations | handlers/settings-system.ts:589 | —
+- system-prompts:list | dans_l_arbre | App›Conversations›Prompt library [E] | handlers/settings-system.ts:593 | —
+- system-prompts:create | dans_l_arbre | App›Conversations›Prompt library [E] | handlers/settings-system.ts:595 | —
+- system-prompts:update | dans_l_arbre | App›Conversations›Prompt library [E] | handlers/settings-system.ts:598 | —
+- system-prompts:delete | dans_l_arbre | App›Conversations›Prompt library [E] | handlers/settings-system.ts:601 | —
+- custom-instructions:get | dans_l_arbre | Hermes›Instructions›Custom instructions [E] | handlers/settings-system.ts:724 | —
+- custom-instructions:set | dans_l_arbre | Hermes›Instructions›Custom instructions [E] | handlers/settings-system.ts:735 | 4 000 car.
+- memory:get | dans_l_arbre | Hermes›Memory & context›Memory [E] | handlers/settings-system.ts:764 | —
+- memory:set-enabled | dans_l_arbre | Hermes›Memory & context›Memory [E] | handlers/settings-system.ts:776 | —
+- memory:set-auto | dans_l_arbre | Hermes›Memory & context›Memory [E] (« apprentissage automatique ») | handlers/settings-system.ts:787 | —
+- system:update-check | dans_l_arbre | App›System›App updates [E] (« vérification automatique ») | handlers/settings-system.ts:806 | —
+- memory:set-notes | dans_l_arbre | Hermes›Memory & context›Memory [E] (« contenu ») | handlers/settings-system.ts:810 | 12 000 car.
+- storage:list | dans_l_arbre | App›Data & Privacy›Storage [E] | handlers/storage.ts:24 | inventaire complet
+- storage:deleteVersion | dans_l_arbre | App›Data & Privacy›Storage [E] | handlers/storage.ts:48 | 409 épinglée / 404 absente + jeton d'annulation
+- storage:cleanProject | dans_l_arbre | App›Data & Privacy›Storage [E] (« nettoyage ») | handlers/storage.ts:88 | —
+- storage:undo | dans_l_app | App›Data & Privacy›Storage | handlers/storage.ts:119 | fenêtre 7 s, 410 sinon
+- disconnect / error | hors_perimetre | - | index.ts:798,818 | internes
+
+## G — HTTP (port 3004) et RPC moteur
+- GET /uploads/<id>.<ext> | dans_l_app | App›Conversations›Composer | svc/http-server.ts:3,145 | pièces jointes
+- GET /artifacts/<id>/raw|view|download|thumb|pdf | dans_l_app | App›Conversations›Artifacts ; App›Data & Privacy›Storage | svc/http-server.ts:4,186 | view public (CSP sandbox), le reste à jeton
+- GET /artifacts/zip?ids= | dans_l_app | App›Data & Privacy›Storage (« tout télécharger ») | svc/http-server.ts:5,180 | —
+- GET /share/<token>/data.json|image.png | dans_l_arbre | App›Data & Privacy›Shared links [P] | svc/http-server.ts:6,195 | public, CORS *, cache 5 min
+- GET /diagnostics | dans_l_arbre | App›System›Health check [E] | svc/http-server.ts:7,112,206 | rapport JSON du pont de dépannage
+- GET /disk/list, /disk/drives, POST /disk/mkdir | dans_l_arbre | App›Conversations›Projects & folders [E] | svc/http-server.ts:55-57,124,131,136 | liaison disque + création réelle
+- RPC gateway (9/264) : ping, session.create/resume/info/mutate, prompt.submit/receipt/resolve_unknown, image.attach_bytes | dans_l_arbre | Hermes›Engine›Connection [P] | svc/gateway-turn.ts:60-64 ; svc/gateway-events.ts:42 ; design/parametres-v7/ARBORESCENCE-PARAMETRES-v4.md:184 | notifications traitées : tool.start/complete, status.update, session.usage, session.interrupt — AUCUNE approval.* ; session.create {} sans cwd (svc/hermes-connector.ts:789)
+- REST moteur : /api/env, /api/providers/custom-endpoints (GET/POST/DELETE), /api/model/options | dans_l_arbre | Ajouts›Providers›Model providers [E] | svc/engine-providers.ts:119-162,336-389 | clés confiées au moteur
+- REST moteur : /api/sessions (GET, DELETE, POST …/chat/stream) | dans_l_app | App›Conversations›Projects & folders | svc/motor-rest.ts:59,134 ; svc/motor-sessions.ts:45 | suppression des sessions d'un dossier ; repli local
+
+## H — MANQUANT (comportement attendu, absent de l'app ; maison proposée)
+- Répondre aux demandes du moteur (approbations, questions, vault.code) | MANQUANT | Hermes›Permissions›Approval mode / Rules & blocklist | svc/gateway-events.ts:42 ; design/parametres-v7/ARBORESCENCE-PARAMETRES-v4.md:198-200 | le moteur expose approval.pending/received/respond : l'app ne les écoute pas
+- Dossier de travail par conversation (session.cwd.set, projects.add_folder, AGENTS.md) | MANQUANT | App›Conversations›Projects & folders ; Hermes›Instructions›Project instructions | svc/hermes-connector.ts:789 ; c/chat/dialog-dossier-conversation.tsx:1-12 | le dossier choisi range la conversation, jamais transmis au moteur
+- Exporter / importer les préférences | MANQUANT | App›Data & Privacy›Export & delete | src/lib/export.ts:18-102 | conversations seulement ; aucun export des 27 clés ni des clés serveur
+- Langue de l'interface | MANQUANT | App›General›Language [+] | src/app/layout.tsx:60 | lang="fr" en dur
+- Police et taille du texte | MANQUANT | App›Appearance›Fonts & size [+] | docs/ETAT.md:54 | échelle fixe de 7 crans dans globals.css ; aucune clé
+- Heure devant chaque message | MANQUANT | App›Appearance›Timestamps [+] | c/chat/message-bubble.tsx:1-4 | aucune horloge rendue
+- Rouvrir la dernière conversation ; lancer avec Windows | MANQUANT | App›General›Startup [+] | src/hooks/use-conversations.ts:356-376 ; src/app/page.tsx:229 | reopen = ré-attache, pas de sélection au boot ; autostart = côté lanceur
+- Diagnostics et télémétrie | MANQUANT | App›Data & Privacy›Data sharing [+] | docs/ETAT.md:75 | rien côté app ; dépôt public anonyme
+- Couper le bip / le clignotement de fin de réponse | MANQUANT | App›General›Notifications [P] | src/lib/notify.ts:1-2 ; src/app/page.tsx:483 | comportement fixe, aucune clé
+- Journaux complets du moteur | MANQUANT | Hermes›Engine›Logs [P] | handlers/agent-motor.ts:100 | carnet de bord seul
+- Scheduled jobs ; Loops & heartbeats ; Checkpoints ; Saved logins ; Rules & blocklist ; Browser ; Terminal & files ; Subagents ; Auxiliary models ; Personality & style ; Agent profiles ; Import & export ; Accounts (OAuth) ; Skills ×6 ; Webhooks | MANQUANT | leur carte dans l'arbre | design/parametres-v7/ARBORESCENCE-PARAMETRES-v4.md:22-72,85-86 | zéro RPC cron.*, rollback.*, vault.*, skills.*, profiles.*, connectors.*, delegation.*, session.control dans le service ; Webhooks = hors périmètre (l.219)
+- Touche Entrée = envoi (choix) | MANQUANT | App›Conversations›Composer [P] | c/chat/composer.tsx:310 | comportement fixe
+- Choix de la voix TTS / lecture automatique | MANQUANT | App›Conversations›Voice [P] | src/hooks/use-speech.ts:1-5 | aucune clé
+- Rendre désactivable la garde un seul onglet | MANQUANT | App›General | src/components/single-tab-guard.tsx:1-20 | pas de réglage
+- Limites fixes non réglables : pièces jointes 15 Mo × 6, historique envoyé 30, inactivité 240 s, silence 360 s, quota versions 50/10/80, résultats web 5, miroir fichiers 256 Ko × 5 | dans_l_app | App›Conversations›Composer ; Hermes›Memory & context ; Hermes›Engine›Connection ; App›Data & Privacy›Storage ; Hermes›Capabilities›Web search | svc/uploads.ts:10-11 ; svc/turn-runner.ts:60 ; svc/gateway-turn.ts:20 ; src/hooks/use-chat-stream.ts:45 ; svc/versions.ts:14-20 ; svc/web-search.ts:77-78 ; svc/file-writes.ts:20-21 | constantes, pas des réglages ; à décider au maquettage
+- Cache des rendus Chrome (mesure + purge) | dans_l_app | App›System›Health check | handlers/settings-system.ts:503-510 | pas un réglage ; aujourd'hui dans Système
+- Mode démo | hors_perimetre | - | docs/ROADMAP_FRONT.md:20 ; docs/ETAT.md:26 | n'existe plus ; la Stack du roadmap est périmée
+
+COMPTES: 281 constats — dans_l_arbre 180 · dans_l_app 77 · MANQUANT 14 · hors_perimetre 8 · a_comprendre 2. Par section : A registre 47 (F-xx 35, hors-registre F-31/F-57/F-58, ETAT.md, garde onglet, PWA, labo) · B clés 46 (27 registre + 11 liste blanche + 8 hors registre) · C hooks 20 · D composants chat 30 · E composants settings 19 · F routes socket 93 (92 applicatives + 2 internes contées 1 ligne) · G HTTP/RPC 9 · H MANQUANT 17. Écarts de comptage vs brief : F-xx = 35 (pas 32), hooks = 20 (pas 18), composants chat = 30 (pas 33), handlers = 10 fichiers (pas 12). Deux constats actionnables : `hermes.model.provider` non enregistrée (persistance muette), `fork.archives.collapsed` cité dans ETAT.md mais inexistant ; `hermes.expert.*` et `hermes.permissions.mode` sans effet sur le moteur réel.
+
+NON_TRAITES: aucun fichier modifié hors scratch ; pas de service lancé, pas d'écran servi ouvert (statuts [E]/[P] de l'arbe repris sans clic, comme la v4). Non lus ligne à ligne : corps internes de providers-extensions.ts et conversations.ts au-delà des docstrings (routes relevées par regex, y compris les `socket.on(` multi-lignes) ; FORK.md §7 lu par titres seulement ; broadcasts service→client (46 `io.emit`) relevés mais non classés un par un ; ROADMAP-LOTS.md et AUDIT-CONSOLIDE.md non ouverts (couverts via ETAT.md).

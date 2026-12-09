@@ -23,6 +23,7 @@ MAQUETTES = [
     ("02", "02-page-unique", "Une seule page", "960px"),
     ("03", "03-etat-dabord", "État d'abord", "860px"),
     ("04", "04-liste-directe", "Liste directe", "860px"),
+    ("05", "05-trois-familles", "Trois familles", "860px"),
 ]
 INCLUDE = re.compile(r"<!--@include\s+([^\s]+?)\s*-->")
 

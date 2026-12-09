@@ -1,0 +1,155 @@
+Comptes vérifiés par script (131 constats). Aucun fichier du projet modifié ; aucun service lancé.
+
+Légende : `S/` = `src/components/settings/` · `C/` = `src/components/chat/` · `M:` = `design/parametres-v6/05-trois-familles.html` (assemblé, partiels inclus) · `B:` = `05-trois-familles/body.html` · `ARB:` = `parametres-v7/ARBORESCENCE-PARAMETRES-v4.md`
+
+## A — Réserve d'écrans : 19 composants + settings-panel
+- settings-panel:rail | existe | rail | S/settings-panel.tsx:74-91 | 11 entrées plates ; Sheet 860 px, plein écran <1100 (:265) ; rail horizontal <1100 (:272) ; points oranges outils+systeme (:309-323) ; pied « service vN » (:331-333)
+- settings-panel:états | existe | pied de volet | S/settings-panel.tsx:348-368 | « Hermes est éteint »+tooltip (:348-357) ; pastille « N en attente »+InfoTip redémarrage (:361-368) ; aucune recherche, pli ni étiquette de famille
+- add-anything | existe | Ajouts › Connectors | S/add-anything.tsx:78-106 | champ+bouton « Recherche… » (:100-101) ; muet 8 s toast (:38-46) ; erreur (:47-50) ; succès repo/mcp/provider (:52-72)
+- agent-motor-card:en-tête | existe | Hermes › Engine | S/agent-motor-card.tsx:147-162 | pastille+fil une phrase par état (:1154-1201) : déconnecté / maj en cours / retour / problème / dispo / installée+previous / non installé
+- agent-motor-card:cause+actions | existe | Hermes › Engine | S/agent-motor-card.tsx:1212-1232 | CauseConnue+remède dépendances (:1220-1227) ; Revenir / Mettre à jour / Revérifier (:1266-1299)
+- agent-motor-card:blocs | existe | Hermes › Engine | S/agent-motor-card.tsx:268-345 | ApercuNotes 3 lignes+« Toute la liste »+GitHub, vide « pas de liste publiée » (:337) ; ScenarioProbleme message prêt à copier (:346-407) ; FilLive jalons (:445-481)
+- agent-motor-card:replis | existe | Hermes › Engine | S/agent-motor-card.tsx:661-690 | Historique <details>, vide « Rien pour l'instant » (:669-672), 8/N (:680-684) ; autre poste : adresse+code, Relier/Branchement…, Débrancher (:733-826) ; lien Documents (:835-844) ; dialogue retour arrière 3 promesses (:1431-1450)
+- bits | existe | tous | S/bits.tsx:10-54 | Pastille ok/warn/err/off/busy (:23-40) ; AddLine « + … » (:56-83)
+- extensions-section:carte | existe | Ajouts › Connectors | S/extensions-section.tsx:224-263 | icône dépôt/serveur, épingle, pastille « X disponible », chevron, Switch ; désactivée opacity-40 (:409)
+- extensions-section:corps | existe | Ajouts › Connectors | S/extensions-section.tsx:279-363 | Mettre à jour / Vérifier / Épingler / Retirer ; 5 commits ou vide « « Vérifier » rapatrie… » (:358-362) ; garde (:445-459) ; muet 8 s (:26-27,65)
+- fil-live | existe | System + Hermes › Engine | S/fil-live.tsx:49-66,269-305 | module pur : verdicts, traducteurs app/moteur (:89-221), jalonsHtml, useTick « il y a N s » (:245-253)
+- hermes-section:instructions | existe | Hermes › Instructions | S/hermes-section.tsx:308-360 | pastille actives/inactives (:324-328) ; « Sans effet sur l'agent Hermes branché » (:317-322) ; compteur rouge (:339-348) ; Enregistrer·prochain tour disabled !dirty (:349-358)
+- hermes-section:longues | existe | Hermes › Memory & context | S/hermes-section.tsx:138-217 | Switch résumé (:157-163) ; fenêtre du modèle (:167-179) ; seuil slider (:182-210) ; note jauge → Compacter (:212-215)
+- hermes-section:presets | existe | Application › Conversations | S/hermes-section.tsx:388-492 | AddLine Nouveau preset (:399-401) ; PresetEditor (:55-109) ; vide « La bibliothèque est vide » (:414-418) ; crayon/corbeille (:439-461) ; garde (:479-492)
+- memory-card | existe | Hermes › Memory & context | S/memory-card.tsx:138-250 | pastille désactivée/active/vide (:44-52) ; Switch (:143-148) ; Apprentissage auto inert (:164-186) ; Effacer garde disabled (:214-230) ; opacity-70 (:278-282)
+- interface-section | existe | Application › Appearance + Conversations | S/interface-section.tsx:51-77 | SettingRow ; Thème (:159-173) ; Largeur 12–34 (:175-198) ; Ordre (:200-222) ; Dossier premières conversations : vide (:227-229), « À définir (obligatoire) » (:241-245) ; Jauge (:257-266) ; Raisonnement (:268-277) ; toast localStorage (:133-141)
+- models-section | existe | Hermes › Model | S/models-section.tsx:134-173 | Modèle select (:134-161) ; Effort seg (:163-173)
+- models-section:tarifs | existe | Hermes › Model | S/models-section.tsx:177-269 | select+entrée/sortie+Ajouter (:183-226) ; erreur service (:227-231) ; « Chargement des tarifs… » (:232-235) ; liste+× (:236-262) ; vide (:263-267)
+- modes-section:briques | existe | Application › Modes | S/modes-section.tsx:153-469 | ModeCard, Row, Stepper, VoiceRow, ModeModelRow, PromptCard (compteur, chips, Réinitialiser, disabled !ready :416)
+- modes-section:bandeau | existe | Application › Modes | S/modes-section.tsx:771-801 | service muet role=alert + Réessayer
+- modes-section:cartes | existe | Application › Modes | S/modes-section.tsx:804-1209 | 8 cartes ouvertes (:165) ; note de pied (:1335-1344)
+- outils-extensions:ajoutés | existe | Ajouts › Connectors | S/outils-extensions-section.tsx:127-154 | AddAnything (:127-130) ; vide « Aucun dépôt ni serveur » (:144-148) ; « Chargement… » (:149-153)
+- outils-extensions:savoir-faire | existe | Hermes › Capabilities + Conversations › Voice | S/outils-extensions-section.tsx:96-117,157-175 | Recherche web prête/sans clé + « Gérer les clés » (:97-103) ; Analyse d'images (:104-110) ; Voix (:111-116) ; Skills « à venir » (:167-175)
+- profiles-section:formulaire | existe | Application › Conversations | S/profiles-section.tsx:155-290 | AddLine Créer (:165-170) ; BandeauFlash (:176-190) ; AlerteService (:193-208) ; FormulaireCreation (:221-290)
+- profiles-section:liste | existe | Application › Conversations | S/profiles-section.tsx:305-416,493-506 | « Chargement des profils… » (:318-322) ; vide (:323-328) ; Appliquer/Dupliquer/Supprimer (:382-411) ; garde (:493-506)
+- providers-section:panneau | existe | Ajouts › Providers | S/providers-section.tsx:1164-1228 | liste ; vide (:1187-1191) ; « Chargement… » (:1192-1196) ; AddLine (:1199-1202) ; service→AddAnything (:1208-1214) ; llm→AddProviderPanel (:1216)
+- providers-section:carte | existe | Ajouts › Providers | S/providers-section.tsx:337-454,737-875 | pastille/endpoint/clés/modèles dont « aucun modèle — clé du moteur non reconnue » (:379-383) ; Tester (:457-519) ; FormulaireAjoutCle (:522-614) ; gardes (:404-454)
+- providers-section:avancés | existe | Ajouts › Providers | S/providers-section.tsx:617-733 | Adresse+Enregistrer+reset (:663-705) ; Segmented stratégie (:718-726)
+- providers-section:AddProviderPanel | existe | Ajouts › Providers | S/providers-section.tsx:950-1160 | select « Chargement… » (:972), « Adresse personnalisée » (:980-982) ; accroche (:989-1010) ; Annuler/Ajouter (:1050-1079)
+- sante-card | existe | Application › System | S/sante-card.tsx:51-117 | null sans manifeste (:51) ; pastille interrompu/tout est allumé/en cours (:52-55) ; cause (:74-77) ; prérequis ✓/✗ (:84-103) ; maillons/4 (:104-117)
+- storage-section:barre | existe | Application › Data & Privacy | S/storage-section.tsx:209-404 | compteurs chargement/erreur (:219-223) ; recherche+effacer, tri, chips (:258-339) ; « N fichiers correspondent »/« Aucun fichier ne correspond » (:370-401)
+- storage-section:groupes | existe | Application › Data & Privacy | S/storage-section.tsx:425-574 | accordéon exclusif (:465-492) ; Nettoyer/Nettoyage… (:493-504) ; lignes badge/version/épinglée, corbeille disabled (:517-560) ; « entièrement nettoyé » (:564-568)
+- storage-section:états | existe | Application › Data & Privacy | S/storage-section.tsx:591-628,1060-1106 | toasts Annuler 7 s (:591-628) ; squelette (:1062-1067) ; erreur+Réessayer (:1068-1082) ; vide inventaire (:1101-1106)
+- system-prompt-panel | existe | Conversations › Bibliothèque (sheet hors volet) | S/system-prompt-panel.tsx:62-83,417-455 | Sheet droite 460 ; pastilles presets (:250-286) ; Retirer / Aucun prompt actif / « Non enregistré » / Enregistrer (:417-455) ; « Enregistrer dans la bibliothèque… » (:345-404)
+- system-section:application | existe | Application › System | S/system-section.tsx:133-261 | pastille+phrase 6 états (:157-203) ; Recharger / Mettre à jour / Réessayer / Vérifier maintenant / Vérification… (:211-257)
+- system-section:fil | existe | Application › System | S/system-section.tsx:281-371 | jalons+lignes (:296-329) ; reconnexion (:332-336) ; garde-fou 30/45 s (:339-351) ; disponible sans journal (:360-368) ; updateError (:839-843)
+- webchat-section | existe | Ajouts › Providers | S/webchat-section.tsx:520-630 | sites vérifié/indisponible, « Chargement des fiches… » (:520-544) ; navigateur actif·port/arrêté, Ouvrir/Ouverture…, Fermer (:547-600) ; avancés+loadError (:323-343) ; 5 champs (:373-445) ; flash/error (:620-630)
+
+## B — États transversaux de l'interface
+- carte [HERMES_OFFLINE] | existe | chat | C/message-list.tsx:599-639 | warning, « Hermes n'est pas encore connecté », Configurer dans Paramètres, Réessayer ; échec brut+Masquer (:640-674)
+- bandeau d'avance hors ligne | existe | chat | C/message-list.tsx:319-337 | bouton pleine largeur → Paramètres
+- bandeau mise à jour | existe | page | src/app/page.tsx:271-296 | « écran périmé » : Recharger + Masquer ; point engrenage C/chat-header.tsx:415-439 ; point rail S/settings-panel.tsx:318-323
+- badge Hors ligne | existe | en-tête | C/chat-header.tsx:245-274 | pastille verte « Hermes branché », badge WifiOff + tooltip reconnexion
+- toasts | existe | global | src/components/ui/toaster.tsx:13-35 | variants default/destructive (ui/toast.tsx:30-38) ; tous les « service n'a pas répondu (8 s) »
+- palette Ctrl+K | existe | global | C/command-palette.tsx:126-287 | Actions / Exporter / Modèle / Conversations / Dans les messages / Aide ; vide « Aucun résultat. » (:134)
+- gardes suppression | existe | global | src/components/shared/confirm-destructive-dialog.tsx:34-71 | garde unique ; conversation+dossier C/gardes-suppression.tsx:32-83
+- attach-disk-dialog | existe | sidebar | C/attach-disk-dialog.tsx:249-301 | Dialog, barre chemin, mkdir, error role=alert (:294-298)
+- debug-bridge | existe | ?debug=1 | C/debug-bridge.tsx:189-268 | joint/non joint (:197-203) ; vide (:225-226) ; Copier le diagnostic+« copié ✓ » (:254-256) ; rapport si copie refusée (:258-267)
+- version-popover | existe | carte artefact | C/version-popover.tsx:410-439 | spinner (:236-239) ; vide (:240-243) ; étiquette inline (:352-371) ; Restaurer/Télécharger (:377-408)
+- context-gauge | existe | composer | C/context-gauge.tsx:126,149-321 | null si !usage ; décomposition (:182-221) ; alerte 80 % (:224-232) ; AlertDialog Compacter / Nouvelle session (:266-321)
+- usage-row | existe | sous chaque réponse | C/usage-row.tsx:41-92 | résumé jetons/coût ; repli ; « tarifs non renseignés — Paramètres → Modèles » (:88)
+- qui travaille | existe | sélecteur de mode | C/mode-picker.tsx:505-600 | whoTextFor, Voir/Fermer, une voix par acteur, ModelChoiceList
+- bandeau toutes permissions | existe | composer | C/composer.tsx:859-875 | + AlertDialog Autoriser (:878-902)
+
+## C — Maquette 05 : boutons, interrupteurs, lignes sans action
+- recherche-rail | a_designer | rail | B:9-12 | champ « Rechercher un réglage » + vide « Rien ne correspond à » (M:1409) + ouverture des plis (stance.js:18-29) ; rien dans l'app
+- étiquettes famille | a_designer | rail | B:17,22 | « Ajouts » / « Application », disparaissent <1100 (stance.css:14)
+- dot err Providers | a_designer | rail | B:20 | point rouge agrégé « une clé est refusée » depuis providers-section status err
+- dot System | existe | rail | B:28 | S/settings-panel.tsx:318-323
+- plis Hermes | a_designer | Hermes | B:40-153 | <details> fermés, val-fold = état du pli ; l'app rend tout à plat
+- modèle + effort | existe | Hermes › Model | M:544-555 | S/models-section.tsx:134-173
+- Coût des réponses switch | a_comprendre | Hermes › Model | B:45 | aucun réglage « afficher le coût » ; usage-row toujours rendu (C/usage-row.tsx:20) ; pastille = nb tarifs (S/models-section.tsx:236)
+- Paramètres experts « Réglages » | a_designer | Hermes › Model | B:49 | formulaire température/maxTokens/graine (clés src/lib/settings.ts:86-107) ; vit dans le sélecteur (C/model-picker.tsx:86-96) ; vide « par défaut », erreur clamp
+- Auxiliaires « Choisir » | a_designer | Hermes › Model | B:53 | formulaire 4 selects vision/compression/titre/résumé via data\config.yaml ; badge redémarrage ; vide = défaut ; erreur = fichier illisible
+- Agents délégués « Réglages » | a_designer | Hermes › Model | B:57 | formulaire limites (RPC delegation.status) + modèle (config, redémarrage) ; erreur RPC
+- tarifs × / Ajouter / select | existe | Hermes › Model | M:581-583 | S/models-section.tsx:184-259
+- Enregistrer · prochain tour | existe | Hermes › Instructions | M:595 | S/hermes-section.tsx:330-358
+- Personnalité et ton « Modifier » | a_designer | Hermes › Instructions | B:67 | éditeur SOUL.md (textarea+compteur) ; vide « d'origine » ; erreur fichier illisible ; effet prochaine session
+- Règles du dossier « Créer » | a_designer | Hermes › Instructions | B:71 | dialogue choix du dossier de travail + création AGENTS.md ; vide « aucun » ; erreur dossier sans session
+- Recherche web « Gérer les clés » | existe | Hermes › Capabilities | M:628 | S/outils-extensions-section.tsx:97-103 (onNavigate)
+- Analyse d'images | existe | Hermes › Capabilities | M:629 | S/outils-extensions-section.tsx:104-110
+- Navigateur switch | a_designer | Hermes › Capabilities | B:87 | switch toolset browser (RPC tools.configure) ; état désactivé ; erreur RPC
+- Terminal et fichiers switch | a_designer | Hermes › Capabilities | B:91 | switch toolsets terminal/file + choix backend local/docker/ssh (le texte le promet)
+- Permissions d'actions seg | a_designer | Hermes › Permissions | B:99 | existe au compositeur : bouclier+AlertDialog (C/composer.tsx:791-805,878-902), bandeau (:859-875) ; seg à ajouter dans le pli, clé hermes.permissions.mode
+- Règles et blocs « Règles » | a_designer | Hermes › Permissions | B:103 | liste autorisées/refusées/sites/secrets + ajout ; vide « par défaut » ; erreur config.yaml
+- Points de retour switch | a_designer | Hermes › Permissions | B:107 | switch config checkpoints + visionneuse rollback.list ; vide = aucun snapshot ; erreur RPC
+- Connexions enregistrées « Ouvrir » | a_designer | Hermes › Permissions | B:111 | visionneuse coffre (sources, entrées masquées, verrouiller) ; vide « coffre local · vide » ; erreur coffre verrouillé / code
+- Tâches planifiées « Gérer » | a_designer | Hermes › Automation | B:119 | liste cron (schedule, pause/resume, historique) via cron.manage ; vide « 0 tâche » ; erreur RPC
+- Objectifs et rappels « Nouveau » | a_designer | Hermes › Automation | B:123 | formulaire objectif / heartbeat ; session.control est par session → périmètre à trancher
+- Autres Hermes « Gérer » | a_designer | Hermes › Profiles | B:131 | liste profils (actif, créer, décrire) via profiles.* ; vide ; erreur
+- Importer / Exporter | a_designer | Hermes › Profiles | B:135 | 2 dialogues : archive (CLI) / sessions Claude Code-Codex (session.foreign.preview) ; vide ; erreur
+- Version du moteur « Vérifier » | existe | Hermes › Engine | B:143 | S/agent-motor-card.tsx:1289-1299
+- Connexion « Adresse » | existe | Hermes › Engine | B:147 | S/agent-motor-card.tsx:733-826
+- Étapes du moteur « Ouvrir » | a_designer | Hermes › Engine | B:151 | repli 8 étapes existe (S/agent-motor-card.tsx:661-690) ; journal complet (agent:update-log) non affiché → visionneuse
+- Revenir à cette version | existe | Application › System | M:1102 | S/agent-motor-card.tsx:1431-1450
+- Vérifier maintenant | existe | Application › System | M:1099 | S/agent-motor-card.tsx:1289-1299 (toast M:1347)
+- Historique « Voir » | existe | Application › System | M:1104 | repli S/agent-motor-card.tsx:661-690
+- Documents → Ouvrir | existe | Application › System | M:1103 | S/agent-motor-card.tsx:835-844
+- Installés « 3 actives » | a_designer | Ajouts › Skills | M:708 | liste + activer/désactiver/chercher (skills.manage list) ; aujourd'hui « à venir » (S/outils-extensions-section.tsx:167-175) ; vide ; erreur 5024 search
+- Découvrir « Parcourir » | a_designer | Ajouts › Skills | B:167 | navigateur catalogue (browse / inspect / installer) ; vide ; erreur moteur
+- Créer un skill « Nouveau » | a_designer | Ajouts › Skills | B:171 | dialogue dossier / page / conversation → tour skill_manage ; vide ; erreur
+- Mises à jour « Vérifier » | a_designer | Ajouts › Skills | B:175 | liste versions modifiées + maj/restaurer ; schéma skills.manage partiel
+- Maintenance switch | a_designer | Ajouts › Skills | B:179 | switch config curator (redémarrage) + paramètres interval/stale ; erreur config
+- Sources « Gérer » | a_designer | Ajouts › Skills | B:183 | liste dossiers externes + bundles + ajout (config skills) ; vide ; erreur
+- Ajouter un outil | existe | Ajouts › Connectors | M:740 | S/add-anything.tsx:78-102
+- Options ⋯ | a_comprendre | Ajouts › Connectors | M:745-746 | app : chevron+Switch (S/extensions-section.tsx:224-263) et actions en ligne (:279-333), pas de menu ⋯
+- Ajouter un fournisseur | existe | Ajouts › Providers | M:759 | S/providers-section.tsx:1083-1160
+- Vérifier clé refusée | existe | Ajouts › Providers | M:773 | « Tester » S/providers-section.tsx:489-500
+- Ajouter un service | existe | Ajouts › Providers | M:781 | S/providers-section.tsx:1208-1214
+- Ouvrir le navigateur | existe | Ajouts › Providers | M:798 | S/webchat-section.tsx:564-573
+- Réglages avancés | existe | Ajouts › Providers | M:806 | S/webchat-section.tsx:323-457
+- Connexions par compte « Ajouter » | a_designer | Ajouts › Providers | B:206 | dialogue fournisseur OAuth → connectors.connect + poll ; liste comptes ; vide ; erreur
+- Modèles sur cette machine « Ajouter » | existe | Ajouts › Providers | B:210 | « Adresse personnalisée » S/providers-section.tsx:980-982 ; indice arbre à corriger (LM Studio/Ollama/llama.cpp)
+- chips Web / Micro / Entrée | a_comprendre | Application › Conversations | B:222 | boutons du compositeur sans préférence ; « Entrée : envoyer » n'existe pas (C/composer.tsx:310)
+- Voix | existe | Application › Conversations | M:831 | S/outils-extensions-section.tsx:111-116
+- Modèles favoris « Choisir » | a_designer | Application › Conversations | B:227 | étoile du sélecteur (C/model-picker.tsx:4,42) ; liste épinglés à dessiner (retirer, ordonner) ; vide
+- Nouveau preset / ⋯ | existe | Application › Conversations | M:839-843 | S/hermes-section.tsx:399-461
+- Créer un profil / Appliquer / ⋯ | existe | Application › Conversations | M:852-857 | S/profiles-section.tsx:165-170,382-411
+- Ordre / Dossier des premières conversations | existe | Application › Conversations | M:861-872 | S/interface-section.tsx:200-255
+- Documents générés switch | a_designer | Application › Conversations | B:234 | switch ouverture auto + prévisualisation (artifact-panel hors paramètres) ; vide
+- Thème | existe | Application › Appearance | M:985-990 | S/interface-section.tsx:159-173
+- Largeur sidebar | existe | Application › Appearance | M:991-997 | S/interface-section.tsx:175-198 ; bornes 12–34 (app) vs 12–40 (maquette)
+- Police et taille | a_designer | Application › Appearance | B:252 | select police + px, effet immédiat ; aucune clé fork.ui.font
+- Jauge / Raisonnement | existe | Application › Appearance | M:1002-1009 | S/interface-section.tsx:257-277
+- Heure des messages | a_designer | Application › Appearance | B:257 | switch + rendu de l'heure dans message-bubble
+- Langue | a_designer | Application › General | B:268 | select FR/EN ; textes FR en dur → i18n
+- Démarrage | a_designer | Application › General | B:272 | rouvrir la dernière (clé app) ; lancer avec Windows = côté lanceur → à trancher
+- Notifications | a_designer | Application › General | B:276 | préférences fin de réponse / alertes maj / sons ; seul le point maj existe (C/chat-header.tsx:431-436)
+- Raccourcis « Voir » | a_designer | Application › General | B:280 | panneau liste des raccourcis ; existe dans la palette (C/command-palette.tsx:140,146)
+- Fonctions en essai | a_comprendre | Application › General | B:284 | « le labo caché » : quelles fonctions ? switch + liste à définir
+- Stockage (recherche/tri/filtres/Nettoyer) | existe | Application › Data & Privacy | M:1051-1067 | S/storage-section.tsx:258-574
+- Exporter / Supprimer… | a_comprendre | Application › Data & Privacy | B:296 | export via palette/sidebar (C/command-palette.tsx:183-194, src/app/page.tsx:524) ; suppression via C/gardes-suppression.tsx:55-67 ; pas de bouton dans Paramètres
+- Liens publics « 0 lien » | a_designer | Application › Data & Privacy | B:300 | MenuPartage + révoquer (C/chat-header.tsx:277-343,561-566) ; liste des liens à dessiner ; vide
+- Partage de données | a_comprendre | Application › Data & Privacy | B:304 | télémétrie inexistante ; switch sans objet → texte explicatif
+- carte L'application + 3 boutons | existe | Application › System | M:1091 | S/system-section.tsx:133-371
+- Dernier démarrage pli | existe | Application › System | M:1109-1129 | carte S/sante-card.tsx:30-120 (pas un pli)
+- Modes en plis fermés | a_comprendre | Application › Modes | M:901-976 | contenu existe (S/modes-section.tsx:804-1209) ; app = cartes ouvertes, maquette = plis fermés
+
+## D — Dans l'arbre v4, absent de la maquette 05
+- Seuil du résumé | dans_l_arbre | Hermes › Memory & context | ARB:32 | « seuil » [E] ; slider rendu (S/hermes-section.tsx:182-210), absent de la maquette (M:621)
+- Apprentissage automatique | dans_l_arbre | Hermes › Memory & context | ARB:31 | [E] ; rendu (S/memory-card.tsx:164-186), absent de la maquette (B:77-79)
+- Context usage | dans_l_arbre | Hermes › Memory & context | ARB:177 | fusionné dans Auto-summary ; fenêtre du modèle existe (S/hermes-section.tsx:167-179, M:620)
+- Dossier de travail | dans_l_arbre | Application › Conversations | ARB:100 | « dossier de travail » (session.cwd.set) : aucune ligne dans la maquette ; seul « dossier des premières conversations » y est (M:867-872)
+- History reprise / archivage | dans_l_arbre | Application › Conversations | ARB:101 | « reprise et archivage à créer » : aucune ligne dans la maquette
+- Masquage de la sidebar | dans_l_arbre | Application › Appearance | ARB:117 | vit hors paramètres (fork.sidebar.hidden src/lib/settings.ts:287) ; pas de ligne dans la maquette
+- Vérification automatique | dans_l_arbre | Application › System | ARB:140 | clé fork.agent.update.autoCheck (src/lib/settings.ts:328) définie, rendue nulle part ; pas de switch dans la maquette
+- Webhooks | hors_perimetre | — | ARB:203,219 | non prouvé, sorti d'Automation
+
+COMPTES: existe=80, a_designer=36, dans_l_arbre=7, hors_perimetre=1, a_comprendre=7
+
+## E — Les 7 états transversaux
+- vide | existe : presets (S/hermes-section.tsx:414), profils (S/profiles-section.tsx:323), extensions (S/outils-extensions-section.tsx:144), fournisseurs (S/providers-section.tsx:1187), tarifs (S/models-section.tsx:263), inventaire (S/storage-section.tsx:1101), historique (S/agent-motor-card.tsx:669), journal versions (C/version-popover.tsx:240), accueil chat (C/message-list.tsx:340) | manque : vide unifié Ajouts « UNE action en icône » (ARB:175), vide de la recherche (M:1409), vides des écrans neufs (skills, cron, coffre, profils moteur, comptes)
+- en attente / redémarrage | existe : pastille « N en attente » au pied (S/settings-panel.tsx:361-368), toasts « au prochain redémarrage » (S/add-anything.tsx:55,60 ; S/extensions-section.tsx:74), « Sans effet sur l'agent Hermes branché » (S/hermes-section.tsx:317-322) | manque : badge par ligne « au redémarrage » (stance.css:2), résumé d'état des plis (val-fold), distinction méthode / config (ARB:188)
+- moteur éteint | existe : pied « Hermes est éteint »+tooltip (S/settings-panel.tsx:348-357), bandeau d'avance (C/message-list.tsx:319-337), carte [HERMES_OFFLINE] (C/message-list.tsx:599-639), badge « Hors ligne » (C/chat-header.tsx:259-271), carte moteur « non détecté »/« Reconnexion » (S/agent-motor-card.tsx:1110-1127), CauseConnue (:1212-1232) | manque : la carte [HERMES_OFFLINE] ouvre Paramètres sur « Interface » (S/settings-panel.tsx:160,164) au lieu de Hermes › Engine (ARB:176)
+- premier démarrage | existe : accueil « Bonjour » (C/message-list.tsx:340-359), verrou première conversation rangée (C/sidebar-demarrage.tsx:4-8), dossier « À définir (obligatoire) » (S/interface-section.tsx:241-245), « Hermes n'est pas encore installé » (S/agent-motor-card.tsx:1190-1199), SanteCard absente sans manifeste (S/sante-card.tsx:51) | manque : parcours guidé dans Paramètres (Providers vide → Ajouter ; « .env vide » → Ajouts › Providers, ARB:176)
+- erreur | existe : toasts destructifs 8 s partout (S/add-anything.tsx:38-46…), bandeaux role=alert modes (S/modes-section.tsx:771-801), profils (:193-208), stockage+Réessayer (S/storage-section.tsx:1068-1082), tarifs (S/models-section.tsx:227-231), webchat (S/webchat-section.tsx:337-343), système (S/system-section.tsx:839-843), garde-fou silence (:339-351), notice 60 s (C/message-list.tsx:562-579), debug-bridge | manque : écran d'erreur homogène (Réessayer) pour les écrans neufs, erreur moteur 5024 skills search (ARB:207)
+- recherche | existe : palette Ctrl+K (C/command-palette.tsx:126-287), recherche stockage (S/storage-section.tsx:273-302), recherche du sélecteur de modèles | manque : « Rechercher un réglage » du rail (B:9-12), état vide (M:1409), recherche dans les listes Skills (ARB:67)
+- mobile | existe : volet plein écran <1100, rail horizontal (S/settings-panel.tsx:265,272-283), SettingRow min-w 200 + wrap (S/interface-section.tsx:62-66), cartes système <560 (S/system-section.tsx:170,210), badge « Hors ligne » texte caché <sm (C/chat-header.tsx:265), bouton sidebar md:hidden (:482) | manque : maquette 05 vérifiée à 1440×900 seulement (README:34), étiquettes de famille <1100 (ARB:173), recherche du rail sur rail horizontal, plis Hermes sur mobile
+
+NON_TRAITES: aucun clic sur l'écran servi (:3000/:81 interdits) ; base.js lu via l'assemblé M:1149-1467 uniquement ; src/lib/settings.ts parcouru par grep des clés, non lu en entier ; use-providers.ts (libellés providerCardStatus/keyStatusLabel) non lu ; model-picker.tsx et artifact-panel.tsx non lus au-delà des greps ; rendu mobile non vérifié ; champs webchat non comparés ligne à ligne à la maquette.

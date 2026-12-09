@@ -153,3 +153,58 @@ Le détecteur mécanique (`impeccable detect --json`) a tourné sur les 4 fichie
 Restent signalés par le détecteur, par choix (la demande du produit prime) : les textes de
 11 px (métadonnées : pastilles, comptes, heures — échelle déclarée du produit), le
 segmenté à 2 px d'insertion (dessin du produit), les tirets cadratins (voix du produit).
+
+## Maquette 5 — « Trois familles » (07/12/2026)
+
+`05-trois-familles.html` — l'arbre v4 (trois familles : Hermes le cœur, Ajouts, Application),
+sur le même socle. Le rail : **Hermes seul en tête**, puis « Ajouts » (Skills, Connectors,
+Providers), puis « Application » (Conversations, Modes, Appearance, General, Data & Privacy,
+System) — 10 entrées. L'entrée Hermes = **8 plis fermés** (Model, Instructions, Memory & context,
+Capabilities, Permissions, Automation, Profiles, Engine), le résumé de chaque pli porte son état ;
+les réglages qui n'agissent qu'au redémarrage du moteur portent le badge « au redémarrage ».
+
+- Arbre de référence : `../parametres-v7/ARBORESCENCE-PARAMETRES-v4.md` (73 réglages : Hermes 26,
+  Ajouts 14, Application 33 ; preuve des [+] contre le contrat de la gateway + sonde live).
+- Aucun libellé du produit réécrit : les blocs existants sont inclus tels quels ; pour les
+  placer à la ligne près, `hermes.html`, `interface.html` et `outils.html` sont devenus des
+  agrégateurs de sous-blocs (`hermes-instructions`, `interface-a/b/c`, `outils-ajout`,
+  `outils-depots`, `outils-savoir-faire-*`). Les maquettes 01 à 04 ré-assemblées sont
+  **identiques au bit** (git ne les liste plus après ré-assemblage). Seules les lignes [+] sont neuves.
+- Vérifié (navigateur headless dédié, 1440 × 900, sombre et clair) : `Maj` présent, 10 entrées,
+  chaque entrée affiche sa section et seulement elle, les 8 plis portent les titres attendus,
+  Hermes = 26 réglages, aucun débordement horizontal, captures lues au modèle de vision.
+  Défauts trouvés par la mesure et corrigés : un `</div>` de trop (8 sections hors du volet),
+  le titre « Tarifs des modèles » en double dans le pli Model, « Mode de démarrage » en double
+  (la ligne du produit vit dans Modes), la ligne « Skills » qui répétait l'entrée.
+- Non vérifié : les scénarios de mise à jour sur l'entrée System (mêmes blocs que la 01,
+  vérifiés le 05/12) ; largeurs autres que 1440 × 900 ; clavier et lecteur d'écran.
+
+### Passe A (07/12/2026, soir) — chaque entrée, chaque ligne, son vrai contrôle
+
+Corps **généré** (`05-trois-familles/body.html`, générateur dans le scratch de l'agent) avec les listes réelles
+de la gateway (sonde lecture seule) : 53 skills / 10 catégories, 60 toolsets (30 affichés + 30 repliés « hors de
+cette application »), 1 profil, 0 tâche, coffre local. Ajouts par rapport à la première livraison : les 7 réglages
+de l'arbre absents (seuil du résumé, apprentissage, dossier de travail, archivage, barre latérale, vérification
+automatique, jauge), les features retenues (`FEATURES-MANQUANTES-v2.md` : demandes du moteur, dossier de travail,
+appliquer sans redémarrer, barre d'envoi débloquée, toolsets, modèles de repli, commandes « / », envoi pendant un
+tour, question en marge, longs collages, statistiques d'usage, partage de diagnostic, fuseau, compte Nous,
+conversation éphémère, préférences, animations, son, Entrée, voix de lecture, mot de réveil « à venir ») et 8 plis
+« Avancé » fermés (34 clés expertes). Mesuré : 10/10 entrées, aucun débordement, aucune ligne sans contrôle,
+167 éléments de réglage (Hermes 84 · Skills 9 · Connectors 9 · Providers 6 · Conversations 22 · Modes 11 ·
+Appearance 10 · General 8 · Data & Privacy 5 · System 3). Défaut corrigé : descriptions de toolsets en anglais.
+
+### Passe B — lot 1 (07/12/2026, soir) : chaque bouton de l'entrée Hermes ouvre un écran
+
+14 écrans sur place (sous leur ligne, dans leur pli, un seul ouvert à la fois, pas de modale) : paramètres experts,
+auxiliaires, agents délégués, personnalité, règles du dossier, règles et blocs, points de retour, coffre, tâches
+planifiées, objectifs, autres Hermes, emporter/restaurer, étapes du moteur, modèles de repli (`05-trois-familles/README.md`).
+Mesuré : 14 cachés au départ, 14 sous leur ligne, ouverture/fermeture, exclusivité, aucun débordement. Défaut
+corrigé : les plis tiennent sur une ligne du corps — la découpe « fin de ligne » avait sorti les écrans des plis.
+
+### Passe B — lots 2 et 3 (07/12/2026, soir) : Ajouts et Application
+
+15 écrans de plus dans Skills, Connectors et Providers (liste installée, catalogue, création, mises à jour, maintenance,
+sources, clé d'un serveur, options d'un connecteur, hooks, comptes OAuth, modèles locaux) et 4 dans l'Application
+(favoris, statistiques, raccourcis, liens publics) — 29 au total, mêmes principes (sur place, un seul ouvert, pas de modale).
+Mesuré : 29 cachés au départ, 29 dans leur section, ouverture/fermeture, aucun débordement. Défaut corrigé : le
+bouton primaire « Parcourir » perdait son texte à l'ouverture. Reste : passe C (7 états), puis le design.

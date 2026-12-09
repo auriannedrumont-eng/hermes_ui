@@ -1,0 +1,98 @@
+relevé dans des articles — applications non ouvertes ; centres d'aide OpenAI, Anthropic et Claude Code consultés le 07/12/2026 ; arbre v4 à 73 réglages.
+- ChatGPT · General — App language | dans_l_arbre | Application › General › Language | https://help.openai.com/en/articles/8357869-changing-the-language-of-chatgpts-menus-and-controls | langue de l'interface, pas des réponses
+- ChatGPT · Appearance — Theme, accent, contraste, taille de police | dans_l_arbre | Application › Appearance › Theme + Fonts & size | https://help.openai.com/en/articles/11958281-updating-your-visual-experience-on-chatgpt | ChatGPT sépare Appearance de General
+- ChatGPT/Claude Code · Accessibilité — contraste et réduction des animations | MANQUANT | Application › Appearance | https://help.openai.com/en/articles/11958281-updating-your-visual-experience-on-chatgpt | contraste chez ChatGPT, reduce motion chez Claude Code ; absents de l'arbre
+- ChatGPT · Personalization — Custom instructions | dans_l_arbre | Hermes › Instructions › Custom instructions | https://help.openai.com/en/articles/8096356-chatgpt-custom-instructions | instructions valables partout
+- ChatGPT · Personalization — Base style & tone (personnalité) | dans_l_arbre | Instructions › Personality & style | https://help.openai.com/en/articles/11899719-customizing-your-chatgpt-personality | préréglages de ton
+- ChatGPT · Personalization — Characteristics (chaleur, emojis, titres) | dans_l_arbre | Instructions › Personality & style | https://help.openai.com/en/articles/6825453-chatgpt-release-notes | réglages fins du ton
+- ChatGPT · Memory — activer, mémoires enregistrées, résumé | dans_l_arbre | Hermes › Memory & context › Memory | https://help.openai.com/en/articles/8590148-memory-in-chatgpt | effacement et gestion inclus
+- ChatGPT · Memory — Reference chat history | dans_l_arbre | Memory & context › Memory | https://help.openai.com/en/articles/8590148-memory-in-chatgpt | référencer les chats passés
+- ChatGPT · Memory — Project-only memory | MANQUANT | Hermes › Memory & context | https://help.openai.com/en/articles/8590148-memory-in-chatgpt | mémoire limitée à un projet ; utile pour isoler un dossier
+- ChatGPT · Notifications — push, e-mail, gestion des tâches | dans_l_arbre | Application › General › Notifications | https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt | canal des tâches planifiées
+- ChatGPT · Notifications — Scheduled tasks | dans_l_arbre | Hermes › Automation › Scheduled jobs | https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt | liste, édition, notifications
+- ChatGPT · Speech/Voice — voix, langue, démarrage, arrière-plan | dans_l_arbre | Application › Conversations › Voice | https://help.openai.com/en/articles/20001274-chatgpt-voice | voix et langue de la voix
+- ChatGPT · Speech/Voice — dictée et lecture à voix haute | dans_l_arbre | Conversations › Voice | https://help.openai.com/en/articles/20001274-chatgpt-voice | micro et lecture
+- ChatGPT · Data controls — Improve the model for everyone | hors_perimetre | - | https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt | entraînement du modèle ; sans objet en local
+- ChatGPT · Data controls — Shared links | dans_l_arbre | Application › Data & Privacy › Shared links | https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt | gérer les liens publics
+- ChatGPT · Data controls — Export data | dans_l_arbre | Data & Privacy › Export & delete | https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data | export de l'historique
+- ChatGPT · Data controls — Delete account | hors_perimetre | - | https://help.openai.com/en/articles/6378407-deleting-your-chatgpt-account | compte
+- ChatGPT · Data controls — Archiver / supprimer tous les chats | dans_l_arbre | Data & Privacy › Export & delete ; Conversations › History | https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt | archivage à créer dans History
+- ChatGPT · Data controls — Temporary chat | MANQUANT | Application › Conversations | https://help.openai.com/en/articles/8914046-temporary-chat-in-chatgpt | sans historique ni mémoire ; très utile en local
+- ChatGPT · Data controls — Voice data sharing | hors_perimetre | - | https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt | entraînement, données vocales
+- ChatGPT · Data controls — Ads, localisation, contrôles parentaux | hors_perimetre | - | https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt | publicité, mobile, foyer
+- ChatGPT · Apps & Connectors — annuaire, connexion, permissions | dans_l_arbre | Ajouts › Connectors › Add connector + MCP servers | https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt | apps et portées d'accès
+- ChatGPT · Developer mode — MCP personnalisé | dans_l_arbre | Ajouts › Connectors › MCP servers | https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt | serveur MCP ajouté à la main
+- ChatGPT · Settings for beta — opt-in fonctions en essai | dans_l_arbre | Application › General › Experimental features | https://help.openai.com/en/articles/6825453-chatgpt-release-notes | beta/New features
+- ChatGPT · Projects — Project instructions | dans_l_arbre | Hermes › Instructions › Project instructions | https://help.openai.com/en/articles/10169521-projects-in-chatgpt | règles du projet
+- ChatGPT · Projects — fichiers et connaissance du projet | dans_l_arbre | Application › Projects & folders + Hermes › Terminal & files | https://help.openai.com/en/articles/10169521-projects-in-chatgpt | le dossier de travail porte les fichiers
+- ChatGPT · Projects — partage / quitter un projet | hors_perimetre | - | https://help.openai.com/en/articles/10169521-projects-in-chatgpt | collaboration et équipes
+- ChatGPT · Security — MFA, passkeys, sessions actives, historique | hors_perimetre | - | https://help.openai.com/en/articles/7967234-managing-multi-factor-authentication-mfa | compte
+- ChatGPT · Security — Advanced Account Security | hors_perimetre | - | https://help.openai.com/en/articles/20001221-advanced-account-security | compte
+- ChatGPT · Security — sites autorisés / bloqués (navigateur desktop) | dans_l_arbre | Hermes › Permissions › Rules & blocklist | https://help.openai.com/en/articles/20001277-using-the-built-in-browser-in-the-chatgpt-desktop-app | sites bloqués et effacement des cookies
+- ChatGPT · Account — profil, e-mail, méthode de connexion | hors_perimetre | - | https://help.openai.com/en/articles/8304786-keeping-your-openai-account-secure | compte
+- ChatGPT · Account — formule / plan | hors_perimetre | - | https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus | abonnement
+- ChatGPT · Billing — paiement, factures, résiliation | hors_perimetre | - | https://help.openai.com/en/articles/7232927-canceling-your-chatgpt-subscription | facturation
+- ChatGPT · Search — chats, projets, fichiers | MANQUANT | Application › Conversations › History | https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt | recherche dans l'historique ; Ctrl+K
+- ChatGPT · Data controls — Locked chats | MANQUANT | Application › Data & Privacy | https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt | verrou local d'une conversation ; optionnel
+- Claude · General — Language | dans_l_arbre | Application › General › Language | https://support.claude.com/en/articles/10769299-using-claude-in-your-preferred-language | langue de l'interface
+- Claude · General (Desktop) — raccourcis accès rapide et voix | dans_l_arbre | Application › General › Keyboard shortcuts | https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac | raccourcis globaux
+- Claude · Appearance — Color mode | dans_l_arbre | Application › Appearance › Theme | https://support.claude.com/en/articles/8887527-customizing-your-appearance-settings | clair, système, sombre
+- Claude · Appearance — Chat font (dont dyslexique) | dans_l_arbre | Appearance › Fonts & size | https://support.claude.com/en/articles/8887527-customizing-your-appearance-settings | police de lecture
+- Claude · Profile/Account — nom, avatar, e-mail | hors_perimetre | - | https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization | compte
+- Claude · Account/Security — sessions actives, connexion, déconnexion | hors_perimetre | - | https://support.claude.com/en/articles/13124001-managing-your-active-sessions | compte
+- Claude · Account — supprimer le compte | hors_perimetre | - | https://support.claude.com/en/articles/9028421-how-to-delete-your-account | compte
+- Claude · Account — migrer vers Team/Enterprise | hors_perimetre | - | https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization | équipes
+- Claude · Privacy — Help improve our AI models | hors_perimetre | - | https://support.claude.com/en/articles/8325621-i-would-like-to-input-sensitive-data-into-my-chats-with-who-can-view-my-conversations | entraînement du modèle
+- Claude · Privacy — Export data | dans_l_arbre | Application › Data & Privacy › Export & delete | https://support.claude.com/en/articles/9450526-export-your-claude-data | export depuis Privacy
+- Claude · Privacy — Shared links | dans_l_arbre | Data & Privacy › Shared links | https://support.claude.com/en/articles/8325621-i-would-like-to-input-sensitive-data-into-my-chats-with-who-can-view-my-conversations | gérer les liens partagés
+- Claude · Privacy — location metadata et enregistrements vocaux | hors_perimetre | - | https://support.claude.com/en/articles/8325621-i-would-like-to-input-sensitive-data-into-my-chats-with-who-can-view-my-conversations | mobile, localisation, entraînement
+- Claude · Privacy — Data retention | dans_l_arbre | Data & Privacy › Storage | https://support.claude.com/en/articles/9450526-export-your-claude-data | en local, la rétention = le stockage
+- Claude · Capabilities — modèle, effort et réflexion | dans_l_arbre | Hermes › Model › Main model + Reasoning effort | https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings | modèle, effort, thinking
+- Claude · Capabilities — Memory | dans_l_arbre | Hermes › Memory & context › Memory | https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context | mémoire et recherche de chats
+- Claude · Capabilities — Voice (langue parlée) | dans_l_arbre | Application › Conversations › Voice | https://support.claude.com/en/articles/10769299-using-claude-in-your-preferred-language | langue distincte de l'interface
+- Claude · Capabilities — Code execution and file creation | dans_l_arbre | Hermes › Capabilities › Terminal & files | https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude | exécution et fichiers
+- Claude · Capabilities — Web search | dans_l_arbre | Capabilities › Web search | https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude | Claude n'expose plus de toggle ; Hermes garde le sien
+- Claude · Capabilities — Artifacts | dans_l_arbre | Application › Conversations › Artifacts | https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them | capacité d'un côté, panneau et prévisualisation de l'autre
+- Claude · Customize — Instructions for Claude | dans_l_arbre | Hermes › Instructions › Custom instructions | https://support.claude.com/en/articles/10185728-understanding-claude-s-personalization-features | instructions valables partout
+- Claude · Customize — Styles (Normal, Concise, Explanatory, perso) | dans_l_arbre | Instructions › Personality & style | https://support.claude.com/en/articles/10185728-understanding-claude-s-personalization-features | style de réponse ; sélecteur aussi dans le chat
+- Claude · Customize — Skills | dans_l_arbre | Ajouts › Skills | https://support.claude.com/en/articles/12512180-use-skills-in-claude | activer, désactiver, supprimer
+- Claude · Customize — Connectors + tool permissions | dans_l_arbre | Ajouts › Connectors + Permissions › Approval mode | https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities | Always allow / Needs approval / Blocked
+- Claude · Connectors — activation par conversation (menu +) | dans_l_arbre | Application › Conversations › Composer | https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities | connecteurs du compositeur
+- Claude · Usage — limites de formule | hors_perimetre | - | https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans | abonnement et quotas
+- Claude · Usage — crédits et plafond de dépense | hors_perimetre | - | https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans | facturation
+- Claude · Billing — formule, paiement, factures | hors_perimetre | - | https://support.claude.com/en/articles/8325618-paid-plan-billing-faqs | facturation
+- Claude · Claude Code — connexion / installation | a_comprendre | - | https://support.claude.com/en/articles/14554000-claude-code-power-user-tips | Hermes est le moteur ; seul l'import de sessions est dans Profiles › Import & export
+- Claude · Wellbeing — Break reminders et Quiet hours | MANQUANT | Application › General | https://support.claude.com/en/articles/15672868-set-break-reminders-and-quiet-hours | bien-être ; optionnel en local
+- Claude · Wellbeing — Monthly recap / Reflect | a_comprendre | - | https://support.claude.com/en/articles/15672559-see-your-monthly-recap | statistiques d'usage ; optionnel
+- Claude · Notifications | a_comprendre | - | https://support.claude.com/en/articles/9267400-move-your-personal-claude-account-to-a-team-or-enterprise-organization | pas de panneau documenté ; notifications système
+- Claude · Incognito chats | MANQUANT | Application › Conversations | https://support.claude.com/en/articles/12260368-use-incognito-chats | sans historique ni mémoire ; très utile en local
+- Claude · Chat search | MANQUANT | Application › Conversations › History | https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context | recherche dans l'historique
+- Claude · Projects — instructions, fichiers, contexte | dans_l_arbre | Instructions › Project instructions + Application › Projects & folders | https://support.claude.com/en/articles/10185728-understanding-claude-s-personalization-features | contexte propre au projet
+- Claude · Desktop — extensions et accès aux fichiers locaux | dans_l_arbre | Ajouts › Connectors › Plugins & extensions + Capabilities › Terminal & files | https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities | extensions de bureau
+- Claude · Claude in Chrome | dans_l_arbre | Hermes › Capabilities › Browser | https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome | pilotage du navigateur
+- Claude Code · Theme | dans_l_arbre | Application › Appearance › Theme | https://code.claude.com/docs/en/settings-reference | /config Theme
+- Claude Code · Model | dans_l_arbre | Hermes › Model › Main model | https://code.claude.com/docs/en/settings-reference | /config model
+- Claude Code · Auto-updates | dans_l_arbre | Hermes › Engine › Version & updates | https://code.claude.com/docs/en/settings-reference | canal stable/latest
+- Claude Code · Local notifications / push when actions required | dans_l_arbre | Application › General › Notifications | https://code.claude.com/docs/en/settings-reference | canal des notifications
+- Claude Code · Hooks | dans_l_arbre | Ajouts › Connectors › Plugins & extensions | https://code.claude.com/docs/en/hooks | hooks = scripts de plugin
+- Claude Code · MCP servers | dans_l_arbre | Ajouts › Connectors › MCP servers | https://code.claude.com/docs/en/mcp | ajouter, autoriser, refuser
+- Claude Code · Output style | dans_l_arbre | Instructions › Personality & style | https://code.claude.com/docs/en/output-styles | Default, Proactive, Concise, Explanatory, Learning
+- Claude Code · Verbose output | MANQUANT | Application › Appearance | https://code.claude.com/docs/en/settings-reference | verbosité des outils ; utile en mode Code
+- Claude Code · Auto-compact | dans_l_arbre | Hermes › Memory & context › Auto-summary | https://code.claude.com/docs/en/settings-reference | seuil de compactage
+- Claude Code · Rewind code (checkpoints) | dans_l_arbre | Hermes › Permissions › Checkpoints | https://code.claude.com/docs/en/settings-reference | retour arrière
+- Claude Code · Permissions / priorities (allow, ask, deny) | dans_l_arbre | Hermes › Permissions › Rules & blocklist | https://code.claude.com/docs/en/permissions | priorités = ordre des règles
+- Claude Code · Editor mode (vim) | a_comprendre | - | https://code.claude.com/docs/en/settings-reference | niche code
+- Claude Code · Show turn duration | a_comprendre | - | https://code.claude.com/docs/en/settings-reference | durée par réponse ; micro-réglage
+- Claude Code · Terminal progress bar | hors_perimetre | - | https://code.claude.com/docs/en/settings-reference | terminal CLI
+- Claude Code · Auto-connect / auto-install IDE | hors_perimetre | - | https://code.claude.com/docs/en/settings-reference | intégration IDE
+- Claude Code · Diff tool | dans_l_arbre | Application › Modes › Code | https://code.claude.com/docs/en/settings-reference | diff dans l'IDE ou le terminal
+- Claude Code · Show PR status footer | hors_perimetre | - | https://code.claude.com/docs/en/settings-reference | Git / pull requests
+- Claude Code · Enable Remote Control for all sessions | hors_perimetre | - | https://code.claude.com/docs/en/settings-reference | mobile / remote
+- Claude Code · Continue automatically at usage limit | hors_perimetre | - | https://code.claude.com/docs/en/settings-reference | quotas d'abonnement
+- Claude Code · Dynamic workflows / Ultracode keyword | dans_l_arbre | Application › General › Experimental features | https://code.claude.com/docs/en/settings-reference | fonctions en essai
+- Claude Code · Question auto-continue timeout | a_comprendre | - | https://code.claude.com/docs/en/settings-reference | relance automatique après inactivité
+- Claude Code · Switch models when a message is flagged | a_comprendre | - | https://code.claude.com/docs/en/settings-reference | bascule de modèle sur contenu signalé
+- Claude Code · Copy picker, copy on select, auto-scroll | a_comprendre | - | https://code.claude.com/docs/en/settings-reference | confort terminal
+- Claude Code · Claude-drafted feedback | hors_perimetre | - | https://code.claude.com/docs/en/settings-reference | feedback produit
+COMPTES: dans_l_arbre=53, MANQUANT=9, hors_perimetre=25, a_comprendre=8
+NON_TRAITES: aucun

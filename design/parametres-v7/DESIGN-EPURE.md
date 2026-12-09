@@ -1,0 +1,231 @@
+# Paramètres Hermes Web — l'épuration : moins de choses à l'écran (09/12/2026)
+
+Verdict de l'utilisatrice (09/12) : « la maquette est trop chargée visuellement, pas assez épurée ».
+Passe de conception. Rien n'est codé ; la maquette 05 et la page d'aperçu ne sont pas modifiées.
+**Proposition en attente de verdict** sur les neuf mouvements (§4) et le dixième, facultatif.
+
+## 1. Chargé, regardé, non regardé
+
+- Skills : `impeccable` (SKILL.md, `reference/distill.md` — « strip to its essence »,
+  `reference/operate.md`, `references/apple-hig-settings.md`), `design-polish`, `settings-menu-architecture`
+  (passe de conception sans code), `hermes-web`.
+- `impeccable context --target src/app/parametres-apercu/page.tsx` : pas de PRODUCT.md ni DESIGN.md ;
+  l'implémentation existante fait autorité (raffinement, pas refonte) ; détecteur à lancer après
+  modification, pas maintenant.
+- Non chargées : les pages HIG en ligne (seule la version condensée de la skill), `critique-rubric.md`,
+  `craft-floor.md` (aucune édition).
+- Regardé à 1440 × 900, sombre :
+  - page d'aperçu (`http://127.0.0.1:3000/parametres-apercu`, la version servie) : au repos, « Model »
+    ouvert, « Capabilities » ouvert ;
+  - maquette 05 : Hermes (Model ouvert), Conversations, Skills, Providers, Appearance, et un écran
+    secondaire ouvert (« Paramètres experts »).
+- Non regardé : Modes, General, Data & Privacy, System, Connectors ; les 28 autres écrans ; le thème clair ;
+  toute autre largeur que 1440 × 900 ; le mobile.
+- Documents du chantier lus en entier : `ARBORESCENCE-PARAMETRES-v4.md`, `COMPOSANTS.md`,
+  `COMPOSANTS-SHADCN.md`, `DESIGN-SECTIONS.md` (v1), `-v2.md`, `-v3.md`, `UI-SECTIONS.md`,
+  `FEATURES-MANQUANTES-v2.md`, `05-trois-familles/README.md`. Non relus : `LIVRAISON.md`, `SPEC.md`.
+
+## 2. Mesures
+
+« Morceaux de texte » = fragments de texte visibles ; « cadres » = éléments visibles portant une bordure ;
+« commandes » = boutons, champs, listes, interrupteurs, onglets, curseurs visibles.
+
+| Écran | Morceaux | Mots | Tailles de texte | Cadres | Commandes | Hauteur du panneau |
+|---|---|---|---|---|---|---|
+| Aperçu, pli « Model » ouvert | 41 | 121 | 4 (14 · 13,5 · 12,5 · 12) | 9 | 13 | 718 px |
+| Maquette 05, Hermes (Model ouvert) | 50 | 187 | 4 (19 · 14 · 12,5 · 11) | 18 | 19 | 1 275 px |
+| Maquette 05, Conversations | 36 | 195 | 4 | 14 | 15 | 1 984 px |
+| Maquette 05, Skills | 53 | 178 | 4 | 7 | 7 | 1 032 px |
+| Maquette 05, Providers | 52 | 169 | 4 | 14 | 4 | 1 302 px |
+| Maquette 05, Appearance | 33 | 131 | 5 | 11 | 13 | 900 px |
+
+Maquette 05 en entier (dix entrées, pliés inclus) : **221 lignes de réglage, 212 avec une phrase
+d'explication (95,9 %)** ; **1 929 mots de phrases pour 558 mots de noms : les phrases font 77,6 % de la
+lecture** ; 172 pastilles ; 136 boutons (97 discrets, 32 pleins, 6 contours) ; 77 interrupteurs ;
+39 menus déroulants ; 34 textes en police de code ; 20 « chips » ; 13 segmentés ; 14 compteurs ± ;
+10 phrases d'accroche (une par entrée) ; 29 écrans.
+
+Aperçu : deux polices (système + Geist Mono, cette dernière en italique pour les résumés de pli), trois
+graisses ; pastilles à contour (« prochaine session », « au redémarrage », « aucun », « 2 modèles tarifs »).
+
+## 3. Diagnostic : la cause est la ligne, pas l'espace autour
+
+La ligne de réglage porte **quatre places** — un nom, une phrase d'explication, une pastille, une commande —
+et parfois un lien en cinquième. Un écran en aligne huit à vingt-deux : la charge vient de leur multiplication.
+L'aperçu en ligne applique proprement le socle retenu (`Item` titre + description + actions, `Badge` dans le
+déclencheur de pli, `StateBadge` sur les lignes — `COMPOSANTS-SHADCN.md` §1 et §2) : il a deux fois moins
+de cadres que la maquette 05 et plus de liens orange, et il reste chargé pour la même raison. Espacer ou
+harmoniser ne suffit pas : il faut retirer des places à la ligne.
+
+Sept sources, du plus lourd au plus léger :
+1. **Les phrases d'explication** : 77,6 % des mots. Presque toutes répètent le nom (« Heure des messages —
+   L'heure devant chaque message. », « Thème — L'apparence de l'interface, claire ou sombre. »,
+   « Animations — Suit d'abord la préférence du système. »).
+2. **Les pastilles et les points** : 172. La plupart disent un état normal : « actives » ×10 dans Skills,
+   « tout répond » ×3 dans Providers, « au redémarrage » ×9 dans le pli Avancé de Model.
+3. **Les résumés de pli à trois faits**, en italique et en police de code : « 0 tâche · aucun objectif ·
+   Europe/Paris », « demander à chaque fois · 4 formes de demandes ». Une deuxième colonne de texte, en
+   face des noms.
+4. **Les voix typographiques** : quatre tailles, trois à cinq graisses, deux polices, de l'italique. Chaque
+   morceau a un costume différent, l'œil ne groupe rien.
+5. **Les sortes de commandes visibles ensemble** : dans « Model », un menu, un segmenté à cinq crans, un
+   interrupteur, un tableau et des liens.
+6. **Les cadres dans les cadres** : le volet, le pli, puis le tableau des tarifs ou l'écran ouvert
+   (mesuré : un cadre de 557 × 265 px dans le pli).
+7. **L'orange** (maquette 05) : liens (« Détails », « Réglages », « Choisir », « Vérifier »), points,
+   boutons, interrupteurs, la valeur « 19 % », le mot « hermes » dans une phrase. L'aperçu a déjà retiré
+   l'orange des liens.
+
+S'y ajoutent les dix phrases sous les titres d'entrée, que la règle du 25/11 interdit déjà (zéro phrase
+explicative).
+
+## 4. Les neuf mouvements
+
+Chaque mouvement se lit par son effet à l'écran.
+
+**E1. Une ligne = un nom + une valeur. Rien d'autre.**
+Plus de phrase sous les noms. La valeur dit l'état présent ; s'il n'y a pas d'état simple, elle dit ce
+qu'on trouve derrière. Quatre mots au plus.
+Exemples : « Agents délégués — Jusqu'à 10 en parallèle › » ; « Paramètres experts — Température, plafond… › » ;
+« Mises à jour — À jour › ».
+Si un nom reste obscur, on le renomme (règle déjà écrite : un libellé qui doit être expliqué est un libellé
+raté). S'il reste un cas vraiment difficile, un « i » ouvre une infobulle : l'app a déjà ce composant
+(`src/components/shared/info-tip.tsx`, ouvert au survol, au clavier et au tap).
+Une ligne à interrupteur, à segmenté ou à curseur garde sa commande à la place de la valeur.
+
+**E2. À droite d'une ligne, une seule chose : une valeur, ou une commande, ou une flèche. Jamais deux.**
+Effet : la pastille disparaît des lignes à interrupteur et des lignes à flèche ; « Maintenance » ne porte
+plus un interrupteur et une porte ensemble.
+
+**E3. Un pli fermé dit une seule chose.**
+Texte gris simple, quatre mots au plus (22 caractères au plus dans les huit exemples), pas d'italique, pas de
+police de code, pas de point, pas de pastille à contour.
+« Model — hermes-4-70b › », « Instructions — Par défaut › », « Memory & context — Mémoire vide › »,
+« Capabilities — 18 outils actifs › », « Permissions — Demander à chaque fois › »,
+« Automation — Aucune tâche › », « Profiles — default › », « Engine — Connecté › ».
+
+**E4. L'effet (« au redémarrage », « prochaine session ») ne s'écrit plus sur les lignes. Il se dit quand il
+compte : après le changement.**
+Effet : plus aucune pastille « au redémarrage » au repos. Quand un réglage qui attend est touché, la ligne
+du bas du volet le dit et reste affichée jusqu'au redémarrage (elle existe : `settings-panel.tsx:366`).
+Sur un écran qui a un bouton Enregistrer, la confirmation le dit (« Enregistré — au redémarrage »).
+Les trois mots d'effet du chantier sont gardés.
+
+**E5. Un état normal ne s'affiche pas. Seule l'exception a une couleur, et toujours avec un mot.**
+Effet : plus de points verts, plus de « actives » ×10, plus de « tout répond ». « NVIDIA — Clé refusée › »
+reste en rouge ; « Mise à jour disponible » en orange. Prolonge la règle déjà décidée pour le rail (un point
+seulement pour ce qui demande une action).
+
+**E6. Deux tailles de texte, une police, ni italique ni police de code au repos.**
+14 px pour les noms et les valeurs ; 12 px pour les étiquettes de groupe, les notes et les étiquettes de
+famille du rail ; le titre garde sa taille. Deux graisses (normal, demi-gras). La police de code reste
+seulement là où l'on lit ou copie un texte brut (journal du moteur, diagnostic).
+
+**E7. L'orange a trois usages : interrupteur allumé, entrée active du rail, bouton principal (un seul par
+écran).**
+Effet : portes et renvois redeviennent du texte simple avec leur flèche (› ou ↗) ; aucune valeur en orange.
+Conforme à la règle des couleurs déjà décidée (une signification par couleur).
+
+**E8. Moins de commandes visibles.**
+Au-delà de trois choix, un menu qui montre la valeur en cours (« Effort de raisonnement — Moyen ⌄ ») et non
+cinq mots côte à côte. Le segmenté reste pour deux ou trois choix qu'on bascule souvent (Thème,
+Demander / Auto, Touche Entrée). Les tableaux vivent derrière une porte (« Tarifs — 2 modèles tarifés › »).
+Un pli ouvert ne contient aucun cadre intérieur.
+
+**E9. De l'air, peu de cadres.**
+Lignes de 44 px au moins ; 24 à 32 px entre groupes ; un filet court entre les lignes (il commence au nom),
+aucun entre les groupes ; le contenu d'un pli ouvert en retrait de 12 px sous son titre ; pas de phrase
+sous le titre de l'entrée ; la recherche du rail garde sa loupe et perd son cadre (le cadre vient au clic).
+
+**E10 (facultatif — change un choix d'avant). Un écran ouvert remplace la liste.**
+Aujourd'hui l'écran s'insère sous sa ligne, dans un cadre, entre les lignes voisines. Proposition : il prend
+la place de la liste dans le volet, avec « ‹ Model » en haut pour revenir ; Échap revient.
+Pour : une seule chose à l'écran, plus de cadre dans le pli, et un retour qui vaut « Fermer ».
+Contre : on ne voit plus les lignes voisines.
+
+## 5. Avant / après — le pli « Model » (aperçu en ligne)
+
+Aujourd'hui (mesuré) : 41 morceaux de texte, 121 mots, 9 cadres, 4 tailles de texte. Chaque ligne : un nom,
+une phrase, une pastille, un lien.
+
+Demain (esquisse, estimation : 17 morceaux, 41 mots, 2 cadres — à mesurer sur l'aperçu corrigé) :
+
+```
+Model                                   hermes-4-70b  ⌃
+    Modèle de conversation               hermes-4-70b  ⌄
+    Effort de raisonnement                        Moyen  ⌄
+    Coût affiché sous les réponses                   [●]
+    Tarifs                             2 modèles tarifés  ›
+    Paramètres experts                 Température, plafond…  ›
+    Modèles auxiliaires                  Titre, résumé, vision  ›
+    Agents délégués                    Jusqu'à 10 en parallèle  ›
+    Modèles de repli                                Aucun  ›
+    Fournisseurs et clés                  3 fournisseurs  ↗
+Instructions                                      Par défaut  ›
+Memory & context                                Mémoire vide  ›
+Capabilities                              18 outils actifs  ›
+Permissions                           Demander à chaque fois  ›
+Automation                                    Aucune tâche  ›
+Profiles                                           default  ›
+Engine                                           Connecté  ›
+```
+
+## 6. Effet sur les autres entrées regardées
+
+| Entrée | Aujourd'hui | Avec les neuf mouvements |
+|---|---|---|
+| Conversations | 22 lignes à phrase, 1 984 px | 22 lignes nom + interrupteur, six groupes : environ 1 150 px (estimation) |
+| Skills | 10 lignes « ● actives » en gras et police de code, puis 5 lignes à pastille et lien orange | « Installés — 53 skills › », « Découvrir › », « Créer un skill › », « Mises à jour — À jour › », « Maintenance — Activée › », « Sources — 2 › » |
+| Providers | une carte par fournisseur, clés en police de code, « ● tout répond » | « OpenRouter — 3 clés · 12 modèles › », « ZAI — 1 clé · 4 modèles › », « NVIDIA — Clé refusée › » ; une ligne par service |
+| Appearance | 9 lignes à phrase, valeur « 19 % » en orange | 9 lignes nom + commande, valeur en gris |
+| Capabilities | pastille + renvoi sur la même ligne | « Recherche web [●] » et, en dessous, « Clé Tavily — active ↗ » |
+
+## 7. Ce que cela change des décisions d'avant
+
+- Ligne de réglage : `Item` titre + description + actions et `StateBadge` (`COMPOSANTS-SHADCN.md` §1, §2 ;
+  `SettingRow` libellé + description + badge, `COMPOSANTS.md` §B) → nom + valeur ou commande.
+  `ItemDescription` ne sert plus au repos.
+- Colonne de droite « état · commande · effet · porte » (passe 1) → une seule chose (E2).
+- Segmenté de 2 à 5 choix (`COMPOSANTS.md`, règle 1) → de 2 à 3 (E8).
+- Effet sur les lignes (passe 1 ; passe 2 « trois mots d'effet ») → après le changement (E4) ; les trois mots restent.
+- Résumé de pli en `Badge` à contour (`COMPOSANTS-SHADCN.md` §5 Hermes) → une valeur en texte gris (E3).
+- Titre d'entrée + une phrase (`EntryHeader`, `COMPOSANTS-SHADCN.md` §1 ; `UI-SECTIONS.md`) → titre seul (E9).
+- Facultatif : écran en `Card` sous sa ligne (passe B ; `COMPOSANTS-SHADCN.md` §3 n°8) → remplace la liste (E10).
+
+## 8. Ce qui ne change pas
+
+Les trois familles et le rail de dix entrées ; les plis, un seul ouvert à la fois, fermés au repos ; l'écran
+sur place, jamais de fenêtre modale ; aucun réglage retiré ni perdu (les neuf mouvements retirent de
+l'affichage, pas des réglages) ; le contraste, le focus visible, les interrupteurs nommés ; les comptes
+réels ; « pas de doublons » ; les quatre signes d'action (plein, contour, lien, lien « ↗ ») ; les étiquettes de
+groupe en 12 px gris.
+
+## 9. Risques et parades
+
+1. **Un nom technique sans sa phrase devient obscur.** Parade : renommer d'abord ; garder le « i » pour le
+   reste. Noms à revoir en premier : Jauge de contexte, Agents délégués, Modèles auxiliaires, Modèles de
+   repli, Presets, Règles du dossier.
+2. **Un résumé à un fait cache les deux autres.** Assumé : le fait le plus utile suffit, les autres sont à un clic.
+3. **Un menu déroulant cache ses options.** Parade : segmenté gardé pour deux ou trois choix fréquents.
+4. **L'effet dit après le changement surprend.** Parade : la ligne d'attente reste en bas du volet jusqu'au
+   redémarrage.
+
+## 10. Ce que cette passe n'a pas couvert
+
+Le thème clair (le gris des valeurs y est mesuré AA depuis la passe 2 : 5,76:1) ; les largeurs sous 1200 px ;
+l'infobulle au doigt ; les 28 écrans non ouverts ; le contenu des écrans secondaires (ils suivront la même
+ligne) ; les états de la passe C. Les chiffres « après » sont des estimations : ils se mesureront avec le
+même relevé sur l'aperçu corrigé (objectif pour « Model » ouvert : 20 morceaux, 45 mots, 3 cadres, 2 tailles).
+
+## 11. Repéré au passage (hors sujet)
+
+- L'aperçu en ligne ne montre pas les étiquettes de famille « Ajouts » et « Application » dans le rail
+  (décision de l'arbre v4) : écart de fidélité à corriger quand le rail est repris.
+- Jusqu'au 09/12, les documents du dossier `parametres-v7`, la maquette 05, ses générateurs et ses quinze
+  partiels n'étaient pas enregistrés dans git (le commit 213 ne contient que les composants).
+
+## 12. Suite
+
+1. Verdict de l'utilisatrice sur les neuf mouvements (et le dixième).
+2. Corriger l'aperçu « Hermes » en premier : un pli avant / après, mesuré.
+3. Les neuf autres entrées, puis la passe C (les états), puis l'UI réelle.

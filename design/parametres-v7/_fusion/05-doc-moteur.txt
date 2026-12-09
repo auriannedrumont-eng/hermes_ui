@@ -1,0 +1,257 @@
+Le relevé est complet et vérifié par script (123/123 pages, 0 absence). Voici le livrable.
+
+**Méthode** : 309 fichiers sous `website/docs/user-guide` = 186 fiches de skills (bundled/optional, pas des features) + **123 pages** features/référence, toutes traitées. Surface croisée avec `gateway-contract.openrpc.json` (264 méthodes, 16 requêtes serveur, 79 notifications), `toolsets.py` (racine du clone, pas `tools/toolsets.py`), 45 outils enregistrés par AST + boucles kanban/feishu/xai, et l'écran réel (`src/components/settings/`, `src/lib/settings.ts` 25 clés, `SETTINGS_ALLOWED_KEYS` 11).
+
+**Preuve clé sur `config.get/set`** : `gateway/session_config.py:50-51` n'exporte que `display`, `approvals`, `paste_collapse_*` (+`voice.record_key/submit_mode` l.60) ; clés lisables l.92-110 (`full, mtime, reasoning, fast, service_tier, daybreak, skin, theme, indicator, details_mode, approvals.mode, project, profile, voice, busy, verbose, yolo, show_reasoning`) ; `config.set` (`gateway/session_tui_config.py:187-218`) n'écrit que fast/personality/approvals.mode/daybreak/3 toggles display/voice_chat_mode + clés display de `_set_display` (l.76-115). Tout le reste = `config.yaml` au redémarrage.
+
+## A. Pages features/ (56)
+- ACP Host Integration | hors_perimetre | - | website/docs/user-guide/features/acp.md:9 | éditeur externe ; toolset hermes-acp
+- API Server (:8642 OpenAI-compatible) | hors_perimetre | - | features/api-server.md:19 | frontend tiers ; absent de la pile
+- Batch Processing | hors_perimetre | - | features/batch-processing.md:9 | outil dev/eval
+- Bot Screen | hors_perimetre | - | features/bot-screen.md:3 | v4 l.226 ; RPC display.* ×9
+- Browser Automation | dans_l_arbre | Hermes › Capabilities › Browser | features/browser.md:1 | [+] ; outils browser_* (tools/browser_use_cli.py:1047), toolset browser, config browser.*, RPC browser.manage ; « off » = toolset (tools.configure)
+- Built-in Plugins | dans_l_arbre | Ajouts › Connectors › Plugins & extensions | features/built-in-plugins.md:43 | plugins.enabled ; RPC plugins.manage
+- Code Execution (execute_code) | MANQUANT | Hermes › Capabilities › Terminal & files | features/code-execution.md:1 | outil tools/code_execution_tool.py:949, toolset code_execution, config code_execution.* → config.yaml
+- Codex App-Server Runtime | hors_perimetre | - | features/codex-app-server-runtime.md:5 | runtime alternatif
+- Computer Use | dans_l_arbre | Hermes › Capabilities › Browser | features/computer-use.md:484 | outil tools/computer_use_tool.py:12 ; config computer_use.{permission_mode,autostart,cua_telemetry,backend} → config.yaml
+- Context Files (AGENTS.md…) | dans_l_arbre | Hermes › Instructions › Project instructions | features/context-files.md:11 | [+] ; dossier de session ; context_file_max_chars → config.yaml
+- Context References (@file/@diff/@url) | dans_l_app | Application › Conversations › Composer | features/context-references.md:13 | syntaxe compositeur ; RPC file.attach/image.attach/pdf.attach/complete.path
+- Credential Pools | dans_l_app | Ajouts › Providers › Model providers | features/credential-pools.md:9 | [E] ; app providers-section.tsx:56-58 ; credential_pool_strategies → config.yaml
+- Passwords & Logins (vault) | dans_l_arbre | Hermes › Permissions › Saved logins | features/credential-vault.md:1 | [+] ; RPC vault.* ×8 + requêtes serveur vault.code/save_login/unlock_prompt
+- Scheduled Tasks (cron) | dans_l_arbre | Hermes › Automation › Scheduled jobs | features/cron.md:11 | [+] ; RPC cron.manage ×5 actions + notif cron.changed ; outil tools/cronjob_tools.py:1278 ; config cron.* → config.yaml
+- Curator | dans_l_arbre | Ajouts › Skills › Maintenance | features/curator.md:49 | [+] ; curator.* → config.yaml ; aux auxiliary.curator
+- Subagent Delegation | dans_l_arbre | Hermes › Model › Subagents | features/delegation.md:802 | [+] ; RPC delegation.status/pause, subagent.* ×5, spawn_tree.*, agents.list ; delegation.* → config.yaml
+- Deliverable Mode | hors_perimetre | - | features/deliverable-mode.md:9 | messagerie ; Web = Artifacts
+- Document Extraction | dans_l_arbre | Hermes › Capabilities › Terminal & files | features/document-extraction.md:9 | comportement read_file ; security.allow_lazy_installs
+- Extending the Dashboard | hors_perimetre | - | features/extending-the-dashboard.md:9 | dashboard amont
+- Fallback Providers | MANQUANT | Hermes › Model › Advanced parameters | features/fallback-providers.md:457 | fallback_providers + auxiliary.<task>.fallback_chain + delegation.fallback_providers → config.yaml ; aucune ligne
+- Persistent Goals (/goal) | dans_l_arbre | Hermes › Automation › Loops & heartbeats | features/goals.md:9 | [+] ; RPC session.control + session.control.read + notif session.control.update ; goals.max_turns, auxiliary.goal_judge
+- Session Heartbeats (/heartbeat) | dans_l_arbre | Hermes › Automation › Loops & heartbeats | features/heartbeat.md:5 | [+] ; RPC session.control
+- Honcho Memory | dans_l_arbre | Ajouts › Connectors › Plugins & extensions | features/honcho.md:9 | plugin catalog ; memory.provider → config.yaml
+- Event Hooks (gateway/shell/outbound) | MANQUANT | Ajouts › Connectors › Plugins & extensions | features/hooks.md:20 | hooks/<name>/HOOK.yaml, hooks.shell, hooks.outbound → config.yaml ; bureau : System › Shell hooks ; aucune ligne
+- Image Generation | dans_l_arbre | Hermes › Capabilities › Vision & image generation | features/image-generation.md:49 | [P] ; outil tools/image_generation_tool.py:1064 ; image_gen.{provider,model} → config.yaml ; RPC image.generate
+- Kanban Multi-Gateway | hors_perimetre | - | features/kanban-multi-gateway.md:3 | kanban
+- Kanban tutorial | hors_perimetre | - | features/kanban-tutorial.md:1 | kanban
+- Kanban worker lanes | hors_perimetre | - | features/kanban-worker-lanes.md:3 | kanban
+- Kanban | hors_perimetre | - | features/kanban.md:9 | toolset kanban (13 outils tools/kanban_tools.py:1332)
+- Language Packs | dans_l_arbre | Application › General › Language | features/language-packs.md:9 | [+] ; RPC i18n.languages/catalog ; display.language → config.yaml ; ⚠ langue du MOTEUR, l'app a la sienne
+- Recurring Loops (/loop) | dans_l_arbre | Hermes › Automation › Loops & heartbeats | features/loops.md:9 | [+] ; RPC session.control ; loops.* → config.yaml
+- LSP | MANQUANT | Hermes › Capabilities › Terminal & files | features/lsp.md:254 | lsp.* → config.yaml ; CLI hermes lsp ; aucune ligne
+- MCP | dans_l_arbre | Ajouts › Connectors › MCP servers | features/mcp.md:482 | [E] ; RPC mcp.catalog, mcp.servers.add/list/remove/test/status/set_api_key, oauth ×4, reload.mcp ; app extensions-section.tsx
+- Memory Providers | MANQUANT | Hermes › Memory & context › Memory | features/memory-providers.md:45 | memory.provider → config.yaml ; plugins catalog ; l'arbre Memory [E] ignore le choix du provider
+- Persistent Memory | dans_l_arbre | Hermes › Memory & context › Memory | features/memory.md:283 | [E] ; outil tools/memory_tool.py:469 ; memory.*, auxiliary.background_review.* → config.yaml ; RPC learning.frames/detail/edit/delete (/journey) ; app memory-card.tsx
+- Mixture of Agents | MANQUANT | Hermes › Model › Main model | features/mixture-of-agents.md:9 | moa.presets → config.yaml ; provider virtuel via model.options ; bureau : Model › Mixture of Agents
+- Features Overview | - | - | features/overview.md:7 | index
+- Personality & SOUL.md | dans_l_arbre | Hermes › Instructions › Personality & style | features/personality.md:212 | [+] ; SOUL.md ; agent.personalities → config.yaml ; RPC config.set personality (session_tui_config.py:200), profiles.configure soul
+- Pets | hors_perimetre | - | features/pets.md:7 | mascottes ; RPC pet.* ×15
+- Plugin Catalog | dans_l_arbre | Ajouts › Connectors › Plugins & extensions | features/plugin-catalog.md:1 | [E] ; RPC plugins.catalog.lookup, plugins.manage (13 actions)
+- Plugins | dans_l_arbre | Ajouts › Connectors › Plugins & extensions | features/plugins.md:422 | [E] ; plugins.{enabled,disabled,isolation,auto_update_check_hours} → config.yaml
+- Provider Routing | MANQUANT | Ajouts › Providers › Model providers | features/provider-routing.md:17 | provider_routing.* → config.yaml ; OpenRouter seulement
+- Skills System | dans_l_arbre | Ajouts › Skills ×6 | features/skills.md:714 | [+]×6 ; RPC skills.manage (list/search/install/browse/inspect), skills.reload, notif skills.changed ; skills.* → config.yaml
+- Skins & Themes | hors_perimetre | - | features/skins.md:7 | terminal ; RPC config.get/set skin
+- Spotify | dans_l_arbre | Ajouts › Connectors › Plugins & extensions | features/spotify.md:3 | plugin catalog
+- Subscription Proxy | hors_perimetre | - | features/subscription-proxy.md:9 | apps tierces
+- Nous Tool Gateway | dans_l_app | Ajouts › Providers › Service keys | features/tool-gateway.md:19 | choix « Nous Subscription » par outil ; RPC billing.*, subscription.*, free_tier.*, usage.bars
+- Tool Search | MANQUANT | Hermes › Capabilities | features/tool-search.md:1 | tools.tool_search.* → config.yaml ; bureau : Tools & Keys
+- Tools & Toolsets | dans_l_arbre | Hermes › Capabilities › Terminal & files | features/tools.md:67 | [+] ; backends local/docker/ssh/modal/daytona/vercel_sandbox ; terminal.* → config.yaml ; RPC tools.list/configure, toolsets.list
+- Voice & TTS | dans_l_arbre | Application › Conversations › Voice | features/tts.md:46 | [P] ; tts.*/stt.* → config.yaml ; RPC voice.toggle/tts/record ; ⚠ providers TTS = moteur (Providers › Service keys), l'arbre place Voice dans l'app
+- Vision & Image Paste | dans_l_arbre | Hermes › Capabilities › Vision & image generation | features/vision.md:9 | [P] ; outil tools/vision_tools.py:1036 ; vision.*, auxiliary.vision → config.yaml ; RPC image.attach*, clipboard.paste, pdf.attach
+- Voice Mode | dans_l_arbre | Application › Conversations › Voice | features/voice-mode.md:32 | [P] ; voice.* → config.yaml ; RPC voice.* + notif voice.*
+- Wake Word | MANQUANT | Application › Conversations › Voice | features/wake-word.md:144 | wake_word.* → config.yaml ; RPC wake.start/stop/pause/resume/feed/status + notif wake.detected ; aucune ligne
+- Hermes Web Dashboard | hors_perimetre | - | features/web-dashboard.md:119 | dashboard amont ≠ Hermes Web
+- Web Search & Extract | dans_l_arbre | Hermes › Capabilities › Web search | features/web-search.md:21 | [P] ; outils tools/web_tools.py:564 ; web.* → config.yaml ; clés → Service keys ; security.website_blocklist
+- X (Twitter) Search | MANQUANT | Hermes › Capabilities › Web search | features/x-search.md:9 | outil tools/x_search_tool.py:339, toolset off par défaut (toolsets.py:74) ; XAI_API_KEY
+
+## B. Pages référence racine + secrets/ + egress/ (31)
+- Backup & Transfer | hors_perimetre | - | backup-and-transfer.md:8 | Cloud Nous ; local = CLI `hermes backup`, 0 RPC ; couvert par Import & export
+- Bot Mode | hors_perimetre | - | bot-mode.md:7 | bots ; RPC groups.*/bot_relay.* existent mais hors périmètre
+- Checkpoints & /rollback | dans_l_arbre | Hermes › Permissions › Checkpoints | checkpoints-and-rollback.md:86 | checkpoints.{enabled,max_snapshots,max_total_size_mb,max_file_size_mb,auto_prune,retention_days} → config.yaml ; RPC rollback.list/diff/restore ; /undo
+- CLI | hors_perimetre | - | cli.md:19 | terminal ; display.* CLI
+- Configuring Models | dans_l_arbre | Hermes › Model | configuring-models.md:24 | Main model [E], Reasoning effort [E], Advanced parameters [P], Auxiliary models [+] ; RPC model.options/save_key
+- Hermes Desktop | hors_perimetre | - | desktop.md:445 | app Electron ; ses pages Settings (Model/Workspace/Safety/Memory & Context/Voice/Chat/Advanced/Tools & Keys/Gateways/Web Access) = référence des réglages possibles
+- Docker | hors_perimetre | - | docker.md:1 | déploiement
+- Egress proxy (index) | hors_perimetre | - | egress/index.md:1 | déploiement
+- iron-proxy | hors_perimetre | - | egress/iron-proxy.md:3 | v4 l.226
+- Network egress isolation | hors_perimetre | - | egress/network-isolation.md:3 | déploiement
+- Git Worktrees | hors_perimetre | - | git-worktrees.md:9 | CLI ; delegation.worktree_isolation déjà dans Subagents
+- Import from Other Agents | dans_l_arbre | Hermes › Profiles › Import & export | import-from-other-agents.md:9 | [+] ; CLI commandeMoteur ; RPC session.foreign.list/preview/import
+- Local Models | dans_l_arbre | Ajouts › Providers › Local models | local-models.md:148 | [+] ; local_runtime.*, providers.llamacpp → config.yaml ; ⚠ l'arbre dit « Custom/LM Studio/Ollama », la doc décrit UN runtime llama.cpp géré par le moteur
+- Managed Scope | hors_perimetre | - | managed-scope.md:7 | fleet ; config.set refuse les clés gérées (session_tui_config.py:345)
+- Desktop → Many Instances | dans_l_app | Application › System › Connection | multi-connection-desktop.md:23 | app agent-motor-card.tsx (autre poste / relier / code d'accès) ; RPC connection.respond, agents.list
+- Many Gateways at Once | hors_perimetre | - | multi-profile-gateways.md:1 | serveur
+- Profile Distributions | dans_l_arbre | Hermes › Profiles › Import & export | profile-distributions.md:9 | [+] ; CLI hermes profile install/update/export/import ; RPC profiles.*
+- Profiles | dans_l_arbre | Hermes › Profiles › Agent profiles | profiles.md:9 | [+] ; RPC profiles.list/create/configure/describe/get_asset/set_asset
+- Remote Config | hors_perimetre | - | remote-config.md:7 | fleet/Cloud
+- Bitwarden Secrets Manager | dans_l_app | Hermes › Permissions › Saved logins | secrets/bitwarden.md:1 | secrets.bitwarden.* → config.yaml ; ⚠ sources de clés API ≠ coffre de logins
+- Command Helper Secret Source | dans_l_app | Hermes › Permissions › Saved logins | secrets/command.md:1 | secrets.command.command → config.yaml
+- Secrets (index) | dans_l_app | Hermes › Permissions › Saved logins | secrets/index.md:1 | secrets.{sources,preserve_existing} → config.yaml ; libellé à valider
+- 1Password (source) | dans_l_app | Hermes › Permissions › Saved logins | secrets/onepassword.md:1 | secrets.onepassword.* → config.yaml ; vault.sources le liste aussi comme gestionnaire
+- Security | dans_l_arbre | Hermes › Permissions › Rules & blocklist | security.md:24 | [+] ; approvals.* (mode, timeout, cron_mode, single_query_mode, unattended_mode, approvers, deny, smart_policy, denial_breaker_threshold, mcp_reload_confirm, destructive_slash_confirm) + command_allowlist + security.website_blocklist → config.yaml ; RPC config.get/set approvals.mode, approval.pending/received/respond
+- Session storage recovery | hors_perimetre | - | session-storage-recovery.md:5 | dépannage ; l'app a son vidage
+- Sessions | MANQUANT | Application › Data & Privacy › History | sessions.md:392 | RPC session.list/resume/branch/archive/set_hidden/title/delete/undo/usage/context_breakdown/compress, foreign.* ; sessions.{auto_prune,retention_days,auto_archive,max_export_messages} → config.yaml ; l'arbre n'a que History [P] et Export & delete [P] Markdown — export jsonl/html/trace, pin, prune/autoprune, branch, import Codex/Claude sans ligne
+- Switching to a Source Install | hors_perimetre | - | switching-to-source.md:5 | installation
+- TUI | hors_perimetre | - | tui.md:9 | terminal ; display.details_mode/sections/mouse_tracking
+- Which File Does What? | dans_l_arbre | Hermes › Instructions | which-file-does-what.md:11 | page repère
+- Windows (Native) | hors_perimetre | - | windows-native.md:1 | installation
+- Windows (WSL2) | hors_perimetre | - | windows-wsl-quickstart.md:1 | installation
+
+## C. configuration.md — 39 sections
+- Directory Structure / Managing / Precedence | hors_perimetre | - | configuration.md:19 | guide fichiers
+- Runtime Limits | hors_perimetre | - | configuration.md:96 | serveur Linux
+- Database Settings | hors_perimetre | - | configuration.md:132 | exploitation
+- Update Behavior | dans_l_arbre | Hermes › Engine › Version & updates | configuration.md:212 | [E] ; app agent-motor-card.tsx
+- Terminal Backend Configuration | dans_l_arbre | Hermes › Capabilities › Terminal & files | configuration.md:263 | terminal.backend → config.yaml
+- Skill Settings | dans_l_arbre | Ajouts › Skills › Sources & bundles | configuration.md:873 | skills.* → config.yaml
+- Memory Configuration | dans_l_arbre | Hermes › Memory & context › Memory | configuration.md:946 | memory.* → config.yaml
+- Context File Truncation | dans_l_arbre | Hermes › Instructions › Project instructions | configuration.md:959 | context_file_max_chars
+- File Read Safety / Tool Output Truncation | dans_l_arbre | Hermes › Permissions › Rules & blocklist | configuration.md:979 | security + tool_output_truncation + hooks.output_spill
+- Global Toolset Disable | dans_l_arbre | Hermes › Capabilities | configuration.md:1043 | agent.disabled_toolsets → config.yaml ; RPC tools.configure = équivalent live
+- Git Worktree Isolation | hors_perimetre | - | configuration.md:1070 | CLI
+- Context Compression | dans_l_arbre | Hermes › Memory & context › Auto-summary | configuration.md:1097 | [E] seuil ; reste (tail_mode, protect_*, idle_compact_after_seconds, prepare_ahead, hygiene_*) → config.yaml ; RPC session.compress ; app hermes-section.tsx:204-213
+- Gateway Lease / Loop Guard / Restart Drain / Stall / Reconnect / Agent Cache | hors_perimetre | - | configuration.md:1241 | serveur
+- Context Engine (context.engine) | MANQUANT | Ajouts › Connectors › Plugins & extensions | configuration.md:1371 | plugin → config.yaml ; bureau : Memory & Context
+- Iteration / Wall-Clock / Verify-on-Stop / Loop Guardrails / Execution-Discipline / Tool-Use Enforcement | MANQUANT | Hermes › Model › Advanced parameters | configuration.md:1391 | agent.max_turns, verify_on_stop… → config.yaml ; pliage Expert
+- Standing Goals | dans_l_arbre | Hermes › Automation › Loops & heartbeats | configuration.md:1459 | voir goals
+- API Timeouts / Streaming | hors_perimetre | - | configuration.md:1470 | serveur
+- Context Pressure Warnings | hors_perimetre | - | configuration.md:1515 | CLI/messagerie
+- Credential Pool Strategies | dans_l_app | Ajouts › Providers › Model providers | configuration.md:1540 | app providers-section.tsx:56-58
+- Prompt caching | hors_perimetre | - | configuration.md:1552 | always-on
+- Auxiliary Models | dans_l_arbre | Hermes › Model › Auxiliary models | configuration.md:1611 | [+] ; auxiliary.* → config.yaml (refusé par config.get) ; CLI hermes model
+- Reasoning Effort / text_verbosity / Daybreak / Overrides | dans_l_arbre | Hermes › Model › Reasoning effort | configuration.md:2052 | [E] ; RPC config.get/set reasoning, daybreak
+- Fast Mode (service_tier) | MANQUANT | Hermes › Model › Advanced parameters | configuration.md:2189 | agent.service_tier → config.yaml ; RPC config.get/set fast, service_tier ; aucune ligne
+- TTS Configuration | dans_l_arbre | Application › Conversations › Voice | configuration.md:2358 | tts.*
+- Display Settings (~30 clés) | hors_perimetre | - | configuration.md:2405 | CLI/TUI ; config.set n'accepte que theme/indicator/details_mode/skin/focus + 3 toggles (session_tui_config.py:76-115)
+- File-mutation verifier | dans_l_arbre | Hermes › Permissions › Rules & blocklist | configuration.md:2476 | display.file_mutation_verifier
+- UI language | dans_l_arbre | Application › General › Language | configuration.md:2507 | langue du MOTEUR ; i18n.*
+- Focus / Status-bar / Footer / Per-platform progress | hors_perimetre | - | configuration.md:2535 | CLI/TUI
+- Privacy (redact_pii) | MANQUANT | Application › Data & Privacy › Data sharing | configuration.md:2628 | privacy.redact_pii → config.yaml ; y ranger aussi computer_use.cua_telemetry, diagnostics.share_nous, shared_metrics.set/status
+- Speech-to-Text | dans_l_arbre | Application › Conversations › Voice | configuration.md:2658 | stt.*
+- Voice Mode (voice.*) | dans_l_arbre | Application › Conversations › Voice | configuration.md:2785 | RPC voice.toggle
+- Group Chat Isolation / Hosted-Room / DM / Quick Commands / Human Delay | hors_perimetre | - | configuration.md:2846 | messagerie
+- Code Execution | MANQUANT | Hermes › Capabilities › Terminal & files | configuration.md:3001 | voir A
+- Web Search Backends | dans_l_arbre | Hermes › Capabilities › Web search | configuration.md:3019 | web.*
+- Browser (browser.*) | dans_l_arbre | Hermes › Capabilities › Browser | configuration.md:3068 | browser.*
+- Timezone | MANQUANT | Hermes › Engine | configuration.md:3134 | timezone (IANA) → config.yaml ; cron + prompt ; aucune ligne
+- Discord | hors_perimetre | - | configuration.md:3148 | messagerie
+- Security / Blocklist / Smart Approvals / Deny / Smart policy | dans_l_arbre | Hermes › Permissions › Rules & blocklist | configuration.md:3165 | voir security.md
+- Checkpoints | dans_l_arbre | Hermes › Permissions › Checkpoints | configuration.md:3266 | voir B
+- Delegation | dans_l_arbre | Hermes › Model › Subagents | configuration.md:3277 | voir A
+- Clarify (agent.clarify_timeout) | MANQUANT | Hermes › Model › Advanced parameters | configuration.md:3344 | → config.yaml ; RPC clarify.lock + requête serveur clarify
+- Context Files (SOUL/AGENTS) | dans_l_arbre | Hermes › Instructions | configuration.md:3355 | voir A
+- Working Directory (terminal.cwd) | dans_l_arbre | Application › Conversations › Projects & folders | configuration.md:3379 | RPC session.cwd.set, projects.add_folder, project.facts
+- Network (force_ipv4) | hors_perimetre | - | configuration.md:3396 | serveur
+- Onboarding | hors_perimetre | - | configuration.md:3407 | bureau ; RPC onboarding.*
+- Webapp (webapp.*) | dans_l_app | Application › System › Connection | configuration.md:3422 | port 9140 posé par le lanceur ; app system-section
+- Dashboard (dashboard.*) | hors_perimetre | - | configuration.md:3443 | amont
+
+## D. Pages messaging/ (34) — toutes hors_perimetre
+- A2A | hors_perimetre | - | messaging/a2a.md:3 | toolset a2a (plugins/platforms/a2a/tools.py)
+- BlueBubbles | hors_perimetre | - | messaging/bluebubbles.md:1 | messagerie
+- Buzz | hors_perimetre | - | messaging/buzz.md:1 | messagerie
+- DingTalk | hors_perimetre | - | messaging/dingtalk.md:1 | messagerie
+- Discord | hors_perimetre | - | messaging/discord.md:1 | toolsets discord/discord_admin (tools/discord_tool.py:656)
+- Email | hors_perimetre | - | messaging/email.md:1 | messagerie
+- Feishu / Lark | hors_perimetre | - | messaging/feishu.md:1 | toolsets feishu_doc/feishu_drive
+- Google Chat | hors_perimetre | - | messaging/google_chat.md:1 | messagerie
+- Home Assistant | hors_perimetre | - | messaging/homeassistant.md:3 | plugin catalog
+- Messaging Gateway (index) | hors_perimetre | - | messaging/index.md:1 | v4 l.226
+- IRC | hors_perimetre | - | messaging/irc.md:1 | messagerie
+- LINE | hors_perimetre | - | messaging/line.md:1 | messagerie
+- Matrix | hors_perimetre | - | messaging/matrix.md:1 | messagerie
+- Mattermost | hors_perimetre | - | messaging/mattermost.md:1 | messagerie
+- MS Graph Webhook Listener | hors_perimetre | - | messaging/msgraph-webhook.md:1 | messagerie
+- ntfy | hors_perimetre | - | messaging/ntfy.md:1 | messagerie
+- Open WebUI | hors_perimetre | - | messaging/open-webui.md:9 | via API server
+- Photon iMessage | hors_perimetre | - | messaging/photon.md:1 | messagerie
+- QQ Bot | hors_perimetre | - | messaging/qqbot.md:1 | messagerie
+- Raft | hors_perimetre | - | messaging/raft.md:1 | messagerie
+- Hermes Relay | hors_perimetre | - | messaging/relay.md:9 | v4 l.226
+- Signal | hors_perimetre | - | messaging/signal.md:1 | messagerie
+- SimpleX | hors_perimetre | - | messaging/simplex.md:1 | messagerie
+- Slack | hors_perimetre | - | messaging/slack.md:1 | messagerie
+- SMS (Twilio) | hors_perimetre | - | messaging/sms.md:1 | messagerie
+- Teams Meetings | hors_perimetre | - | messaging/teams-meetings.md:5 | plugin teams_pipeline
+- Microsoft Teams | hors_perimetre | - | messaging/teams.md:1 | messagerie
+- Telegram | hors_perimetre | - | messaging/telegram.md:1 | messagerie
+- Webhooks entrants | hors_perimetre | - | messaging/webhooks.md:9 | plateforme webhook :8644, `hermes webhook subscribe` ; v4 l.203 « NON PROUVÉ » → requalifier en hors_périmètre messagerie (pas MANQUANT)
+- WeCom Callback | hors_perimetre | - | messaging/wecom-callback.md:1 | messagerie
+- WeCom | hors_perimetre | - | messaging/wecom.md:1 | messagerie
+- Weixin | hors_perimetre | - | messaging/weixin.md:1 | messagerie
+- WhatsApp Business Cloud | hors_perimetre | - | messaging/whatsapp-cloud.md:1 | messagerie
+- WhatsApp (Baileys) | hors_perimetre | - | messaging/whatsapp.md:1 | messagerie
+- Yuanbao | hors_perimetre | - | messaging/yuanbao.md:5 | Labs
+
+## E. Toolsets (`F:\hermes_web\hermes-agent\toolsets.py`, racine — `tools/toolsets.py` n'existe pas)
+- web | dans_l_arbre | Hermes › Capabilities › Web search | toolsets.py:72 | web_search, web_extract
+- search | dans_l_arbre | Hermes › Capabilities › Web search | toolsets.py:73 | web_search seul
+- x_search | MANQUANT | Hermes › Capabilities › Web search | toolsets.py:74 | off par défaut, clé xAI
+- vision | dans_l_arbre | Hermes › Capabilities › Vision & image generation | toolsets.py:82 | vision_analyze
+- video | MANQUANT | Hermes › Capabilities › Vision & image generation | toolsets.py:83 | video_analyze opt-in
+- image_gen | dans_l_arbre | Hermes › Capabilities › Vision & image generation | toolsets.py:84 | image_generate
+- video_gen | MANQUANT | Hermes › Capabilities › Vision & image generation | toolsets.py:85 | video_generate, xai_video_edit/extend ; aucune page doc utilisateur
+- computer_use | dans_l_arbre | Hermes › Capabilities › Browser | toolsets.py:92 | computer_use
+- terminal | dans_l_arbre | Hermes › Capabilities › Terminal & files | toolsets.py:98 | terminal, process_manage
+- skills | dans_l_arbre | Ajouts › Skills | toolsets.py:99 | skills_list, skill_view, skill_manage
+- browser | dans_l_arbre | Hermes › Capabilities › Browser | toolsets.py:108 | browser_exec/cdp/dialog/vault
+- cronjob | dans_l_arbre | Hermes › Automation › Scheduled jobs | toolsets.py:113 | cronjob_manage
+- file | dans_l_arbre | Hermes › Capabilities › Terminal & files | toolsets.py:118 | read_file, write_file, patch, search_files
+- tts | dans_l_arbre | Application › Conversations › Voice | toolsets.py:123 | text_to_speech
+- todo | MANQUANT | Hermes › Capabilities | toolsets.py:124 | todo_list
+- memory | dans_l_arbre | Hermes › Memory & context › Memory | toolsets.py:125 | memory
+- context_engine | MANQUANT | Ajouts › Connectors › Plugins & extensions | toolsets.py:126 | config context.engine
+- session_search | MANQUANT | Hermes › Memory & context › Memory | toolsets.py:127 | l'arbre Memory ne le nomme pas
+- connections | dans_l_arbre | Ajouts › Connectors › Add connector | toolsets.py:128 | manage_connections ; RPC connectors.*
+- project | hors_perimetre | - | toolsets.py:129 | desktop_project (bureau)
+- bot_room | hors_perimetre | - | toolsets.py:130 | group chat
+- desktop_ui | hors_perimetre | - | toolsets.py:135 | 12 outils bureau
+- onboarding | hors_perimetre | - | toolsets.py:142 | setup_beat
+- catalog | dans_l_arbre | Ajouts › Connectors › Add connector | toolsets.py:145 | manage_catalog (bureau)
+- clarify | MANQUANT | Hermes › Model › Advanced parameters | toolsets.py:150 | agent.clarify_timeout
+- code_execution | MANQUANT | Hermes › Capabilities › Terminal & files | toolsets.py:151 | execute_code
+- delegation | dans_l_arbre | Hermes › Model › Subagents | toolsets.py:152 | delegate_task
+- kanban | hors_perimetre | - | toolsets.py:153 | 13 outils
+- discord / discord_admin | hors_perimetre | - | toolsets.py:163 | messagerie
+- feishu_doc / feishu_drive | hors_perimetre | - | toolsets.py:165 | messagerie
+- debugging / safe | MANQUANT | Hermes › Capabilities | toolsets.py:169 | composites ; aucune ligne
+- coding | MANQUANT | Hermes › Capabilities | toolsets.py:176 | posture auto (agent/coding_context.py) ; app : mode Code = consigne seulement
+- hermes-acp | hors_perimetre | - | toolsets.py:186 | éditeur
+- hermes-api-server | hors_perimetre | - | toolsets.py:191 | API server
+- hermes-cli | dans_l_arbre | Hermes › Capabilities | toolsets.py:196 | bundle = _HERMES_CORE_TOOLS
+- hermes-cron | dans_l_arbre | Hermes › Automation › Scheduled jobs | toolsets.py:200 | bundle cron
+- hermes-<plateforme> ×18 + hermes-gateway | hors_perimetre | - | toolsets.py:201 | messagerie
+- a2a (plugin) | hors_perimetre | - | plugins/platforms/a2a/tools.py | toolset a2a
+- google_meet (bundled) | hors_perimetre | - | plugins/google_meet/__init__.py | toolset google_meet
+- mcp-<server> / plugin toolsets | dans_l_arbre | Ajouts › Connectors › MCP servers | toolsets.py:297 | dynamiques
+
+## F. Outils enregistrés (`tools/*.py`, 45 par AST + boucles)
+- web_search / web_extract | dans_l_arbre | Hermes › Capabilities › Web search | tools/web_tools.py:564 | web
+- vision_analyze | dans_l_arbre | Hermes › Capabilities › Vision & image generation | tools/vision_tools.py:1036 | vision
+- video_analyze | MANQUANT | Hermes › Capabilities › Vision & image generation | tools/vision_tools.py:1198 | video
+- image_generate | dans_l_arbre | Hermes › Capabilities › Vision & image generation | tools/image_generation_tool.py:1064 | image_gen
+- video_generate / xai_video_edit / xai_video_extend | MANQUANT | Hermes › Capabilities › Vision & image generation | tools/video_generation_tool.py:383 ; tools/xai_video_tools.py:123 | video_gen ; pas de page doc
+- browser_exec / browser_cdp / browser_dialog / browser_vault | dans_l_arbre | Hermes › Capabilities › Browser | tools/browser_use_cli.py:1047 ; browser_cdp_tool.py:504 ; browser_dialog_tool.py:97 ; browser_vault_tool.py:1317 | browser
+- computer_use | dans_l_arbre | Hermes › Capabilities › Browser | tools/computer_use_tool.py:12 | computer_use
+- terminal / process_manage | dans_l_arbre | Hermes › Capabilities › Terminal & files | tools/terminal_tool.py:1879 ; tools/process_registry.py:2707 | RPC process.list/kill/stop, agents.list
+- read_file / write_file / patch / search_files | dans_l_arbre | Hermes › Capabilities › Terminal & files | tools/file_tools.py:1446 | file
+- execute_code | MANQUANT | Hermes › Capabilities › Terminal & files | tools/code_execution_tool.py:949 | code_execution
+- skills_list / skill_view / skill_manage | dans_l_arbre | Ajouts › Skills | tools/skills_tool.py:774 ; :806 ; tools/skill_manager_tool.py:954 | skills
+- memory | dans_l_arbre | Hermes › Memory & context › Memory | tools/memory_tool.py:469 | memory
+- session_search | MANQUANT | Hermes › Memory & context › Memory | tools/session_search_tool.py:954 | session_search
+- todo_list | MANQUANT | Hermes › Capabilities | tools/todo_tool.py:333 | todo
+- text_to_speech | dans_l_arbre | Application › Conversations › Voice | tools/tts_tool.py:688 | tts
+- clarify | MANQUANT | Hermes › Model › Advanced parameters | tools/clarify_tool.py:218 | RPC clarify.lock + requête serveur clarify
+- delegate_task | dans_l_arbre | Hermes › Model › Subagents | tools/delegate_tool.py:1000 | delegation
+- cronjob_manage | dans_l_arbre | Hermes › Automation › Scheduled jobs | tools/cronjob_tools.py:1278 | cronjob
+- manage_connections / manage_catalog | dans_l_arbre | Ajouts › Connectors › Add connector | tools/connectors/tool.py:149 ; :167 | connections / catalog
+- x_search | MANQUANT | Hermes › Capabilities › Web search | tools/x_search_tool.py:339 | x_search
+- desktop_project | hors_perimetre | - | tools/project_tools.py:165 | project (bureau)
+- read_terminal / close_terminal / desktop_preview / drive_preview / annotate_preview / read_window_below / focus_pane / react_to_message / gui_tour / show_tip / set_theme | hors_perimetre | - | tools/preview_tool.py:73 ; drive_preview_tool.py:145 ; annotate_preview_tool.py:87 ; read_window_tool.py:42 ; focus_pane_tool.py:25 ; react_to_message_tool.py:119 ; tour_tool.py:154 ; tip_tool.py:77 ; set_theme_tool.py:91 ; read_terminal_tool.py:76 ; close_terminal_tool.py:47 | desktop_ui (bureau)
+- setup_beat | hors_perimetre | - | tools/setup_beat_tool.py:210 | onboarding
+- kanban_* ×13 | hors_perimetre | - | tools/kanban_tools.py:1332 | kanban
+- discord / discord_admin | hors_perimetre | - | tools/discord_tool.py:656 | messagerie
+- feishu_doc_read / feishu_drive_* ×4 | hors_perimetre | - | tools/feishu_doc_tool.py:67 ; tools/feishu_drive_tool.py:192 | messagerie
+- mcp tool registration (mcp-<server>) | dans_l_arbre | Ajouts › Connectors › MCP servers | tools/mcp_tool_registration.py | dynamique
+
+COMPTES: 236 lignes — pages 123 (dans_l_arbre 35, dans_l_app 8, MANQUANT 11, hors_perimetre 67, index 1, configuration.md a_comprendre 1 → éclaté en C) ; configuration.md 39 sections (dans_l_arbre 23, dans_l_app 2, MANQUANT 7, hors_perimetre 15) ; toolsets 40 (dans_l_arbre 18, MANQUANT 10, hors_perimetre 12) ; outils 27 groupes (dans_l_arbre 15, MANQUANT 9, hors_perimetre 3). MANQUANT au total 37 (Hermes 21, Ajouts 4, Application 3 + toolsets/outils Hermes 9) : Code Execution, LSP, Fallback Providers, Fast Mode, Budgets/guardrails, Clarify, MoA, Tool Search, X Search, video/video_gen, todo, session_search, context_engine, debugging/safe, coding, Memory Providers, Hooks, Sessions (export/pin/prune/branch/import), Timezone, Privacy/telemetry, Wake Word. Fichiers de travail : `F:\hermes\data\cache\scratch\doc-user-guide-decisions.json`, `doc-user-guide-lignes.txt`, `doc-user-guide-inventaire.json`, `doc-outils-contrat.json`.
+
+NON_TRAITES: 186 fiches `skills/bundled|optional` (contenu de skills, pas des features — couvertes par « Skills › Installed ») ; pages `website/docs/` hors user-guide (developer-guide, reference/tools-reference.md, reference/toolsets-reference.md, reference/cli-commands.md, integrations/nous-portal.md, guides/) ; `cli.md`/`tui.md`/`desktop.md` listés hors périmètre sans relevé ligne à ligne de leurs réglages display.* ; aucune sonde live de la gateway (règle lecture seule, aucun service lancé) ; statuts [E]/[P]/[+] de l'app vérifiés par lecture du registre et des composants, pas par clic sur l'écran servi.

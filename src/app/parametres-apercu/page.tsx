@@ -1,21 +1,29 @@
 "use client";
 
-// Page d'aperçu — l'entrée « Hermes » telle que la pile shadcn la dessine.
-// Aucune donnée réelle : c'est une vue de conception, hors du panneau Paramètres.
-// Les 8 plis sont fermés au repos, un seul s'ouvre à la fois.
-import { useState } from "react";
+// Page d'aperçu — l'entrée « Hermes » avec la ligne « nom + valeur »
+// (design/parametres-v7/DESIGN-EPURE.md). Aucune donnée réelle : vue de
+// conception, hors du panneau Paramètres.
+// Au repos les 8 plis sont fermés, un seul s'ouvre à la fois ; un écran ouvert
+// remplace la liste, « ‹ Model » ou Échap revient. L'effet d'un réglage
+// (au redémarrage…) ne s'écrit pas sur sa ligne : il se dit en bas du volet
+// quand un réglage attend.
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
+  Brain,
+  ChevronLeft,
   ChevronRight,
+  Clock,
   Cpu,
   FileText,
-  Brain,
-  Wrench,
-  ShieldCheck,
-  Clock,
-  UserRound,
-  Server,
+  Minus,
   Plus,
+  Server,
+  ShieldCheck,
+  UserRound,
+  Wrench,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Accordion,
@@ -23,28 +31,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@/components/ui/field";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemSeparator,
-  ItemTitle,
-} from "@/components/ui/item";
-import { Separator } from "@/components/ui/separator";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
   SelectContent,
@@ -52,6 +40,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -60,12 +50,57 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-const ENTREES = [
-  { icon: Cpu, label: "Hermes", actif: true },
+const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
+const EFFORTS = ["Désactivé", "Léger", "Moyen", "Élevé", "Max"];
+const TACHES_AUXILIAIRES = [
+  "Titre de la conversation",
+  "Résumé automatique",
+  "Description des images",
+  "Revue",
+  "Curateur des skills",
+];
+const TITRES_PLIS: Record<string, string> = {
+  model: "Model",
+  instructions: "Instructions",
+  memoire: "Memory & context",
+  permissions: "Permissions",
+  automation: "Automation",
+  profiles: "Profiles",
+  engine: "Engine",
+};
+const EFFETS = {
+  redemarrage: "au redémarrage du moteur",
+  conversation: "à la prochaine conversation",
+  session: "à la prochaine session",
+} as const;
+type Effet = keyof typeof EFFETS;
+const ECRANS_A_DESSINER: Record<string, string> = {
+  personnalite: "Personnalité et ton",
+  regles: "Règles et blocs",
+  coffre: "Connexions enregistrées",
+  taches: "Tâches planifiées",
+  objectifs: "Objectifs et rappels",
+  "autres-hermes": "Autres Hermes",
+  emporter: "Emporter ou restaurer",
+  connexion: "Connexion au moteur",
+  etapes: "Étapes du moteur",
+  diagnostic: "Partage de diagnostic",
+};
+const LIBELLE_VERIFICATION = {
+  repos: "Vérifier",
+  encours: "Vérification…",
+  aJour: "À jour",
+} as const;
+const HERMES = { icon: Cpu, label: "Hermes" };
+const AJOUTS = [
   { icon: FileText, label: "Skills" },
   { icon: Wrench, label: "Connectors" },
   { icon: Server, label: "Providers" },
+];
+const APPLICATION = [
   { icon: Clock, label: "Conversations" },
   { icon: Brain, label: "Modes" },
   { icon: ShieldCheck, label: "Appearance" },
@@ -74,64 +109,704 @@ const ENTREES = [
   { icon: Server, label: "System" },
 ];
 
-function Pastille({
-  ton = "neutre",
-  children,
+const nombre = (n: number) => n.toLocaleString("fr-FR");
+
+/** Étiquette d'un groupe : la même forme dans le rail et dans le volet. */
+function Etiquette({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <p
+      className={`mb-1 mt-4 text-[12.5px] font-medium tracking-wide text-muted-foreground uppercase ${className}`}
+    >
+      {children}
+    </p>
+  );
+}
+
+function EntreeRail({
+  icon: Icon,
+  label,
+  actif = false,
 }: {
-  ton?: "ok" | "warn" | "neutre";
-  children: React.ReactNode;
+  icon: LucideIcon;
+  label: string;
+  actif?: boolean;
 }) {
-  const point =
-    ton === "ok" ? "bg-success" : ton === "warn" ? "bg-warning" : "bg-muted-foreground/40";
   return (
-    <Badge variant="outline" className="gap-1.5 font-normal text-muted-foreground">
-      <span className={`size-[6px] rounded-full ${point}`} />
-      {children}
-    </Badge>
-  );
-}
-
-function Renvoi({ children }: { children: React.ReactNode }) {
-  return (
-    <Button variant="link" size="sm" className="h-auto gap-1 px-0 text-[12.5px]">
-      {children}
-      <ArrowUpRight className="size-3.5" />
-    </Button>
-  );
-}
-
-function Porte({ children }: { children: React.ReactNode }) {
-  return (
-    <Button variant="link" size="sm" className="h-auto gap-1 px-0 text-[12.5px]">
-      {children}
-      <ChevronRight className="size-3.5" />
-    </Button>
-  );
-}
-
-function Resume({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="ml-auto hidden text-[12px] font-normal text-muted-foreground sm:inline">
-      {children}
+    <span
+      className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[12.5px] ${
+        actif
+          ? "bg-hermes-soft font-semibold text-hermes-text"
+          : "font-medium text-muted-foreground"
+      }`}
+    >
+      <Icon className="size-[14px]" />
+      {label}
     </span>
   );
 }
 
-function Famille({ children }: { children: React.ReactNode }) {
+/** Un groupe de lignes : 24 px au-dessus, un filet court entre les lignes. */
+function Liste({
+  libelle,
+  children,
+}: {
+  libelle?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="mt-4 mb-1 flex items-center gap-3">
-      <h4 className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-        {children}
-      </h4>
-      <Separator className="flex-1" />
+    <div className="mt-6">
+      {libelle && <Etiquette>{libelle}</Etiquette>}
+      <ul>{children}</ul>
     </div>
   );
 }
 
+const FILET_LIGNE =
+  "relative -mx-2 px-2 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
+const CORPS_LIGNE = "flex min-h-11 items-center gap-3 py-1.5 text-sm";
+
+type LigneProps = {
+  nom: string;
+  valeur?: ReactNode;
+  commande?: ReactNode;
+  /** La ligne entière ouvre un écran : flèche ›. */
+  porte?: () => void;
+  /** La ligne mène à une autre section : flèche ↗. */
+  renvoi?: () => void;
+  id?: string;
+};
+
+/** Une ligne de réglage : un nom, et UNE chose à droite — une valeur, une
+ *  commande ou une flèche. */
+function Ligne({ nom, valeur, commande, porte, renvoi, id }: LigneProps) {
+  const corps = (
+    <>
+      <span className="min-w-0 flex-1 truncate">{nom}</span>
+      {valeur !== undefined && (
+        <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground">
+          {valeur}
+        </span>
+      )}
+      {commande}
+      {porte && (
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      )}
+      {renvoi && (
+        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      )}
+    </>
+  );
+  if (porte ?? renvoi) {
+    return (
+      <li className={FILET_LIGNE}>
+        <button
+          type="button"
+          id={id ? `porte-${id}` : undefined}
+          data-reglage={id}
+          onClick={porte ?? renvoi}
+          className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-muted dark:hover:bg-muted/60`}
+        >
+          {corps}
+        </button>
+      </li>
+    );
+  }
+  return <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>{corps}</li>;
+}
+
+/** Un pli fermé : son titre et UNE valeur en gris, rien d'autre. */
+function Pli({
+  id,
+  titre,
+  valeur,
+  children,
+}: {
+  id: string;
+  titre: string;
+  valeur: string;
+  children: ReactNode;
+}) {
+  return (
+    <AccordionItem value={id}>
+      <AccordionTrigger className="min-h-11 items-center gap-3 py-1.5 text-sm font-medium hover:no-underline [&>svg]:translate-y-0">
+        <span className="min-w-0 flex-1 truncate">{titre}</span>
+        <span className="min-w-0 max-w-[60%] shrink truncate font-normal text-muted-foreground">
+          {valeur}
+        </span>
+      </AccordionTrigger>
+      <AccordionContent className="pb-3 ps-3 [&>*:first-child]:mt-0">
+        {children}
+      </AccordionContent>
+    </AccordionItem>
+  );
+}
+
+function Choix({
+  valeur,
+  surChangement,
+  options,
+  libelle,
+  placement,
+}: {
+  valeur?: string;
+  surChangement: (v: string) => void;
+  options: string[];
+  libelle: string;
+  placement?: string;
+}) {
+  return (
+    <Select value={valeur} onValueChange={surChangement}>
+      <SelectTrigger size="sm" className="w-48" aria-label={libelle}>
+        <SelectValue placeholder={placement} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option} value={option}>
+            {option}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** Valeur bornée, pas à pas : − la valeur +. */
+function Compteur({
+  valeur,
+  min,
+  max,
+  pas = 1,
+  libelle,
+  surChangement,
+}: {
+  valeur: number;
+  min: number;
+  max: number;
+  pas?: number;
+  libelle: string;
+  surChangement: (v: number) => void;
+}) {
+  return (
+    <div role="group" aria-label={libelle} className="flex items-center gap-1">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-label={`Diminuer : ${libelle}`}
+        disabled={valeur <= min}
+        onClick={() => surChangement(Math.max(min, valeur - pas))}
+      >
+        <Minus />
+      </Button>
+      <span className="min-w-10 text-center tabular-nums">{nombre(valeur)}</span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-label={`Augmenter : ${libelle}`}
+        disabled={valeur >= max}
+        onClick={() => surChangement(Math.min(max, valeur + pas))}
+      >
+        <Plus />
+      </Button>
+    </div>
+  );
+}
+
+function ZoneTexte({
+  id,
+  libelle,
+  lignes,
+  maximum,
+  exemple,
+  avecBoutons = false,
+  message,
+  surEnregistrer,
+}: {
+  id: string;
+  libelle: string;
+  lignes: number;
+  maximum: number;
+  exemple: string;
+  avecBoutons?: boolean;
+  message?: string | null;
+  surEnregistrer?: () => void;
+}) {
+  const [texte, setTexte] = useState("");
+  return (
+    <div className="mt-6">
+      <label htmlFor={id} className="text-sm">
+        {libelle}
+      </label>
+      <Textarea
+        id={id}
+        rows={lignes}
+        value={texte}
+        maxLength={maximum}
+        onChange={(e) => setTexte(e.target.value)}
+        placeholder={exemple}
+        className="mt-2"
+      />
+      <div className="mt-1.5 flex items-center justify-between gap-3">
+        <span className="text-[12.5px] text-muted-foreground tabular-nums">
+          {nombre(texte.length)} / {nombre(maximum)}
+        </span>
+        {avecBoutons && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!texte}
+              onClick={() => setTexte("")}
+            >
+              Effacer
+            </Button>
+            {/* Plein seulement quand le texte a changé : discret et inactif sinon. */}
+            <Button
+              variant={texte ? "primary" : "outline"}
+              size="sm"
+              disabled={!texte}
+              onClick={surEnregistrer}
+            >
+              Enregistrer
+            </Button>
+          </div>
+        )}
+      </div>
+      {message && (
+        <p role="status" className="mt-2 text-[12.5px] text-muted-foreground">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
+
 export default function ParametresApercu() {
-  const [effort, setEffort] = useState("moyen");
-  const [approbation, setApprobation] = useState("demander");
+  const [pli, setPli] = useState("");
+  const [ecran, setEcran] = useState<string | null>(null);
+  const [origine, setOrigine] = useState<{ porte: string; pli: string } | null>(null);
+  const boutonRetour = useRef<HTMLButtonElement | null>(null);
+  /** Porte qui reçoit le focus au retour d'un écran. */
+  const prochainFocus = useRef<string | null>(null);
+
+  const [modele, setModele] = useState(MODELES[0]);
+  const [effort, setEffort] = useState("Moyen");
   const [seuil, setSeuil] = useState([80]);
+  const [approbation, setApprobation] = useState("demander");
+  const [fuseau, setFuseau] = useState("Europe/Paris");
+  const [verification, setVerification] =
+    useState<keyof typeof LIBELLE_VERIFICATION>("repos");
+  const [tarifs, setTarifs] = useState([
+    { modele: "hermes-4-70b", entree: "0,30", sortie: "1,20" },
+    { modele: "glm-5.4", entree: "0,05", sortie: "0,20" },
+  ]);
+  const [choixTarif, setChoixTarif] = useState<string | undefined>(undefined);
+  const [repli, setRepli] = useState<string[]>([]);
+  const [choixRepli, setChoixRepli] = useState<string | undefined>(undefined);
+  const [temperature, setTemperature] = useState([EXPERTS_PAR_DEFAUT.temperature]);
+  const [plafond, setPlafond] = useState(EXPERTS_PAR_DEFAUT.plafond);
+  const [graine, setGraine] = useState(EXPERTS_PAR_DEFAUT.graine);
+  const [auxiliaires, setAuxiliaires] = useState<Record<string, string>>({});
+  const [modeleAgents, setModeleAgents] = useState(MODELES[0]);
+  const [parallele, setParallele] = useState(10);
+  const [niveaux, setNiveaux] = useState(1);
+  const [delaiAgent, setDelaiAgent] = useState("30 s");
+  const [attente, setAttente] = useState<Partial<Record<Effet, string[]>>>({});
+  const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  /** Un réglage attend : l'effet se dit en bas du volet, pas sur la ligne. */
+  function marquer(effet: Effet, id: string) {
+    setAttente((a) => ({
+      ...a,
+      [effet]: [...new Set([...(a[effet] ?? []), id])],
+    }));
+  }
+
+  /** Une porte : la ligne ouvre son écran à la place de la liste. */
+  function porteVers(id: string) {
+    return {
+      id,
+      porte: () => {
+        setOrigine({ porte: id, pli });
+        setConfirmation(null);
+        setEcran(id);
+      },
+    };
+  }
+
+  /** Un renvoi mène à une autre section : la cible n'est pas dessinée ici. */
+  function vers(ligne: string, cible: string) {
+    return () =>
+      setNote(`« ${ligne} » ouvre ${cible} — entrée non dessinée dans cet aperçu.`);
+  }
+
+  function retour() {
+    prochainFocus.current = origine?.porte ?? null;
+    setEcran(null);
+    setConfirmation(null);
+  }
+
+  function enregistrer(effet: Effet, id: string) {
+    marquer(effet, id);
+    setConfirmation(`Enregistré — appliqué ${EFFETS[effet]}.`);
+  }
+
+  // Un écran ouvert prend le focus ; en revenant, il le rend à sa porte.
+  useEffect(() => {
+    if (ecran) boutonRetour.current?.focus();
+  }, [ecran]);
+
+  useEffect(() => {
+    if (ecran || !prochainFocus.current) return;
+    const cible = prochainFocus.current;
+    prochainFocus.current = null;
+    document.getElementById(`porte-${cible}`)?.focus();
+  }, [ecran]);
+
+  // Échap referme l'écran ouvert. Un menu déroulant ouvert le garde pour lui :
+  // son événement est déjà pris en charge.
+  useEffect(() => {
+    if (!ecran) return;
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      prochainFocus.current = origine?.porte ?? null;
+      setEcran(null);
+      setConfirmation(null);
+    };
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, [ecran, origine]);
+
+  useEffect(() => {
+    if (verification === "repos") return;
+    const delai = verification === "encours" ? 1200 : 4000;
+    const minuteur = setTimeout(
+      () => setVerification(verification === "encours" ? "aJour" : "repos"),
+      delai
+    );
+    return () => clearTimeout(minuteur);
+  }, [verification]);
+
+  useEffect(() => {
+    if (!note) return;
+    const minuteur = setTimeout(() => setNote(null), 6000);
+    return () => clearTimeout(minuteur);
+  }, [note]);
+
+  function ecranRendu(id: string): { titre: string; corps: ReactNode; pied?: ReactNode } {
+    switch (id) {
+      case "tarifs": {
+        const restants = MODELES.filter((m) => !tarifs.some((t) => t.modele === m));
+        return {
+          titre: "Tarifs",
+          corps: (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="pl-0">Modèle</TableHead>
+                    <TableHead className="text-right">Entrée $/M</TableHead>
+                    <TableHead className="pr-0 text-right">Sortie $/M</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {tarifs.map((t) => (
+                    <TableRow key={t.modele}>
+                      <TableCell className="pl-0">{t.modele}</TableCell>
+                      <TableCell className="text-right tabular-nums">{t.entree}</TableCell>
+                      <TableCell className="pr-0 text-right tabular-nums">{t.sortie}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <Liste>
+                <Ligne
+                  nom="Ajouter un modèle"
+                  commande={
+                    <div className="flex items-center gap-2">
+                      <Choix
+                        valeur={choixTarif}
+                        surChangement={setChoixTarif}
+                        options={restants}
+                        libelle="Modèle à tarifer"
+                        placement={restants.length ? "Choisir un modèle" : "Tous sont tarifés"}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!choixTarif}
+                        onClick={() => {
+                          if (choixTarif) {
+                            setTarifs((t) => [
+                              ...t,
+                              { modele: choixTarif, entree: "—", sortie: "—" },
+                            ]);
+                          }
+                          setChoixTarif(undefined);
+                        }}
+                      >
+                        Ajouter
+                      </Button>
+                    </div>
+                  }
+                />
+              </Liste>
+            </>
+          ),
+        };
+      }
+      case "experts":
+        return {
+          titre: "Paramètres experts",
+          corps: (
+            <Liste>
+              <Ligne
+                nom="Température"
+                commande={
+                  <div className="flex w-[220px] items-center gap-3">
+                    <Slider
+                      value={temperature}
+                      onValueChange={setTemperature}
+                      min={0}
+                      max={2}
+                      step={0.1}
+                      aria-label="Température"
+                    />
+                    <span className="w-9 text-right tabular-nums">
+                      {temperature[0].toLocaleString("fr-FR", {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      })}
+                    </span>
+                  </div>
+                }
+              />
+              <Ligne
+                nom="Plafond de réponse"
+                commande={
+                  <Compteur
+                    valeur={plafond}
+                    min={512}
+                    max={32768}
+                    pas={512}
+                    libelle="Plafond de réponse"
+                    surChangement={setPlafond}
+                  />
+                }
+              />
+              <Ligne
+                nom="Graine"
+                commande={
+                  <Input
+                    aria-label="Graine"
+                    placeholder="aucune"
+                    value={graine}
+                    onChange={(e) => setGraine(e.target.value)}
+                    className="h-8 w-40"
+                  />
+                }
+              />
+            </Liste>
+          ),
+          pied: (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setTemperature([EXPERTS_PAR_DEFAUT.temperature]);
+                  setPlafond(EXPERTS_PAR_DEFAUT.plafond);
+                  setGraine(EXPERTS_PAR_DEFAUT.graine);
+                }}
+              >
+                Réinitialiser
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => enregistrer("session", "experts")}>
+                Enregistrer
+              </Button>
+            </>
+          ),
+        };
+      case "auxiliaires":
+        return {
+          titre: "Modèles auxiliaires",
+          corps: (
+            <Liste>
+              {TACHES_AUXILIAIRES.map((tache) => (
+                <Ligne
+                  key={tache}
+                  nom={tache}
+                  commande={
+                    <Choix
+                      valeur={auxiliaires[tache] ?? MODELES[1]}
+                      surChangement={(v) =>
+                        setAuxiliaires((a) => ({ ...a, [tache]: v }))
+                      }
+                      options={MODELES}
+                      libelle={tache}
+                    />
+                  }
+                />
+              ))}
+            </Liste>
+          ),
+          pied: (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => enregistrer("redemarrage", "auxiliaires")}
+            >
+              Enregistrer
+            </Button>
+          ),
+        };
+      case "delegues":
+        return {
+          titre: "Agents délégués",
+          corps: (
+            <Liste>
+              <Ligne
+                nom="Modèle des agents"
+                commande={
+                  <Choix
+                    valeur={modeleAgents}
+                    surChangement={setModeleAgents}
+                    options={MODELES}
+                    libelle="Modèle des agents"
+                  />
+                }
+              />
+              <Ligne
+                nom="Agents en parallèle"
+                commande={
+                  <Compteur
+                    valeur={parallele}
+                    min={1}
+                    max={10}
+                    libelle="Agents en parallèle"
+                    surChangement={setParallele}
+                  />
+                }
+              />
+              <Ligne
+                nom="Niveaux sous Hermes"
+                commande={
+                  <Compteur
+                    valeur={niveaux}
+                    min={1}
+                    max={3}
+                    libelle="Niveaux sous Hermes"
+                    surChangement={setNiveaux}
+                  />
+                }
+              />
+              <Ligne
+                nom="Délai par agent"
+                commande={
+                  <Choix
+                    valeur={delaiAgent}
+                    surChangement={setDelaiAgent}
+                    options={["30 s", "1 min", "2 min"]}
+                    libelle="Délai par agent"
+                  />
+                }
+              />
+              <Ligne
+                nom="Approbation automatique"
+                commande={<Switch defaultChecked aria-label="Approbation automatique" />}
+              />
+            </Liste>
+          ),
+          pied: (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => enregistrer("redemarrage", "delegues")}
+            >
+              Enregistrer
+            </Button>
+          ),
+        };
+      case "repli": {
+        const restants = MODELES.filter((m) => !repli.includes(m));
+        return {
+          titre: "Modèles de repli",
+          corps: (
+            <>
+              {repli.length === 0 && (
+                <p className="text-muted-foreground">
+                  Aucun modèle de repli : si le modèle principal échoue, Hermes s'arrête.
+                </p>
+              )}
+              <Liste>
+                {repli.map((m, i) => (
+                  <Ligne
+                    key={m}
+                    nom={`Repli ${i + 1}`}
+                    valeur={m}
+                    commande={
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Retirer ${m}`}
+                        onClick={() => setRepli((r) => r.filter((x) => x !== m))}
+                      >
+                        <X />
+                      </Button>
+                    }
+                  />
+                ))}
+                <Ligne
+                  nom="Ajouter un modèle de repli"
+                  commande={
+                    <div className="flex items-center gap-2">
+                      <Choix
+                        valeur={choixRepli}
+                        surChangement={setChoixRepli}
+                        options={restants}
+                        libelle="Modèle de repli à ajouter"
+                        placement={restants.length ? "Choisir un modèle" : "Tous sont ajoutés"}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!choixRepli}
+                        onClick={() => {
+                          if (choixRepli) setRepli((r) => [...r, choixRepli]);
+                          setChoixRepli(undefined);
+                        }}
+                      >
+                        Ajouter
+                      </Button>
+                    </div>
+                  }
+                />
+              </Liste>
+            </>
+          ),
+        };
+      }
+      default:
+        return {
+          titre: ECRANS_A_DESSINER[id] ?? "",
+          corps: (
+            <p className="text-[12.5px] text-muted-foreground">
+              Cet écran n'est pas encore dessiné dans cet aperçu.
+            </p>
+          ),
+        };
+    }
+  }
+
+  const attenteAffichee = (Object.keys(EFFETS) as Effet[]).filter(
+    (e) => (attente[e]?.length ?? 0) > 0
+  );
+  const ecranOuvert = ecran ? ecranRendu(ecran) : null;
 
   return (
     <main className="min-h-screen bg-background p-6">
@@ -147,575 +822,391 @@ export default function ParametresApercu() {
             </span>
             <b className="text-[14px] font-bold tracking-tight">Paramètres</b>
           </div>
-          {ENTREES.map(({ icon: Icon, label, actif }) => (
-            <span
-              key={label}
-              className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[12.5px] ${
-                actif
-                  ? "bg-hermes-soft font-semibold text-hermes-text"
-                  : "font-medium text-muted-foreground"
-              }`}
-            >
-              <Icon className="size-[14px]" />
-              {label}
-            </span>
+          <EntreeRail {...HERMES} actif />
+          <Etiquette className="px-2.5">Ajouts</Etiquette>
+          {AJOUTS.map((entree) => (
+            <EntreeRail key={entree.label} {...entree} />
+          ))}
+          <Etiquette className="px-2.5">Application</Etiquette>
+          {APPLICATION.map((entree) => (
+            <EntreeRail key={entree.label} {...entree} />
           ))}
         </nav>
 
-        {/* Entrée Hermes */}
+        {/* Entrée Hermes — ou l'écran ouvert, à la place de la liste */}
         <div className="min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px]">
-          <header className="mb-4">
-            <h1 className="text-[19px] font-bold tracking-tight">Hermes</h1>
-            <p className="mt-1 text-[12.5px] text-muted-foreground">
-              Ce qui est propre au moteur, tel qu&apos;il est livré. Les clés, les skills et les
-              raccordements vivent dans « Ajouts ».
-            </p>
-          </header>
-
-          <Accordion type="single" collapsible className="w-full">
-            {/* ── Model ─────────────────────────────────────────────── */}
-            <AccordionItem value="model">
-              <AccordionTrigger className="text-[14px] font-semibold hover:no-underline">
-                Model
-                <Resume>hermes-4-70b · effort moyen · coût affiché</Resume>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Modèle de conversation</ItemTitle>
-                      <ItemDescription>Le modèle des nouvelles conversations.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Select defaultValue="hermes-4-70b">
-                        <SelectTrigger className="w-[200px]" aria-label="Modèle de conversation">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="hermes-4-70b">hermes-4-70b</SelectItem>
-                          <SelectItem value="glm-5.4">glm-5.4</SelectItem>
-                          <SelectItem value="glm-4.7">glm-4.7</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </ItemActions>
-                  </Item>
-                  <ItemSeparator />
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Effort de raisonnement</ItemTitle>
-                      <ItemDescription>La profondeur de réflexion avant de répondre.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <ToggleGroup
-                        type="single"
-                        value={effort}
-                        onValueChange={(v) => v && setEffort(v)}
-                        aria-label="Effort de raisonnement"
-                      >
-                        <ToggleGroupItem value="desactive">Désactivé</ToggleGroupItem>
-                        <ToggleGroupItem value="leger">Léger</ToggleGroupItem>
-                        <ToggleGroupItem value="moyen">Moyen</ToggleGroupItem>
-                        <ToggleGroupItem value="eleve">Élevé</ToggleGroupItem>
-                        <ToggleGroupItem value="max">Max</ToggleGroupItem>
-                      </ToggleGroup>
-                    </ItemActions>
-                  </Item>
-                  <ItemSeparator />
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Coût des réponses</ItemTitle>
-                      <ItemDescription>Le tarif de chaque modèle, d&apos;après vos déclarations.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille ton="ok">2 modèles tarifés</Pastille>
-                      <Switch defaultChecked aria-label="Afficher le coût sous chaque réponse" />
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-
-                <div className="my-4 rounded-md border border-border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Modèle</TableHead>
-                        <TableHead className="text-right">Entrée $/M</TableHead>
-                        <TableHead className="text-right">Sortie $/M</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      <TableRow>
-                        <TableCell className="font-mono text-[12px]">hermes-4-70b</TableCell>
-                        <TableCell className="text-right">0,30</TableCell>
-                        <TableCell className="text-right">1,20</TableCell>
-                      </TableRow>
-                      <TableRow>
-                        <TableCell className="font-mono text-[12px]">glm-5.4</TableCell>
-                        <TableCell className="text-right">0,05</TableCell>
-                        <TableCell className="text-right">0,20</TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </Table>
-                </div>
-
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Paramètres experts</ItemTitle>
-                      <ItemDescription>
-                        Température, plafond de réponse, graine — transmis à la nouvelle conversation.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>prochaine session</Pastille>
-                      <Porte>Réglages</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Petits modèles auxiliaires</ItemTitle>
-                      <ItemDescription>
-                        Titres, résumés, descriptions : un modèle plus léger et moins cher.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille ton="warn">au redémarrage</Pastille>
-                      <Porte>Choisir</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Agents délégués</ItemTitle>
-                      <ItemDescription>Combien de sous-agents travaillent en même temps.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille ton="warn">au redémarrage</Pastille>
-                      <Porte>Réglages</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Aucun modèle de repli</ItemTitle>
-                      <ItemDescription>Ce qui prend le relais quand le modèle principal échoue.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>aucun</Pastille>
-                      <Porte>Choisir</Porte>
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-
-                <div className="mt-3">
-                  <Renvoi>Fournisseurs et clés</Renvoi>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-
-            {/* ── Instructions ──────────────────────────────────────── */}
-            <AccordionItem value="instructions">
-              <AccordionTrigger className="text-[14px] font-semibold hover:no-underline">
-                Instructions
-                <Resume>personnalisées · inactives · ton d&apos;origine</Resume>
-              </AccordionTrigger>
-              <AccordionContent>
-                <Field>
-                  <FieldLabel htmlFor="consignes">Instructions personnalisées</FieldLabel>
-                  <FieldDescription>Vos préférences durables, appliquées à toutes les conversations.</FieldDescription>
-                  <Textarea
-                    id="consignes"
-                    rows={4}
-                    placeholder="Ex. : réponds en français, phrases courtes, une idée par phrase"
-                  />
-                  <FieldDescription className="flex justify-between">
-                    <span>0 / 4 000</span>
-                    <Pastille>inactives</Pastille>
-                  </FieldDescription>
-                </Field>
-                <div className="mt-2 flex gap-2">
-                  <Button variant="outline" size="sm">Effacer</Button>
-                  <Button size="sm" disabled>Enregistrer · prochaine session</Button>
-                </div>
-
-                <ItemGroup className="mt-4">
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Personnalité et ton</ItemTitle>
-                      <ItemDescription>Le fichier qui décrit comment Hermes parle — le sien, dans votre dossier.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>d&apos;origine</Pastille>
-                      <Porte>Modifier</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Règles du dossier</ItemTitle>
-                      <ItemDescription>Un fichier AGENTS.md dans le dossier de travail : les règles de ce projet.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>aucun dossier</Pastille>
-                      <Renvoi>Dossier de travail</Renvoi>
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-              </AccordionContent>
-            </AccordionItem>
-
-            {/* ── Memory & context ──────────────────────────────────── */}
-            <AccordionItem value="memoire">
-              <AccordionTrigger className="text-[14px] font-semibold hover:no-underline">
-                Memory &amp; context
-                <Resume>mémoire vide · résumé à 80 %</Resume>
-              </AccordionTrigger>
-              <AccordionContent>
-                <Field>
-                  <FieldLabel htmlFor="memoire">Mémoire</FieldLabel>
-                  <FieldDescription>Ce que Hermes retient de vous, d&apos;une conversation à l&apos;autre.</FieldDescription>
-                  <Textarea id="memoire" rows={3} placeholder="Ce que Hermes retient de vous : goûts, projets, habitudes" />
-                  <FieldDescription>0 / 12 000</FieldDescription>
-                </Field>
-                <ItemGroup className="mt-2">
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Apprentissage automatique</ItemTitle>
-                      <ItemDescription>Hermes retient lui-même ce qui compte d&apos;une conversation à l&apos;autre.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille ton="ok">activé</Pastille>
-                      <Switch defaultChecked aria-label="Apprentissage automatique" />
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Fenêtre du modèle</ItemTitle>
-                      <ItemDescription>La place disponible dans une conversation.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <span className="font-mono text-[12px] text-muted-foreground">128 000 jetons (estimation)</span>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Seuil du résumé</ItemTitle>
-                      <ItemDescription>Quand Hermes résume pour continuer, sans rien couper.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions className="w-[220px]">
-                      <Slider value={seuil} onValueChange={setSeuil} aria-label="Seuil du résumé" />
-                      <span className="w-9 text-right font-mono text-[12px]">{seuil[0]} %</span>
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-              </AccordionContent>
-            </AccordionItem>
-
-            {/* ── Capabilities ──────────────────────────────────────── */}
-            <AccordionItem value="capabilities">
-              <AccordionTrigger className="text-[14px] font-semibold hover:no-underline">
-                Capabilities
-                <Resume>18 groupes d&apos;outils activés sur 30</Resume>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Recherche web</ItemTitle>
-                      <ItemDescription>Cherche sur le web et cite ses sources.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille ton="ok">Tavily branché</Pastille>
-                      <Renvoi>Clé Tavily</Renvoi>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Analyse d&apos;images</ItemTitle>
-                      <ItemDescription>Les modèles vision analysent les images jointes.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>selon le modèle</Pastille>
-                      <Switch defaultChecked aria-label="Analyse d'images" />
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-
-                <p className="mt-4 text-[12px] text-muted-foreground">
-                  Tous les outils du moteur — appliqués à la prochaine conversation.
+          {ecranOuvert ? (
+            <section aria-labelledby="titre-ecran">
+              <button
+                ref={boutonRetour}
+                type="button"
+                onClick={retour}
+                className="-ml-2 mb-3 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:hover:bg-muted/60"
+              >
+                <ChevronLeft aria-hidden="true" className="size-4" />
+                {TITRES_PLIS[origine?.pli ?? ""] ?? ""}
+              </button>
+              <h1 id="titre-ecran" className="text-[19px] font-bold tracking-tight">
+                {ecranOuvert.titre}
+              </h1>
+              <div className="mt-4 [&>*:first-child]:mt-0">{ecranOuvert.corps}</div>
+              {ecranOuvert.pied && (
+                <div className="mt-6 flex items-center justify-end gap-2">{ecranOuvert.pied}</div>
+              )}
+              {confirmation && (
+                <p role="status" className="mt-3 text-[12.5px] text-muted-foreground">
+                  {confirmation}
                 </p>
+              )}
+            </section>
+          ) : (
+            <>
+              <h1 className="text-[19px] font-bold tracking-tight">Hermes</h1>
+              <Accordion
+                type="single"
+                collapsible
+                value={pli}
+                onValueChange={setPli}
+                className="mt-2 w-full"
+              >
+                {/* ── Model ──────────────────────────────────────────── */}
+                <Pli id="model" titre="Model" valeur={modele}>
+                  <Liste>
+                    <Ligne
+                      nom="Modèle de conversation"
+                      commande={
+                        <Choix
+                          valeur={modele}
+                          surChangement={setModele}
+                          options={MODELES}
+                          libelle="Modèle de conversation"
+                        />
+                      }
+                    />
+                    <Ligne
+                      nom="Effort de raisonnement"
+                      commande={
+                        <Choix
+                          valeur={effort}
+                          surChangement={setEffort}
+                          options={EFFORTS}
+                          libelle="Effort de raisonnement"
+                        />
+                      }
+                    />
+                    <Ligne
+                      nom="Coût affiché sous les réponses"
+                      commande={
+                        <Switch defaultChecked aria-label="Coût affiché sous les réponses" />
+                      }
+                    />
+                  </Liste>
+                  <Liste>
+                    <Ligne
+                      {...porteVers("tarifs")}
+                      nom="Tarifs"
+                      valeur={`${tarifs.length} modèles tarifés`}
+                    />
+                    <Ligne
+                      {...porteVers("experts")}
+                      nom="Paramètres experts"
+                      valeur="Température, plafond, graine"
+                    />
+                    <Ligne
+                      {...porteVers("auxiliaires")}
+                      nom="Modèles auxiliaires"
+                      valeur="Titre, résumé, vision"
+                    />
+                    <Ligne
+                      {...porteVers("delegues")}
+                      nom="Agents délégués"
+                      valeur="Jusqu'à 10 en parallèle"
+                    />
+                    <Ligne
+                      {...porteVers("repli")}
+                      nom="Modèles de repli"
+                      valeur={
+                        repli.length === 0
+                          ? "Aucun"
+                          : `${repli.length} modèle${repli.length > 1 ? "s" : ""}`
+                      }
+                    />
+                  </Liste>
+                  <Liste>
+                    <Ligne
+                      nom="Fournisseurs et clés"
+                      valeur="3 fournisseurs"
+                      renvoi={vers("Fournisseurs et clés", "Ajouts › Providers")}
+                    />
+                  </Liste>
+                </Pli>
 
-                <Famille>Recherche et lecture</Famille>
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Recherche web et lecture des pages</ItemTitle>
-                      <ItemDescription>2 outils — chercher sur le web et lire une page.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Switch defaultChecked aria-label="Recherche web et lecture des pages" />
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Recherche web seule</ItemTitle>
-                      <ItemDescription>1 outil — chercher sur le web, sans lire les pages.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Switch aria-label="Recherche web seule" />
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
+                {/* ── Instructions ───────────────────────────────────── */}
+                <Pli id="instructions" titre="Instructions" valeur="Par défaut">
+                  <ZoneTexte
+                    id="instructions-personnalisees"
+                    libelle="Instructions personnalisées"
+                    lignes={4}
+                    maximum={4000}
+                    exemple="Ex. : réponds en français, phrases courtes, une idée par phrase"
+                    avecBoutons
+                    message={confirmation}
+                    surEnregistrer={() => enregistrer("session", "instructions")}
+                  />
+                  <Liste>
+                    <Ligne
+                      {...porteVers("personnalite")}
+                      nom="Personnalité et ton"
+                      valeur="D'origine"
+                    />
+                    <Ligne
+                      nom="Règles du dossier"
+                      valeur="Aucun dossier de travail"
+                      renvoi={vers(
+                        "Règles du dossier",
+                        "Application › Conversations › Dossier de travail"
+                      )}
+                    />
+                  </Liste>
+                </Pli>
 
-                <Famille>Images, vidéo, son</Famille>
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Génération d&apos;images</ItemTitle>
-                      <ItemDescription>1 outil — produire une image à partir d&apos;une consigne.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Switch aria-label="Génération d'images" />
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Lecture à voix haute</ItemTitle>
-                      <ItemDescription>1 outil — lire une réponse avec une voix.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Switch aria-label="Lecture à voix haute" />
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-              </AccordionContent>
-            </AccordionItem>
+                {/* ── Memory & context ───────────────────────────────── */}
+                <Pli id="memoire" titre="Memory & context" valeur="Mémoire vide">
+                  <ZoneTexte
+                    id="memoire"
+                    libelle="Mémoire"
+                    lignes={3}
+                    maximum={12000}
+                    exemple="Ce que Hermes retient de vous : goûts, projets, habitudes"
+                  />
+                  <Liste>
+                    <Ligne
+                      nom="Apprentissage automatique"
+                      commande={
+                        <Switch defaultChecked aria-label="Apprentissage automatique" />
+                      }
+                    />
+                    <Ligne nom="Fenêtre du modèle" valeur="128 000 jetons (estimation)" />
+                    <Ligne
+                      nom="Seuil du résumé"
+                      commande={
+                        <div className="flex w-[220px] items-center gap-3">
+                          <Slider
+                            value={seuil}
+                            onValueChange={(v) => {
+                              setSeuil(v);
+                              marquer("redemarrage", "seuil");
+                            }}
+                            aria-label="Seuil du résumé"
+                          />
+                          <span className="w-10 text-right tabular-nums">{seuil[0]} %</span>
+                        </div>
+                      }
+                    />
+                  </Liste>
+                </Pli>
 
-            {/* ── Permissions ───────────────────────────────────────── */}
-            <AccordionItem value="permissions">
-              <AccordionTrigger className="text-[14px] font-semibold hover:no-underline">
-                Permissions
-                <Resume>demander à chaque fois · 4 formes de demandes</Resume>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Approbation des commandes</ItemTitle>
-                      <ItemDescription>
-                        Demander : chaque commande sensible attend votre accord. Auto : elle passe, et
-                        revient à « Demander » à chaque session.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <ToggleGroup
-                        type="single"
-                        value={approbation}
-                        onValueChange={(v) => v && setApprobation(v)}
-                        aria-label="Approbation des commandes"
-                      >
-                        <ToggleGroupItem value="demander">Demander</ToggleGroupItem>
-                        <ToggleGroupItem value="auto">Auto</ToggleGroupItem>
-                      </ToggleGroup>
-                      <Pastille>immédiat</Pastille>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Demandes du moteur dans le fil</ItemTitle>
-                      <ItemDescription>
-                        Approuver une commande, répondre à une question, donner un mot de passe.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>4 formes</Pastille>
-                      <Switch defaultChecked aria-label="Demandes du moteur dans le fil" />
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Règles et blocs</ItemTitle>
-                      <ItemDescription>
-                        Commandes toujours autorisées ou refusées, sites bloqués, secrets masqués.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Porte>Modifier les règles</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Points de retour</ItemTitle>
-                      <ItemDescription>
-                        Une sauvegarde du dossier avant une opération risquée, et le retour en arrière.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille ton="warn">au redémarrage</Pastille>
-                      <Switch aria-label="Points de retour" />
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Connexions enregistrées</ItemTitle>
-                      <ItemDescription>
-                        Le coffre où Hermes range vos identifiants. Aucun mot de passe ne s&apos;affiche.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>0 identifiant</Pastille>
-                      <Porte>Ouvrir le coffre</Porte>
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-              </AccordionContent>
-            </AccordionItem>
+                {/* ── Capabilities ───────────────────────────────────── */}
+                <Pli id="capabilities" titre="Capabilities" valeur="18 outils actifs">
+                  <Liste>
+                    <Ligne
+                      nom="Recherche web"
+                      commande={<Switch defaultChecked aria-label="Recherche web" />}
+                    />
+                    <Ligne
+                      nom="Clé Tavily"
+                      valeur="Active"
+                      renvoi={vers("Clé Tavily", "Ajouts › Providers › Clés des services")}
+                    />
+                    <Ligne
+                      nom="Analyse d'images"
+                      commande={<Switch defaultChecked aria-label="Analyse d'images" />}
+                    />
+                  </Liste>
+                  <Liste libelle="Recherche et lecture">
+                    <Ligne
+                      nom="Recherche web et lecture des pages"
+                      commande={
+                        <Switch
+                          defaultChecked
+                          aria-label="Recherche web et lecture des pages"
+                          onCheckedChange={() => marquer("conversation", "web-et-lecture")}
+                        />
+                      }
+                    />
+                    <Ligne
+                      nom="Recherche web seule"
+                      commande={
+                        <Switch
+                          aria-label="Recherche web seule"
+                          onCheckedChange={() => marquer("conversation", "web-seule")}
+                        />
+                      }
+                    />
+                  </Liste>
+                  <Liste libelle="Images, vidéo, son">
+                    <Ligne
+                      nom="Génération d'images"
+                      commande={
+                        <Switch
+                          aria-label="Génération d'images"
+                          onCheckedChange={() => marquer("conversation", "generation-d-images")}
+                        />
+                      }
+                    />
+                    <Ligne
+                      nom="Lecture à voix haute"
+                      commande={
+                        <Switch
+                          aria-label="Lecture à voix haute"
+                          onCheckedChange={() => marquer("conversation", "voix-haute")}
+                        />
+                      }
+                    />
+                  </Liste>
+                </Pli>
 
-            {/* ── Automation ────────────────────────────────────────── */}
-            <AccordionItem value="automation">
-              <AccordionTrigger className="text-[14px] font-semibold hover:no-underline">
-                Automation
-                <Resume>0 tâche · aucun objectif · Europe/Paris</Resume>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Tâches planifiées</ItemTitle>
-                      <ItemDescription>Ce que Hermes refait tout seul, à heure fixe.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>0 tâche</Pastille>
-                      <Porte>Gérer les tâches planifiées</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Objectifs et rappels</ItemTitle>
-                      <ItemDescription>
-                        Un objectif qu&apos;Hermes poursuit d&apos;un tour à l&apos;autre ; un rappel
-                        quand la conversation se tait.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>aucun</Pastille>
-                      <Porte>Nouvel objectif</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Fuseau horaire</ItemTitle>
-                      <ItemDescription>L&apos;heure des tâches planifiées et des journaux.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Select defaultValue="paris">
-                        <SelectTrigger className="w-[170px]" aria-label="Fuseau horaire">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="paris">Europe/Paris</SelectItem>
-                          <SelectItem value="londres">Europe/Londres</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Pastille ton="warn">au redémarrage</Pastille>
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-              </AccordionContent>
-            </AccordionItem>
+                {/* ── Permissions ────────────────────────────────────── */}
+                <Pli id="permissions" titre="Permissions" valeur="Demander à chaque fois">
+                  <Liste>
+                    <Ligne
+                      nom="Approbation des commandes"
+                      commande={
+                        <ToggleGroup
+                          type="single"
+                          size="sm"
+                          value={approbation}
+                          onValueChange={(v) => v && setApprobation(v)}
+                          aria-label="Approbation des commandes"
+                        >
+                          <ToggleGroupItem value="demander">Demander</ToggleGroupItem>
+                          <ToggleGroupItem value="auto">Auto</ToggleGroupItem>
+                        </ToggleGroup>
+                      }
+                    />
+                    <Ligne
+                      nom="Demandes du moteur dans le fil"
+                      commande={
+                        <Switch
+                          defaultChecked
+                          aria-label="Demandes du moteur dans le fil"
+                        />
+                      }
+                    />
+                    <Ligne
+                      {...porteVers("regles")}
+                      nom="Règles et blocs"
+                      valeur="Aucune règle"
+                    />
+                    <Ligne
+                      nom="Points de retour"
+                      commande={
+                        <Switch
+                          aria-label="Points de retour"
+                          onCheckedChange={() => marquer("redemarrage", "points-de-retour")}
+                        />
+                      }
+                    />
+                    <Ligne
+                      {...porteVers("coffre")}
+                      nom="Connexions enregistrées"
+                      valeur="Aucun identifiant"
+                    />
+                  </Liste>
+                </Pli>
 
-            {/* ── Profiles ──────────────────────────────────────────── */}
-            <AccordionItem value="profiles">
-              <AccordionTrigger className="text-[14px] font-semibold hover:no-underline">
-                Profiles
-                <Resume>1 seul autre Hermes · glm-5.3-flash</Resume>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Autres Hermes</ItemTitle>
-                      <ItemDescription>
-                        Des instances isolées : leurs réglages, leurs skills, leur mémoire.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>1 profil</Pastille>
-                      <Porte>Gérer les profils</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Emporter ou restaurer</ItemTitle>
-                      <ItemDescription>
-                        Une archive du profil ; ou des sessions de Claude Code et Codex à reprendre ici.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Button variant="outline" size="sm">Importer</Button>
-                      <Button variant="link" size="sm" className="px-0 text-[12.5px]">Exporter</Button>
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-              </AccordionContent>
-            </AccordionItem>
+                {/* ── Automation ─────────────────────────────────────── */}
+                <Pli id="automation" titre="Automation" valeur="Aucune tâche">
+                  <Liste>
+                    <Ligne
+                      {...porteVers("taches")}
+                      nom="Tâches planifiées"
+                      valeur="Aucune"
+                    />
+                    <Ligne
+                      {...porteVers("objectifs")}
+                      nom="Objectifs et rappels"
+                      valeur="Aucun"
+                    />
+                    <Ligne
+                      nom="Fuseau horaire"
+                      commande={
+                        <Choix
+                          valeur={fuseau}
+                          surChangement={(v) => {
+                            setFuseau(v);
+                            marquer("redemarrage", "fuseau");
+                          }}
+                          options={["Europe/Paris", "Europe/Londres"]}
+                          libelle="Fuseau horaire"
+                        />
+                      }
+                    />
+                  </Liste>
+                </Pli>
 
-            {/* ── Engine ────────────────────────────────────────────── */}
-            <AccordionItem value="engine">
-              <AccordionTrigger className="text-[14px] font-semibold hover:no-underline">
-                Engine
-                <Resume>à jour · connecté</Resume>
-              </AccordionTrigger>
-              <AccordionContent>
-                <ItemGroup>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Version du moteur</ItemTitle>
-                      <ItemDescription>La version installée, la mise à jour, le retour à la version d&apos;avant.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille ton="ok">à jour</Pastille>
-                      <Button variant="outline" size="sm">Vérifier</Button>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Connexion au moteur</ItemTitle>
-                      <ItemDescription>L&apos;adresse où l&apos;application trouve Hermes.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille ton="ok">connecté</Pastille>
-                      <span className="font-mono text-[12px] text-muted-foreground">127.0.0.1:9140</span>
-                      <Porte>Modifier</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Étapes du moteur</ItemTitle>
-                      <ItemDescription>Ce que le moteur a fait, dans l&apos;ordre, avec ses heures.</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Porte>Ouvrir le journal</Porte>
-                    </ItemActions>
-                  </Item>
-                  <Item>
-                    <ItemContent>
-                      <ItemTitle>Partage de diagnostic</ItemTitle>
-                      <ItemDescription>
-                        Envoyer les étapes du moteur pour diagnostic — seulement sur votre geste.
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Pastille>autorisé</Pastille>
-                      <Button variant="outline" size="sm">Envoyer…</Button>
-                    </ItemActions>
-                  </Item>
-                </ItemGroup>
-                <div className="mt-3">
-                  <Renvoi>L&apos;application se met à jour dans System</Renvoi>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
+                {/* ── Profiles ───────────────────────────────────────── */}
+                <Pli id="profiles" titre="Profiles" valeur="default">
+                  <Liste>
+                    <Ligne
+                      {...porteVers("autres-hermes")}
+                      nom="Autres Hermes"
+                      valeur="Aucun"
+                    />
+                    <Ligne {...porteVers("emporter")} nom="Emporter ou restaurer" />
+                  </Liste>
+                </Pli>
 
-          <p className="mt-8 flex items-center gap-2 text-[11px] text-muted-foreground">
-            <Plus className="size-3" />
+                {/* ── Engine ─────────────────────────────────────────── */}
+                <Pli id="engine" titre="Engine" valeur="Connecté">
+                  <Liste>
+                    <Ligne
+                      nom="Version du moteur"
+                      commande={
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={verification !== "repos"}
+                          onClick={() => setVerification("encours")}
+                        >
+                          {LIBELLE_VERIFICATION[verification]}
+                        </Button>
+                      }
+                    />
+                    <Ligne
+                      {...porteVers("connexion")}
+                      nom="Connexion au moteur"
+                      valeur="127.0.0.1:9140"
+                    />
+                    <Ligne {...porteVers("etapes")} nom="Étapes du moteur" />
+                    <Ligne {...porteVers("diagnostic")} nom="Partage de diagnostic" />
+                  </Liste>
+                  <Liste>
+                    <Ligne
+                      nom="Mise à jour de l'application"
+                      renvoi={vers("Mise à jour de l'application", "Application › System")}
+                    />
+                  </Liste>
+                </Pli>
+              </Accordion>
+            </>
+          )}
+
+          {/* Ce qui attend et les renvois se disent ici, jamais sur une ligne. */}
+          <div role="status" aria-live="polite" className="mt-6 space-y-1">
+            {attenteAffichee.map((effet) => {
+              const n = attente[effet]?.length ?? 0;
+              return (
+                <p key={effet} className="text-[12.5px] text-muted-foreground">
+                  En attente — {n} réglage{n > 1 ? "s" : ""} {n > 1 ? "appliqués" : "appliqué"}{" "}
+                  {EFFETS[effet]}
+                </p>
+              );
+            })}
+            {note && <p className="text-[12.5px] text-muted-foreground">{note}</p>}
+          </div>
+
+          <p className="mt-8 text-[11px] text-muted-foreground">
             Aperçu de conception — page hors panneau, données fictives.
           </p>
         </div>

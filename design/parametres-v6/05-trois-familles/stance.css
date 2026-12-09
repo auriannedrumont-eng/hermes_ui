@@ -1,0 +1,78 @@
+/* Maquette 5 — « Trois familles » : étiquettes de famille dans le rail (idiome repris de 01),
+   plis de l'entrée Hermes fermés au repos sauf le premier, badge « au redémarrage », accroche d'entrée. */
+
+/* Recherche en tête du rail (repris de 01, règle propre à la maquette) */
+.rail-search { display: flex; align-items: center; gap: 8px; height: 32px; margin: 2px 4px 4px; padding: 0 8px; border-radius: 8px; background: var(--muted); color: var(--muted-foreground); }
+.rail-search:focus-within { outline: 2px solid var(--hermes); outline-offset: 0; }
+.rail-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--foreground); font: inherit; font-size: 12.5px; }
+.rail-search input::placeholder { color: var(--muted-foreground); }
+body.recherche .rail-list .rn { opacity: .55; }
+body.recherche .rail-list .rn.on { opacity: 1; }
+
+/* Étiquettes de famille : un libellé discret, jamais un titre. Hermes n'en porte pas :
+   l'entrée SUIT le nom de l'agent, les deux groupes disent « ce qui n'est pas Hermes ». */
+.rail-grp { padding: 12px 10px 3px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+.rail-list > .rn + .rail-grp { margin-top: 6px; }
+.rn > span:first-of-type { white-space: nowrap; }
+.rn .end:empty { display: none; }
+/* Dans l'entrée Skills, la ligne produit « Skills » sous le titre « Installés » répète le nom de l'entrée : son libellé se tait, sa description reste. */
+.pane [data-pane="skills"] .bloc[data-reglage="installed"] .lbl > b { display: none; }
+
+/* Passe A : sous-titres de groupe, plis « Avancé » (fermés, discrets), lignes compactes, statistiques */
+.sous-titre { margin: 14px 0 2px; font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); }
+.groupe-titre { margin: 12px 0 0; font-size: 11px; font-weight: 600; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .04em; }
+details.fold.avance { margin-top: 6px; border-top: 1px solid var(--border); border-bottom: 0; }
+details.fold.avance > summary { font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); padding: 8px 0; }
+details.fold.avance > summary .val-fold { font-size: 11px; }
+details.fold.avance[open] > summary { color: var(--foreground); }
+.row-mini { padding: 7px 0; }
+.row-mini .lbl > b { font-size: 12.5px; font-weight: 500; }
+.row-mini .lbl > span { font-size: 11.5px; }
+.row-stats .stat { display: inline-flex; gap: 4px; align-items: baseline; font-size: 12px; color: var(--muted-foreground); }
+.row-stats .stat b { font-size: 15px; color: var(--foreground); font-variant-numeric: tabular-nums; }
+
+/* Passe B : écrans secondaires SUR PLACE, sous leur ligne (jamais une modale) */
+.ecran { margin: 2px 0 10px 16px; padding: 12px 14px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.ecran[hidden] { display: none; }
+.ecran .row { padding: 8px 0; }
+.ecran .row:last-of-type { border-bottom: 0; }
+.ecran-titre { margin: 2px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--foreground); }
+.ecran-note { margin: 0 0 8px; }
+.ecran-pied { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); margin-top: 4px; }
+.ecran-pied .sp { flex: 1; }
+.ecran .data { margin: 6px 0; }
+.ecran .data-h { padding: 9px 12px; font-size: 12.5px; }
+.ecran .data-h .btn-quiet { font-size: 12px; }
+.champ-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.champ-lib { font-size: 14px; font-weight: 500; }
+.champ-lib span { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted-foreground); margin-top: 1px; max-width: 380px; }
+.champ-ligne .zone { min-width: 280px; }
+.journal { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+.journal .data-r { padding: 6px 12px; gap: 12px; }
+.journal .data-r span:nth-child(1) { color: var(--muted-foreground); min-width: 56px; }
+.journal .data-r span:nth-child(2) { min-width: 48px; font-weight: 600; }
+.btn-quiet[data-ecran][aria-expanded="true"] { color: var(--hermes-text); font-weight: 600; }
+
+/* Accroche d'entrée : une ligne, sous le titre */
+.accroche { margin: 0 0 8px; font-size: 12.5px; }
+
+/* Plis de l'entrée Hermes : fermés au repos, le résumé porte l'état */
+details.fold > summary { color: var(--foreground); font-weight: 600; }
+details.fold > summary:hover { color: var(--hermes-text); }
+.fold-hermes[open] > .row, .fold-hermes[open] > .bloc, .fold-hermes[open] > .blocs { margin-left: 16px; }
+.fold-hermes > .blocs .bloc:last-child, .fold-hermes > .bloc:last-child { border-bottom: 0; }
+.fold-hermes .pastille { white-space: nowrap; }
+/* Dans le pli Model, le bloc des tarifs vient après la ligne « Coût des réponses » : son titre se tait */
+.fold-hermes .blocs[data-blocs="tarifs"] .bloc-titre { display: none; }
+.fold-hermes .blocs[data-blocs="tarifs"] .bloc { padding-top: 4px; }
+
+/* Dernier démarrage (System) : repris de 01 */
+.fold-demarrage .card { border: 0; padding: 0; background: transparent; }
+.fold-demarrage .card > .app-h, .fold-demarrage .card > .sous { display: none; }
+.fold-demarrage .prereq { margin-top: 0; padding: 4px 0 8px; }
+
+/* Passe B lot 3 : barres d'usage */
+.barres { display: flex; align-items: flex-end; gap: 8px; height: 72px; margin: 6px 0 10px; padding: 0 4px; }
+.barre { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.barre i { display: block; width: 100%; max-width: 28px; min-height: 2px; border-radius: 6px 6px 2px 2px; background: var(--hermes-strong); }
+.barre span { font-size: 11px; color: var(--muted-foreground); }
