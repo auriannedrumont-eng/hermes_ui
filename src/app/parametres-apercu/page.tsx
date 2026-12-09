@@ -204,7 +204,7 @@ function Ligne({ nom, valeur, commande, porte, renvoi, id }: LigneProps) {
           id={id ? `porte-${id}` : undefined}
           data-reglage={id}
           onClick={porte ?? renvoi}
-          className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-muted dark:hover:bg-muted/60`}
+          className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5`}
         >
           {corps}
         </button>
@@ -214,21 +214,38 @@ function Ligne({ nom, valeur, commande, porte, renvoi, id }: LigneProps) {
   return <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>{corps}</li>;
 }
 
+/** Comment se marque le pli ouvert (essai à l'écran, 09/12) : teinte pâle de
+ *  marque, titre gras, ou bordure colorée. */
+type Marquage = "teinte" | "titre" | "bordure";
+const MARQUAGE_PLI: Record<Marquage, string> = {
+  teinte:
+    "data-[state=open]:-mx-3 data-[state=open]:my-1 data-[state=open]:rounded-lg data-[state=open]:bg-hermes-soft data-[state=open]:px-3 data-[state=open]:border-b-transparent",
+  titre: "",
+  bordure:
+    "data-[state=open]:-mx-3 data-[state=open]:my-1 data-[state=open]:rounded-lg data-[state=open]:border data-[state=open]:border-hermes/60 data-[state=open]:px-3",
+};
+
 /** Un pli fermé : son titre et UNE valeur en gris, rien d'autre. */
 function Pli({
   id,
   titre,
   valeur,
+  marquage,
   children,
 }: {
   id: string;
   titre: string;
   valeur: string;
+  marquage: Marquage;
   children: ReactNode;
 }) {
   return (
-    <AccordionItem value={id}>
-      <AccordionTrigger className="min-h-11 items-center gap-3 py-1.5 text-sm font-medium hover:no-underline [&>svg]:translate-y-0">
+    <AccordionItem value={id} className={MARQUAGE_PLI[marquage]}>
+      <AccordionTrigger
+        className={`min-h-11 items-center gap-3 py-1.5 text-sm font-medium hover:no-underline [&>svg]:translate-y-0 ${
+          marquage === "titre" ? "data-[state=open]:font-bold" : ""
+        }`}
+      >
         <span className="min-w-0 flex-1 truncate">{titre}</span>
         <span className="min-w-0 max-w-[60%] shrink truncate font-normal text-muted-foreground">
           {valeur}
@@ -417,6 +434,7 @@ export default function ParametresApercu() {
   const [attente, setAttente] = useState<Partial<Record<Effet, string[]>>>({});
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [marquage, setMarquage] = useState<Marquage>("teinte");
 
   /** Un réglage attend : l'effet se dit en bas du volet, pas sur la ligne. */
   function marquer(effet: Effet, id: string) {
@@ -810,6 +828,24 @@ export default function ParametresApercu() {
 
   return (
     <main className="min-h-screen bg-background p-6">
+      {/* Essai du 09/12 : à retirer quand le marquage du pli ouvert est choisi. */}
+      <div className="mx-auto mb-3 flex w-full max-w-[860px] flex-wrap items-center justify-end gap-3">
+        <span className="text-[12.5px] text-muted-foreground">
+          Essai — marquage du pli ouvert :
+        </span>
+        <ToggleGroup
+          type="single"
+          size="sm"
+          variant="outline"
+          value={marquage}
+          onValueChange={(v) => v && setMarquage(v as Marquage)}
+          aria-label="Marquage du pli ouvert (essai)"
+        >
+          <ToggleGroupItem value="teinte">Teinte</ToggleGroupItem>
+          <ToggleGroupItem value="titre">Titre gras</ToggleGroupItem>
+          <ToggleGroupItem value="bordure">Bordure</ToggleGroupItem>
+        </ToggleGroup>
+      </div>
       <div className="mx-auto flex min-h-[820px] w-full max-w-[860px] overflow-hidden rounded-r-[22px] border border-border bg-card shadow-2xl">
         {/* Rail */}
         <nav
@@ -870,7 +906,7 @@ export default function ParametresApercu() {
                 className="mt-2 w-full"
               >
                 {/* ── Model ──────────────────────────────────────────── */}
-                <Pli id="model" titre="Model" valeur={modele}>
+                <Pli marquage={marquage} id="model" titre="Model" valeur={modele}>
                   <Liste>
                     <Ligne
                       nom="Modèle de conversation"
@@ -942,7 +978,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Instructions ───────────────────────────────────── */}
-                <Pli id="instructions" titre="Instructions" valeur="Par défaut">
+                <Pli marquage={marquage} id="instructions" titre="Instructions" valeur="Par défaut">
                   <ZoneTexte
                     id="instructions-personnalisees"
                     libelle="Instructions personnalisées"
@@ -971,7 +1007,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Memory & context ───────────────────────────────── */}
-                <Pli id="memoire" titre="Memory & context" valeur="Mémoire vide">
+                <Pli marquage={marquage} id="memoire" titre="Memory & context" valeur="Mémoire vide">
                   <ZoneTexte
                     id="memoire"
                     libelle="Mémoire"
@@ -1007,7 +1043,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Capabilities ───────────────────────────────────── */}
-                <Pli id="capabilities" titre="Capabilities" valeur="18 outils actifs">
+                <Pli marquage={marquage} id="capabilities" titre="Capabilities" valeur="18 outils actifs">
                   <Liste>
                     <Ligne
                       nom="Recherche web"
@@ -1067,7 +1103,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Permissions ────────────────────────────────────── */}
-                <Pli id="permissions" titre="Permissions" valeur="Demander à chaque fois">
+                <Pli marquage={marquage} id="permissions" titre="Permissions" valeur="Demander à chaque fois">
                   <Liste>
                     <Ligne
                       nom="Approbation des commandes"
@@ -1116,7 +1152,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Automation ─────────────────────────────────────── */}
-                <Pli id="automation" titre="Automation" valeur="Aucune tâche">
+                <Pli marquage={marquage} id="automation" titre="Automation" valeur="Aucune tâche">
                   <Liste>
                     <Ligne
                       {...porteVers("taches")}
@@ -1146,7 +1182,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Profiles ───────────────────────────────────────── */}
-                <Pli id="profiles" titre="Profiles" valeur="default">
+                <Pli marquage={marquage} id="profiles" titre="Profiles" valeur="default">
                   <Liste>
                     <Ligne
                       {...porteVers("autres-hermes")}
@@ -1158,7 +1194,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Engine ─────────────────────────────────────────── */}
-                <Pli id="engine" titre="Engine" valeur="Connecté">
+                <Pli marquage={marquage} id="engine" titre="Engine" valeur="Connecté">
                   <Liste>
                     <Ligne
                       nom="Version du moteur"
