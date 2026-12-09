@@ -286,8 +286,34 @@ bord droit de chaque ligne, dans tous les états, avant de reconstruire.
 Non vérifié : l'état de survol (le harnais n'a pas pu le jouer), les largeurs sous 1200 px, le thème clair
 sur les écrans ouverts, les noms longs.
 
-## 13. Suite
+## 13. Marquage du pli ouvert — trois essais à l'écran (09/12)
 
-1. Regard de l'utilisatrice sur l'aperçu « Hermes ».
-2. Les neuf autres entrées de l'aperçu, sur la même ligne.
-3. La passe C (les états), puis le panneau réel.
+Demande de l'utilisatrice : « lorsqu'un accordéon est déplié, des bordures colorées afin de le distinguer,
+à moins d'une meilleure idée ».
+
+Pourquoi ne pas partir sur la bordure : elle remet un cadre (mouvement 9) et un quatrième usage de l'orange
+(mouvement 7) ; et un trait orange ressemble au liseré de focus clavier, qui est aussi terracotta — on ne
+saurait plus si le pli est ouvert ou simplement sous le focus.
+
+Trois marquages sont mis côte à côte sur la page, à basculer par un sélecteur d'essai au-dessus du volet
+(« Essai — marquage du pli ouvert », à retirer après choix) :
+
+| Essai | Effet à l'écran | Mesuré |
+|---|---|---|
+| Teinte (recommandation) | le pli ouvert porte un fond très pâle de la marque, coins arrondis, sans trait | marque à 16 % en sombre, 12 % en clair, rayon 12 px, le bloc s'étend de 12 px de chaque côté du texte |
+| Titre gras | seul le titre du pli ouvert devient gras | graisse 500 → 700, rien d'autre |
+| Bordure (l'idée demandée) | un trait fin de la marque autour du pli ouvert, coins arrondis | 1 px, marque à 60 % |
+
+Recommandation : Teinte — même langage que l'entrée active du rail (« ce qui est actif ici »), sans trait,
+donc sans confusion avec le focus. Si elle paraît trop discrète : Teinte plus titre gras.
+
+Vérifié sur le rendu servi, en vrais clics : les trois essais basculent à chaud, sombre et clair ; le dernier pli
+(Engine) porte bien son trait ou sa teinte sur ses quatre côtés ; chaque ligne reste alignée (écart 0) ; aucune
+erreur console.
+
+## 14. Suite
+
+1. Choix de l'utilisatrice parmi les trois marquages ; retirer le sélecteur d'essai.
+2. Son regard sur le reste de l'aperçu « Hermes ».
+3. Les neuf autres entrées de l'aperçu, sur la même ligne.
+4. La passe C (les états), puis le panneau réel.
