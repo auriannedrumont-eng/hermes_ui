@@ -328,11 +328,62 @@ Les quatre points « non vérifié » de §12 sont clos sur le même rendu :
 Base de comparaison de l'entrée Hermes relevée avant de dessiner les neuf autres entrées : huit plis
 (501, 333, 343, 457, 277, 189, 145, 300 px de haut) et cinq écrans (leur texte).
 
-## 14. Suite
+## 14. Frontière des trois familles — remarque de l'utilisatrice (10/12)
+
+Remarque : « Tavily est répertorié dans Hermes, alors que c'est un ajout. » Puis : « corrige, mais réfléchis
+d'abord, puisque parfois plusieurs maisons sont possibles ; des liens croisés, ou une meilleure idée. »
+
+Constat d'origine : la ligne « Clé Tavily — Active ↗ » de Hermes › Capabilities ne vient pas de l'arbre v4, qui
+dit l'inverse (« Web search — activation ; la clé vit dans Providers »), mais des seize renvois de
+`DESIGN-SECTIONS-v3.md` (08/12) : des liens posés en permanence dans Hermes vers les autres entrées.
+
+### Une maison, et trois outils pour l'autre endroit
+
+Un réglage vit à un endroit : l'entrée de son SUJET (les trois familles de l'arbre v4). Quand un sujet pourrait
+vivre à deux endroits (il est utilisé depuis les deux), l'autre endroit ne porte jamais une copie. Il porte un
+seul de ces trois outils, du plus discret au plus visible :
+
+| Outil | Quand | Forme à l'écran |
+|---|---|---|
+| 1. L'état | toujours | la valeur en gris, sans lien : « Version du moteur — 0.23.3 » |
+| 2. Le lien de secours | seulement quand quelque chose manque ou demande un geste | la ligne devient une porte au moment du besoin : « Génération d'images — Clé manquante › » (mène à Ajouts › Providers) |
+| 3. Le lien permanent | rare : un sujet qu'on va chercher depuis deux endroits par habitude, et DANS un écran, jamais dans une liste | une ligne, nommée par sa cible, qui dit son état : dans l'écran de mise à jour, « Moteur — À jour » |
+
+Deux compléments : un vrai doublon (une même chose sous deux noms) se fusionne, il ne se lie pas ; la recherche
+du volet (prévue par la maquette) remplace le reste des liens, puisqu'elle trouve un réglage là où il vit.
+
+Traduction pour Hermes : rien d'ajouté ne s'y affiche tant que tout est en place ; le nom d'un fournisseur ou
+d'un service n'y apparaît jamais ; une capacité qui manque de son ajout le dit par son état et, ce seul cas,
+mène vers Ajouts.
+
+### Décisions, cas par cas (aperçu Hermes : lignes servies lues contre l'arbre v4 et `src/lib/settings.ts`)
+
+| Ligne ou sujet | Ce qu'il en est | Décision |
+|---|---|---|
+| Capabilities › Clé Tavily | la clé d'un service : un ajout | retirée ; outils 1 et 2 sur « Recherche web » |
+| Model › Fournisseurs et clés | un ajout ; lien permanent alors qu'il n'était prévu que sans modèle | retirée ; outil 2 quand la liste des modèles est vide (« Aucun modèle — Ajouter un fournisseur › ») ; à l'usage, la liste des modèles se terminera par « Gérer les modèles… », dans le contrôle, pas dans la liste |
+| Engine › Mise à jour de l'application | un réglage de l'application | retirée ; Engine reçoit « Mise à jour du moteur » (l'arbre : Version & updates) ; outil 3 entre les deux écrans de mise à jour seulement |
+| Engine › Partage de diagnostic | le geste, posé à côté des étapes ; l'autorisation vit dans Data & Privacy | retirée de la liste : autorisation et geste vivent dans Data & Privacy ; l'écran des étapes garde le geste, qui mène à Data & Privacy s'il n'est pas autorisé (outil 2) |
+| Capabilities › Recherche web | le bouton « Web » de la barre d'envoi (`hermes.tools.web`) | une seule ligne, la capacité, avec son état ; le bouton est décrit dans Conversations avec les autres boutons |
+| Capabilities › Recherche web et lecture des pages · Recherche web seule | deux modes du moteur (toolsets `web` et `search`) ; aucun réglage de l'application sous ces noms | retirées de la liste ; à dessiner dans l'écran de la capacité si le besoin s'en fait sentir |
+| Capabilities › Lecture à voix haute · Conversations › Voix de lecture | un même sujet vu de deux endroits : l'outil de lecture du moteur, et le bouton qui lit une réponse | fusion : la voix vit dans Conversations (dictée, voix, lecture automatique) ; rien dans Capabilities |
+| Capabilities : Navigateur, Terminal et fichiers absents | deux des quatre capacités natives de l'arbre | ajoutées |
+| Instructions › Règles du dossier | dépend du dossier de travail, qui vit dans Conversations | outil 1 : l'état (« 2 fichiers de règles ») ; outil 2 seulement sans dossier (« Aucun dossier › ») |
+| Icônes du rail | bouclier sur Appearance, document sur Data & Privacy (celui de Skills), serveur sur Providers et System, silhouette sur General | corrigées : palette (Appearance), curseurs (General), bouclier (Data & Privacy), disque (System) |
+
+Conformes, rien à changer : Instructions hors la ligne « Règles du dossier », Memory & context, Permissions,
+Automation, Profiles, et Model hors « Fournisseurs et clés ». Laissé tel quel : « Coût affiché sous les
+réponses » dans Model (l'arbre v4 l'y range).
+
+Sur l'aperçu, le pli fermé « Capabilities » dit « 4 sur 5 actives » : la génération d'images y joue le rôle du
+cas où l'ajout manque.
+
+## 15. Suite
 
 1. FAIT (10/12) — Teinte retenue ; sélecteur d'essai retiré (222).
 2. Son regard sur le reste de l'aperçu « Hermes ».
 3. EN COURS (10/12) — les neuf autres entrées de l'aperçu, sur la même ligne : décrites par des données
    (un fichier par famille) et dessinées par un rendu générique qui réutilise `Pli`, `Liste`, `Ligne` ; à
    vérifier sur le rendu servi, puis à committer.
-4. La passe C (les états), puis le panneau réel.
+4. Appliquer §14 à l'aperçu Hermes (script `corrige-hermes.py` du dossier de travail), puis le prouver à l'écran.
+5. La passe C (les états), puis le panneau réel.

@@ -1,9 +1,11 @@
 "use client";
 
 // Page d'aperçu — l'entrée « Hermes » avec la ligne « nom + valeur »
-// (design/parametres-v7/DESIGN-EPURE.md). Aucune donnée réelle : vue de
-// conception, hors du panneau Paramètres.
-// Au repos les 8 plis sont fermés, un seul s'ouvre à la fois ; un pli ouvert se
+// (design/parametres-v7/DESIGN-EPURE.md), et les neuf autres entrées du rail,
+// dessinées depuis leurs données (donnees-ajouts.ts, donnees-application.ts)
+// sur le même modèle. Aucune donnée réelle : vue de conception, hors du
+// panneau Paramètres.
+// Au repos les plis sont fermés, un seul s'ouvre à la fois ; un pli ouvert se
 // marque par une teinte pâle de la marque ; un écran ouvert remplace la liste,
 // « ‹ Model » ou Échap revient. L'effet d'un réglage
 // (au redémarrage…) ne s'écrit pas sur sa ligne : il se dit en bas du volet
@@ -17,11 +19,13 @@ import {
   Clock,
   Cpu,
   FileText,
+  HardDrive,
   Minus,
+  Palette,
   Plus,
   Server,
   ShieldCheck,
-  UserRound,
+  SlidersHorizontal,
   Wrench,
   X,
   type LucideIcon,
@@ -53,6 +57,19 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ENTREES_AJOUTS } from "./donnees-ajouts";
+import { ENTREES_APPLICATION } from "./donnees-application";
+import type {
+  BoutonPied,
+  EffetAttente,
+  EcranDonnee,
+  ElementListe,
+  EntreeDonnees,
+  GroupeEcran,
+  LigneAjout,
+  LigneEcran,
+  Valeur,
+} from "./donnees-types";
 
 const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
 const EFFORTS = ["Désactivé", "Léger", "Moyen", "Élevé", "Max"];
@@ -88,27 +105,45 @@ const ECRANS_A_DESSINER: Record<string, string> = {
   emporter: "Emporter ou restaurer",
   connexion: "Connexion au moteur",
   etapes: "Étapes du moteur",
-  diagnostic: "Partage de diagnostic",
+  "maj-moteur": "Mise à jour du moteur",
 };
 const LIBELLE_VERIFICATION = {
   repos: "Vérifier",
   encours: "Vérification…",
   aJour: "À jour",
 } as const;
-const HERMES = { icon: Cpu, label: "Hermes" };
+const HERMES = { icon: Cpu, id: "hermes", label: "Hermes" };
 const AJOUTS = [
-  { icon: FileText, label: "Skills" },
-  { icon: Wrench, label: "Connectors" },
-  { icon: Server, label: "Providers" },
+  { icon: FileText, id: "skills", label: "Skills" },
+  { icon: Wrench, id: "connectors", label: "Connectors" },
+  { icon: Server, id: "providers", label: "Providers" },
 ];
 const APPLICATION = [
-  { icon: Clock, label: "Conversations" },
-  { icon: Brain, label: "Modes" },
-  { icon: ShieldCheck, label: "Appearance" },
-  { icon: UserRound, label: "General" },
-  { icon: FileText, label: "Data & Privacy" },
-  { icon: Server, label: "System" },
+  { icon: Clock, id: "conversations", label: "Conversations" },
+  { icon: Brain, id: "modes", label: "Modes" },
+  { icon: Palette, id: "appearance", label: "Appearance" },
+  { icon: SlidersHorizontal, id: "general", label: "General" },
+  { icon: ShieldCheck, id: "donnees", label: "Data\ \&\ Privacy" },
+  { icon: HardDrive, id: "systeme", label: "System" },
 ];
+
+// Les neuf entrées dessinées depuis leurs données, et ce qu'il en faut pour le
+// « ‹ Retour » et le titre des écrans restés à dessiner.
+const ENTREES: EntreeDonnees[] = [...ENTREES_AJOUTS, ...ENTREES_APPLICATION];
+const ENTREE_PAR_ID: Record<string, EntreeDonnees> = Object.fromEntries(
+  ENTREES.map((entree) => [entree.id, entree] as const)
+);
+const TITRE_DU_PLI: Record<string, string> = {
+  ...TITRES_PLIS,
+  ...Object.fromEntries(ENTREES.flatMap((entree) => entree.plis.map((pli) => [pli.id, pli.titre] as const))),
+};
+const ECRANS_PAR_ID: Record<string, EcranDonnee> = Object.fromEntries(
+  ENTREES.flatMap((entree) => entree.ecrans.map((ecran) => [ecran.id, ecran] as const))
+);
+const TITRE_ECRAN: Record<string, string> = {
+  ...ECRANS_A_DESSINER,
+  ...Object.fromEntries(ENTREES.flatMap((entree) => Object.entries(entree.ecransNonDessines))),
+};
 
 const nombre = (n: number) => n.toLocaleString("fr-FR");
 
@@ -389,12 +424,489 @@ function ZoneTexte({
   );
 }
 
+// ── Les neuf autres entrées, dessinées depuis leurs données ──────────────
+// Mêmes composants que l'entrée « Hermes » — Pli, Liste, Ligne, Choix,
+// Compteur et les composants shadcn déjà utilisés dans la page. La ligne garde
+// sa règle ; les valeurs sont interactives : l'état est local à la page, une
+// clé par ligne.
+
+type EtatReglages = {
+  lire: (cle: string) => Valeur | undefined;
+  changer: (cle: string, valeur: Valeur) => void;
+};
+
+/** Ce que retient chaque ligne des entrées dessinées depuis leurs données. */
+function useEtatReglages(): EtatReglages {
+  const [valeurs, setValeurs] = useState<Record<string, Valeur>>({});
+  return {
+    lire: (cle) => valeurs[cle],
+    changer: (cle, valeur) => setValeurs((v) => ({ ...v, [cle]: valeur })),
+  };
+}
+
+/** La valeur d'une ligne, ou son défaut : le type suit le défaut. */
+function lue<T extends string | number | boolean>(etat: EtatReglages, cle: string, defaut: T): T {
+  return (etat.lire(cle) as T | undefined) ?? defaut;
+}
+
+const cleDe = (...parts: (string | number)[]) => parts.join(":");
+const normaliser = (texte: string) =>
+  texte.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+
+type OutilsEntree = {
+  etat: EtatReglages;
+  porteVers: (id: string) => { id: string; porte: () => void };
+  vers: (ligne: string, cible: string) => () => void;
+  marquer: (effet: Effet, id: string) => void;
+  /** Dit un geste dans une note du bas du volet, qui s'efface d'elle-même. */
+  confirmer: (message: string) => void;
+  enregistrer: (effet: Effet, id: string) => void;
+};
+
+type OutilsLigne = OutilsEntree & { cle: string };
+type EcranRendu = { titre: string; corps: ReactNode; pied?: ReactNode };
+
+type Origine = { porte: string; pli: string };
+/** D'un écran à un autre (une liste, puis la fiche d'un de ses éléments) : le
+ *  « ‹ Retour » remonte cette pile, et le focus revient à la porte de l'écran
+ *  où il revient. */
+type PileEcrans = { ecran: string; origine: Origine | null }[];
+
+/** Ce que dit le « ‹ Retour » : l'écran d'où l'on vient, sinon le pli de la liste. */
+function libelleRetour(pile: PileEcrans, origine: Origine | null): string {
+  const precedent = pile[pile.length - 1];
+  if (precedent) return ECRANS_PAR_ID[precedent.ecran]?.titre ?? TITRE_ECRAN[precedent.ecran] ?? "";
+  return TITRE_DU_PLI[origine?.pli ?? ""] ?? "";
+}
+
+/** Un réglage qui attend le dit en bas du volet ; la valeur se retient à sa clé. */
+function surChangement(outils: OutilsLigne, ligne: { attend?: EffetAttente }, valeur: Valeur) {
+  if (ligne.attend) outils.marquer(ligne.attend, outils.cle);
+  outils.etat.changer(outils.cle, valeur);
+}
+
+/** La commande d'une ligne : après le geste, la ligne dit `apres`, le volet dit `confirme`. */
+function surBouton(outils: OutilsLigne, ligne: Extract<LigneEcran, { kind: "bouton" }>) {
+  if (ligne.apres) outils.etat.changer(`${outils.cle}:fait`, true);
+  if (ligne.confirme) outils.confirmer(ligne.confirme);
+}
+
+/** Une ligne de réglage dessinée depuis sa donnée : un nom, UNE chose à droite. */
+function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne) {
+  const { cle, etat } = outils;
+  switch (ligne.kind) {
+    case "valeur":
+      return <Ligne nom={ligne.nom} valeur={ligne.valeur} />;
+    case "interrupteur":
+      return (
+        <Ligne
+          nom={ligne.nom}
+          commande={
+            <Switch
+              checked={lue(etat, cle, ligne.valeur)}
+              aria-label={ligne.nom}
+              onCheckedChange={(v) => surChangement(outils, ligne, v)}
+            />
+          }
+        />
+      );
+    case "choix":
+      return (
+        <Ligne
+          nom={ligne.nom}
+          commande={
+            <Choix
+              valeur={lue(etat, cle, ligne.valeur)}
+              surChangement={(v) => surChangement(outils, ligne, v)}
+              options={ligne.options}
+              libelle={ligne.nom}
+              placement={ligne.placement}
+            />
+          }
+        />
+      );
+    case "segmente":
+      return (
+        <Ligne
+          nom={ligne.nom}
+          commande={
+            <ToggleGroup
+              type="single"
+              size="sm"
+              value={lue(etat, cle, ligne.valeur)}
+              onValueChange={(v) => v && surChangement(outils, ligne, v)}
+              aria-label={ligne.nom}
+            >
+              {ligne.options.map((option) => (
+                <ToggleGroupItem key={option} value={option}>
+                  {option}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          }
+        />
+      );
+    case "compteur":
+      return (
+        <Ligne
+          nom={ligne.nom}
+          commande={
+            <Compteur
+              valeur={lue(etat, cle, ligne.valeur)}
+              min={ligne.min}
+              max={ligne.max}
+              pas={ligne.pas}
+              libelle={ligne.nom}
+              surChangement={(v) => surChangement(outils, ligne, v)}
+            />
+          }
+        />
+      );
+    case "curseur": {
+      const n = lue(etat, cle, ligne.valeur);
+      return (
+        <Ligne
+          nom={ligne.nom}
+          commande={
+            <div className="flex w-[220px] items-center gap-3">
+              <Slider
+                value={[n]}
+                onValueChange={(v) => surChangement(outils, ligne, v[0])}
+                min={ligne.min}
+                max={ligne.max}
+                step={ligne.pas}
+                aria-label={ligne.nom}
+              />
+              <span className="w-10 text-right tabular-nums">
+                {n} {ligne.unite}
+              </span>
+            </div>
+          }
+        />
+      );
+    }
+    case "texte":
+      return (
+        <Ligne
+          nom={ligne.nom}
+          commande={
+            <Input
+              type={ligne.masque ? "password" : "text"}
+              aria-label={ligne.nom}
+              placeholder={ligne.placement}
+              value={lue(etat, cle, ligne.valeur)}
+              onChange={(e) => surChangement(outils, ligne, e.target.value)}
+              className="h-8 w-72"
+            />
+          }
+        />
+      );
+    case "bouton":
+      if (etat.lire(`${cle}:fait`)) return <Ligne nom={ligne.nom} valeur={ligne.apres} />;
+      return (
+        <Ligne
+          nom={ligne.nom}
+          commande={
+            <Button variant="outline" size="sm" onClick={() => surBouton(outils, ligne)}>
+              {ligne.libelle}
+            </Button>
+          }
+        />
+      );
+    case "porte":
+      return <Ligne {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={ligne.valeur} />;
+    case "renvoi":
+      return <Ligne nom={ligne.nom} valeur={ligne.valeur} renvoi={outils.vers(ligne.nom, ligne.cible)} />;
+    case "ajout":
+      return <LigneAjout ligne={ligne} {...outils} />;
+  }
+}
+
+/** Un élément d'une liste simple : un nom, un état ; une porte quand il a son écran. */
+function LigneElement({ element, porteVers }: { element: ElementListe; porteVers: OutilsEntree["porteVers"] }) {
+  if (element.ecran) return <Ligne {...porteVers(element.ecran)} nom={element.nom} valeur={element.etat} />;
+  return <Ligne nom={element.nom} valeur={element.etat} />;
+}
+
+/** Une liste simple : un nom, un état, et UNE action « Ajouter ». */
+function LigneAjout({ ligne, ...outils }: { ligne: LigneAjout } & OutilsLigne) {
+  const ajoutes = outils.etat.lire(`${outils.cle}:ajouts`);
+  const noms = Array.isArray(ajoutes) ? ajoutes : [];
+  const vide = noms.length === 0 && (ligne.elements ?? []).length === 0 ? ligne.vide : undefined;
+  const [saisie, setSaisie] = useState("");
+  return (
+    <>
+      {(ligne.elements ?? []).map((element) => (
+        <LigneElement key={element.nom} element={element} porteVers={outils.porteVers} />
+      ))}
+      {noms.map((nom) => (
+        <Ligne key={nom} nom={nom} valeur={ligne.etat} />
+      ))}
+      {vide && (
+        <li className={CORPS_LIGNE}>
+          <span className="text-muted-foreground">{vide}</span>
+        </li>
+      )}
+      <Ligne
+        nom={ligne.nom}
+        commande={
+          <div className="flex items-center gap-2">
+            <Input
+              aria-label={ligne.nom}
+              placeholder={ligne.placement}
+              value={saisie}
+              onChange={(e) => setSaisie(e.target.value)}
+              className="h-8 w-64"
+            />
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!saisie}
+              onClick={() => {
+                outils.etat.changer(`${outils.cle}:ajouts`, [...noms, saisie]);
+                if (ligne.attend) outils.marquer(ligne.attend, outils.cle);
+                setSaisie("");
+              }}
+            >
+              {ligne.libelle}
+            </Button>
+          </div>
+        }
+      />
+    </>
+  );
+}
+
+/** Une recherche filtre les lignes sur leur nom ; l'ajout d'une liste reste toujours. */
+function lignesFiltrees(lignes: LigneEcran[], terme: string) {
+  return lignes
+    .map((ligne, indice) => ({ ligne, indice }))
+    .filter(({ ligne }) => ligne.kind === "ajout" || !terme || normaliser(ligne.nom).includes(terme));
+}
+
+/** Les groupes encore visibles après la recherche, et s'il reste un résultat. */
+function groupesFiltres(groupes: GroupeEcran[], terme: string) {
+  const visibles = groupes.map((groupe, indice) => ({
+    indice,
+    libelle: groupe.libelle,
+    lignes: lignesFiltrees(groupe.lignes, terme),
+  }));
+  const restants = visibles.filter((groupe) => groupe.lignes.length > 0);
+  const resultat = restants.some((groupe) => groupe.lignes.some(({ ligne }) => ligne.kind !== "ajout"));
+  return { groupes: restants, vide: terme !== "" && !resultat };
+}
+
+/** Le corps d'un écran dessiné depuis ses données : les mêmes lignes que dans un pli. */
+function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) {
+  const cleTerme = `${ecran.id}:recherche`;
+  const terme = normaliser(lue(outils.etat, cleTerme, ""));
+  const { groupes, vide } = groupesFiltres(ecran.groupes, terme);
+  return (
+    <>
+      {ecran.recherche && (
+        <Liste>
+          <Ligne
+            nom="Rechercher"
+            commande={
+              <Input
+                aria-label="Rechercher"
+                placeholder={ecran.recherche}
+                value={lue(outils.etat, cleTerme, "")}
+                onChange={(e) => outils.etat.changer(cleTerme, e.target.value)}
+                className="h-8 w-56"
+              />
+            }
+          />
+        </Liste>
+      )}
+      {vide && <p className="mt-6 text-[12.5px] text-muted-foreground">Aucun résultat.</p>}
+      {groupes.map((groupe) => (
+        <Liste key={groupe.indice} libelle={groupe.libelle}>
+          {groupe.lignes.map(({ ligne, indice }) => (
+            <LigneReglage
+              key={indice}
+              ligne={ligne}
+              cle={cleDe(ecran.id, groupe.indice, indice)}
+              {...outils}
+            />
+          ))}
+        </Liste>
+      ))}
+      {ecran.note && <p className="mt-4 text-[12.5px] text-muted-foreground">{ecran.note}</p>}
+    </>
+  );
+}
+
+/** « Tout mettre à jour » : chaque commande de l'écran a été faite. */
+function marquerFait(ecran: EcranDonnee, etat: EtatReglages) {
+  ecran.groupes.forEach((groupe, gi) => {
+    groupe.lignes.forEach((ligne, li) => {
+      if (ligne.kind === "bouton" && ligne.apres) etat.changer(`${cleDe(ecran.id, gi, li)}:fait`, true);
+    });
+  });
+}
+
+/** Une commande d'écran : elle vaut pour tout l'écran, dit ce qu'elle a fait, et son effet quand elle attend. */
+function surPied(bouton: BoutonPied, ecran: EcranDonnee, outils: OutilsEntree) {
+  if (bouton.tout) marquerFait(ecran, outils.etat);
+  if (bouton.attend) outils.enregistrer(bouton.attend, ecran.id);
+  if (bouton.apres) outils.confirmer(bouton.apres);
+}
+
+/** Les commandes d'un écran : un seul bouton plein par écran. */
+function PiedEcran({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) {
+  return (
+    <>
+      {(ecran.pied ?? []).map((bouton) => (
+        <Button
+          key={bouton.libelle}
+          variant={bouton.variante === "plein" ? "primary" : "outline"}
+          size="sm"
+          onClick={() => surPied(bouton, ecran, outils)}
+        >
+          {bouton.libelle}
+        </Button>
+      ))}
+    </>
+  );
+}
+
+/** L'écran d'une entrée dessinée depuis ses données ; sans données, l'écran
+ *  « pas encore dessiné ». */
+function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
+  const donnee = ECRANS_PAR_ID[id];
+  if (!donnee) {
+    return {
+      titre: TITRE_ECRAN[id] ?? "",
+      corps: (
+        <p className="text-[12.5px] text-muted-foreground">
+          Cet écran n'est pas encore dessiné dans cet aperçu.
+        </p>
+      ),
+    };
+  }
+  return {
+    titre: donnee.titre,
+    corps: <EcranCorps ecran={donnee} {...outils} />,
+    pied: donnee.pied?.length ? <PiedEcran ecran={donnee} {...outils} /> : undefined,
+  };
+}
+
+/** Une entrée du rail dessinée depuis ses données : ses plis, fermés au repos. */
+function EntreeGenerique({
+  entree,
+  pli,
+  surPli,
+  ...outils
+}: { entree: EntreeDonnees; pli: string; surPli: (valeur: string) => void } & OutilsEntree) {
+  return (
+    <Accordion type="single" collapsible value={pli} onValueChange={surPli} className="mt-2 w-full">
+      {entree.plis.map((pliDonnee) => (
+        <Pli key={pliDonnee.id} id={pliDonnee.id} titre={pliDonnee.titre} valeur={pliDonnee.valeur}>
+          {pliDonnee.groupes.map((groupe, gi) => (
+            <Liste key={gi} libelle={groupe.libelle}>
+              {groupe.lignes.map((ligne, li) => (
+                <LigneReglage key={li} ligne={ligne} cle={cleDe(pliDonnee.id, gi, li)} {...outils} />
+              ))}
+            </Liste>
+          ))}
+        </Pli>
+      ))}
+    </Accordion>
+  );
+}
+
+/** Une entrée du rail qui s'ouvre ; active, elle porte la même marque que « Hermes ». */
+function EntreeRailCliquable({
+  icon,
+  id,
+  label,
+  actif,
+  choisir,
+}: {
+  icon: LucideIcon;
+  id: string;
+  label: string;
+  actif: boolean;
+  choisir: (id: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={actif ? "true" : undefined}
+      onClick={() => choisir(id)}
+      className="w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
+    >
+      <EntreeRail icon={icon} label={label} actif={actif} />
+    </button>
+  );
+}
+
+/** Le rail : trois familles ; l'entrée ouverte remplace le contenu du volet. */
+function RailParametres({ entree, choisir }: { entree: string; choisir: (id: string) => void }) {
+  return (
+    <nav
+      aria-label="Sections des paramètres"
+      className="hidden w-[208px] flex-none flex-col gap-0.5 border-r border-border bg-background p-3 sm:flex"
+    >
+      <div className="flex items-center gap-2 px-1 pb-2">
+        <span className="flex size-[26px] items-center justify-center rounded-sm bg-hermes text-hermes-foreground">
+          <Cpu className="size-[14px]" />
+        </span>
+        <b className="text-[14px] font-bold tracking-tight">Paramètres</b>
+      </div>
+      <EntreeRailCliquable {...HERMES} actif={entree === HERMES.id} choisir={choisir} />
+      <Etiquette className="px-2.5">Ajouts</Etiquette>
+      {AJOUTS.map((entreeDuRail) => (
+        <EntreeRailCliquable
+          key={entreeDuRail.id}
+          {...entreeDuRail}
+          actif={entree === entreeDuRail.id}
+          choisir={choisir}
+        />
+      ))}
+      <Etiquette className="px-2.5">Application</Etiquette>
+      {APPLICATION.map((entreeDuRail) => (
+        <EntreeRailCliquable
+          key={entreeDuRail.id}
+          {...entreeDuRail}
+          actif={entree === entreeDuRail.id}
+          choisir={choisir}
+        />
+      ))}
+    </nav>
+  );
+}
+
+/** Ce qui attend et les renvois se disent ici, jamais sur une ligne. */
+function NotesVolet({ attente, note }: { attente: Partial<Record<Effet, string[]>>; note: string | null }) {
+  const attenteAffichee = (Object.keys(EFFETS) as Effet[]).filter(
+    (e) => (attente[e]?.length ?? 0) > 0
+  );
+  return (
+    <div role="status" aria-live="polite" className="mt-6 space-y-1">
+      {attenteAffichee.map((effet) => {
+        const n = attente[effet]?.length ?? 0;
+        return (
+          <p key={effet} className="text-[12.5px] text-muted-foreground">
+            En attente — {n} réglage{n > 1 ? "s" : ""} {n > 1 ? "appliqués" : "appliqué"}{" "}
+            {EFFETS[effet]}
+          </p>
+        );
+      })}
+      {note && <p className="text-[12.5px] text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
 const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
 
 export default function ParametresApercu() {
   const [pli, setPli] = useState("");
   const [ecran, setEcran] = useState<string | null>(null);
-  const [origine, setOrigine] = useState<{ porte: string; pli: string } | null>(null);
+  const [origine, setOrigine] = useState<Origine | null>(null);
+  /** Les écrans d'où l'on vient quand une porte s'ouvre depuis un écran. */
+  const [pile, setPile] = useState<PileEcrans>([]);
   const boutonRetour = useRef<HTMLButtonElement | null>(null);
   /** Porte qui reçoit le focus au retour d'un écran. */
   const prochainFocus = useRef<string | null>(null);
@@ -424,6 +936,10 @@ export default function ParametresApercu() {
   const [attente, setAttente] = useState<Partial<Record<Effet, string[]>>>({});
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // L'entrée du rail ouverte, et ce que retient chaque ligne des entrées
+  // dessinées depuis leurs données.
+  const [entree, setEntree] = useState(HERMES.id);
+  const etat = useEtatReglages();
 
   /** Un réglage attend : l'effet se dit en bas du volet, pas sur la ligne. */
   function marquer(effet: Effet, id: string) {
@@ -438,6 +954,7 @@ export default function ParametresApercu() {
     return {
       id,
       porte: () => {
+        if (ecran) setPile((p) => [...p, { ecran, origine }]);
         setOrigine({ porte: id, pli });
         setConfirmation(null);
         setEcran(id);
@@ -448,11 +965,27 @@ export default function ParametresApercu() {
   /** Un renvoi mène à une autre section : la cible n'est pas dessinée ici. */
   function vers(ligne: string, cible: string) {
     return () =>
-      setNote(`« ${ligne} » ouvre ${cible} — entrée non dessinée dans cet aperçu.`);
+      setNote(`« ${ligne} » — ajout manquant : ${cible}.`);
   }
 
   function retour() {
     prochainFocus.current = origine?.porte ?? null;
+    const precedent = pile[pile.length - 1];
+    if (precedent) {
+      setPile((p) => p.slice(0, -1));
+      setOrigine(precedent.origine);
+      setEcran(precedent.ecran);
+      return;
+    }
+    setEcran(null);
+    setConfirmation(null);
+  }
+
+  /** Le rail ouvre une entrée : elle remplace le contenu du volet, plis fermés. */
+  function choisirEntree(id: string) {
+    setEntree(id);
+    setPli("");
+    setPile([]);
     setEcran(null);
     setConfirmation(null);
   }
@@ -468,26 +1001,25 @@ export default function ParametresApercu() {
   }, [ecran]);
 
   useEffect(() => {
-    if (ecran || !prochainFocus.current) return;
+    if (!prochainFocus.current) return;
     const cible = prochainFocus.current;
     prochainFocus.current = null;
     document.getElementById(`porte-${cible}`)?.focus();
   }, [ecran]);
 
-  // Échap referme l'écran ouvert. Un menu déroulant ouvert le garde pour lui :
-  // son événement est déjà pris en charge.
+  // Échap remonte d'un cran, par le même chemin que le bouton « ‹ Retour ».
+  // Un menu déroulant ouvert le garde pour lui : son événement est déjà pris
+  // en charge.
   useEffect(() => {
     if (!ecran) return;
     const surTouche = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();
-      prochainFocus.current = origine?.porte ?? null;
-      setEcran(null);
-      setConfirmation(null);
+      boutonRetour.current?.click();
     };
     window.addEventListener("keydown", surTouche);
     return () => window.removeEventListener("keydown", surTouche);
-  }, [ecran, origine]);
+  }, [ecran]);
 
   useEffect(() => {
     if (verification === "repos") return;
@@ -799,48 +1331,25 @@ export default function ParametresApercu() {
         };
       }
       default:
-        return {
-          titre: ECRANS_A_DESSINER[id] ?? "",
-          corps: (
-            <p className="text-[12.5px] text-muted-foreground">
-              Cet écran n'est pas encore dessiné dans cet aperçu.
-            </p>
-          ),
-        };
+        return ecranHorsHermes(id, {
+          etat,
+          porteVers,
+          vers,
+          marquer,
+          confirmer: setNote,
+          enregistrer,
+        });
     }
   }
 
-  const attenteAffichee = (Object.keys(EFFETS) as Effet[]).filter(
-    (e) => (attente[e]?.length ?? 0) > 0
-  );
   const ecranOuvert = ecran ? ecranRendu(ecran) : null;
 
   return (
     <main className="min-h-screen bg-background p-6">
       <div className="mx-auto flex min-h-[820px] w-full max-w-[860px] overflow-hidden rounded-r-[22px] border border-border bg-card shadow-2xl">
-        {/* Rail */}
-        <nav
-          aria-label="Sections des paramètres"
-          className="hidden w-[208px] flex-none flex-col gap-0.5 border-r border-border bg-background p-3 sm:flex"
-        >
-          <div className="flex items-center gap-2 px-1 pb-2">
-            <span className="flex size-[26px] items-center justify-center rounded-sm bg-hermes text-hermes-foreground">
-              <Cpu className="size-[14px]" />
-            </span>
-            <b className="text-[14px] font-bold tracking-tight">Paramètres</b>
-          </div>
-          <EntreeRail {...HERMES} actif />
-          <Etiquette className="px-2.5">Ajouts</Etiquette>
-          {AJOUTS.map((entree) => (
-            <EntreeRail key={entree.label} {...entree} />
-          ))}
-          <Etiquette className="px-2.5">Application</Etiquette>
-          {APPLICATION.map((entree) => (
-            <EntreeRail key={entree.label} {...entree} />
-          ))}
-        </nav>
+        <RailParametres entree={entree} choisir={choisirEntree} />
 
-        {/* Entrée Hermes — ou l'écran ouvert, à la place de la liste */}
+        {/* L'entrée ouverte — ou l'écran ouvert, à la place de la liste */}
         <div className="min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px]">
           {ecranOuvert ? (
             <section aria-labelledby="titre-ecran">
@@ -851,7 +1360,7 @@ export default function ParametresApercu() {
                 className="-ml-2 mb-3 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:hover:bg-muted/60"
               >
                 <ChevronLeft aria-hidden="true" className="size-4" />
-                {TITRES_PLIS[origine?.pli ?? ""] ?? ""}
+                {libelleRetour(pile, origine)}
               </button>
               <h1 id="titre-ecran" className="text-[19px] font-bold tracking-tight">
                 {ecranOuvert.titre}
@@ -866,7 +1375,7 @@ export default function ParametresApercu() {
                 </p>
               )}
             </section>
-          ) : (
+          ) : entree === HERMES.id ? (
             <>
               <h1 className="text-[19px] font-bold tracking-tight">Hermes</h1>
               <Accordion
@@ -939,14 +1448,7 @@ export default function ParametresApercu() {
                       }
                     />
                   </Liste>
-                  <Liste>
-                    <Ligne
-                      nom="Fournisseurs et clés"
-                      valeur="3 fournisseurs"
-                      renvoi={vers("Fournisseurs et clés", "Ajouts › Providers")}
-                    />
-                  </Liste>
-                </Pli>
+                  </Pli>
 
                 {/* ── Instructions ───────────────────────────────────── */}
                 <Pli id="instructions" titre="Instructions" valeur="Par défaut">
@@ -966,14 +1468,7 @@ export default function ParametresApercu() {
                       nom="Personnalité et ton"
                       valeur="D'origine"
                     />
-                    <Ligne
-                      nom="Règles du dossier"
-                      valeur="Aucun dossier de travail"
-                      renvoi={vers(
-                        "Règles du dossier",
-                        "Application › Conversations › Dossier de travail"
-                      )}
-                    />
+                    <Ligne nom="Règles du dossier" valeur="2 fichiers de règles" />
                   </Liste>
                 </Pli>
 
@@ -1014,63 +1509,31 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Capabilities ───────────────────────────────────── */}
-                <Pli id="capabilities" titre="Capabilities" valeur="18 outils actifs">
-                  <Liste>
-                    <Ligne
-                      nom="Recherche web"
-                      commande={<Switch defaultChecked aria-label="Recherche web" />}
-                    />
-                    <Ligne
-                      nom="Clé Tavily"
-                      valeur="Active"
-                      renvoi={vers("Clé Tavily", "Ajouts › Providers › Clés des services")}
-                    />
-                    <Ligne
-                      nom="Analyse d'images"
-                      commande={<Switch defaultChecked aria-label="Analyse d'images" />}
-                    />
-                  </Liste>
-                  <Liste libelle="Recherche et lecture">
-                    <Ligne
-                      nom="Recherche web et lecture des pages"
-                      commande={
-                        <Switch
-                          defaultChecked
-                          aria-label="Recherche web et lecture des pages"
-                          onCheckedChange={() => marquer("conversation", "web-et-lecture")}
-                        />
-                      }
-                    />
-                    <Ligne
-                      nom="Recherche web seule"
-                      commande={
-                        <Switch
-                          aria-label="Recherche web seule"
-                          onCheckedChange={() => marquer("conversation", "web-seule")}
-                        />
-                      }
-                    />
-                  </Liste>
-                  <Liste libelle="Images, vidéo, son">
-                    <Ligne
-                      nom="Génération d'images"
-                      commande={
-                        <Switch
-                          aria-label="Génération d'images"
-                          onCheckedChange={() => marquer("conversation", "generation-d-images")}
-                        />
-                      }
-                    />
-                    <Ligne
-                      nom="Lecture à voix haute"
-                      commande={
-                        <Switch
-                          aria-label="Lecture à voix haute"
-                          onCheckedChange={() => marquer("conversation", "voix-haute")}
-                        />
-                      }
-                    />
-                  </Liste>
+                <Pli id="capabilities" titre="Capabilities" valeur="4 sur 5 actives">
+<Liste>
+  <Ligne
+    nom="Recherche web"
+    commande={<Switch defaultChecked aria-label="Recherche web" />}
+  />
+  <Ligne
+    nom="Analyse d'images"
+    commande={<Switch defaultChecked aria-label="Analyse d'images" />}
+  />
+  {/* Lien de secours : il ne paraît que quand l'ajout manque (DESIGN-EPURE §14). */}
+  <Ligne
+    nom="Génération d'images"
+    valeur="Clé manquante"
+    renvoi={vers("Génération d'images", "Ajouts › Providers › Clés des services")}
+  />
+  <Ligne
+    nom="Navigateur"
+    commande={<Switch defaultChecked aria-label="Navigateur" />}
+  />
+  <Ligne
+    nom="Terminal et fichiers"
+    commande={<Switch defaultChecked aria-label="Terminal et fichiers" />}
+  />
+</Liste>
                 </Pli>
 
                 {/* ── Permissions ────────────────────────────────────── */}
@@ -1180,38 +1643,36 @@ export default function ParametresApercu() {
                         </Button>
                       }
                     />
+                    <Ligne {...porteVers("maj-moteur")} nom="Mise à jour du moteur" valeur="À jour" />
                     <Ligne
                       {...porteVers("connexion")}
                       nom="Connexion au moteur"
                       valeur="127.0.0.1:9140"
                     />
                     <Ligne {...porteVers("etapes")} nom="Étapes du moteur" />
-                    <Ligne {...porteVers("diagnostic")} nom="Partage de diagnostic" />
                   </Liste>
-                  <Liste>
-                    <Ligne
-                      nom="Mise à jour de l'application"
-                      renvoi={vers("Mise à jour de l'application", "Application › System")}
-                    />
-                  </Liste>
-                </Pli>
+                  </Pli>
               </Accordion>
+            </>
+          ) : (
+            <>
+              <h1 className="text-[19px] font-bold tracking-tight">{ENTREE_PAR_ID[entree].titre}</h1>
+              <EntreeGenerique
+                entree={ENTREE_PAR_ID[entree]}
+                pli={pli}
+                surPli={setPli}
+                etat={etat}
+                porteVers={porteVers}
+                vers={vers}
+                marquer={marquer}
+                confirmer={setNote}
+                enregistrer={enregistrer}
+              />
             </>
           )}
 
           {/* Ce qui attend et les renvois se disent ici, jamais sur une ligne. */}
-          <div role="status" aria-live="polite" className="mt-6 space-y-1">
-            {attenteAffichee.map((effet) => {
-              const n = attente[effet]?.length ?? 0;
-              return (
-                <p key={effet} className="text-[12.5px] text-muted-foreground">
-                  En attente — {n} réglage{n > 1 ? "s" : ""} {n > 1 ? "appliqués" : "appliqué"}{" "}
-                  {EFFETS[effet]}
-                </p>
-              );
-            })}
-            {note && <p className="text-[12.5px] text-muted-foreground">{note}</p>}
-          </div>
+          <NotesVolet attente={attente} note={note} />
 
           <p className="mt-8 text-[11px] text-muted-foreground">
             Aperçu de conception — page hors panneau, données fictives.
