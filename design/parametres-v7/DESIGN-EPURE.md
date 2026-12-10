@@ -283,8 +283,8 @@ Appris en route : deux relances de 2 minutes ont été payées pour l'alignement
 interaction garde une largeur automatique ; le bouton d'une ligne a besoin d'une largeur pleine). Mesurer le
 bord droit de chaque ligne, dans tous les états, avant de reconstruire.
 
-Non vérifié : l'état de survol (le harnais n'a pas pu le jouer), les largeurs sous 1200 px, le thème clair
-sur les écrans ouverts, les noms longs.
+Non vérifié le 09/12 : l'état de survol, les largeurs sous 1200 px, le thème clair sur les écrans ouverts,
+les noms longs. Vérifié le 10/12 — voir la fin de §13.
 
 ## 13. Marquage du pli ouvert — trois essais à l'écran (09/12)
 
@@ -311,9 +311,28 @@ Vérifié sur le rendu servi, en vrais clics : les trois essais basculent à cha
 (Engine) porte bien son trait ou sa teinte sur ses quatre côtés ; chaque ligne reste alignée (écart 0) ; aucune
 erreur console.
 
+Choix de l'utilisatrice : **Teinte** (09/12). Appliquée (222) : le sélecteur d'essai est retiré, il ne reste
+que la teinte. Vérifié le 10/12 sur le rendu servi de la révision `951c447`, en vrais clics : pli « Model »
+ouvert — marque à 16 % en sombre, 12 % en clair, rayon 12 px, sans trait, bloc étendu de 12 px de chaque
+côté du texte ; plus aucun sélecteur d'essai ; aucune erreur console.
+
+Les quatre points « non vérifié » de §12 sont clos sur le même rendu :
+
+| Point | Mesuré |
+|---|---|
+| Survol d'une porte | transparente au repos, fond du texte à 5 % survolée, coins arrondis (pseudo-état forcé : la souris du harnais ne sait pas le jouer) |
+| Largeurs sous 1200 px | 1024, 900 et 760 px : aucun débordement, rail de 208 px, volet réduit |
+| Thème clair, écrans ouverts | Tarifs et Paramètres experts : lisibles, teinte à 12 %, aucune erreur console |
+| Noms longs | nom et valeur tronqués en points de suspension, ligne à 44 px, flèche au bord droit |
+
+Base de comparaison de l'entrée Hermes relevée avant de dessiner les neuf autres entrées : huit plis
+(501, 333, 343, 457, 277, 189, 145, 300 px de haut) et cinq écrans (leur texte).
+
 ## 14. Suite
 
-1. Choix de l'utilisatrice parmi les trois marquages ; retirer le sélecteur d'essai.
+1. FAIT (10/12) — Teinte retenue ; sélecteur d'essai retiré (222).
 2. Son regard sur le reste de l'aperçu « Hermes ».
-3. Les neuf autres entrées de l'aperçu, sur la même ligne.
+3. EN COURS (10/12) — les neuf autres entrées de l'aperçu, sur la même ligne : décrites par des données
+   (un fichier par famille) et dessinées par un rendu générique qui réutilise `Pli`, `Liste`, `Ligne` ; à
+   vérifier sur le rendu servi, puis à committer.
 4. La passe C (les états), puis le panneau réel.
