@@ -398,10 +398,12 @@ Un défaut pris par cette preuve : ouvrir une porte de Hermes vidait la page (li
 table des neuf entrées seulement) ; corrigé (226). Non vérifié sur les neuf entrées : thème clair, largeurs
 sous 1440 px, survol, clavier. Huit écrans restent « pas encore dessiné ».
 5. La passe C (les états), puis le panneau réel.
-6. PROPOSITION à valider (11/12) — ranger les skills par origine (§16), puis redessiner « Installés » ; puis
-   dessiner « Découvrir », « Créer un skill » et « Ajouter un service ».
+6. SUIVANT (validé le 11/12) — redessiner « Installés » par origine (§16 : À toi, Projets, Catalogue, Moteur,
+   dans cet ordre), puis dessiner « Découvrir », « Créer un skill » et « Ajouter un service » (§16), remplacer
+   « 53 skills » par des comptes réalistes, et vérifier la piste « un skill de projet ne se charge que dans son
+   projet ».
 
-## 16. Les skills rangés par origine — proposition (11/12)
+## 16. Les skills rangés par origine — validé par l'utilisatrice (11/12)
 
 Remarque de l'utilisatrice : « ce qui m'embête, c'est d'avoir toutes les skills en vrac : celles créées pour les
 projets par Hermes, celles d'Hermes moteur, les miennes et les autres. »
