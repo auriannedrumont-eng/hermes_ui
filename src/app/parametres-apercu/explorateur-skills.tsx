@@ -33,7 +33,9 @@ const TOTAL = 236;
 type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string | boolean): void };
 type PorteVers = (id: string) => { id: string; porte: () => void };
 
-const normaliser = (texte: string) => texte.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+// L'étiquette, la recherche et le filtre en pastille servent aussi à la grille de
+// Providers (explorateur-providers.tsx) : une seule forme pour les deux grilles.
+export const normaliser = (texte: string) => texte.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
 /** Le texte d'un skill tel que l'éditeur le montre : un SKILL.md. */
 function texteSkill(s: SkillApercu): string {
@@ -56,10 +58,10 @@ function texteSkill(s: SkillApercu): string {
   ].join("\n");
 }
 
-const ETIQUETTE = "text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
+export const ETIQUETTE = "text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
 
 /** Un filtre en pastille : un nom, son volume ; celui en cours prend la teinte de la marque. */
-function Filtre({
+export function Filtre({
   nom,
   compte,
   enCours,

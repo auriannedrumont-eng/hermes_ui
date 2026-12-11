@@ -3,8 +3,9 @@
 // Page d'aperçu — l'entrée « Hermes » avec la ligne « nom + valeur »
 // (design/parametres-v7/DESIGN-EPURE.md), et les neuf autres entrées du rail,
 // dessinées depuis leurs données (donnees-ajouts.ts, donnees-application.ts)
-// sur le même modèle. Aucune donnée réelle : vue de conception, hors du
-// panneau Paramètres.
+// sur le même modèle. Skills et Providers s'ouvrent sur leur grille, en pleine
+// largeur (explorateur-skills.tsx, explorateur-providers.tsx). Aucune donnée
+// réelle : vue de conception, hors du panneau Paramètres.
 // Au repos les plis sont fermés, un seul s'ouvre à la fois ; un pli ouvert se
 // marque par une teinte pâle de la marque ; un écran ouvert remplace la liste,
 // « ‹ Model » ou Échap revient. L'effet d'un réglage
@@ -60,6 +61,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ENTREES_AJOUTS } from "./donnees-ajouts";
 import { ENTREES_APPLICATION } from "./donnees-application";
 import { FicheSkill, GrilleSkills } from "./explorateur-skills";
+import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
 import { SKILLS_INSTALLES } from "./donnees-ajouts";
 import type {
   BoutonPied,
@@ -526,6 +528,10 @@ type OutilsEntree = {
   /** Dit un geste dans une note du bas du volet, qui s'efface d'elle-même. */
   confirmer: (message: string) => void;
   enregistrer: (effet: Effet, id: string) => void;
+  /** Ouvre un écran comme racine de son entrée : le « ‹ Retour » remonte à l'entrée. */
+  ouvrir: (id: string) => void;
+  /** Referme l'écran ouvert, par le chemin du « ‹ Retour ». */
+  fermer: () => void;
 };
 
 type OutilsLigne = OutilsEntree & { cle: string };
@@ -1019,10 +1025,32 @@ function PiedEcran({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) 
   );
 }
 
+/** Les écrans de Providers : « Upload » et la fiche d'un objet, dessinés par
+ *  explorateur-providers.tsx (DESIGN-EPURE §22) — la grille est l'entrée même. */
+function ecranProviders(id: string, outils: OutilsEntree): EcranRendu | null {
+  if (id === "providers:upload") {
+    return {
+      titre: "Upload",
+      corps: <UploadProviders etat={outils.etat} ouvrir={outils.ouvrir} confirmer={outils.confirmer} />,
+    };
+  }
+  if (!id.startsWith("providers:fiche:")) return null;
+  return ficheProviders(
+    id.slice("providers:fiche:".length),
+    outils.etat,
+    outils.confirmer,
+    outils.fermer,
+    outils.porteVers
+  );
+}
+
 /** L'écran d'une entrée dessinée depuis ses données ; sans données, l'écran
  *  « pas encore dessiné ». Les skills installés et leur fiche sont dessinés par
- *  explorateur-skills.tsx (DESIGN-EPURE §20). */
+ *  explorateur-skills.tsx (DESIGN-EPURE §20), les écrans de Providers par
+ *  explorateur-providers.tsx (§22). */
 function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
+  const providers = ecranProviders(id, outils);
+  if (providers) return providers;
   if (id === "skills:installes") {
     return { titre: "Skills installés", corps: <GrilleSkills etat={outils.etat} porteVers={outils.porteVers} /> };
   }
@@ -1136,6 +1164,19 @@ function EntreeGenerique({ entree, pli, surPli, ...outils }: PropsEntree) {
   );
 }
 
+/** L'entrée ouverte, hors Hermes : Providers s'ouvre sur sa grille, en pleine largeur
+ *  (DESIGN-EPURE §22) ; les autres entrées sont dessinées depuis leurs données. */
+function EntreeOuverte(props: PropsEntree) {
+  if (props.entree.id === "providers") {
+    return (
+      <div className="mt-4">
+        <GrilleProviders etat={props.etat} porteVers={props.porteVers} />
+      </div>
+    );
+  }
+  return <EntreeGenerique {...props} />;
+}
+
 /** Une entrée du rail qui s'ouvre ; active, elle porte la même marque que « Hermes ».
  *  Un point, et un seul, pour ce qui demande une action (DESIGN-EPURE E5). */
 function EntreeRailCliquable({
@@ -1231,6 +1272,14 @@ function NotesVolet({ attente, note }: { attente: Partial<Record<Effet, string[]
   );
 }
 
+/** Un navigateur de plusieurs centaines d'objets prend la page ; un écran de réglages
+ *  reste dans le volet étroit. Providers est large d'un bout à l'autre : sa grille est
+ *  l'entrée, puis ses fiches et « Upload » (DESIGN-EPURE §22). */
+function pageLargePour(ecran: string | null, entree: string): boolean {
+  if (entree === "providers") return true;
+  return ecran === "skills:installes" || (ecran !== null && ecran.startsWith("skills:fiche:"));
+}
+
 const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
 
 export default function ParametresApercu() {
@@ -1302,8 +1351,7 @@ export default function ParametresApercu() {
       setNote(`« ${ligne} » — ajout manquant : ${cible}.`);
   }
 
-  function retour() {
-    prochainFocus.current = origine?.porte ?? null;
+  function fermerEcran() {
     setNote(null);
     const precedent = pile[pile.length - 1];
     if (precedent) {
@@ -1316,6 +1364,11 @@ export default function ParametresApercu() {
     setConfirmation(null);
   }
 
+  function retour() {
+    prochainFocus.current = origine?.porte ?? null;
+    fermerEcran();
+  }
+
   /** Le rail ouvre une entrée : elle remplace le contenu du volet, plis fermés. */
   function choisirEntree(id: string) {
     setEntree(id);
@@ -1324,6 +1377,17 @@ export default function ParametresApercu() {
     setEcran(null);
     setConfirmation(null);
     setNote(null);
+  }
+
+  /** Ouvre un écran comme racine de son entrée : le « ‹ Retour » remonte à l'entrée,
+   *  pas à l'écran d'où l'on vient — un objet ajouté depuis « Upload » se lit depuis
+   *  la grille. */
+  function ouvrirSansPile(id: string) {
+    setPile([]);
+    setOrigine({ porte: id, pli });
+    setConfirmation(null);
+    setNote(null);
+    setEcran(id);
   }
 
   function enregistrer(effet: Effet, id: string) {
@@ -1674,16 +1738,14 @@ export default function ParametresApercu() {
           marquer,
           confirmer: setNote,
           enregistrer,
+          ouvrir: ouvrirSansPile,
+          fermer: fermerEcran,
         });
     }
   }
 
   const ecranOuvert = ecran ? ecranRendu(ecran) : null;
-  // Un navigateur de plusieurs centaines d'objets prend la page ; un écran de
-  // réglages reste dans le volet étroit.
-  const pageLarge =
-    ecran === "skills:installes" ||
-    (ecran !== null && ecran.startsWith("skills:fiche:"));
+  const pageLarge = pageLargePour(ecran, entree);
 
   return (
     <main className="min-h-screen bg-background p-6">
@@ -2000,7 +2062,7 @@ export default function ParametresApercu() {
           ) : (
             <>
               <h1 className="text-[19px] font-bold tracking-tight">{ENTREE_PAR_ID[entree].titre}</h1>
-              <EntreeGenerique
+              <EntreeOuverte
                 entree={ENTREE_PAR_ID[entree]}
                 pli={pli}
                 surPli={setPli}
@@ -2010,6 +2072,8 @@ export default function ParametresApercu() {
                 marquer={marquer}
                 confirmer={setNote}
                 enregistrer={enregistrer}
+                ouvrir={ouvrirSansPile}
+                fermer={fermerEcran}
               />
             </>
           )}
