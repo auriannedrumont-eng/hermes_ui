@@ -382,8 +382,19 @@ cas où l'ajout manque.
 
 1. FAIT (10/12) — Teinte retenue ; sélecteur d'essai retiré (222).
 2. Son regard sur le reste de l'aperçu « Hermes ».
-3. EN COURS (10/12) — les neuf autres entrées de l'aperçu, sur la même ligne : décrites par des données
-   (un fichier par famille) et dessinées par un rendu générique qui réutilise `Pli`, `Liste`, `Ligne` ; à
-   vérifier sur le rendu servi, puis à committer.
-4. Appliquer §14 à l'aperçu Hermes (script `corrige-hermes.py` du dossier de travail), puis le prouver à l'écran.
+3. FAIT (11/12) — les neuf autres entrées de l'aperçu (commits 224 à 226), dessinées depuis des données
+   (`donnees-types.ts`, `donnees-ajouts.ts`, `donnees-application.ts`) par un rendu générique qui réutilise
+   `Pli`, `Liste`, `Ligne`. Skills, Providers, Appearance et Conversations sont à plat (§6), leur pli
+   « Avancé » fermé ; Connectors, Modes, General, Data & Privacy et System en plis fermés. Exceptions en
+   couleur (E5) et point du rail sur les trois entrées qui demandent une action.
+4. FAIT (11/12) — §14 appliqué à l'aperçu Hermes et prouvé à l'écran.
+
+Preuve du 11/12, 01:47, rendu servi de la révision `aa944b0`, en vrais clics : les neuf entrées s'ouvrent
+depuis le rail ; 137 lignes mesurées, toutes à 44 px sauf les dix consignes de Modes (champ de plusieurs
+lignes, 90 px) ; bords droits alignés ; aucune erreur console. Hermes : Model 501 → 433 px (9 → 8 lignes),
+Capabilities 457 → 277 px (7 → 5), Engine 300 → 232 px (5 → 4) ; Memory & context, Permissions, Automation
+et Profiles identiques à la base relevée avant ; les cinq écrans de Model s'ouvrent et Échap rend la porte.
+Un défaut pris par cette preuve : ouvrir une porte de Hermes vidait la page (libellé du retour lu dans la
+table des neuf entrées seulement) ; corrigé (226). Non vérifié sur les neuf entrées : thème clair, largeurs
+sous 1440 px, survol, clavier. Huit écrans restent « pas encore dessiné ».
 5. La passe C (les états), puis le panneau réel.
