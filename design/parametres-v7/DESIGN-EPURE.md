@@ -665,3 +665,23 @@ si le texte n'a pas changé, et ne quitte jamais l'écran. Dans le vrai panneau 
 1. Le regard de l'utilisatrice sur les trois zones et sur l'éditeur.
 2. Les tuiles par 50 au-delà de l'échantillon, le tri (récent, nom), les flèches du clavier.
 3. Traduire ou non les noms de catégories.
+
+### Retouches « trop compact » (236)
+
+Verdict sur la première mise en page : « y a de l'idée mais c'est trop compact ». La disposition
+reste ; l'air change.
+
+- Page de 1280 à 1600 px ; colonnes de 208 / souple / 368 px, 28 px entre les zones (elles
+  prenaient 196 / souple / 318 avec 20 px).
+- Facettes : rangées de 36 px, 28 px entre les deux groupes.
+- Tuiles : `px-4 py-3`, 12 px d'écart, description tenue à deux lignes.
+- Fiche : interligne sur la description, 12 px entre ses lignes, gestes à la taille normale et
+  empilés sur toute la largeur (plus de libellé coupé).
+- Éditeur : 430 px de haut, avec une marge intérieure.
+- Les trois zones tiennent dans la hauteur de la fenêtre (`calc(100vh - 324px)`) : plus de double
+  ascenseur (la page et les tuiles).
+
+Mesuré sur le rendu servi (build `a15d8ca`, vrais clics) : à 1440 × 900, colonnes 208 / 482 / 368,
+tuiles de 222 px de large et 86 px de haut ; à 1920 × 1080, colonnes 208 / 690 / 368, tuiles de
+326 px ; aucune page ne défile aux deux tailles (900/900 et 1080/1080) ; 19 tuiles ; l'éditeur garde
+368 px de large et 430 de haut ; aucune erreur console.
