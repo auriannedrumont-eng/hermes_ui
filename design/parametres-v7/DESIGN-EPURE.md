@@ -964,3 +964,40 @@ l'écran s'ouvre en racine de son entrée, sans pile.
    « Tester » pour les deux), le retrait demandé sur place, « Installer » sans taille (la maquette disait
    ≈ 200 Mo ; la doc du moteur dit « quelques centaines de Mo »).
 2. Connectors, dernière entrée du groupe encore en lignes à plat ; puis la passe des états ; puis le panneau réel.
+## 23. Sous « Tout », des sections par type — Providers et les skills (11/12)
+
+Remarque de l'utilisatrice : « le panneau principal des providers (tout) devrait avoir des sections par type de
+providers plutôt que tout en vrac. Pareil pour le panneau principal des skill. »
+
+### Ce qui change
+
+- Un composant pour les deux grilles (`SectionsTuiles`, `explorateur-skills.tsx`) : sous « Tout », une section par
+  maison — l'étiquette, puis ses tuiles en colonnes automatiques ; 24 px entre deux sections. Providers : Fournisseurs,
+  Services, Chats du web, Modèles locaux, Comptes. Skills : Mes skills, Par projet, Boutique, Intégrés.
+- Une pastille ne laisse qu'une section : pas d'étiquette, la pastille la dit déjà. Une recherche garde les sections
+  où elle laisse des tuiles ; une section vide ne se montre pas ; « Aucun résultat » sans aucune.
+- L'étiquette ne répète pas le compte : il est sur les pastilles, juste au-dessus.
+- Chaque liste porte le nom de sa section (`aria-label`), au lieu de « Providers » ou « Skills ».
+
+### Ce que cela coûte : la page défile sous « Tout »
+
+Les sections s'empilent, et chacune porte une étiquette. Mesuré (build `H91o-C85yArzcwHl3ha-H`, révision
+`595ec34`, vrais clics) :
+
+| Écran sous « Tout » | Sections (tuiles) | Tuiles | Hauteur de page à 1440 × 900 | à 1920 × 1080 |
+|---|---|---|---|---|
+| Providers | 5 : 4, 2, 3, 1, 1 | 264 × 111 px, 4 colonnes | 1117 px — 217 px de défilement | 1117 px — 37 px |
+| Skills installés | 4 : 5, 6, 4, 4 | 264 × 86 px, 4 colonnes | 1103 px — 203 px de défilement | aucune |
+
+- Pastille « Services » : 2 tuiles, sans étiquette, page de 900 px ; « Par projet » : 6 tuiles, sans étiquette.
+- Recherche « chat » : la seule section « Chats du web » (3 tuiles) ; « zzzz » : « Aucun résultat. »
+- Aucune erreur console.
+
+Avant ce lot, la grille à plat tenait dans la fenêtre aux deux tailles (§20, §22). Le défilement est le prix des
+sections ; il l'était déjà pour les 236 skills réels.
+
+### Non demandé, non fait
+
+- Des sous-groupes par projet dans « Par projet » (un troisième niveau).
+- Un compte par section.
+
