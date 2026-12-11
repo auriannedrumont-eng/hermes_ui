@@ -59,7 +59,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ENTREES_AJOUTS } from "./donnees-ajouts";
 import { ENTREES_APPLICATION } from "./donnees-application";
-import { EditeurSkill, GrilleSkills, clesEditeur } from "./explorateur-skills";
+import { FicheSkill, GrilleSkills } from "./explorateur-skills";
 import { SKILLS_INSTALLES } from "./donnees-ajouts";
 import type {
   BoutonPied,
@@ -565,10 +565,7 @@ function valeurTeintee(ligne: { valeur?: string; exception?: Exception }) {
 
 /** Une ligne de réglage dessinée depuis sa donnée : un nom, UNE chose à droite. */
 function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne) {
-  const { etat } = outils;
-  // Une ligne peut retenir son état sous une clé nommée, partagée avec un autre écran.
-  const cle = ligne.cle ?? outils.cle;
-  const outilsDeLaLigne = cle === outils.cle ? outils : { ...outils, cle };
+  const { cle, etat } = outils;
   switch (ligne.kind) {
     case "valeur":
       return <Ligne nom={ligne.nom} valeur={valeurTeintee(ligne)} />;
@@ -580,7 +577,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
             <Switch
               checked={lue(etat, cle, ligne.valeur)}
               aria-label={ligne.nom}
-              onCheckedChange={(v) => surChangement(outilsDeLaLigne, ligne, v)}
+              onCheckedChange={(v) => surChangement(outils, ligne, v)}
             />
           }
         />
@@ -592,7 +589,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
           commande={
             <Choix
               valeur={lue(etat, cle, ligne.valeur)}
-              surChangement={(v) => surChangement(outilsDeLaLigne, ligne, v)}
+              surChangement={(v) => surChangement(outils, ligne, v)}
               options={ligne.options}
               libelle={ligne.nom}
               placement={ligne.placement}
@@ -609,7 +606,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
               type="single"
               size="sm"
               value={lue(etat, cle, ligne.valeur)}
-              onValueChange={(v) => v && surChangement(outilsDeLaLigne, ligne, v)}
+              onValueChange={(v) => v && surChangement(outils, ligne, v)}
               aria-label={ligne.nom}
             >
               {ligne.options.map((option) => (
@@ -632,7 +629,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
               max={ligne.max}
               pas={ligne.pas}
               libelle={ligne.nom}
-              surChangement={(v) => surChangement(outilsDeLaLigne, ligne, v)}
+              surChangement={(v) => surChangement(outils, ligne, v)}
             />
           }
         />
@@ -646,7 +643,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
             <div className="flex w-[220px] items-center gap-3">
               <Slider
                 value={[n]}
-                onValueChange={(v) => surChangement(outilsDeLaLigne, ligne, v[0])}
+                onValueChange={(v) => surChangement(outils, ligne, v[0])}
                 min={ligne.min}
                 max={ligne.max}
                 step={ligne.pas}
@@ -687,7 +684,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
               aria-label={ligne.nom}
               placeholder={ligne.placement}
               value={lue(etat, cle, ligne.valeur)}
-              onChange={(e) => surChangement(outilsDeLaLigne, ligne, e.target.value)}
+              onChange={(e) => surChangement(outils, ligne, e.target.value)}
               className={ligne.court ? "h-8 w-24 text-right tabular-nums" : "h-8 w-72"}
             />
           }
@@ -714,7 +711,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
             nom={ligne.nom}
             valeur={actif ? undefined : <span className={COULEUR_EXCEPTION.action}>désactivé</span>}
             actif={actif}
-            surActivation={(v) => surChangement(outilsDeLaLigne, ligne, v)}
+            surActivation={(v) => surChangement(outils, ligne, v)}
           />
         );
       }
@@ -999,10 +996,6 @@ function marquerFait(ecran: EcranDonnee, etat: EtatReglages) {
 
 /** Une commande d'écran : elle vaut pour tout l'écran, dit ce qu'elle a fait, et son effet quand elle attend. */
 function surPied(bouton: BoutonPied, ecran: EcranDonnee, outils: OutilsEntree) {
-  if (bouton.ecran) {
-    outils.porteVers(bouton.ecran).porte();
-    return;
-  }
   if (bouton.tout) marquerFait(ecran, outils.etat);
   if (bouton.attend) outils.enregistrer(bouton.attend, ecran.id);
   if (bouton.apres) outils.confirmer(bouton.apres);
@@ -1027,18 +1020,22 @@ function PiedEcran({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) 
 }
 
 /** L'écran d'une entrée dessinée depuis ses données ; sans données, l'écran
- *  « pas encore dessiné ». Les skills installés ne sont pas une liste mais un
- *  navigateur en trois zones (explorateur-skills.tsx, DESIGN-EPURE §19). */
+ *  « pas encore dessiné ». Les skills installés et leur fiche sont dessinés par
+ *  explorateur-skills.tsx (DESIGN-EPURE §20). */
 function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
   if (id === "skills:installes") {
     return { titre: "Skills installés", corps: <GrilleSkills etat={outils.etat} porteVers={outils.porteVers} /> };
   }
-  if (id.startsWith("skills:editeur:")) {
-    const skill = SKILLS_INSTALLES.find((s) => s.nom === id.slice("skills:editeur:".length));
+  if (id.startsWith("skills:fiche:")) {
+    const skill = SKILLS_INSTALLES.find((s) => s.nom === id.slice("skills:fiche:".length));
     if (skill) {
       return {
-        titre: `Modifier ${skill.nom}`,
-        corps: <EditeurSkill skill={skill} etat={outils.etat} />,
+        titre: skill.nom,
+        corps: (
+          <div className="max-w-[760px]">
+            <FicheSkill skill={skill} etat={outils.etat} confirmer={outils.confirmer} />
+          </div>
+        ),
       };
     }
   }
@@ -1055,12 +1052,7 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
   }
   return {
     titre: donnee.titre,
-    // La fiche d'un skill se lit en colonne, même sur la page large du navigateur.
-    corps: (
-      <div className={id.startsWith("skills:fiche:") ? "max-w-[760px]" : undefined}>
-        <EcranCorps ecran={donnee} {...outils} />
-      </div>
-    ),
+    corps: <EcranCorps ecran={donnee} {...outils} />,
     pied: donnee.pied?.length ? <PiedEcran ecran={donnee} {...outils} /> : undefined,
   };
 }
@@ -1674,8 +1666,8 @@ export default function ParametresApercu() {
           ),
         };
       }
-      default: {
-        const rendu = ecranHorsHermes(id, {
+      default:
+        return ecranHorsHermes(id, {
           etat,
           porteVers,
           vers,
@@ -1683,35 +1675,6 @@ export default function ParametresApercu() {
           confirmer: setNote,
           enregistrer,
         });
-        // L'éditeur d'un skill : ses deux gestes vivent ici, en JSX, comme le « ‹ Retour ».
-        if (id.startsWith("skills:editeur:")) {
-          const nom = id.slice("skills:editeur:".length);
-          const cles = clesEditeur(nom);
-          return {
-            ...rendu,
-            pied: (
-              <>
-                <Button variant="outline" onClick={retour}>
-                  Annuler
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    const texte = String(etat.lire(cles.brouillon) ?? "");
-                    etat.changer(cles.texte, texte);
-                    // Le retour efface la note de la vue quittée : la confirmation vient APRÈS.
-                    retour();
-                    setNote(`${nom} enregistré — pris en compte à la prochaine conversation.`);
-                  }}
-                >
-                  Enregistrer
-                </Button>
-              </>
-            ),
-          };
-        }
-        return rendu;
-      }
     }
   }
 
@@ -1720,7 +1683,7 @@ export default function ParametresApercu() {
   // réglages reste dans le volet étroit.
   const pageLarge =
     ecran === "skills:installes" ||
-    (ecran !== null && (ecran.startsWith("skills:fiche:") || ecran.startsWith("skills:editeur:")));
+    (ecran !== null && ecran.startsWith("skills:fiche:"));
 
   return (
     <main className="min-h-screen bg-background p-6">

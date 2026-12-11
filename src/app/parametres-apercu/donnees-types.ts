@@ -23,9 +23,6 @@ type BaseLigne = {
    *  sur la ligne. Un skill sans catégorie porte « Sans catégorie » — l'option du
    *  filtre qui les retrouve. */
   categorie?: string;
-  /** L'état de cette ligne se retient sous cette clé nommée, partagée avec un autre écran
-   *  (l'interrupteur d'une fiche et la tuile de la grille disent le même état). */
-  cle?: string;
 };
 
 export type LigneDonnee =
@@ -103,8 +100,6 @@ export type PliDonnee = {
 export type BoutonPied = {
   libelle: string;
   variante: "plein" | "contour";
-  /** Le geste ouvre un écran à la place de celui-ci (l'éditeur d'un skill). */
-  ecran?: string;
   /** Message du bas du volet après le geste. */
   apres?: string;
   /** Le geste attend : « Enregistrer » le dit. */

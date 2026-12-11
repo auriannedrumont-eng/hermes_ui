@@ -28,6 +28,8 @@ export type SkillApercu = {
   actif: boolean;
   /** Fourni avec Hermes : il se désactive, ne se supprime pas. */
   moteur?: boolean;
+  /** Une modification déjà enregistrée : le texte diffère de l'origine — d'où « Remettre d'origine ». */
+  modifie?: string;
 };
 
 export const SKILLS_INSTALLES: SkillApercu[] = [
@@ -46,7 +48,7 @@ export const SKILLS_INSTALLES: SkillApercu[] = [
   { nom: "llama-cpp", resume: "Faire tourner un modèle local au format GGUF.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utilise: "il y a 3 semaines", actif: true },
   { nom: "huggingface-hub", resume: "Chercher, télécharger et publier des modèles.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/huggingface-hub", utilise: "il y a 1 mois", actif: true },
   { nom: "weights-and-biases", resume: "Suivre des expériences d'entraînement.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/evaluation/weights-and-biases", utilise: "jamais", actif: false },
-  { nom: "docx", resume: "Créer, lire et modifier des documents Word.", origine: "Moteur", categorie: "productivity", dossier: "productivity/docx", utilise: "hier", actif: true, moteur: true },
+  { nom: "docx", resume: "Créer, lire et modifier des documents Word.", origine: "Moteur", categorie: "productivity", dossier: "productivity/docx", utilise: "hier", actif: true, moteur: true, modifie: "Ajout : vérifier les tableaux avant d'enregistrer." },
   { nom: "pdf", resume: "Lire, créer, fusionner et remplir des PDF.", origine: "Moteur", categorie: "productivity", dossier: "productivity/pdf", utilise: "hier", actif: true, moteur: true },
   { nom: "xlsx", resume: "Créer, lire et modifier des classeurs Excel.", origine: "Moteur", categorie: "productivity", dossier: "productivity/xlsx", utilise: "il y a 2 jours", actif: true, moteur: true },
   { nom: "arxiv", resume: "Chercher des articles sur arXiv.", origine: "Moteur", categorie: "research", dossier: "research/arxiv", utilise: "il y a 1 semaine", actif: true, moteur: true },
@@ -80,37 +82,6 @@ export const cleActif = (nom: string) => `skills:actif:${nom}`;
 
 /** Le nom d'un sujet à l'écran ; « Sans catégorie » est la clé des skills qui n'en ont pas. */
 export const nomSujet = (cle: string) => (cle === "Sans catégorie" ? "Sans sujet" : cle);
-
-/** La fiche d'un skill installé : ce qu'il fait, d'où il vient, où il vit, son état.
- *  L'état se retient sous une clé nommée : la tuile de la grille dit le même état.
- *  « Modifier » ouvre l'éditeur ; le Moteur se désactive, ne se supprime pas. */
-function ficheSkill(s: SkillApercu): EcranDonnee {
-  const maison = ORIGINES.find((o) => o.cle === s.origine);
-  return {
-    id: `skills:fiche:${s.nom}`,
-    titre: s.nom,
-    resume: s.resume,
-    groupes: [
-      {
-        lignes: [
-          { kind: "valeur", nom: "Source", valeur: s.projet ? `Par projet — ${s.projet}` : (maison?.source ?? s.origine) },
-          { kind: "valeur", nom: "Sujet", valeur: nomSujet(s.categorie) },
-          { kind: "valeur", nom: "Dossier", valeur: s.dossier },
-          { kind: "valeur", nom: "Dernière utilisation", valeur: s.utilise },
-          { kind: "interrupteur", nom: "Activé", cle: cleActif(s.nom), valeur: s.actif, attend: "conversation" },
-        ],
-      },
-    ],
-    pied: [
-      { libelle: "Modifier", variante: "plein", ecran: `skills:editeur:${s.nom}` },
-      { libelle: "Ouvrir le dossier", variante: "contour", apres: `Dossier de ${s.nom} ouvert dans l'explorateur.` },
-      ...(s.moteur
-        ? []
-        : [{ libelle: "Désinstaller…", variante: "contour" as const, apres: `${s.nom} désinstallé — son dossier part à la corbeille.` }]),
-    ],
-    note: s.moteur ? "Fourni avec Hermes : il se désactive, ne se supprime pas." : undefined,
-  };
-}
 
 /** Un skill du catalogue, pas encore installé : la fiche dit ce qu'il fait, sa
  *  source, et son sujet — demandé seulement quand il manque. */
@@ -251,7 +222,6 @@ export const SKILLS: EntreeDonnees = {
         },
       ],
     },
-    ...SKILLS_INSTALLES.map(ficheSkill),
     ...CATALOGUE_SKILLS.map(ficheCatalogue),
     {
       id: "skills:mises-a-jour",

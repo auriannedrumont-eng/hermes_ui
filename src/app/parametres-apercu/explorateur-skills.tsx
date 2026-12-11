@@ -3,11 +3,12 @@
 // Les skills installés, en DEUX TEMPS et pleine largeur (DESIGN-EPURE §20) — plus
 // de trois panneaux côte à côte. D'abord la GRILLE : une recherche, des filtres en
 // ligne (Afficher, Sujet), les skills en tuiles. Puis la FICHE du skill, un écran,
-// puis son ÉDITEUR, un écran. Chaque temps remplace le précédent ; « ‹ » et Échap
-// reviennent, comme sur tout l'aperçu. Données de l'aperçu, aucun appel réel.
+// où son texte s'édite SUR PLACE et se remet à son origine. Chaque temps remplace le
+// précédent ; « ‹ » et Échap reviennent, comme sur tout l'aperçu. Données de l'aperçu.
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -16,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CATEGORIES_SKILL,
@@ -28,7 +30,7 @@ import {
 
 const TOTAL = 236;
 /** L'état partagé de la page : ce qu'une ligne retient sous sa clé. */
-type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string): void };
+type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string | boolean): void };
 type PorteVers = (id: string) => { id: string; porte: () => void };
 
 const normaliser = (texte: string) => texte.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
@@ -216,39 +218,133 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
   );
 }
 
-/** Les clés de l'éditeur d'un skill : le texte enregistré, et le brouillon en cours.
- *  La page s'en sert pour « Enregistrer », l'éditeur pour s'ouvrir sur le bon texte. */
+/** Les clés du texte d'un skill : le texte enregistré, et le brouillon en cours. */
 export function clesEditeur(nom: string) {
   return { texte: `skills:texte:${nom}`, brouillon: `skills:brouillon:${nom}` };
 }
 
-/** L'éditeur d'un skill : son texte (SKILL.md) et son compte. Les gestes — Annuler,
- *  Enregistrer — sont rendus par la page, comme le « ‹ Retour ». Échap ne jette pas un
- *  brouillon modifié ; sans modification, il referme l'écran. */
-export function EditeurSkill({ skill, etat }: { skill: SkillApercu; etat: EtatPartage }) {
+type OutilsSkill = { etat: EtatPartage; confirmer: (message: string) => void };
+
+/** Le texte d'un skill, éditable SUR PLACE : le brouillon, son compte, et ses gestes —
+ *  « Remettre d'origine » quand une origine existe et que le texte en diffère,
+ *  « Annuler » et « Enregistrer » quand il y a à enregistrer. */
+function TexteSkill({ skill, etat, confirmer }: { skill: SkillApercu } & OutilsSkill) {
   const cles = clesEditeur(skill.nom);
-  const enregistre = (etat.lire(cles.texte) as string | undefined) ?? texteSkill(skill);
+  const originale = texteSkill(skill);
+  const enregistre =
+    (etat.lire(cles.texte) as string | undefined) ??
+    (skill.modifie ? `${originale}\n\n${skill.modifie}` : originale);
   const brouillon = (etat.lire(cles.brouillon) as string | undefined) ?? enregistre;
+  const modifie = brouillon !== enregistre;
+  const remettrePossible = Boolean(skill.moteur || skill.origine === "Catalogue") && brouillon !== originale;
   return (
-    <div className="max-w-[920px]">
-      <span className="font-mono text-[12px] text-muted-foreground">SKILL.md</span>
+    <div className="mt-6 border-t border-border pt-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor="texte-du-skill" className="text-sm font-medium">
+          Texte du skill
+        </label>
+        <span className="font-mono text-[12px] text-muted-foreground">SKILL.md</span>
+      </div>
       <Textarea
-        autoFocus
+        id="texte-du-skill"
         value={brouillon}
         onChange={(e) => etat.changer(cles.brouillon, e.target.value)}
-        onKeyDown={(e) => {
-          // Un brouillon modifié ne se ferme pas par Échap.
-          if (e.key !== "Escape" || brouillon === enregistre) return;
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-        aria-label={`Texte du skill ${skill.nom}`}
         spellCheck={false}
-        className="mt-3 h-[56vh] min-h-[380px] resize-none p-4 font-mono text-[12.5px] leading-relaxed"
+        className="mt-3 min-h-[320px] resize-y p-4 font-mono text-[12.5px] leading-relaxed"
       />
-      <p className="mt-2 text-[12.5px] text-muted-foreground tabular-nums">
-        {brouillon.split("\n").length} lignes · {brouillon.length} caractères
-      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[12.5px] text-muted-foreground tabular-nums">
+          {brouillon.split("\n").length} lignes · {brouillon.length} caractères
+          {modifie ? " · non enregistré" : ""}
+        </span>
+        <div className="flex flex-wrap gap-2.5">
+          {remettrePossible && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                etat.changer(cles.texte, originale);
+                etat.changer(cles.brouillon, originale);
+                confirmer(`Version d'origine de ${skill.nom} restaurée.`);
+              }}
+            >
+              Remettre d&apos;origine
+            </Button>
+          )}
+          {modifie && (
+            <Button variant="outline" onClick={() => etat.changer(cles.brouillon, enregistre)}>
+              Annuler
+            </Button>
+          )}
+          {modifie && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                etat.changer(cles.texte, brouillon);
+                confirmer(`${skill.nom} enregistré — pris en compte à la prochaine conversation.`);
+              }}
+            >
+              Enregistrer
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** La fiche d'un skill : ce qu'il fait, d'où il vient, où il vit, son état — et son
+ *  texte, éditable sur place. « Ouvrir le dossier », « Désinstaller… » (pas pour le
+ *  Moteur, qui se désactive seulement). */
+export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
+  const maison = ORIGINES.find((o) => o.cle === skill.origine);
+  const lignes = [
+    ["Source", skill.projet ? `Par projet — ${skill.projet}` : (maison?.source ?? skill.origine)],
+    ["Sujet", nomSujet(skill.categorie)],
+    ["Dossier", skill.dossier],
+    ["Dernière utilisation", skill.utilise],
+  ] as const;
+  const actif = (outils.etat.lire(cleActif(skill.nom)) as boolean | undefined) ?? skill.actif;
+  return (
+    <div>
+      <p className="text-sm leading-relaxed text-muted-foreground">{skill.resume}</p>
+      <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
+        {lignes.map(([nom, valeur]) => (
+          <div key={nom} className="contents">
+            <dt className="text-muted-foreground">{nom}</dt>
+            <dd className="min-w-0 truncate">{valeur}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
+        <span>Activé</span>
+        <Switch
+          checked={actif}
+          onCheckedChange={(v) => outils.etat.changer(cleActif(skill.nom), v)}
+          aria-label={actif ? `Désactiver ${skill.nom}` : `Activer ${skill.nom}`}
+        />
+      </div>
+      <TexteSkill skill={skill} {...outils} />
+      <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border pt-6">
+        <Button
+          variant="outline"
+          onClick={() => outils.confirmer(`Dossier de ${skill.nom} ouvert dans l'explorateur.`)}
+        >
+          Ouvrir le dossier
+        </Button>
+        {!skill.moteur && (
+          <Button
+            variant="outline"
+            onClick={() => outils.confirmer(`${skill.nom} désinstallé — son dossier part à la corbeille.`)}
+          >
+            Désinstaller…
+          </Button>
+        )}
+      </div>
+      {skill.moteur && (
+        <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
+          Fourni avec Hermes : il se désactive, ne se supprime pas.
+        </p>
+      )}
     </div>
   );
 }
