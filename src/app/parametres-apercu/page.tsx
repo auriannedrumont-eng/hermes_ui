@@ -59,6 +59,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ENTREES_AJOUTS } from "./donnees-ajouts";
 import { ENTREES_APPLICATION } from "./donnees-application";
+import { ExplorateurSkills } from "./explorateur-skills";
 import type {
   BoutonPied,
   EffetAttente,
@@ -1016,8 +1017,12 @@ function PiedEcran({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) 
 }
 
 /** L'écran d'une entrée dessinée depuis ses données ; sans données, l'écran
- *  « pas encore dessiné ». */
+ *  « pas encore dessiné ». Les skills installés ne sont pas une liste mais un
+ *  navigateur en trois zones (explorateur-skills.tsx, DESIGN-EPURE §19). */
 function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
+  if (id === "skills:installes") {
+    return { titre: "Skills installés", corps: <ExplorateurSkills confirmer={outils.confirmer} /> };
+  }
   const donnee = ECRANS_PAR_ID[id];
   if (!donnee) {
     return {
@@ -1658,14 +1663,19 @@ export default function ParametresApercu() {
   }
 
   const ecranOuvert = ecran ? ecranRendu(ecran) : null;
+  // Un navigateur de plusieurs centaines d'objets prend la page ; un écran de
+  // réglages reste dans le volet étroit.
+  const pageLarge = ecran === "skills:installes";
 
   return (
     <main className="min-h-screen bg-background p-6">
-      <div className="mx-auto flex min-h-[820px] w-full max-w-[860px] overflow-hidden rounded-r-[22px] border border-border bg-card shadow-2xl">
+      <div
+        className={`mx-auto flex min-h-[820px] w-full overflow-hidden rounded-r-[22px] border border-border bg-card shadow-2xl ${pageLarge ? "max-w-[1280px]" : "max-w-[860px]"}`}
+      >
         <RailParametres entree={entree} choisir={choisirEntree} />
 
         {/* L'entrée ouverte — ou l'écran ouvert, à la place de la liste */}
-        <div className="min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px]">
+        <div className={`min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px] ${pageLarge ? "sm:px-6" : ""}`}>
           {ecranOuvert ? (
             <section aria-labelledby="titre-ecran">
               <button

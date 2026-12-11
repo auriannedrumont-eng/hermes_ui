@@ -4,7 +4,7 @@
 // réglage perdu, mais sur la ligne « nom + une chose à droite ». Un réglage n'a
 // qu'une maison : les clés, les fournisseurs, les services et les chats du web
 // vivent dans Providers, nulle part ailleurs. Données fictives.
-import type { EcranDonnee, EntreeDonnees, LigneDonnee } from "./donnees-types";
+import type { EcranDonnee, EntreeDonnees } from "./donnees-types";
 
 // ── Skills ────────────────────────────────────────────────────────────────
 // Arbre : Installed, Discover, Create, Updates, Maintenance, Sources & bundles.
@@ -14,7 +14,7 @@ import type { EcranDonnee, EntreeDonnees, LigneDonnee } from "./donnees-types";
 // objets où l'on ne peut qu'allumer et éteindre ne sert à rien.
 
 /** Un skill installé de l'aperçu : sa fiche se dessine depuis cette ligne. */
-type SkillApercu = {
+export type SkillApercu = {
   nom: string;
   resume: string;
   /** « À toi », « Projets », « Catalogue », « Moteur ». */
@@ -30,7 +30,7 @@ type SkillApercu = {
   moteur?: boolean;
 };
 
-const SKILLS_INSTALLES: SkillApercu[] = [
+export const SKILLS_INSTALLES: SkillApercu[] = [
   { nom: "revue-de-code", resume: "Relire un diff avant de livrer : bugs, sécurité, conventions.", origine: "À toi", categorie: "software-development", dossier: "software-development/revue-de-code", utilise: "il y a 2 jours", actif: true },
   { nom: "resume-de-reunion", resume: "Transformer des notes de réunion en décisions, responsables et échéances.", origine: "À toi", categorie: "productivity", dossier: "productivity/resume-de-reunion", utilise: "hier", actif: true },
   { nom: "veille-actualites", resume: "Surveiller quelques sources et rendre une synthèse datée.", origine: "À toi", categorie: "research", dossier: "research/veille-actualites", utilise: "il y a 5 jours", actif: true },
@@ -53,7 +53,7 @@ const SKILLS_INSTALLES: SkillApercu[] = [
 ];
 
 /** Les catégories du filtre : les sujets réels du profil, par volume. */
-const CATEGORIES_SKILL = [
+export const CATEGORIES_SKILL = [
   "software-development",
   "productivity",
   "creative",
@@ -65,43 +65,6 @@ const CATEGORIES_SKILL = [
   "web",
   "Sans catégorie",
 ];
-
-/** La fiche d'un skill installé : ce qu'il fait, d'où il vient, où il vit, son
- *  état. L'interrupteur reste sur la ligne de la liste — une seule maison. */
-function ficheSkill(s: SkillApercu): EcranDonnee {
-  return {
-    id: `skills:fiche:${s.nom}`,
-    titre: s.nom,
-    resume: s.resume,
-    groupes: [
-      {
-        lignes: [
-          { kind: "valeur", nom: "Origine", valeur: s.projet ? `${s.origine} — ${s.projet}` : s.origine },
-          { kind: "valeur", nom: "Catégorie", valeur: s.categorie },
-          { kind: "valeur", nom: "Dossier", valeur: s.dossier },
-          { kind: "valeur", nom: "Dernière utilisation", valeur: s.utilise },
-          {
-            kind: "valeur",
-            nom: "État",
-            valeur: s.actif ? "Activé" : "Désactivé",
-            exception: s.actif ? undefined : "action",
-          },
-        ],
-      },
-    ],
-    pied: s.moteur
-      ? [{ libelle: "Ouvrir le dossier", variante: "plein" }]
-      : [
-          { libelle: "Ouvrir le dossier", variante: "plein" },
-          {
-            libelle: "Désinstaller…",
-            variante: "contour",
-            apres: `${s.nom} désinstallé — son dossier part à la corbeille.`,
-          },
-        ],
-    note: s.moteur ? "Fourni avec Hermes : il se désactive, ne se supprime pas." : undefined,
-  };
-}
 
 /** Un skill du catalogue, pas encore installé : la fiche dit ce qu'il fait, sa
  *  source, et sa catégorie — demandée seulement quand elle manque. */
@@ -153,23 +116,6 @@ function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
   };
 }
 
-/** Les lignes d'une origine : chaque skill ouvre sa fiche et porte son interrupteur. */
-function lignesSkills(skills: SkillApercu[]): LigneDonnee[] {
-  return skills.map((s) => ({
-    kind: "porte",
-    nom: s.nom,
-    ecran: `skills:fiche:${s.nom}`,
-    actif: s.actif,
-    attend: "conversation",
-    categorie: s.categorie,
-  }));
-}
-
-/** Les projets du tier projet, dans l'ordre de première apparition. */
-const PROJETS_SKILLS = [...new Set(SKILLS_INSTALLES.filter((s) => s.projet).map((s) => s.projet as string))].map(
-  (nom) => ({ nom, skills: SKILLS_INSTALLES.filter((s) => s.projet === nom) })
-);
-
 export const SKILLS: EntreeDonnees = {
   id: "skills",
   titre: "Skills",
@@ -213,40 +159,6 @@ export const SKILLS: EntreeDonnees = {
     },
   ],
   ecrans: [
-    {
-      id: "skills:installes",
-      titre: "Skills installés",
-      recherche: "Nom d'un skill",
-      // La catégorie de sujet devient un filtre (DESIGN-EPURE §16) ; « Sans
-      // catégorie » existe : dix skills vivent à la racine du dossier des skills.
-      filtre: { nom: "Catégorie", defaut: "Toutes", options: ["Toutes", ...CATEGORIES_SKILL] },
-      // Les quatre origines et leurs registres (mesurés sur le profil : 236
-      // skills affichés). Moteur : `.bundled_manifest`, 64. Catalogue :
-      // `.hub/lock.json`, 4. À toi : le reste du profil, 162. Projets : le TIER
-      // PROJET du moteur, 6 skills dans 4 dépôts de confiance, chargés seulement
-      // dans les conversations de leur dossier (les noms ici sont des exemples).
-      note: "un skill de projet ne se charge que dans son dossier · l'interrupteur vaut pour les nouvelles conversations",
-      total: 236,
-      groupes: [
-        { libelle: "À toi · 162", lignes: lignesSkills(SKILLS_INSTALLES.filter((s) => s.origine === "À toi")) },
-        {
-          libelle: "Projets · 6",
-          lignes: [],
-          sousGroupes: PROJETS_SKILLS.map((projet) => ({
-            libelle: `${projet.nom} · ${projet.skills.length}`,
-            lignes: lignesSkills(projet.skills),
-          })),
-        },
-        { libelle: "Catalogue · 4", lignes: lignesSkills(SKILLS_INSTALLES.filter((s) => s.origine === "Catalogue")) },
-        {
-          // Fournis avec Hermes : se désactivent, ne se suppriment pas ; fermés au repos.
-          libelle: "Moteur",
-          valeur: "64 skills",
-          ferme: true,
-          lignes: lignesSkills(SKILLS_INSTALLES.filter((s) => s.origine === "Moteur")),
-        },
-      ],
-    },
     {
       id: "skills:decouvrir",
       titre: "Découvrir",
@@ -292,7 +204,6 @@ export const SKILLS: EntreeDonnees = {
         },
       ],
     },
-    ...SKILLS_INSTALLES.map(ficheSkill),
     ...CATALOGUE_SKILLS.map(ficheCatalogue),
     {
       id: "skills:mises-a-jour",
