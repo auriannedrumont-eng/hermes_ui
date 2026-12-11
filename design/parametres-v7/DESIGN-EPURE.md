@@ -433,3 +433,87 @@ Piste à vérifier avant de promettre : un skill de projet ne se chargerait que 
 projet ; aujourd'hui les 230 skills entrent dans l'index de chaque session.
 
 Chiffre de l'aperçu : « 53 skills » vient de la maquette ; à remplacer par des comptes plausibles.
+
+## 17. Les skills rangés par origine — le dessin (11/12)
+
+Décision du §16 mise en dessin (commit 230) : « Installés » range les skills par ORIGINE — À toi,
+Projets, Catalogue, Moteur — et la catégorie de sujet devient un filtre. L'aperçu disait « 53
+skills » (compte de la maquette du 07/12) ; il porte maintenant les comptes mesurés.
+
+### Ce que les registres du moteur disent (profil de l'utilisatrice, 11/12)
+
+| Origine | Source | Compte | Ce qu'il faut encore |
+|---|---|---|---|
+| À toi | aucun registre (fichiers sans marque) | 140 | un réglage « Rangement » par skill, plus tard |
+| Projets | `.usage.json` → `created_by: agent` (28 marqués, 22 présents, 6 archivés) | 22 | une ligne « projet » écrite à la création — le moteur ne l'écrit pas |
+| Catalogue | `.hub/lock.json` (12 installés, dont 8 déjà fournis avec le moteur) | 4 | rien |
+| Moteur | `.bundled_manifest` | 64 | rien : il se désactive, ne se supprime pas |
+
+230 fichiers `SKILL.md` au total, 211 noms distincts (19 skills vivent dans deux catégories), 23
+catégories, 10 skills à la racine — d'où l'option « Sans catégorie » du filtre, qui les retrouve.
+Le catalogue de « Découvrir » compte 107 255 skills (index du moteur, cache du 07/12).
+
+### L'écran « Installés »
+
+- quatre groupes, chacun avec son compte dans son étiquette (« À toi · 140 ») ; les skills de projet
+  se sous-groupent par projet (« Projets Hermes · 9 ») ; le Moteur est un pli FERMÉ au repos
+  (« Moteur — 64 skills ») ;
+- une ligne « Catégorie — Toutes ⌄ » filtre la liste ; chaque skill porte sa catégorie dans les
+  données, jamais à l'écran (le sujet devient le filtre, il ne s'écrit plus sur la ligne) ;
+- les comptes des étiquettes restent la taille du groupe ; la note du bas dit ce que la recherche et
+  le filtre laissent voir (« 18 sur 230 », « 1 sur 230 ») et rappelle l'effet de l'interrupteur ;
+- l'interrupteur reste la seule chose à droite d'une ligne de skill.
+
+### Les trois écrans
+
+- « Découvrir » : une recherche, la liste du catalogue (nom, source « Officiel » ou « Communauté »,
+  flèche), la note « 107 255 skills au catalogue ». Une fiche exemplaire (« pdf ») : son résumé, sa
+  source, sa catégorie — qui vient avec le skill —, ses fichiers, et « Installer » (un seul bouton
+  plein). Les autres fiches restent « pas encore dessiné ».
+- « Créer un skill » : la source (segmenté à trois : une conversation, un dossier, une page), la
+  description (zone de trois lignes), le nom, la catégorie (menu vide tant que rien ne la dit — elle
+  n'est demandée que si elle manque, avec « Nouvelle catégorie… »). Après le geste : « Brouillon
+  écrit — relis-le avant de l'enregistrer. »
+- « Ajouter un service » : UNE ligne « Service » avec le champ unique « Nom (ex. tavily) ou
+  adresse » et son bouton, comme le vrai panneau (`providers-section.tsx`, v2.6) ; la clé s'ajoute
+  ensuite sur la fiche du service. Le service ajouté apparaît « Sans clé ».
+
+### Mesuré sur le rendu servi (révision `77b68b8`, 1440 × 900, vrais clics)
+
+- « Installés » : 16 lignes à l'écran (deux filtres, quatorze skills), 44 px chacune, un seul bord
+  droit (écart 0) ; étiquettes À toi · 140, Projets · 22, Projets Hermes · 9, Site vitrine · 7,
+  Suivi des ventes · 6, Catalogue · 4 ; pli « Moteur — 64 skills » fermé, ouvert à la demande
+  (4 lignes : docx, pdf, xlsx, arxiv).
+- Filtre : « productivity » → 3 lignes et le pli Moteur garde ses 3 skills de la catégorie ;
+  « Sans catégorie » → 1 (« brouillons ») et le pli Moteur disparaît ; recherche « reunion » → 1 ;
+  la note se recalcule à chaque fois. Retour à « Toutes » : 18 sur 230.
+- Trois écrans et la fiche ouverts par de vrais clics ; notes des commandes lues (« pdf installé —
+  sa fiche est dans « Installés ». », « Brouillon écrit — relis-le avant de l'enregistrer. »,
+  « tavily » saisi au clavier puis ajouté : la ligne dit « Sans clé ») ; retour par « ‹ » et Échap
+  vérifiés sur un écran sans menu ; aucune erreur console (collecteur posé avant les scripts).
+- Régression : les huit plis de Hermes mesurent 433 / 333 / 343 / 277 / 277 / 189 / 145 / 232 px,
+  identiques au §15 ; les sept autres entrées n'ont pas bougé (mêmes lignes au repos, mêmes plis).
+- Limite : Échap juste après l'usage d'un menu déroulant — l'onglet du harnais (`visibilityState:
+  hidden`) garde le menu monté (animation de sortie figée) et avale la touche ; à recontrôler dans
+  un onglet visible. Non vérifié : thème clair des nouveaux écrans, largeurs sous 1440 px, survol,
+  clavier (Tab).
+
+### Défauts trouvés et corrigés au passage
+
+- La note du bas suivait d'un écran à l'autre (« Brouillon écrit… » affichée sur Providers) : elle
+  est effacée quand on ouvre une porte, quand on revient et quand on change d'entrée.
+- Le compte de la note était figé (« 14 affichés sur 53 ») : il se compte maintenant sur ce que la
+  recherche et le filtre laissent voir.
+- Le champ texte non masqué portait `type="***"` (valeur d'attribut invalide, héritée du commit 224).
+- L'échantillon n'avait aucun skill sans catégorie, si bien que « Sans catégorie » rendait « Aucun
+  résultat » : un skill d'exemple (« brouillons ») montre le cas réel des dix skills de la racine.
+
+### Suite
+
+1. Le regard de l'utilisatrice sur les quatre écrans.
+2. La passe des états (recherche vide, skill désactivé, installation en cours, service refusé),
+   puis le panneau réel.
+3. Décider ce que fait un skill créé par Hermes hors projet : aujourd'hui la marque `created_by:
+   agent` existe, le projet non — le groupe « Projets » est donc une cible tant que le moteur
+   n'écrit pas la ligne « projet » (ou que l'application ne la déduit pas du dossier de travail de
+   la conversation où le skill est né).

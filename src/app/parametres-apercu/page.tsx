@@ -629,7 +629,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
           nom={ligne.nom}
           commande={
             <Input
-              type={ligne.masque ? "password": "***"}
+              type={ligne.masque ? "password" : "text"}
               aria-label={ligne.nom}
               placeholder={ligne.placement}
               value={lue(etat, cle, ligne.valeur)}
@@ -723,32 +723,147 @@ function LigneAjout({ ligne, ...outils }: { ligne: LigneAjout } & OutilsLigne) {
   );
 }
 
-/** Une recherche filtre les lignes sur leur nom ; l'ajout d'une liste reste toujours. */
-function lignesFiltrees(lignes: LigneEcran[], terme: string) {
+/** Une recherche filtre les lignes sur leur nom, une catégorie sur leur sujet ;
+ *  l'ajout d'une liste reste toujours. */
+function lignesFiltrees(lignes: LigneEcran[], terme: string, categorie: string) {
   return lignes
     .map((ligne, indice) => ({ ligne, indice }))
-    .filter(({ ligne }) => ligne.kind === "ajout" || !terme || normaliser(ligne.nom).includes(terme));
+    .filter(
+      ({ ligne }) =>
+        ligne.kind === "ajout" ||
+        ((!terme || normaliser(ligne.nom).includes(terme)) &&
+          (!categorie || ligne.categorie === categorie))
+    );
 }
 
-/** Les groupes encore visibles après la recherche, et s'il reste un résultat. */
-function groupesFiltres(groupes: GroupeEcran[], terme: string) {
-  const visibles = groupes.map((groupe, indice) => ({
+/** Un groupe d'un écran, après la recherche et le filtre. */
+type GroupeVisible = {
+  indice: number;
+  libelle?: string;
+  ferme?: boolean;
+  valeur?: string;
+  lignes: { ligne: LigneEcran; indice: number }[];
+  sousGroupes: { libelle: string; lignes: { ligne: LigneEcran; indice: number }[] }[];
+};
+
+/** Les groupes encore visibles après la recherche et le filtre, et s'il reste un résultat. */
+function groupesFiltres(groupes: GroupeEcran[], terme: string, categorie: string) {
+  const visibles: GroupeVisible[] = groupes.map((groupe, indice) => ({
     indice,
     libelle: groupe.libelle,
-    lignes: lignesFiltrees(groupe.lignes, terme),
+    ferme: groupe.ferme,
+    valeur: groupe.valeur,
+    lignes: lignesFiltrees(groupe.lignes, terme, categorie),
+    sousGroupes: (groupe.sousGroupes ?? []).map((sous) => ({
+      libelle: sous.libelle,
+      lignes: lignesFiltrees(sous.lignes, terme, categorie),
+    })),
   }));
-  const restants = visibles.filter((groupe) => groupe.lignes.length > 0);
-  const resultat = restants.some((groupe) => groupe.lignes.some(({ ligne }) => ligne.kind !== "ajout"));
-  return { groupes: restants, vide: terme !== "" && !resultat };
+  const restants = visibles.filter(
+    (groupe) => groupe.lignes.length > 0 || groupe.sousGroupes.some((sous) => sous.lignes.length > 0)
+  );
+  const resultat = restants.some((groupe) =>
+    [...groupe.lignes, ...groupe.sousGroupes.flatMap((sous) => sous.lignes)].some(
+      ({ ligne }) => ligne.kind !== "ajout"
+    )
+  );
+  return { groupes: restants, vide: (terme !== "" || categorie !== "") && !resultat };
 }
 
-/** Le corps d'un écran dessiné depuis ses données : les mêmes lignes que dans un pli. */
+/** Les lignes d'un groupe d'écran, chacune gardant son état par sa clé. */
+function LignesGroupe({
+  lignes,
+  prefixe,
+  ...outils
+}: {
+  lignes: { ligne: LigneEcran; indice: number }[];
+  prefixe: string;
+} & OutilsEntree) {
+  return (
+    <>
+      {lignes.map(({ ligne, indice }) => (
+        <LigneReglage key={indice} ligne={ligne} cle={cleDe(prefixe, indice)} {...outils} />
+      ))}
+    </>
+  );
+}
+
+/** Un groupe d'un écran : ses lignes, ou un sous-groupe par projet (les skills créés
+ *  pour un projet se lisent par projet, DESIGN-EPURE §16). */
+function GroupeEcranVisible({
+  groupe,
+  ecran,
+  ...outils
+}: {
+  groupe: GroupeVisible;
+  ecran: string;
+} & OutilsEntree) {
+  const cle = cleDe(ecran, groupe.indice);
+  if (groupe.sousGroupes.length === 0) {
+    return (
+      <Liste libelle={groupe.libelle}>
+        <LignesGroupe lignes={groupe.lignes} prefixe={cle} {...outils} />
+      </Liste>
+    );
+  }
+  return (
+    <>
+      <div className="mt-6">
+        {groupe.libelle && <Etiquette>{groupe.libelle}</Etiquette>}
+        {groupe.lignes.length > 0 && (
+          <ul>
+            <LignesGroupe lignes={groupe.lignes} prefixe={cle} {...outils} />
+          </ul>
+        )}
+      </div>
+      {groupe.sousGroupes.map((sous, indice) => (
+        <Liste key={sous.libelle} libelle={sous.libelle}>
+          <LignesGroupe lignes={sous.lignes} prefixe={cleDe(cle, "sous", indice)} {...outils} />
+        </Liste>
+      ))}
+    </>
+  );
+}
+
+/** La note du bas d'un écran : la taille de la liste quand l'écran en donne une
+ *  (« 18 sur 230 »), puis ce que la note dit. Un skill d'un pli fermé compte :
+ *  il fait partie de ce que le filtre laisse. */
+function NoteEcran({ ecran, affiches }: { ecran: EcranDonnee; affiches: number }) {
+  if (!ecran.note) return null;
+  return (
+    <p className="mt-4 text-[12.5px] text-muted-foreground">
+      {ecran.total !== undefined && `${nombre(affiches)} sur ${nombre(ecran.total)} · `}
+      {ecran.note}
+    </p>
+  );
+}
+
+/** Le corps d'un écran dessiné depuis ses données : les mêmes lignes que dans un pli.
+ *  Un filtre restreint la liste à une catégorie ; un groupe « ferme » (le Moteur)
+ *  reste un pli fermé au repos. */
 function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) {
   const cleTerme = `${ecran.id}:recherche`;
   const terme = normaliser(lue(outils.etat, cleTerme, ""));
-  const { groupes, vide } = groupesFiltres(ecran.groupes, terme);
+  const filtre = ecran.filtre;
+  const choixFiltre = filtre ? lue(outils.etat, `${ecran.id}:categorie`, filtre.defaut) : "";
+  const categorie = filtre && choixFiltre !== filtre.defaut ? choixFiltre : "";
+  const { groupes, vide } = groupesFiltres(ecran.groupes, terme, categorie);
+  const affiches = groupes.reduce(
+    (n, groupe) =>
+      n +
+      groupe.lignes.filter(({ ligne }) => ligne.kind !== "ajout").length +
+      groupe.sousGroupes.reduce(
+        (m, sous) => m + sous.lignes.filter(({ ligne }) => ligne.kind !== "ajout").length,
+        0
+      ),
+    0
+  );
+  const [pliFerme, setPliFerme] = useState("");
+  const ouverts = groupes.filter((groupe) => !groupe.ferme);
+  const fermes = groupes.filter((groupe) => groupe.ferme);
   return (
     <>
+      {ecran.resume && <p className="mt-3 text-sm text-muted-foreground">{ecran.resume}</p>}
       {ecran.recherche && (
         <Liste>
           <Ligne
@@ -765,20 +880,44 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
           />
         </Liste>
       )}
-      {vide && <p className="mt-6 text-[12.5px] text-muted-foreground">Aucun résultat.</p>}
-      {groupes.map((groupe) => (
-        <Liste key={groupe.indice} libelle={groupe.libelle}>
-          {groupe.lignes.map(({ ligne, indice }) => (
-            <LigneReglage
-              key={indice}
-              ligne={ligne}
-              cle={cleDe(ecran.id, groupe.indice, indice)}
-              {...outils}
-            />
-          ))}
+      {filtre && (
+        <Liste>
+          <Ligne
+            nom={filtre.nom}
+            commande={
+              <Choix
+                valeur={choixFiltre}
+                surChangement={(v) => outils.etat.changer(`${ecran.id}:categorie`, v)}
+                options={filtre.options}
+                libelle={filtre.nom}
+              />
+            }
+          />
         </Liste>
+      )}
+      {vide && <p className="mt-6 text-[12.5px] text-muted-foreground">Aucun résultat.</p>}
+      {ouverts.map((groupe) => (
+        <GroupeEcranVisible key={groupe.indice} groupe={groupe} ecran={ecran.id} {...outils} />
       ))}
-      {ecran.note && <p className="mt-4 text-[12.5px] text-muted-foreground">{ecran.note}</p>}
+      {fermes.length > 0 && (
+        <div className="mt-6">
+          <Accordion type="single" collapsible value={pliFerme} onValueChange={setPliFerme} className="w-full">
+            {fermes.map((groupe) => (
+              <Pli
+                key={groupe.indice}
+                id={`${ecran.id}:ferme-${groupe.indice}`}
+                titre={groupe.libelle ?? ""}
+                valeur={groupe.valeur ?? ""}
+              >
+                <ul>
+                  <LignesGroupe lignes={groupe.lignes} prefixe={cleDe(ecran.id, groupe.indice)} {...outils} />
+                </ul>
+              </Pli>
+            ))}
+          </Accordion>
+        </div>
+      )}
+      {ecran.note && <NoteEcran ecran={ecran} affiches={affiches} />}
     </>
   );
 }
@@ -1062,7 +1201,8 @@ export default function ParametresApercu() {
     }));
   }
 
-  /** Une porte : la ligne ouvre son écran à la place de la liste. */
+  /** Une porte : la ligne ouvre son écran à la place de la liste. La note du bas
+   *  appartient à la vue : elle ne suit pas d'un écran à l'autre. */
   function porteVers(id: string) {
     return {
       id,
@@ -1070,6 +1210,7 @@ export default function ParametresApercu() {
         if (ecran) setPile((p) => [...p, { ecran, origine }]);
         setOrigine({ porte: id, pli });
         setConfirmation(null);
+        setNote(null);
         setEcran(id);
       },
     };
@@ -1083,6 +1224,7 @@ export default function ParametresApercu() {
 
   function retour() {
     prochainFocus.current = origine?.porte ?? null;
+    setNote(null);
     const precedent = pile[pile.length - 1];
     if (precedent) {
       setPile((p) => p.slice(0, -1));
@@ -1101,6 +1243,7 @@ export default function ParametresApercu() {
     setPile([]);
     setEcran(null);
     setConfirmation(null);
+    setNote(null);
   }
 
   function enregistrer(effet: Effet, id: string) {

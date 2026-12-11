@@ -19,6 +19,10 @@ type BaseLigne = {
   attend?: EffetAttente;
   /** Une valeur qui demande l'œil : « erreur » prend la couleur d'erreur du dépôt, « action » l'orange de la marque. */
   exception?: Exception;
+  /** Le sujet d'un skill (sa catégorie) : lu par le filtre d'un écran, jamais dessiné
+   *  sur la ligne. Un skill sans catégorie porte « Sans catégorie » — l'option du filtre
+   *  qui les retrouve. */
+  categorie?: string;
 };
 
 export type LigneDonnee =
@@ -70,7 +74,17 @@ export type LigneAjout = BaseLigne & {
 export type LigneEcran = LigneDonnee | LigneAjout;
 
 export type GroupeDonnee = { libelle?: string; lignes: LigneDonnee[] };
-export type GroupeEcran = { libelle?: string; lignes: LigneEcran[] };
+
+/** Un groupe d'écran ; `sousGroupes` range ses lignes par projet (skills créés
+ *  pour un projet, DESIGN-EPURE §16) ; `ferme` en fait un pli fermé au repos,
+ *  dont `valeur` dit ce qu'il contient (le groupe « Moteur » des skills). */
+export type GroupeEcran = {
+  libelle?: string;
+  lignes: LigneEcran[];
+  sousGroupes?: { libelle: string; lignes: LigneEcran[] }[];
+  ferme?: boolean;
+  valeur?: string;
+};
 
 export type PliDonnee = {
   id: string;
@@ -98,10 +112,18 @@ export type BoutonPied = {
 export type EcranDonnee = {
   id: string;
   titre: string;
+  /** Le contenu d'une fiche (ce que fait un skill du catalogue) — pas l'explication d'un libellé. */
+  resume?: string;
   /** État dit sous les lignes. */
   note?: string;
   /** Un champ de recherche au-dessus des lignes, qui filtre sur leur nom. */
   recherche?: string;
+  /** Un filtre au-dessus des lignes : un menu qui restreint la liste à une
+   *  valeur de `categorie` (le sujet d'un skill) ; `defaut` vaut « toutes ». */
+  filtre?: { nom: string; options: string[]; defaut: string };
+  /** La taille de la liste réelle : la note dit alors « N affichés sur total »,
+   *  N se comptant sur ce que la recherche et le filtre laissent voir. */
+  total?: number;
   groupes: GroupeEcran[];
   pied?: BoutonPied[];
 };
