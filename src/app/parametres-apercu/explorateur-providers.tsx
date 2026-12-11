@@ -56,7 +56,7 @@ import {
   type Pilotes,
   type ServiceDonnees,
 } from "./donnees-providers";
-import { ETIQUETTE, Filtre, normaliser } from "./explorateur-skills";
+import { ETIQUETTE, Filtre, SectionsTuiles, normaliser } from "./explorateur-skills";
 
 type PorteVers = (id: string) => { id: string; porte: () => void };
 /** Ce qu'une fiche reçoit : l'état de la page, la note du bas du volet. */
@@ -235,22 +235,25 @@ export function GrilleProviders({ etat, porteVers }: { etat: EtatPartage; porteV
         ))}
       </div>
 
-      <div
-        role="listbox"
-        aria-label="Providers"
-        className="mt-7 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]"
-      >
-        {visibles.map((objet) => (
-          <Tuile
-            key={objet.donnees.id}
-            id={`porte-providers:fiche:${objet.donnees.id}`}
-            objet={objet}
-            surOuverture={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
-          />
-        ))}
-        {visibles.length === 0 && (
-          <p className="col-span-full text-[12.5px] text-muted-foreground">Aucun résultat.</p>
-        )}
+      <div className="mt-7">
+        {/* « Tout » range les objets par maison, en sections ; une pastille n'en laisse qu'une. */}
+        <SectionsTuiles
+          titres={affichage === "Toutes"}
+          vide="Aucun résultat."
+          sections={FAMILLES.map((famille) => ({
+            nom: famille.nom,
+            tuiles: visibles
+              .filter((objet) => objet.donnees.famille === famille.cle)
+              .map((objet) => (
+                <Tuile
+                  key={objet.donnees.id}
+                  id={`porte-providers:fiche:${objet.donnees.id}`}
+                  objet={objet}
+                  surOuverture={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
+                />
+              )),
+          }))}
+        />
       </div>
     </div>
   );

@@ -6,7 +6,7 @@
 // où son texte s'édite SUR PLACE et se remet à son origine. Chaque temps remplace le
 // précédent ; « ‹ » et Échap reviennent, comme sur tout l'aperçu. Données de l'aperçu.
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -135,7 +135,41 @@ function Tuile({ skill, actif, surOuverture }: { skill: SkillApercu; actif: bool
   );
 }
 
-/** La grille des skills : recherche, filtres en ligne, tuiles sur toute la largeur. */
+/** Des tuiles rangées en sections — une par maison quand on montre « Tout » : l'étiquette
+ *  de la section, puis ses tuiles en colonnes automatiques. Une seule maison à l'écran
+ *  (une pastille) : pas d'étiquette, la pastille la dit déjà. Sert aux skills et aux
+ *  providers : une seule forme pour les deux grilles. */
+export function SectionsTuiles({
+  titres,
+  sections,
+  vide,
+}: {
+  titres: boolean;
+  sections: { nom: string; tuiles: ReactNode[] }[];
+  vide: string;
+}) {
+  const remplies = sections.filter((section) => section.tuiles.length > 0);
+  if (remplies.length === 0) return <p className="text-[12.5px] text-muted-foreground">{vide}</p>;
+  return (
+    <div className="space-y-6">
+      {remplies.map((section) => (
+        <section key={section.nom}>
+          {titres && <p className={`${ETIQUETTE} mb-3`}>{section.nom}</p>}
+          <div
+            role="listbox"
+            aria-label={section.nom}
+            className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]"
+          >
+            {section.tuiles}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** La grille des skills : recherche, filtres en ligne, tuiles sur toute la largeur —
+ *  en sections par maison sous « Tout ». */
 export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers: PorteVers }) {
   const [recherche, setRecherche] = useState("");
   const [origine, setOrigine] = useState("Toutes");
@@ -199,22 +233,24 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
         </div>
       </div>
 
-      <div
-        role="listbox"
-        aria-label="Skills"
-        className="mt-7 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]"
-      >
-        {visibles.map((s) => (
-          <Tuile
-            key={s.nom}
-            skill={s}
-            actif={(etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif}
-            surOuverture={() => porteVers(`skills:fiche:${s.nom}`).porte()}
-          />
-        ))}
-        {visibles.length === 0 && (
-          <p className="col-span-full text-[12.5px] text-muted-foreground">Aucun skill ne répond.</p>
-        )}
+      <div className="mt-7">
+        <SectionsTuiles
+          titres={origine === "Toutes"}
+          vide="Aucun skill ne répond."
+          sections={ORIGINES.map((maison) => ({
+            nom: maison.nom,
+            tuiles: visibles
+              .filter((s) => s.origine === maison.cle)
+              .map((s) => (
+                <Tuile
+                  key={s.nom}
+                  skill={s}
+                  actif={(etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif}
+                  surOuverture={() => porteVers(`skills:fiche:${s.nom}`).porte()}
+                />
+              )),
+          }))}
+        />
       </div>
     </div>
   );
