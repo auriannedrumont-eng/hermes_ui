@@ -608,3 +608,60 @@ montre le cas. Plus aucun « pas encore dessiné » dans Skills.
 2. La passe des états, puis le panneau réel.
 3. Le filtre parle encore les noms de dossiers (« software-development ») : les traduire en mots de
    l'utilisatrice, ou les garder en affichant leur nombre, est une décision à prendre.
+
+## 19. Le navigateur des skills — trois zones, et l'éditeur (11/12)
+
+Deuxième reproche : « toujours pas assez pratique pour accéder facilement à une skill : va y en
+avoir des centaines. Pense autre chose qu'une liste comme layout. + je veux pouvoir éditer la
+skill. »
+
+### Pourquoi la liste tombe
+
+Une liste se parcoure du premier au dernier : à 236 lignes on cherche au lieu de trouver, et le lot
+précédent (origines, filtre, fiches) ne changeait pas cette promenade. Trois dispositions écartées :
+le tableau à colonnes triables (toujours une liste, en plus dense), la palette de commande seule
+(très rapide quand on connaît le nom, nulle pour découvrir), la grille de tuiles par catégorie sans
+filtres (23 catégories d'un coup).
+
+### Les trois zones (commit 234)
+
+L'écran « Installés » prend **la largeur de la page** : un écran de réglages reste dans le volet
+étroit, un navigateur de plusieurs centaines d'objets a besoin de place.
+
+- À gauche, les facettes : l'origine (Toutes 236, À toi 162, Projets 6, Catalogue 4, Moteur 64),
+  puis la catégorie avec son volume réel (software-development 76, productivity 34…). La facette en
+  cours prend la teinte pâle de la marque — celle du pli ouvert.
+- En haut, une recherche : nom, sujet ou catégorie ; à sa droite le compte (« 6 affichés · 236
+  installés »).
+- Au milieu, les skills en **tuiles sur deux colonnes** : le nom, ce qu'il fait, et « désactivé » en
+  couleur d'exception. La tuile choisie prend la teinte.
+- À droite, la fiche du skill choisi : ce qu'il fait, Origine, Catégorie, Dossier, Dernière
+  utilisation, l'interrupteur (une seule maison : la fiche) et trois gestes — Modifier (plein),
+  Ouvrir le dossier, Désinstaller… sauf pour le Moteur, qui dit qu'il se désactive seulement.
+
+### L'éditeur
+
+« Modifier » ouvre, à la place de la fiche, le texte du skill (son SKILL.md) dans une zone à chasse
+fixe, avec le compte des lignes et des caractères, Annuler et Enregistrer. Après le geste :
+« enregistré — pris en compte à la prochaine conversation » (l'index des skills est rendu au
+premier tour d'une session). Échap ne jette pas un brouillon modifié : il ferme l'éditeur seulement
+si le texte n'a pas changé, et ne quitte jamais l'écran. Dans le vrai panneau la route existe déjà
+(`PUT /api/skills/content`).
+
+### Mesuré (build `075f07e`, 1440 × 900, vrais clics)
+
+- Page de 1280 px ; colonnes de 196, 448 et 318 px ; 19 tuiles sur l'échantillon ; compte
+  « 19 affichés · 236 installés ».
+- Facette « Projets » → 6 tuiles, la fiche suit (Projets — Projets Hermes) ; « Moteur » → 4 tuiles,
+  docx sans « Désinstaller… » et avec la note ; recherche « reunion » → 1 tuile ; effacée → 19.
+- Éditeur : 15 lignes montrées ; une ligne tapée puis Échap → l'éditeur reste et l'écran ne bouge
+  pas ; Enregistrer → la note ; réouverture → le texte ajouté est conservé.
+- L'interrupteur de la fiche dit « désactivé » sur la tuile. Aucune erreur console.
+- Non vérifié : les flèches du clavier dans les tuiles, le thème clair, les largeurs sous 1440 px,
+  et le chargement par lots au-delà de l'échantillon.
+
+### Suite
+
+1. Le regard de l'utilisatrice sur les trois zones et sur l'éditeur.
+2. Les tuiles par 50 au-delà de l'échantillon, le tri (récent, nom), les flèches du clavier.
+3. Traduire ou non les noms de catégories.
