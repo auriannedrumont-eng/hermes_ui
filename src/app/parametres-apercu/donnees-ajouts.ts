@@ -4,10 +4,172 @@
 // réglage perdu, mais sur la ligne « nom + une chose à droite ». Un réglage n'a
 // qu'une maison : les clés, les fournisseurs, les services et les chats du web
 // vivent dans Providers, nulle part ailleurs. Données fictives.
-import type { EntreeDonnees } from "./donnees-types";
+import type { EcranDonnee, EntreeDonnees, LigneDonnee } from "./donnees-types";
 
 // ── Skills ────────────────────────────────────────────────────────────────
 // Arbre : Installed, Discover, Create, Updates, Maintenance, Sources & bundles.
+// « Installés » range par ORIGINE (DESIGN-EPURE §16 et §17), et chaque skill
+// S'OUVRE sur sa fiche : le nom ouvre, l'interrupteur active — l'idiome du
+// panneau réel (zone d'ouverture, Switch hors du bouton). Une liste de 236
+// objets où l'on ne peut qu'allumer et éteindre ne sert à rien.
+
+/** Un skill installé de l'aperçu : sa fiche se dessine depuis cette ligne. */
+type SkillApercu = {
+  nom: string;
+  resume: string;
+  /** « À toi », « Projets », « Catalogue », « Moteur ». */
+  origine: string;
+  /** Le projet, pour un skill de projet. */
+  projet?: string;
+  categorie: string;
+  /** Le dossier sous le dossier des skills, tel qu'il apparaîtrait sur le disque. */
+  dossier: string;
+  utilise: string;
+  actif: boolean;
+  /** Fourni avec Hermes : il se désactive, ne se supprime pas. */
+  moteur?: boolean;
+};
+
+const SKILLS_INSTALLES: SkillApercu[] = [
+  { nom: "revue-de-code", resume: "Relire un diff avant de livrer : bugs, sécurité, conventions.", origine: "À toi", categorie: "software-development", dossier: "software-development/revue-de-code", utilise: "il y a 2 jours", actif: true },
+  { nom: "resume-de-reunion", resume: "Transformer des notes de réunion en décisions, responsables et échéances.", origine: "À toi", categorie: "productivity", dossier: "productivity/resume-de-reunion", utilise: "hier", actif: true },
+  { nom: "veille-actualites", resume: "Surveiller quelques sources et rendre une synthèse datée.", origine: "À toi", categorie: "research", dossier: "research/veille-actualites", utilise: "il y a 5 jours", actif: true },
+  { nom: "plan-editorial", resume: "Tenir un calendrier de publications et proposer les sujets.", origine: "À toi", categorie: "creative", dossier: "creative/plan-editorial", utilise: "il y a 3 semaines", actif: false },
+  { nom: "brouillons", resume: "Notes jetées en vrac, à trier un jour.", origine: "À toi", categorie: "Sans catégorie", dossier: "brouillons", utilise: "il y a 4 mois", actif: true },
+  { nom: "suivi-des-taches", resume: "Tenir la liste de tâches d'un projet et son avancement.", origine: "Projets", projet: "Projets Hermes", categorie: "productivity", dossier: "productivity/suivi-des-taches", utilise: "hier", actif: true },
+  { nom: "notes-de-version", resume: "Rédiger une note de version lisible à partir des commits.", origine: "Projets", projet: "Projets Hermes", categorie: "software-development", dossier: "software-development/notes-de-version", utilise: "il y a 3 jours", actif: true },
+  { nom: "pages-wordpress", resume: "Créer et corriger les pages du site vitrine.", origine: "Projets", projet: "Site vitrine", categorie: "web", dossier: "web/pages-wordpress", utilise: "il y a 1 semaine", actif: true },
+  { nom: "textes-du-site", resume: "Écrire les textes du site dans une seule voix.", origine: "Projets", projet: "Site vitrine", categorie: "creative", dossier: "creative/textes-du-site", utilise: "il y a 1 semaine", actif: true },
+  { nom: "import-des-factures", resume: "Lire des factures PDF et remplir le suivi des ventes.", origine: "Projets", projet: "Suivi des ventes", categorie: "productivity", dossier: "productivity/import-des-factures", utilise: "il y a 2 semaines", actif: true },
+  { nom: "releve-des-prix", resume: "Relever les prix d'une liste de produits et signaler les écarts.", origine: "Projets", projet: "Veille tarifs", categorie: "research", dossier: "research/releve-des-prix", utilise: "il y a 4 jours", actif: true },
+  { nom: "excalidraw", resume: "Dessiner des schémas à la main.", origine: "Catalogue", categorie: "creative", dossier: "creative/excalidraw", utilise: "jamais", actif: true },
+  { nom: "llama-cpp", resume: "Faire tourner un modèle local au format GGUF.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utilise: "il y a 3 semaines", actif: true },
+  { nom: "huggingface-hub", resume: "Chercher, télécharger et publier des modèles.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/huggingface-hub", utilise: "il y a 1 mois", actif: true },
+  { nom: "weights-and-biases", resume: "Suivre des expériences d'entraînement.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/evaluation/weights-and-biases", utilise: "jamais", actif: false },
+  { nom: "docx", resume: "Créer, lire et modifier des documents Word.", origine: "Moteur", categorie: "productivity", dossier: "productivity/docx", utilise: "hier", actif: true, moteur: true },
+  { nom: "pdf", resume: "Lire, créer, fusionner et remplir des PDF.", origine: "Moteur", categorie: "productivity", dossier: "productivity/pdf", utilise: "hier", actif: true, moteur: true },
+  { nom: "xlsx", resume: "Créer, lire et modifier des classeurs Excel.", origine: "Moteur", categorie: "productivity", dossier: "productivity/xlsx", utilise: "il y a 2 jours", actif: true, moteur: true },
+  { nom: "arxiv", resume: "Chercher des articles sur arXiv.", origine: "Moteur", categorie: "research", dossier: "research/arxiv", utilise: "il y a 1 semaine", actif: true, moteur: true },
+];
+
+/** Les catégories du filtre : les sujets réels du profil, par volume. */
+const CATEGORIES_SKILL = [
+  "software-development",
+  "productivity",
+  "creative",
+  "research",
+  "mlops",
+  "meta",
+  "github",
+  "media",
+  "web",
+  "Sans catégorie",
+];
+
+/** La fiche d'un skill installé : ce qu'il fait, d'où il vient, où il vit, son
+ *  état. L'interrupteur reste sur la ligne de la liste — une seule maison. */
+function ficheSkill(s: SkillApercu): EcranDonnee {
+  return {
+    id: `skills:fiche:${s.nom}`,
+    titre: s.nom,
+    resume: s.resume,
+    groupes: [
+      {
+        lignes: [
+          { kind: "valeur", nom: "Origine", valeur: s.projet ? `${s.origine} — ${s.projet}` : s.origine },
+          { kind: "valeur", nom: "Catégorie", valeur: s.categorie },
+          { kind: "valeur", nom: "Dossier", valeur: s.dossier },
+          { kind: "valeur", nom: "Dernière utilisation", valeur: s.utilise },
+          {
+            kind: "valeur",
+            nom: "État",
+            valeur: s.actif ? "Activé" : "Désactivé",
+            exception: s.actif ? undefined : "action",
+          },
+        ],
+      },
+    ],
+    pied: s.moteur
+      ? [{ libelle: "Ouvrir le dossier", variante: "plein" }]
+      : [
+          { libelle: "Ouvrir le dossier", variante: "plein" },
+          {
+            libelle: "Désinstaller…",
+            variante: "contour",
+            apres: `${s.nom} désinstallé — son dossier part à la corbeille.`,
+          },
+        ],
+    note: s.moteur ? "Fourni avec Hermes : il se désactive, ne se supprime pas." : undefined,
+  };
+}
+
+/** Un skill du catalogue, pas encore installé : la fiche dit ce qu'il fait, sa
+ *  source, et sa catégorie — demandée seulement quand elle manque. */
+type SkillCatalogue = {
+  nom: string;
+  resume: string;
+  source: string;
+  /** Vide : le skill n'en porte pas, la fiche la demande avant d'installer. */
+  categorie: string;
+  fichiers: string;
+};
+
+const CATALOGUE_SKILLS: SkillCatalogue[] = [
+  { nom: "notion", resume: "Lire, créer et chercher des pages et des bases Notion.", source: "Officiel", categorie: "productivity", fichiers: "2 fichiers" },
+  { nom: "obsidian", resume: "Lire, chercher et écrire dans un coffre Obsidian.", source: "Officiel", categorie: "note-taking", fichiers: "4 fichiers" },
+  { nom: "himalaya", resume: "Envoyer et lire ses e-mails du terminal.", source: "Communauté", categorie: "", fichiers: "5 fichiers" },
+  { nom: "google-workspace", resume: "Gmail, Agenda et Drive depuis la ligne de commande.", source: "Officiel", categorie: "productivity", fichiers: "6 fichiers" },
+];
+
+function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
+  return {
+    id: `skills:catalogue:${c.nom}`,
+    titre: c.nom,
+    resume: c.resume,
+    groupes: [
+      {
+        lignes: [
+          { kind: "valeur", nom: "Source", valeur: c.source },
+          c.categorie
+            ? { kind: "valeur", nom: "Catégorie", valeur: c.categorie }
+            : {
+                kind: "choix",
+                nom: "Catégorie",
+                valeur: "",
+                placement: "Choisir une catégorie",
+                options: [...CATEGORIES_SKILL, "Nouvelle catégorie…"],
+              },
+          { kind: "valeur", nom: "Fichiers", valeur: c.fichiers },
+        ],
+      },
+    ],
+    pied: [
+      {
+        libelle: "Installer",
+        variante: "plein",
+        apres: `${c.nom} installé — sa fiche est dans « Installés ».`,
+      },
+    ],
+  };
+}
+
+/** Les lignes d'une origine : chaque skill ouvre sa fiche et porte son interrupteur. */
+function lignesSkills(skills: SkillApercu[]): LigneDonnee[] {
+  return skills.map((s) => ({
+    kind: "porte",
+    nom: s.nom,
+    ecran: `skills:fiche:${s.nom}`,
+    actif: s.actif,
+    attend: "conversation",
+    categorie: s.categorie,
+  }));
+}
+
+/** Les projets du tier projet, dans l'ordre de première apparition. */
+const PROJETS_SKILLS = [...new Set(SKILLS_INSTALLES.filter((s) => s.projet).map((s) => s.projet as string))].map(
+  (nom) => ({ nom, skills: SKILLS_INSTALLES.filter((s) => s.projet === nom) })
+);
+
 export const SKILLS: EntreeDonnees = {
   id: "skills",
   titre: "Skills",
@@ -55,97 +217,33 @@ export const SKILLS: EntreeDonnees = {
       id: "skills:installes",
       titre: "Skills installés",
       recherche: "Nom d'un skill",
-      // La catégorie de sujet devient un filtre (DESIGN-EPURE §16). « Sans catégorie »
-      // existe vraiment : dix skills vivent à la racine du dossier des skills.
-      filtre: {
-        nom: "Catégorie",
-        defaut: "Toutes",
-        options: [
-          "Toutes",
-          "software-development",
-          "productivity",
-          "creative",
-          "research",
-          "mlops",
-          "meta",
-          "github",
-          "media",
-          "web",
-          "Sans catégorie",
-        ],
-      },
-      // Les quatre origines, dans l'ordre de la décision du 11/12, et leurs registres
-      // (mesurés sur le profil : 236 skills affichés). Moteur : `.bundled_manifest`, 64.
-      // Catalogue : `.hub/lock.json`, 4 (12 installés, dont 8 déjà fournis). À toi : le
-      // reste du profil, 162 — la marque `created_by` ne dit pas qui a écrit, donc elle
-      // ne sépare pas. Projets : le TIER PROJET du moteur (6 skills dans 4 dépôts
-      // listés par `skills.trusted_project_dirs`), chargés seulement dans les
-      // conversations de leur dossier — les noms de l'aperçu sont des exemples.
+      // La catégorie de sujet devient un filtre (DESIGN-EPURE §16) ; « Sans
+      // catégorie » existe : dix skills vivent à la racine du dossier des skills.
+      filtre: { nom: "Catégorie", defaut: "Toutes", options: ["Toutes", ...CATEGORIES_SKILL] },
+      // Les quatre origines et leurs registres (mesurés sur le profil : 236
+      // skills affichés). Moteur : `.bundled_manifest`, 64. Catalogue :
+      // `.hub/lock.json`, 4. À toi : le reste du profil, 162. Projets : le TIER
+      // PROJET du moteur, 6 skills dans 4 dépôts de confiance, chargés seulement
+      // dans les conversations de leur dossier (les noms ici sont des exemples).
       note: "un skill de projet ne se charge que dans son dossier · l'interrupteur vaut pour les nouvelles conversations",
       total: 236,
       groupes: [
-        {
-          libelle: "À toi · 162",
-          lignes: [
-            { kind: "interrupteur", nom: "revue-de-code", valeur: true, attend: "conversation", categorie: "software-development" },
-            { kind: "interrupteur", nom: "resume-de-reunion", valeur: true, attend: "conversation", categorie: "productivity" },
-            { kind: "interrupteur", nom: "veille-actualites", valeur: true, attend: "conversation", categorie: "research" },
-            { kind: "interrupteur", nom: "plan-editorial", valeur: false, attend: "conversation", categorie: "creative" },
-            { kind: "interrupteur", nom: "brouillons", valeur: true, attend: "conversation", categorie: "Sans catégorie" },
-          ],
-        },
+        { libelle: "À toi · 162", lignes: lignesSkills(SKILLS_INSTALLES.filter((s) => s.origine === "À toi")) },
         {
           libelle: "Projets · 6",
           lignes: [],
-          sousGroupes: [
-            {
-              libelle: "Projets Hermes · 2",
-              lignes: [
-                { kind: "interrupteur", nom: "suivi-des-taches", valeur: true, attend: "conversation", categorie: "productivity" },
-                { kind: "interrupteur", nom: "notes-de-version", valeur: true, attend: "conversation", categorie: "software-development" },
-              ],
-            },
-            {
-              libelle: "Site vitrine · 2",
-              lignes: [
-                { kind: "interrupteur", nom: "pages-wordpress", valeur: true, attend: "conversation", categorie: "web" },
-                { kind: "interrupteur", nom: "textes-du-site", valeur: true, attend: "conversation", categorie: "creative" },
-              ],
-            },
-            {
-              libelle: "Suivi des ventes · 1",
-              lignes: [
-                { kind: "interrupteur", nom: "import-des-factures", valeur: true, attend: "conversation", categorie: "productivity" },
-              ],
-            },
-            {
-              libelle: "Veille tarifs · 1",
-              lignes: [
-                { kind: "interrupteur", nom: "releve-des-prix", valeur: true, attend: "conversation", categorie: "research" },
-              ],
-            },
-          ],
+          sousGroupes: PROJETS_SKILLS.map((projet) => ({
+            libelle: `${projet.nom} · ${projet.skills.length}`,
+            lignes: lignesSkills(projet.skills),
+          })),
         },
-        {
-          libelle: "Catalogue · 4",
-          lignes: [
-            { kind: "interrupteur", nom: "excalidraw", valeur: true, attend: "conversation", categorie: "creative" },
-            { kind: "interrupteur", nom: "llama-cpp", valeur: true, attend: "conversation", categorie: "mlops" },
-            { kind: "interrupteur", nom: "huggingface-hub", valeur: true, attend: "conversation", categorie: "mlops" },
-            { kind: "interrupteur", nom: "weights-and-biases", valeur: false, attend: "conversation", categorie: "mlops" },
-          ],
-        },
+        { libelle: "Catalogue · 4", lignes: lignesSkills(SKILLS_INSTALLES.filter((s) => s.origine === "Catalogue")) },
         {
           // Fournis avec Hermes : se désactivent, ne se suppriment pas ; fermés au repos.
           libelle: "Moteur",
           valeur: "64 skills",
           ferme: true,
-          lignes: [
-            { kind: "interrupteur", nom: "docx", valeur: true, attend: "conversation", categorie: "productivity" },
-            { kind: "interrupteur", nom: "pdf", valeur: true, attend: "conversation", categorie: "productivity" },
-            { kind: "interrupteur", nom: "xlsx", valeur: true, attend: "conversation", categorie: "productivity" },
-            { kind: "interrupteur", nom: "arxiv", valeur: true, attend: "conversation", categorie: "research" },
-          ],
+          lignes: lignesSkills(SKILLS_INSTALLES.filter((s) => s.origine === "Moteur")),
         },
       ],
     },
@@ -158,35 +256,12 @@ export const SKILLS: EntreeDonnees = {
       note: "107 255 skills au catalogue",
       groupes: [
         {
-          lignes: [
-            { kind: "porte", nom: "pdf", valeur: "Officiel", ecran: "skills:fiche-pdf" },
-            { kind: "porte", nom: "notion", valeur: "Officiel", ecran: "skills:fiche-autre" },
-            { kind: "porte", nom: "himalaya", valeur: "Communauté", ecran: "skills:fiche-autre" },
-            { kind: "porte", nom: "obsidian", valeur: "Officiel", ecran: "skills:fiche-autre" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "skills:fiche-pdf",
-      titre: "pdf",
-      // La fiche d'un skill du catalogue : ce qu'il fait (son propre texte), d'où il
-      // vient, et sa catégorie — qui vient avec lui, demandée seulement si elle manque.
-      resume: "Lire, créer, fusionner et remplir des PDF.",
-      groupes: [
-        {
-          lignes: [
-            { kind: "valeur", nom: "Source", valeur: "Officiel" },
-            { kind: "valeur", nom: "Catégorie", valeur: "productivity" },
-            { kind: "valeur", nom: "Fichiers", valeur: "3 fichiers" },
-          ],
-        },
-      ],
-      pied: [
-        {
-          libelle: "Installer",
-          variante: "plein",
-          apres: "pdf installé — sa fiche est dans « Installés ».",
+          lignes: CATALOGUE_SKILLS.map((c) => ({
+            kind: "porte" as const,
+            nom: c.nom,
+            valeur: c.source,
+            ecran: `skills:catalogue:${c.nom}`,
+          })),
         },
       ],
     },
@@ -204,16 +279,7 @@ export const SKILLS: EntreeDonnees = {
               nom: "Catégorie",
               valeur: "",
               placement: "Choisir une catégorie",
-              options: [
-                "software-development",
-                "productivity",
-                "creative",
-                "research",
-                "mlops",
-                "meta",
-                "web",
-                "Nouvelle catégorie…",
-              ],
+              options: [...CATEGORIES_SKILL, "Nouvelle catégorie…"],
             },
           ],
         },
@@ -226,6 +292,8 @@ export const SKILLS: EntreeDonnees = {
         },
       ],
     },
+    ...SKILLS_INSTALLES.map(ficheSkill),
+    ...CATALOGUE_SKILLS.map(ficheCatalogue),
     {
       id: "skills:mises-a-jour",
       titre: "Mises à jour",
@@ -284,9 +352,7 @@ export const SKILLS: EntreeDonnees = {
       ],
     },
   ],
-  ecransNonDessines: {
-    "skills:fiche-autre": "Fiche d'un skill du catalogue",
-  },
+  ecransNonDessines: {},
 };
 
 // ── Connectors ────────────────────────────────────────────────────────────

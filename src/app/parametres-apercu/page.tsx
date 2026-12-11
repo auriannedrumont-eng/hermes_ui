@@ -252,6 +252,53 @@ function Ligne({ nom, valeur, commande, porte, renvoi, id }: LigneProps) {
   return <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>{corps}</li>;
 }
 
+/** Une ligne d'objet (un skill) : le nom ouvre sa fiche, l'interrupteur l'active.
+ *  Deux commandes au lieu d'une, et c'est l'idiome du panneau réel (zone
+ *  d'ouverture, Switch hors du bouton — extensions-section.tsx:209-262) : une
+ *  liste de 236 objets sans ouverture ne sert à rien. */
+function LigneObjet({
+  nom,
+  valeur,
+  actif,
+  surActivation,
+  porte,
+  id,
+}: {
+  nom: string;
+  valeur?: ReactNode;
+  actif: boolean;
+  surActivation: (actif: boolean) => void;
+  porte: () => void;
+  id?: string;
+}) {
+  return (
+    <li className={FILET_LIGNE}>
+      <div className={`${CORPS_LIGNE} gap-3`}>
+        <button
+          type="button"
+          id={id ? `porte-${id}` : undefined}
+          data-reglage={id}
+          onClick={porte}
+          className="-mx-2 flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-foreground/5"
+        >
+          <span className="min-w-0 flex-1 truncate">{nom}</span>
+          {valeur !== undefined && (
+            <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground">
+              {valeur}
+            </span>
+          )}
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        </button>
+        <Switch
+          checked={actif}
+          onCheckedChange={surActivation}
+          aria-label={actif ? `Désactiver ${nom}` : `Activer ${nom}`}
+        />
+      </div>
+    </li>
+  );
+}
+
 /** Le pli ouvert se marque par une teinte pâle de la marque, sans trait (choix
  *  de l'utilisatrice, 09/12) : même langage que l'entrée active du rail. Le pli
  *  s'étend de 12 px de chaque côté pour que la teinte ne touche pas le texte. */
@@ -652,6 +699,18 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
         />
       );
     case "porte":
+      if (ligne.actif !== undefined) {
+        const actif = lue(etat, cle, ligne.actif);
+        return (
+          <LigneObjet
+            {...outils.porteVers(ligne.ecran)}
+            nom={ligne.nom}
+            valeur={actif ? undefined : <span className={COULEUR_EXCEPTION.action}>désactivé</span>}
+            actif={actif}
+            surActivation={(v) => surChangement(outils, ligne, v)}
+          />
+        );
+      }
       return (
         <Ligne {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={valeurTeintee(ligne)} />
       );

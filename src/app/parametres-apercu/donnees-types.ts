@@ -49,8 +49,9 @@ export type LigneDonnee =
     })
   /** Une commande : après le geste, la ligne dit `apres` (valeur) ou le volet dit `confirme`. */
   | (BaseLigne & { kind: "bouton"; libelle: string; apres?: string; confirme?: string })
-  /** La ligne ouvre un écran à la place de la liste. */
-  | (BaseLigne & { kind: "porte"; valeur?: string; ecran: string })
+  /** La ligne ouvre un écran à la place de la liste ; `actif` en fait une ligne
+   *  d'objet : le nom ouvre la fiche, l'interrupteur active le skill. */
+  | (BaseLigne & { kind: "porte"; valeur?: string; ecran: string; actif?: boolean })
   /** La ligne mène à une autre section : la cible se dit dans une note du bas du volet. */
   | (BaseLigne & { kind: "renvoi"; valeur?: string; cible: string });
 
