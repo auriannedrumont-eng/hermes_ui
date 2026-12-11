@@ -94,13 +94,13 @@ function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
         lignes: [
           { kind: "valeur", nom: "Source", valeur: c.source },
           c.categorie
-            ? { kind: "valeur", nom: "Catégorie", valeur: c.categorie }
+            ? { kind: "valeur", nom: "Sujet", valeur: c.categorie }
             : {
                 kind: "choix",
-                nom: "Catégorie",
+                nom: "Sujet",
                 valeur: "",
-                placement: "Choisir une catégorie",
-                options: [...CATEGORIES_SKILL, "Nouvelle catégorie…"],
+                placement: "Choisir un sujet",
+                options: [...CATEGORIES_SKILL.map((c) => (c === "Sans catégorie" ? "Sans sujet" : c)), "Nouveau sujet…"],
               },
           { kind: "valeur", nom: "Fichiers", valeur: c.fichiers },
         ],
@@ -188,10 +188,10 @@ export const SKILLS: EntreeDonnees = {
             { kind: "texte", nom: "Nom", valeur: "", placement: "ex. resume-de-reunion" },
             {
               kind: "choix",
-              nom: "Catégorie",
+              nom: "Sujet",
               valeur: "",
-              placement: "Choisir une catégorie",
-              options: [...CATEGORIES_SKILL, "Nouvelle catégorie…"],
+              placement: "Choisir un sujet",
+              options: [...CATEGORIES_SKILL.map((c) => (c === "Sans catégorie" ? "Sans sujet" : c)), "Nouveau sujet…"],
             },
           ],
         },

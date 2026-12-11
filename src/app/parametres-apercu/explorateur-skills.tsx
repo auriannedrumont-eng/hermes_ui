@@ -15,9 +15,15 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES_SKILL, SKILLS_INSTALLES, type SkillApercu } from "./donnees-ajouts";
 
-const ORIGINES = ["À toi", "Projets", "Catalogue", "Moteur"] as const;
-/** Les comptes réels du profil (11/12) : les facettes disent le volume, l'aperçu montre un échantillon. */
-const COMPTES_ORIGINE: Record<string, number> = { "À toi": 162, Projets: 6, Catalogue: 4, Moteur: 64 };
+/** Les quatre maisons d'un skill : leur nom À L'ÉCRAN (vocabulaire app friendly, 11/12),
+ *  ce que dit la fiche, et leur volume réel — les facettes disent le volume, l'aperçu
+ *  montre un échantillon. La clé reste celle des données. */
+const ORIGINES = [
+  { cle: "À toi", nom: "Mes skills", source: "Mes skills", compte: 162 },
+  { cle: "Projets", nom: "Par projet", source: "Par projet", compte: 6 },
+  { cle: "Catalogue", nom: "Boutique", source: "Boutique", compte: 4 },
+  { cle: "Moteur", nom: "Intégrés", source: "Intégré à Hermes", compte: 64 },
+] as const;
 const COMPTES_CATEGORIE: Record<string, number> = {
   "software-development": 76,
   productivity: 34,
@@ -31,6 +37,9 @@ const COMPTES_CATEGORIE: Record<string, number> = {
   "Sans catégorie": 10,
 };
 const TOTAL = 236;
+
+/** Le nom d'un sujet à l'écran ; « Sans catégorie » est la clé des skills qui n'en ont pas. */
+const nomSujet = (cle: string) => (cle === "Sans catégorie" ? "Sans sujet" : cle);
 
 const normaliser = (texte: string) => texte.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
@@ -104,18 +113,18 @@ function FiltresSkills({
 }) {
   return (
     <nav aria-label="Filtres des skills" className="max-h-[calc(100vh-324px)] overflow-y-auto pr-1">
-      <p className={ETIQUETTE}>Origine</p>
+      <p className={ETIQUETTE}>Afficher</p>
       <ul>
-        <Facette nom="Toutes" compte={TOTAL} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
+        <Facette nom="Tout" compte={TOTAL} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
         {ORIGINES.map((o) => (
-          <Facette key={o} nom={o} compte={COMPTES_ORIGINE[o]} enCours={origine === o} surChoix={() => surOrigine(o)} />
+          <Facette key={o.cle} nom={o.nom} compte={o.compte} enCours={origine === o.cle} surChoix={() => surOrigine(o.cle)} />
         ))}
       </ul>
-      <p className={`${ETIQUETTE} mt-7`}>Catégorie</p>
+      <p className={`${ETIQUETTE} mt-7`}>Sujet</p>
       <ul>
-        <Facette nom="Toutes" compte="" enCours={categorie === "Toutes"} surChoix={() => surCategorie("Toutes")} />
+        <Facette nom="Tout" compte="" enCours={categorie === "Toutes"} surChoix={() => surCategorie("Toutes")} />
         {categories.map((c) => (
-          <Facette key={c} nom={c} compte={COMPTES_CATEGORIE[c] ?? 0} enCours={categorie === c} surChoix={() => surCategorie(c)} />
+          <Facette key={c} nom={nomSujet(c)} compte={COMPTES_CATEGORIE[c] ?? 0} enCours={categorie === c} surChoix={() => surCategorie(c)} />
         ))}
       </ul>
     </nav>
@@ -182,9 +191,10 @@ function FicheSkill({
   surModifier: () => void;
   confirmer: (message: string) => void;
 }) {
+  const maison = ORIGINES.find((o) => o.cle === skill.origine);
   const lignes = [
-    ["Origine", skill.projet ? `${skill.origine} — ${skill.projet}` : skill.origine],
-    ["Catégorie", skill.categorie],
+    ["Source", skill.projet ? `Par projet — ${skill.projet}` : (maison?.source ?? skill.origine)],
+    ["Sujet", nomSujet(skill.categorie)],
     ["Dossier", skill.dossier],
     ["Dernière utilisation", skill.utilise],
   ] as const;
