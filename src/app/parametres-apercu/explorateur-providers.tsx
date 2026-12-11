@@ -145,11 +145,13 @@ function Confirmation({
 
 // ── La grille ────────────────────────────────────────────────────────────────────
 
-/** Une tuile : le nom, ce que c'est, son état en mots — l'exception en couleur. */
-function Tuile({ objet, surOuverture }: { objet: ObjetVu; surOuverture: () => void }) {
+/** Une tuile : le nom, ce que c'est, son état en mots — l'exception en couleur. Elle est
+ *  une porte : le « ‹ Retour » lui rend le focus. */
+function Tuile({ id, objet, surOuverture }: { id: string; objet: ObjetVu; surOuverture: () => void }) {
   return (
     <button
       type="button"
+      id={id}
       role="option"
       aria-selected={false}
       onClick={surOuverture}
@@ -193,7 +195,6 @@ export function GrilleProviders({ etat, porteVers }: { etat: EtatPartage; porteV
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            autoFocus
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Nom d'un fournisseur, d'un service…"
@@ -204,7 +205,12 @@ export function GrilleProviders({ etat, porteVers }: { etat: EtatPartage; porteV
         <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
           {visibles.length} affichés · {objets.length} au total
         </span>
-        <Button variant="outline" size="sm" onClick={() => porteVers("providers:upload").porte()}>
+        <Button
+          id="porte-providers:upload"
+          variant="outline"
+          size="sm"
+          onClick={() => porteVers("providers:upload").porte()}
+        >
           <Upload aria-hidden="true" className="size-3.5" />
           Upload
         </Button>
@@ -237,6 +243,7 @@ export function GrilleProviders({ etat, porteVers }: { etat: EtatPartage; porteV
         {visibles.map((objet) => (
           <Tuile
             key={objet.donnees.id}
+            id={`porte-providers:fiche:${objet.donnees.id}`}
             objet={objet}
             surOuverture={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
           />
@@ -252,7 +259,7 @@ export function GrilleProviders({ etat, porteVers }: { etat: EtatPartage; porteV
 // ── Les clés ─────────────────────────────────────────────────────────────────────
 
 /** Une clé : sa vue masquée, son étiquette, son état en mots — puis « Tester » ou
- *  « Vérifier », et son retrait. */
+ *  « Vérifier », et son retrait (sauf une clé du moteur : elle ne se retire pas). */
 function LigneCle({
   cle,
   enCours,
@@ -265,28 +272,30 @@ function LigneCle({
   /** « Tester » pour un fournisseur, « Vérifier » pour un service ; rien pour une clé du moteur. */
   verbe: string | null;
   surTest: () => void;
-  surRetrait: () => void;
+  surRetrait?: () => void;
 }) {
   return (
     <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
       <code className="w-[150px] flex-none truncate font-mono text-[12.5px] text-muted-foreground">
         {cle.masquee}
       </code>
-      <span className="w-[110px] flex-none truncate">{cle.etiquette}</span>
+      <span className="w-[150px] flex-none truncate">{cle.etiquette}</span>
       <span className={`min-w-0 flex-1 truncate text-[12.5px] ${COULEUR_CLE[cle.etat]}`}>{cle.mots}</span>
       {verbe && (
         <Button variant="outline" size="sm" disabled={enCours} onClick={surTest}>
           {enCours ? (verbe === "Tester" ? "Test…" : "Vérification…") : verbe}
         </Button>
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={`Retirer la clé « ${cle.etiquette} »`}
-        onClick={surRetrait}
-      >
-        <X />
-      </Button>
+      {surRetrait && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Retirer la clé « ${cle.etiquette} »`}
+          onClick={surRetrait}
+        >
+          <X />
+        </Button>
+      )}
     </li>
   );
 }
@@ -296,9 +305,12 @@ function LigneCle({
  *  ne vit que dans ce champ : il ne garde que la vue masquée. */
 function LigneAjoutCle({
   libelle,
+  remplace = false,
   surAjout,
 }: {
   libelle: string;
+  /** Une clé du moteur : la ligne demande la nouvelle clé, son étiquette ne change pas. */
+  remplace?: boolean;
   surAjout: (etiquette: string, masquee: string) => void;
 }) {
   const [etiquette, setEtiquette] = useState("");
@@ -315,13 +327,17 @@ function LigneAjoutCle({
   return (
     <>
       <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-        <Input
-          aria-label="Étiquette de la clé"
-          placeholder="Étiquette (ex. Perso)"
-          value={etiquette}
-          onChange={(e) => setEtiquette(e.target.value)}
-          className="h-8 w-[150px] flex-none"
-        />
+        {remplace ? (
+          <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground">Nouvelle clé</span>
+        ) : (
+          <Input
+            aria-label="Étiquette de la clé"
+            placeholder="Étiquette (ex. Perso)"
+            value={etiquette}
+            onChange={(e) => setEtiquette(e.target.value)}
+            className="h-8 w-[150px] flex-none"
+          />
+        )}
         <Input
           type="password"
           autoComplete="new-password"
@@ -386,7 +402,7 @@ function BlocCles({
   function ajouter(etiquette: string, masquee: string) {
     const existante = remplace ? cles[0] : undefined;
     if (existante) {
-      etat.changer(K.cle(existante.id), JSON.stringify({ ...existante, etiquette, masquee }));
+      etat.changer(K.cle(existante.id), JSON.stringify({ ...existante, masquee }));
       confirmer("Clé remplacée dans le moteur.");
       return;
     }
@@ -420,11 +436,11 @@ function BlocCles({
             enCours={enCours === cle.id}
             verbe={verbe}
             surTest={() => tester(cle)}
-            surRetrait={() => setARetirer(cle.id)}
+            surRetrait={verbe ? () => setARetirer(cle.id) : undefined}
           />
         )
       )}
-      <LigneAjoutCle libelle={remplace ? "Remplacer" : "Ajouter"} surAjout={ajouter} />
+      <LigneAjoutCle libelle={remplace ? "Remplacer" : "Ajouter"} remplace={remplace} surAjout={ajouter} />
     </ul>
   );
 }
@@ -441,55 +457,60 @@ function AdresseFournisseur({ objet, etat, confirmer }: { objet: FournisseurDonn
   const modifie = brouillon !== enCours;
   const refusee = brouillon.trim() !== "" && !ADRESSE_HTTP.test(brouillon.trim());
 
+  /** L'adresse enregistrée : vide = celle du catalogue. */
   function enregistrer() {
-    etat.changer(K.adresse(objet.id), brouillon.trim() === objet.adresseDefaut ? "" : brouillon.trim());
-    ecrireJson(etat, K.adresseBrouillon(objet.id), brouillon.trim() === objet.adresseDefaut ? objet.adresseDefaut : brouillon.trim());
+    const valeur = brouillon.trim();
+    etat.changer(K.adresse(objet.id), valeur === objet.adresseDefaut ? "" : valeur);
+    ecrireJson(etat, K.adresseBrouillon(objet.id), valeur === objet.adresseDefaut ? objet.adresseDefaut : valeur);
     confirmer("Adresse enregistrée.");
+  }
+
+  /** Le retour à l'adresse du catalogue. */
+  function parDefaut() {
+    etat.changer(K.adresse(objet.id), "");
+    ecrireJson(etat, K.adresseBrouillon(objet.id), objet.adresseDefaut);
+    confirmer("Adresse par défaut rétablie.");
   }
 
   return (
     <Section libelle="Adresse">
-      <Input
-        value={brouillon}
-        spellCheck={false}
-        aria-label="Adresse"
-        placeholder={objet.adresseDefaut || "https://…"}
-        onChange={(e) => ecrireJson(etat, K.adresseBrouillon(objet.id), e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && modifie && !refusee) enregistrer();
-        }}
-        className="h-9 w-[520px] max-w-full font-mono text-[12.5px]"
-      />
+      <div className="flex min-h-9 flex-wrap items-center gap-2.5">
+        <Input
+          value={brouillon}
+          spellCheck={false}
+          aria-label="Adresse"
+          placeholder={objet.adresseDefaut || "https://…"}
+          onChange={(e) => ecrireJson(etat, K.adresseBrouillon(objet.id), e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && modifie && !refusee) enregistrer();
+          }}
+          className="h-9 w-[400px] max-w-full font-mono text-[12.5px]"
+        />
+        {modifie ? (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => ecrireJson(etat, K.adresseBrouillon(objet.id), enCours)}
+            >
+              Annuler
+            </Button>
+            <Button variant="primary" size="sm" disabled={refusee} onClick={enregistrer}>
+              Enregistrer
+            </Button>
+          </>
+        ) : (
+          enregistree !== "" && (
+            <Button variant="outline" size="sm" onClick={parDefaut}>
+              Revenir à l'adresse par défaut
+            </Button>
+          )
+        )}
+      </div>
       {refusee && (
         <p className="mt-1.5 text-[12.5px] text-muted-foreground">
           https requis (http sur cette machine seulement).
         </p>
-      )}
-      {(modifie || enregistree !== "") && (
-        <div className="mt-2 flex justify-end gap-2.5">
-          {modifie ? (
-            <>
-              <Button variant="outline" size="sm" onClick={() => ecrireJson(etat, K.adresseBrouillon(objet.id), enCours)}>
-                Annuler
-              </Button>
-              <Button variant="primary" size="sm" disabled={refusee} onClick={enregistrer}>
-                Enregistrer
-              </Button>
-            </>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                etat.changer(K.adresse(objet.id), "");
-                ecrireJson(etat, K.adresseBrouillon(objet.id), objet.adresseDefaut);
-                confirmer("Adresse par défaut rétablie.");
-              }}
-            >
-              Revenir à l'adresse par défaut
-            </Button>
-          )}
-        </div>
       )}
     </Section>
   );
