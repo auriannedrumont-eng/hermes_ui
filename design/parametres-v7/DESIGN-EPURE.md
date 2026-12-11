@@ -558,3 +558,53 @@ par l'emplacement du skill.
    `created_by` ne prouve pas l'auteur). Si l'on veut qu'ils suivent un projet, il faut que le moteur
    écrive le dossier de travail de la conversation à la création, puis les charge comme le tier
    projet : c'est une évolution du moteur, pas un réglage.
+
+## 18. « L'ui n'est pas du tout pratique » — la ligne d'objet (11/12)
+
+Reproche de l'utilisatrice devant les quatre écrans livrés. Relevé fait sur l'écran servi AVANT de
+corriger : 17 lignes, 0 lien, clic sur le nom d'un skill sans effet, 236 objets dont la seule
+commande était un interrupteur. Le panneau réel fait l'inverse (`extensions-section.tsx:209-262` :
+zone d'ouverture + Switch hors du bouton). Un écran de réglages répond à « où je change X » ; une
+liste de DONNÉES répond à « qu'est-ce que c'est, et qu'est-ce que j'en fais » — celle-là n'avait que
+la première moitié.
+
+### La ligne d'objet
+
+- Le nom ouvre la fiche (chevron), l'interrupteur reste à droite : DEUX commandes. C'est une
+  exception assumée à « une chose à droite » (E2), et elle est motivée : sur 236 objets, une liste
+  sans ouverture ne sert à rien, et le panneau réel a déjà cette forme.
+- Un skill désactivé dit « désactivé » sur sa ligne (le mot + la couleur de l'exception) : l'état
+  anormal se voit sans ouvrir.
+- La ligne de réglage, elle, ne change pas.
+
+### La fiche d'un skill (une par skill, générée depuis un tableau)
+
+Ce qu'il fait (son résumé), Origine, Catégorie, Dossier, Dernière utilisation, État — puis
+« Ouvrir le dossier » (plein) et, sauf pour le Moteur, « Désinstaller… ». Le Moteur dit « Fourni
+avec Hermes : il se désactive, ne se supprime pas » et n'offre pas la suppression. L'interrupteur
+n'est PAS répété dans la fiche : l'état a une seule maison (la ligne).
+
+### Les fiches du catalogue
+
+Les quatre entrées de « Découvrir » ouvrent leur fiche (notion, obsidian, himalaya,
+google-workspace) : résumé, Source, Catégorie, Fichiers, puis « Installer ». La catégorie est
+montrée en valeur quand le skill la porte, et DEMANDÉE (menu, vide) quand elle manque — himalaya
+montre le cas. Plus aucun « pas encore dessiné » dans Skills.
+
+### Mesuré (build `e7fdac8`, 1440 × 900, vrais clics)
+
+- « Installés » : 17 lignes de 44 px, bords droits 0 ; chaque ligne de skill = bouton d'ouverture
+  + interrupteur nommé (« Désactiver revue-de-code », « Activer plan-editorial »).
+- La bascule change la ligne (« veille-actualites désactivé ») ; la fiche de revue-de-code porte
+  ses cinq valeurs et ses deux gestes ; celle de docx (Moteur) porte la note et un seul geste.
+- Filtre : « productivity » → 3 lignes, note « 6 sur 236 » ; « Sans catégorie » → 1.
+- Aucune erreur console. Limite du harnais : un pli ouvert, l'animation d'accordéon figée de
+  l'onglet caché décale les lignes et rend le clic d'une ligne de pli impossible — injecter
+  `animation:none!important` (fait pour ouvrir la fiche de docx).
+
+### Suite
+
+1. Le regard de l'utilisatrice sur la ligne d'objet et sur une fiche.
+2. La passe des états, puis le panneau réel.
+3. Le filtre parle encore les noms de dossiers (« software-development ») : les traduire en mots de
+   l'utilisatrice, ou les garder en affichant leur nombre, est une décision à prendre.
