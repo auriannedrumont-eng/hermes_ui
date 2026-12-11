@@ -767,3 +767,36 @@ le règle, la tuile le dit. Les gestes de l'éditeur sont rendus par la page, en
 1. Le regard de l'utilisatrice sur les deux temps — et la confirmation du titre « Upload » pour le
    groupe du rail.
 2. Le tri par usage récent, les noms de sujets traduits, les tuiles par 50 au-delà de l'échantillon.
+
+## 21. Le texte du skill s'édite sur sa fiche — et « Remettre d'origine » (11/12)
+
+Demande : « je veux pouvoir éditer la skill directement sur son panneau, sans clic. Prévois un
+bouton pour remettre la skill d'origine. »
+
+- L'écran d'édition séparé (§20, troisième temps) est retiré. La fiche porte **le texte du skill** :
+  SKILL.md en chasse fixe, redimensionnable, avec le compte des lignes et des caractères, et
+  « non enregistré » dès que le brouillon diffère du texte enregistré. Le brouillon vit dans l'état
+  de la page : quitter la fiche ne le perd pas.
+- Les gestes n'apparaissent que quand ils ont à faire : « Enregistrer » (plein) et « Annuler » quand
+  il y a un brouillon à enregistrer ; **« Remettre d'origine »** quand le skill a une origine (Moteur,
+  Boutique) et que son texte en diffère. Il restaure la version d'origine — enregistrée et brouillon —
+  et le dit. Plus de bouton « Modifier ».
+- Un skill de « Mes skills » ou « Par projet » n'a pas d'origine : rien à remettre ; il garde
+  « Annuler » pour un brouillon.
+- Pour le vrai panneau : la route existe (`PUT /api/skills/content`) ; l'origine d'un skill fourni
+  est connue par `.bundled_manifest` (son empreinte), celle d'un skill du catalogue par
+  `.hub/lock.json` (son empreinte de contenu, réinstallable).
+
+### Mesuré (build `f496cc6`, 1440 × 900, vrais clics)
+
+- La fiche de docx s'ouvre sur son texte (zone de 760 × 320), sans « Modifier » ; elle porte une
+  modification enregistrée d'exemple, donc « Remettre d'origine » se voit d'emblée.
+- Une ligne tapée → « 17 lignes · 265 caractères · non enregistré », et trois gestes : Remettre
+  d'origine, Annuler, Enregistrer.
+- « Remettre d'origine » → le texte revient à l'original (15 lignes · 198 caractères), la note
+  « Version d'origine de docx restaurée. », plus aucun geste d'édition.
+- Une ligne tapée puis « Enregistrer » → la note « docx enregistré — pris en compte à la prochaine
+  conversation. » ; « Remettre d'origine » reste (le texte enregistré diffère de l'origine) ; la
+  fiche rouverte garde le texte enregistré.
+- revue-de-code (sans origine) : taper → Annuler et Enregistrer seulement ; « Annuler » jette le
+  brouillon. Aucune erreur console.
