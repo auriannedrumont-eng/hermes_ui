@@ -713,3 +713,57 @@ Par projet 6, Boutique 4, Intégrés 64 » ; fiche « Source Mes skills · Sujet
 « Source Par projet — Projets Hermes », « Source Intégré à Hermes » ; fiche de catalogue
 « Sujet — Choisir un sujet » ; « Créer un skill » : « Sujet — Choisir un sujet ». Aucune erreur
 console.
+
+## 20. Deux temps pleine largeur — et « Upload » (11/12)
+
+Reproche : « c'est n'importe quoi : 1. titres : hermes, upload. Remplace discover par upload.
+2. je ne veux pas de 3 panneaux côte à côte. »
+
+### Le layout : plus rien côte à côte
+
+Le navigateur à trois zones (§19) est retiré. Les skills se parcourent en DEUX TEMPS, chacun sur
+toute la largeur de la page :
+
+1. **La grille** : une recherche, des filtres EN LIGNE — des pastilles « Afficher : Tout · Mes
+   skills · Par projet · Boutique · Intégrés » et un menu « Sujet » — puis les tuiles sur des
+   colonnes automatiques (240 px au moins : quatre à 1440 px, davantage sur un grand écran). Chaque
+   tuile dit le nom, ce qu'il fait, et « désactivé » en couleur.
+2. **La fiche du skill** : un écran à part entière, en colonne lisible (760 px) — ce qu'il fait,
+   Source, Sujet, Dossier, Dernière utilisation, l'interrupteur, puis Modifier, Ouvrir le dossier
+   et Désinstaller… (pas pour le Moteur).
+3. **L'éditeur** : un écran — le texte du skill sur 920 px, Annuler et Enregistrer.
+
+Chaque temps remplace le précédent ; « ‹ » et Échap reviennent comme sur tout l'aperçu (la
+navigation de la page, pas une navigation parallèle). L'état d'un skill a une clé NOMMÉE : la fiche
+le règle, la tuile le dit. Les gestes de l'éditeur sont rendus par la page, en JSX, comme le
+« ‹ Retour » — une fonction qui lit un ref ne se passe pas pendant le rendu (`react-hooks/refs`).
+
+### Les titres
+
+- « Découvrir » devient **Upload** (la porte et l'écran) : ce qu'on ajoute à Hermes depuis le
+  catalogue.
+- Le groupe du rail « Ajouts » devient **Upload** — lecture retenue de « titres : hermes, upload »,
+  à confirmer par l'utilisatrice.
+
+### Mesuré (build `854a605`, 1440 × 900, vrais clics)
+
+- Rail : Hermes ; UPLOAD : Skills, Connectors, Providers ; APPLICATION : … L'entrée Skills :
+  Installés 236 skills, Upload, Créer un skill, Mises à jour, Maintenance, Sources. L'écran
+  « Upload » porte son titre.
+- La grille : 19 tuiles sur quatre colonnes (267 px), plus de panneau de filtres, pastilles « Tout
+  236, Mes skills 162, Par projet 6, Boutique 4, Intégrés 64 », compte « 19 affichés · 236
+  installés », la page ne défile pas. « Par projet » → 6 tuiles ; « Tout » → 19.
+- Tuile docx → la fiche (« ‹ Skills installés »), gestes Modifier et Ouvrir le dossier sans
+  Désinstaller ; « Modifier » → « Modifier docx » (« ‹ docx »), zone de 920 × 504 px ; une ligne
+  tapée puis Échap → l'éditeur reste ; Enregistrer → la fiche et la note « enregistré — pris en
+  compte à la prochaine conversation » ; réouverture → le texte est conservé ; Annuler → la fiche.
+- L'interrupteur de la fiche coupe docx : de retour à la grille, sa tuile dit « désactivé ».
+  Aucune erreur console.
+- Non vérifié : les flèches du clavier dans la grille, le thème clair, le chargement par lots
+  au-delà de l'échantillon.
+
+### Suite
+
+1. Le regard de l'utilisatrice sur les deux temps — et la confirmation du titre « Upload » pour le
+   groupe du rail.
+2. Le tri par usage récent, les noms de sujets traduits, les tuiles par 50 au-delà de l'échantillon.
