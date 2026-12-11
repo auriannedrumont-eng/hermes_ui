@@ -7,7 +7,7 @@
 import type { EcranDonnee, EntreeDonnees } from "./donnees-types";
 
 // ── Skills ────────────────────────────────────────────────────────────────
-// Arbre : Installed, Discover, Create, Updates, Maintenance, Sources & bundles.
+// Arbre : Installed, Upload (ex-Discover), Create, Updates, Maintenance, Sources & bundles.
 // « Installés » range par ORIGINE (DESIGN-EPURE §16 et §17), et chaque skill
 // S'OUVRE sur sa fiche : le nom ouvre, l'interrupteur active — l'idiome du
 // panneau réel (zone d'ouverture, Switch hors du bouton). Une liste de 236
@@ -66,8 +66,54 @@ export const CATEGORIES_SKILL = [
   "Sans catégorie",
 ];
 
+/** Les quatre maisons d'un skill : leur nom À L'ÉCRAN (vocabulaire app friendly, 11/12),
+ *  ce que dit la fiche, et leur volume réel. La clé reste celle des données. */
+export const ORIGINES = [
+  { cle: "À toi", nom: "Mes skills", source: "Mes skills", compte: 162 },
+  { cle: "Projets", nom: "Par projet", source: "Par projet", compte: 6 },
+  { cle: "Catalogue", nom: "Boutique", source: "Boutique", compte: 4 },
+  { cle: "Moteur", nom: "Intégrés", source: "Intégré à Hermes", compte: 64 },
+] as const;
+
+/** La clé de l'état d'un skill (activé, désactivé) : la fiche la règle, la grille la lit. */
+export const cleActif = (nom: string) => `skills:actif:${nom}`;
+
+/** Le nom d'un sujet à l'écran ; « Sans catégorie » est la clé des skills qui n'en ont pas. */
+export const nomSujet = (cle: string) => (cle === "Sans catégorie" ? "Sans sujet" : cle);
+
+/** La fiche d'un skill installé : ce qu'il fait, d'où il vient, où il vit, son état.
+ *  L'état se retient sous une clé nommée : la tuile de la grille dit le même état.
+ *  « Modifier » ouvre l'éditeur ; le Moteur se désactive, ne se supprime pas. */
+function ficheSkill(s: SkillApercu): EcranDonnee {
+  const maison = ORIGINES.find((o) => o.cle === s.origine);
+  return {
+    id: `skills:fiche:${s.nom}`,
+    titre: s.nom,
+    resume: s.resume,
+    groupes: [
+      {
+        lignes: [
+          { kind: "valeur", nom: "Source", valeur: s.projet ? `Par projet — ${s.projet}` : (maison?.source ?? s.origine) },
+          { kind: "valeur", nom: "Sujet", valeur: nomSujet(s.categorie) },
+          { kind: "valeur", nom: "Dossier", valeur: s.dossier },
+          { kind: "valeur", nom: "Dernière utilisation", valeur: s.utilise },
+          { kind: "interrupteur", nom: "Activé", cle: cleActif(s.nom), valeur: s.actif, attend: "conversation" },
+        ],
+      },
+    ],
+    pied: [
+      { libelle: "Modifier", variante: "plein", ecran: `skills:editeur:${s.nom}` },
+      { libelle: "Ouvrir le dossier", variante: "contour", apres: `Dossier de ${s.nom} ouvert dans l'explorateur.` },
+      ...(s.moteur
+        ? []
+        : [{ libelle: "Désinstaller…", variante: "contour" as const, apres: `${s.nom} désinstallé — son dossier part à la corbeille.` }]),
+    ],
+    note: s.moteur ? "Fourni avec Hermes : il se désactive, ne se supprime pas." : undefined,
+  };
+}
+
 /** Un skill du catalogue, pas encore installé : la fiche dit ce qu'il fait, sa
- *  source, et sa catégorie — demandée seulement quand elle manque. */
+ *  source, et son sujet — demandé seulement quand il manque. */
 type SkillCatalogue = {
   nom: string;
   resume: string;
@@ -100,7 +146,7 @@ function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
                 nom: "Sujet",
                 valeur: "",
                 placement: "Choisir un sujet",
-                options: [...CATEGORIES_SKILL.map((c) => (c === "Sans catégorie" ? "Sans sujet" : c)), "Nouveau sujet…"],
+                options: [...CATEGORIES_SKILL.map(nomSujet), "Nouveau sujet…"],
               },
           { kind: "valeur", nom: "Fichiers", valeur: c.fichiers },
         ],
@@ -129,7 +175,7 @@ export const SKILLS: EntreeDonnees = {
         {
           lignes: [
             { kind: "porte", nom: "Installés", valeur: "236 skills", ecran: "skills:installes" },
-            { kind: "porte", nom: "Découvrir", ecran: "skills:decouvrir" },
+            { kind: "porte", nom: "Upload", ecran: "skills:decouvrir" },
             { kind: "porte", nom: "Créer un skill", ecran: "skills:creer" },
             { kind: "porte", nom: "Mises à jour", valeur: "1 disponible", exception: "action", ecran: "skills:mises-a-jour" },
             { kind: "porte", nom: "Maintenance", valeur: "Tous les 7 jours", ecran: "skills:maintenance" },
@@ -161,10 +207,11 @@ export const SKILLS: EntreeDonnees = {
   ecrans: [
     {
       id: "skills:decouvrir",
-      titre: "Découvrir",
+      titre: "Upload",
       recherche: "Nom dans le catalogue",
-      // Le catalogue de la passe A : l'index du moteur (cache du 07/12) compte
-      // 107 255 skills, officiels et de la communauté réunis.
+      // « Upload » : ce qu'on ajoute à Hermes depuis le catalogue (le mot de
+      // l'utilisatrice, 11/12, à la place de « Découvrir »). L'index du moteur
+      // (cache du 07/12) compte 107 255 skills, officiels et de la communauté réunis.
       note: "107 255 skills au catalogue",
       groupes: [
         {
@@ -191,7 +238,7 @@ export const SKILLS: EntreeDonnees = {
               nom: "Sujet",
               valeur: "",
               placement: "Choisir un sujet",
-              options: [...CATEGORIES_SKILL.map((c) => (c === "Sans catégorie" ? "Sans sujet" : c)), "Nouveau sujet…"],
+              options: [...CATEGORIES_SKILL.map(nomSujet), "Nouveau sujet…"],
             },
           ],
         },
@@ -204,6 +251,7 @@ export const SKILLS: EntreeDonnees = {
         },
       ],
     },
+    ...SKILLS_INSTALLES.map(ficheSkill),
     ...CATALOGUE_SKILLS.map(ficheCatalogue),
     {
       id: "skills:mises-a-jour",

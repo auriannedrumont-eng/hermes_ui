@@ -1,45 +1,35 @@
 "use client";
 
-// Le navigateur des skills (DESIGN-EPURE §19) : trois zones, PAS une liste.
-// Des centaines de skills ne se parcourent pas ligne à ligne : à gauche les
-// filtres (origine, catégorie), au milieu les skills en tuiles, à droite la
-// fiche du skill choisi — et son éditeur, car une fiche qu'on ne peut pas
-// corriger est un cul-de-sac. L'état d'un skill (activé, désactivé) se règle
-// dans la fiche : une seule maison. Données de l'aperçu, aucun appel réel.
+// Les skills installés, en DEUX TEMPS et pleine largeur (DESIGN-EPURE §20) — plus
+// de trois panneaux côte à côte. D'abord la GRILLE : une recherche, des filtres en
+// ligne (Afficher, Sujet), les skills en tuiles. Puis la FICHE du skill, un écran,
+// puis son ÉDITEUR, un écran. Chaque temps remplace le précédent ; « ‹ » et Échap
+// reviennent, comme sur tout l'aperçu. Données de l'aperçu, aucun appel réel.
 
 import { useMemo, useState } from "react";
-import { FolderOpen, Pencil, Search, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORIES_SKILL, SKILLS_INSTALLES, type SkillApercu } from "./donnees-ajouts";
+import {
+  CATEGORIES_SKILL,
+  ORIGINES,
+  SKILLS_INSTALLES,
+  cleActif,
+  nomSujet,
+  type SkillApercu,
+} from "./donnees-ajouts";
 
-/** Les quatre maisons d'un skill : leur nom À L'ÉCRAN (vocabulaire app friendly, 11/12),
- *  ce que dit la fiche, et leur volume réel — les facettes disent le volume, l'aperçu
- *  montre un échantillon. La clé reste celle des données. */
-const ORIGINES = [
-  { cle: "À toi", nom: "Mes skills", source: "Mes skills", compte: 162 },
-  { cle: "Projets", nom: "Par projet", source: "Par projet", compte: 6 },
-  { cle: "Catalogue", nom: "Boutique", source: "Boutique", compte: 4 },
-  { cle: "Moteur", nom: "Intégrés", source: "Intégré à Hermes", compte: 64 },
-] as const;
-const COMPTES_CATEGORIE: Record<string, number> = {
-  "software-development": 76,
-  productivity: 34,
-  creative: 31,
-  research: 18,
-  mlops: 9,
-  meta: 7,
-  github: 6,
-  media: 5,
-  web: 3,
-  "Sans catégorie": 10,
-};
 const TOTAL = 236;
-
-/** Le nom d'un sujet à l'écran ; « Sans catégorie » est la clé des skills qui n'en ont pas. */
-const nomSujet = (cle: string) => (cle === "Sans catégorie" ? "Sans sujet" : cle);
+/** L'état partagé de la page : ce qu'une ligne retient sous sa clé. */
+type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string): void };
+type PorteVers = (id: string) => { id: string; porte: () => void };
 
 const normaliser = (texte: string) => texte.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
@@ -64,281 +54,104 @@ function texteSkill(s: SkillApercu): string {
   ].join("\n");
 }
 
-const ETIQUETTE = "mb-1 text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
-const LIGNE_FILTRE =
-  "flex w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-foreground/5";
-const TUILE =
-  "cursor-pointer rounded-lg border px-4 py-3 text-left transition-colors hover:border-foreground/25 hover:bg-foreground/[3%]";
+const ETIQUETTE = "text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
 
-/** Une ligne de facette : un nom, son compte ; la facette en cours prend la teinte de la marque. */
-function Facette({
+/** Un filtre en pastille : un nom, son volume ; celui en cours prend la teinte de la marque. */
+function Filtre({
   nom,
   compte,
   enCours,
   surChoix,
 }: {
   nom: string;
-  compte: number | "";
+  compte: number;
   enCours: boolean;
   surChoix: () => void;
 }) {
   return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={enCours}
-        onClick={surChoix}
-        className={`${LIGNE_FILTRE} ${enCours ? "bg-hermes-soft text-foreground" : "text-muted-foreground"}`}
-      >
-        <span className="min-w-0 flex-1 truncate">{nom}</span>
-        <span className="tabular-nums">{compte}</span>
-      </button>
-    </li>
+    <button
+      type="button"
+      aria-pressed={enCours}
+      onClick={surChoix}
+      className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
+        enCours
+          ? "border-hermes-strong/40 bg-hermes-soft text-foreground"
+          : "border-border text-muted-foreground hover:bg-foreground/5"
+      }`}
+    >
+      {nom}
+      <span className="ml-1.5 tabular-nums text-muted-foreground">{compte}</span>
+    </button>
   );
 }
 
-/** Les filtres : l'origine, puis la catégorie — chaque facette dit son volume. */
-function FiltresSkills({
-  origine,
-  categorie,
-  categories,
-  surOrigine,
-  surCategorie,
-}: {
-  origine: string;
-  categorie: string;
-  categories: string[];
-  surOrigine: (v: string) => void;
-  surCategorie: (v: string) => void;
-}) {
-  return (
-    <nav aria-label="Filtres des skills" className="max-h-[calc(100vh-324px)] overflow-y-auto pr-1">
-      <p className={ETIQUETTE}>Afficher</p>
-      <ul>
-        <Facette nom="Tout" compte={TOTAL} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
-        {ORIGINES.map((o) => (
-          <Facette key={o.cle} nom={o.nom} compte={o.compte} enCours={origine === o.cle} surChoix={() => surOrigine(o.cle)} />
-        ))}
-      </ul>
-      <p className={`${ETIQUETTE} mt-7`}>Sujet</p>
-      <ul>
-        <Facette nom="Tout" compte="" enCours={categorie === "Toutes"} surChoix={() => surCategorie("Toutes")} />
-        {categories.map((c) => (
-          <Facette key={c} nom={nomSujet(c)} compte={COMPTES_CATEGORIE[c] ?? 0} enCours={categorie === c} surChoix={() => surCategorie(c)} />
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
-/** Les skills en tuiles, deux colonnes : un nom, ce qu'il fait, l'exception si désactivé. */
-function TuilesSkills({
-  visibles,
-  selectionne,
-  actifs,
+/** Le menu du sujet : au-delà de trois choix, un menu qui montre la valeur en cours. */
+function MenuSujet({
+  valeur,
+  sujets,
   surChoix,
 }: {
-  visibles: SkillApercu[];
-  selectionne: string;
-  actifs: Record<string, boolean>;
-  surChoix: (nom: string) => void;
+  valeur: string;
+  sujets: string[];
+  surChoix: (v: string) => void;
 }) {
   return (
-    <div
-      role="listbox"
-      aria-label="Skills"
-      className="grid max-h-[calc(100vh-324px)] grid-cols-2 content-start gap-3 overflow-y-auto pr-3"
-    >
-      {visibles.map((s) => {
-        const selection = s.nom === selectionne;
-        return (
-          <button
-            key={s.nom}
-            type="button"
-            role="option"
-            aria-selected={selection}
-            onClick={() => surChoix(s.nom)}
-            className={`${TUILE} ${selection ? "border-hermes-strong/40 bg-hermes-soft" : "border-border"}`}
-          >
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.nom}</span>
-              {!(actifs[s.nom] ?? s.actif) && (
-                <span className="shrink-0 text-[12.5px] text-hermes-strong">désactivé</span>
-              )}
-            </span>
-            <span className="mt-1.5 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">{s.resume}</span>
-          </button>
-        );
-      })}
-      {visibles.length === 0 && (
-        <p className="col-span-2 text-[12.5px] text-muted-foreground">Aucun skill ne répond.</p>
-      )}
-    </div>
-  );
-}
-
-/** La fiche d'un skill : ce qu'il fait, d'où il vient, où il vit, son état, ses gestes. */
-function FicheSkill({
-  skill,
-  actif,
-  surActivation,
-  surModifier,
-  confirmer,
-}: {
-  skill: SkillApercu;
-  actif: boolean;
-  surActivation: (actif: boolean) => void;
-  surModifier: () => void;
-  confirmer: (message: string) => void;
-}) {
-  const maison = ORIGINES.find((o) => o.cle === skill.origine);
-  const lignes = [
-    ["Source", skill.projet ? `Par projet — ${skill.projet}` : (maison?.source ?? skill.origine)],
-    ["Sujet", nomSujet(skill.categorie)],
-    ["Dossier", skill.dossier],
-    ["Dernière utilisation", skill.utilise],
-  ] as const;
-  return (
-    <>
-      <h2 className="text-[16px] font-semibold tracking-tight">{skill.nom}</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{skill.resume}</p>
-      <dl className="mt-5 space-y-3 text-sm">
-        {lignes.map(([nom, valeur]) => (
-          <div key={nom} className="flex items-baseline justify-between gap-3">
-            <dt className="shrink-0 text-muted-foreground">{nom}</dt>
-            <dd className="min-w-0 truncate text-right">{valeur}</dd>
-          </div>
+    <Select value={valeur} onValueChange={surChoix}>
+      <SelectTrigger aria-label="Sujet" className="h-8 w-56">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="Toutes">Tout</SelectItem>
+        {sujets.map((s) => (
+          <SelectItem key={s} value={s}>
+            {nomSujet(s)}
+          </SelectItem>
         ))}
-      </dl>
-      <div className="mt-5 flex items-center justify-between gap-3 text-sm">
-        <span>Activé</span>
-        <Switch
-          checked={actif}
-          onCheckedChange={surActivation}
-          aria-label={actif ? `Désactiver ${skill.nom}` : `Activer ${skill.nom}`}
-        />
-      </div>
-      <div className="mt-6 flex flex-col items-stretch gap-2.5">
-        <Button variant="primary" onClick={surModifier}>
-          <Pencil aria-hidden="true" className="size-[13px]" strokeWidth={2} />
-          Modifier
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => confirmer(`Dossier de ${skill.nom} ouvert dans l'explorateur.`)}
-        >
-          <FolderOpen aria-hidden="true" className="size-[13px]" strokeWidth={2} />
-          Ouvrir le dossier
-        </Button>
-        {!skill.moteur && (
-          <Button
-            variant="outline"
-            onClick={() => confirmer(`${skill.nom} désinstallé — son dossier part à la corbeille.`)}
-          >
-            <Trash2 aria-hidden="true" className="size-[13px]" strokeWidth={2} />
-            Désinstaller…
-          </Button>
-        )}
-      </div>
-      {skill.moteur && (
-        <p className="mt-4 text-[12.5px] leading-relaxed text-muted-foreground">
-          Fourni avec Hermes : il se désactive, ne se supprime pas.
-        </p>
-      )}
-    </>
+      </SelectContent>
+    </Select>
   );
 }
 
-/** L'éditeur du skill : son texte (SKILL.md), son compte, enregistrer ou annuler. */
-function EditeurSkill({
-  skill,
-  texte,
-  brouillon,
-  surBrouillon,
-  surAnnuler,
-  surEnregistrer,
-}: {
-  skill: SkillApercu;
-  texte: string;
-  brouillon: string;
-  surBrouillon: (texte: string) => void;
-  surAnnuler: () => void;
-  surEnregistrer: () => void;
-}) {
+/** Une tuile : le nom du skill, ce qu'il fait, « désactivé » en couleur d'exception. */
+function Tuile({ skill, actif, surOuverture }: { skill: SkillApercu; actif: boolean; surOuverture: () => void }) {
   return (
-    <>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="min-w-0 truncate text-[16px] font-semibold tracking-tight">{skill.nom}</h2>
-        <span className="shrink-0 font-mono text-[12px] text-muted-foreground">SKILL.md</span>
-      </div>
-      <Textarea
-        autoFocus
-        value={brouillon}
-        onChange={(e) => surBrouillon(e.target.value)}
-        onKeyDown={(e) => {
-          // Échap ne jette pas un brouillon modifié : il ferme l'éditeur seulement
-          // quand le texte n'a pas changé, et ne quitte jamais l'écran.
-          if (e.key !== "Escape") return;
-          e.preventDefault();
-          e.stopPropagation();
-          if (brouillon === texte) surAnnuler();
-        }}
-        aria-label={`Texte du skill ${skill.nom}`}
-        spellCheck={false}
-        className="mt-4 h-[430px] resize-none p-3.5 font-mono text-[12.5px] leading-relaxed"
-      />
-      <p className="mt-2 text-[12.5px] text-muted-foreground tabular-nums">
-        {brouillon.split("\n").length} lignes · {brouillon.length} caractères
-      </p>
-      <div className="mt-5 flex justify-end gap-2.5">
-        <Button variant="outline" onClick={surAnnuler}>
-          Annuler
-        </Button>
-        <Button variant="primary" onClick={surEnregistrer}>
-          Enregistrer
-        </Button>
-      </div>
-    </>
+    <button
+      type="button"
+      role="option"
+      aria-selected={false}
+      onClick={surOuverture}
+      className="cursor-pointer rounded-lg border border-border px-4 py-3 text-left transition-colors hover:border-foreground/25 hover:bg-foreground/[3%]"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{skill.nom}</span>
+        {!actif && <span className="shrink-0 text-[12.5px] text-hermes-strong">désactivé</span>}
+      </span>
+      <span className="mt-1.5 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">{skill.resume}</span>
+    </button>
   );
 }
 
-export function ExplorateurSkills({ confirmer }: { confirmer: (message: string) => void }) {
+/** La grille des skills : recherche, filtres en ligne, tuiles sur toute la largeur. */
+export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers: PorteVers }) {
   const [recherche, setRecherche] = useState("");
   const [origine, setOrigine] = useState("Toutes");
-  const [categorie, setCategorie] = useState("Toutes");
-  const [choisi, setChoisi] = useState(SKILLS_INSTALLES[0].nom);
-  const [actifs, setActifs] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(SKILLS_INSTALLES.map((s) => [s.nom, s.actif]))
-  );
-  const [textes, setTextes] = useState<Record<string, string>>({});
-  const [edition, setEdition] = useState(false);
-  const [brouillon, setBrouillon] = useState("");
+  const [sujet, setSujet] = useState("Toutes");
 
   const visibles = useMemo(() => {
     const terme = normaliser(recherche);
     return SKILLS_INSTALLES.filter(
       (s) =>
         (origine === "Toutes" || s.origine === origine) &&
-        (categorie === "Toutes" || s.categorie === categorie) &&
+        (sujet === "Toutes" || s.categorie === sujet) &&
         (!terme || normaliser(`${s.nom} ${s.resume} ${s.categorie}`).includes(terme))
     );
-  }, [recherche, origine, categorie]);
+  }, [recherche, origine, sujet]);
 
-  /** Les catégories de l'échantillon, par volume réel. */
-  const categories = useMemo(() => {
+  /** Les sujets de l'échantillon, par volume réel. */
+  const sujets = useMemo(() => {
     const presences = new Set(SKILLS_INSTALLES.map((s) => s.categorie));
     return CATEGORIES_SKILL.filter((c) => presences.has(c));
   }, []);
-
-  // Le skill montré : celui qu'on a choisi s'il est encore visible, sinon le premier visible.
-  const selectionne = visibles.find((s) => s.nom === choisi) ?? visibles[0] ?? SKILLS_INSTALLES[0];
-  const texte = textes[selectionne.nom] ?? texteSkill(selectionne);
-
-  function enregistrer() {
-    setTextes((t) => ({ ...t, [selectionne.nom]: brouillon }));
-    setEdition(false);
-    confirmer(`${selectionne.nom} enregistré — pris en compte à la prochaine conversation.`);
-  }
 
   return (
     <div>
@@ -352,7 +165,7 @@ export function ExplorateurSkills({ confirmer }: { confirmer: (message: string) 
             autoFocus
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Nom, sujet ou catégorie d'un skill"
+            placeholder="Nom ou sujet d'un skill"
             aria-label="Rechercher un skill"
             className="h-10 border-border bg-background pl-9 text-sm"
           />
@@ -362,47 +175,80 @@ export function ExplorateurSkills({ confirmer }: { confirmer: (message: string) 
         </span>
       </div>
 
-      <div className="mt-6 grid grid-cols-[208px_minmax(0,1fr)_368px] gap-7">
-        <FiltresSkills
-          origine={origine}
-          categorie={categorie}
-          categories={categories}
-          surOrigine={setOrigine}
-          surCategorie={setCategorie}
-        />
-        <TuilesSkills
-          visibles={visibles}
-          selectionne={selectionne.nom}
-          actifs={actifs}
-          surChoix={(nom) => {
-            setChoisi(nom);
-            setEdition(false);
-          }}
-        />
-        <div key={selectionne.nom} className="max-h-[calc(100vh-324px)] overflow-y-auto">
-          {edition ? (
-            <EditeurSkill
-              skill={selectionne}
-              texte={texte}
-              brouillon={brouillon}
-              surBrouillon={setBrouillon}
-              surAnnuler={() => setEdition(false)}
-              surEnregistrer={enregistrer}
+      <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
+          <Filtre nom="Tout" compte={TOTAL} enCours={origine === "Toutes"} surChoix={() => setOrigine("Toutes")} />
+          {ORIGINES.map((o) => (
+            <Filtre
+              key={o.cle}
+              nom={o.nom}
+              compte={o.compte}
+              enCours={origine === o.cle}
+              surChoix={() => setOrigine(o.cle)}
             />
-          ) : (
-            <FicheSkill
-              skill={selectionne}
-              actif={actifs[selectionne.nom] ?? selectionne.actif}
-              surActivation={(v) => setActifs((a) => ({ ...a, [selectionne.nom]: v }))}
-              surModifier={() => {
-                setBrouillon(texte);
-                setEdition(true);
-              }}
-              confirmer={confirmer}
-            />
-          )}
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={ETIQUETTE}>Sujet</span>
+          <MenuSujet valeur={sujet} sujets={sujets} surChoix={setSujet} />
         </div>
       </div>
+
+      <div
+        role="listbox"
+        aria-label="Skills"
+        className="mt-7 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]"
+      >
+        {visibles.map((s) => (
+          <Tuile
+            key={s.nom}
+            skill={s}
+            actif={(etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif}
+            surOuverture={() => porteVers(`skills:fiche:${s.nom}`).porte()}
+          />
+        ))}
+        {visibles.length === 0 && (
+          <p className="col-span-full text-[12.5px] text-muted-foreground">Aucun skill ne répond.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Les clés de l'éditeur d'un skill : le texte enregistré, et le brouillon en cours.
+ *  La page s'en sert pour « Enregistrer », l'éditeur pour s'ouvrir sur le bon texte. */
+export function clesEditeur(nom: string) {
+  return { texte: `skills:texte:${nom}`, brouillon: `skills:brouillon:${nom}` };
+}
+
+/** L'éditeur d'un skill : son texte (SKILL.md) et son compte. Les gestes — Annuler,
+ *  Enregistrer — sont rendus par la page, comme le « ‹ Retour ». Échap ne jette pas un
+ *  brouillon modifié ; sans modification, il referme l'écran. */
+export function EditeurSkill({ skill, etat }: { skill: SkillApercu; etat: EtatPartage }) {
+  const cles = clesEditeur(skill.nom);
+  const enregistre = (etat.lire(cles.texte) as string | undefined) ?? texteSkill(skill);
+  const brouillon = (etat.lire(cles.brouillon) as string | undefined) ?? enregistre;
+  return (
+    <div className="max-w-[920px]">
+      <span className="font-mono text-[12px] text-muted-foreground">SKILL.md</span>
+      <Textarea
+        autoFocus
+        value={brouillon}
+        onChange={(e) => etat.changer(cles.brouillon, e.target.value)}
+        onKeyDown={(e) => {
+          // Un brouillon modifié ne se ferme pas par Échap.
+          if (e.key !== "Escape" || brouillon === enregistre) return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        aria-label={`Texte du skill ${skill.nom}`}
+        spellCheck={false}
+        className="mt-3 h-[56vh] min-h-[380px] resize-none p-4 font-mono text-[12.5px] leading-relaxed"
+      />
+      <p className="mt-2 text-[12.5px] text-muted-foreground tabular-nums">
+        {brouillon.split("\n").length} lignes · {brouillon.length} caractères
+      </p>
     </div>
   );
 }
