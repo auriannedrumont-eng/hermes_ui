@@ -800,3 +800,167 @@ bouton pour remettre la skill d'origine. »
   fiche rouverte garde le texte enregistré.
 - revue-de-code (sans origine) : taper → Annuler et Enregistrer seulement ; « Annuler » jette le
   brouillon. Aucune erreur console.
+## 22. Providers — la grille, la fiche de l'objet, et « Upload » (11/12)
+
+Demande : « refaire le panneau Providers dans le même esprit que le panneau Skills » — deux temps pleine largeur,
+le contenu éditable sur place, les gestes seulement quand ils ont à faire, une seule maison pour les clés, les
+fournisseurs, les services et les chats du web.
+
+### Ce que l'aperçu disait avant, et ce que dit le vrai panneau
+
+Quatorze lignes à plat en quatre groupes, quatre écrans « pas encore dessiné » (ajouter un fournisseur, clé d'un
+serveur ajouté, réglages avancés de z.ai et d'AI Studio), et une ligne « Recharger les clés ajoutées ». Le vrai
+panneau (`providers-section.tsx`, `webchat-section.tsx`, `use-providers.ts`) dit autre chose : une carte par
+fournisseur avec son porte-clés, un « Tester » que le service exécute pour de vrai, un retrait gardé par une boîte
+de confirmation, des réglages avancés repliés.
+
+### L'entrée s'ouvre sur sa grille
+
+Onze objets n'ont pas besoin d'un menu devant eux : le rail « Providers » ouvre la grille, en pleine largeur
+(1600 px). Skills garde sa liste courte devant sa grille parce qu'elle a cinq autres écrans ; Providers n'en a
+qu'un, « Upload ».
+
+- Une recherche (« Nom d'un fournisseur, d'un service… »), le compte (« 11 affichés · 11 au total »), et la porte
+  **Upload** en haut à droite.
+- Les pastilles **Afficher** : Tout, Fournisseurs, Services, Chats du web, Modèles locaux, Comptes — avec leur
+  volume, comme celles des skills. Le filtre se retient sous une clé nommée : « Upload » s'ouvre sur la même
+  maison (la pastille « Services » mène au formulaire « Service »).
+- La tuile dit le nom, ce que c'est, et **l'état en mots** : « 3 clés · 12 modèles », « Clé active », « Sans clé »,
+  « Prêt », « Arrêté », « Aucun ». L'exception, et elle seule, a une couleur : « Clé refusée » en rouge,
+  « Connexion à faire » en orange.
+- Une tuile est une porte nommée : le « ‹ Retour » et Échap lui rendent le focus. La recherche ne prend pas le
+  focus à l'ouverture.
+
+### La fiche d'un objet (colonne de 760 px)
+
+Tout est sur la fiche, rien derrière un pli ni un bouton « Modifier » ; les gestes ne paraissent que quand ils
+ont à faire.
+
+**Un fournisseur de modèles** : « Clés », « Adresse », « Ordre d'utilisation des clés », « Modèles », puis le retrait.
+
+- Clés : une ligne par clé — sa vue masquée (`sk-••••••••7f2a`, le masque du service), son étiquette, l'état en
+  mots tel que le test le rend (« 12 modèles — compte actif », « clé valide — quota gratuit épuisé (abonnement
+  requis) »), « Tester », et une croix. « Tester » dit « Test… », puis le verdict reste sur la ligne et se dit en
+  note ; un refus reste en rouge.
+- Le retrait d'une clé se demande **sur sa ligne** (« Supprimer la clé « Essai » ? C'est irréversible. » — Annuler,
+  Supprimer), jamais dans une boîte.
+- La ligne d'ajout est toujours visible : étiquette, clé. « Ajouter » ne paraît qu'avec une clé saisie et reste sans
+  effet en dessous de huit caractères (« 8 caractères au moins. »). Le champ est en mot de passe ; la clé saisie ne
+  quitte pas son champ — seules les vues masquées entrent dans l'état de la page.
+- Adresse : le champ montre l'adresse en cours ; « Enregistrer » et « Annuler » paraissent sur la même ligne avec
+  une modification (https requis), « Revenir à l'adresse par défaut » avec une adresse enregistrée. Le brouillon vit
+  dans l'état de la page.
+- L'ordre des clés ne se montre qu'à partir de deux clés (Première disponible, Tournante, La moins utilisée).
+- Modèles : ce que le moteur sert vraiment — « 12 modèles proposés par Hermes » et cinq noms ; zéro modèle se dit
+  avec sa cause (« Aucun modèle — clé refusée. »).
+- « Retirer OpenRouter… » se confirme sur place (« Retirer OpenRouter et ses 3 clés ? ») ; la fiche se referme sur
+  la grille, la note vient après.
+
+**Une clé du moteur** (Nous Research, fictive, pour montrer le cas) : la ligne dit « Fournie au moteur — présente
+dans le moteur » ; ni « Tester », ni croix, ni adresse, ni retrait du fournisseur. La ligne du bas demande
+« Nouvelle clé » et **Remplacer** garde l'étiquette. Le vrai panneau fait de même (`origin === "engine"` : pas de
+test, pas de réglages avancés, pas de retrait ; `providers:add-key` y remplace la clé).
+
+**Un service** : « Clé » — le même porte-clés, avec **Vérifier** ; puis « Retirer Tavily… ».
+
+**Les autres tuiles** :
+
+- Navigateur de pilotage : « Ouvrir le navigateur » (plein), puis « Actif · 9222 » et « Fermer » ; « Pilotes du
+  navigateur » (port, plafond de génération, veilleur, dossier de sortie, chemin) — « Enregistrer » et « Annuler »
+  avec une modification. C'est la seule maison de ces cinq réglages : tous les chats du web les partagent.
+- Un chat du web (z.ai, AI Studio) : État (Prêt, Connexion à faire), l'état du navigateur de pilotage, « Ouvrir
+  z.ai » — on s'y connecte une fois, à la main.
+- Modèles sur cette machine : « Installer » le moteur local (llama.cpp), puis le catalogue (Télécharger, Utiliser —
+  un seul modèle en usage) ; « Serveurs locaux » : une adresse ajoutée devient une tuile sans clé, avec sa fiche.
+- Comptes connectés : les comptes, et « Connecter » (Google, GitHub ou Nous) ; la validation se fait dans la
+  fenêtre du fournisseur.
+
+### « Upload »
+
+Un écran, un choix (Fournisseur ou Service), un formulaire, un seul « Ajouter ».
+
+- Fournisseur : le catalogue (« Fournisseurs connus ») ou « Autre — adresse personnalisée » ; l'adresse est
+  pré-remplie, modifiable. Un doublon se dit (« NVIDIA est déjà dans la liste. ») et bloque le geste ; une adresse
+  sans https aussi.
+- Service : le champ unique « Nom ou adresse » du vrai panneau (ex. tavily) — la clé s'ajoute ensuite sur la fiche.
+
+Après le geste, la fiche de l'objet ajouté s'ouvre, et le « ‹ Retour » remonte à la grille, pas au formulaire :
+l'écran s'ouvre en racine de son entrée, sans pile.
+
+### Où sont passées les quatorze lignes
+
+| Ligne d'avant | Où elle vit maintenant |
+|---|---|
+| OpenRouter, Z.AI, NVIDIA | des tuiles et leurs fiches (NVIDIA : « Clé refusée » en rouge) |
+| Ajouter un fournisseur, Ajouter un service | l'écran « Upload » |
+| Modèles sur cette machine | une tuile et sa fiche (moteur local, catalogue, serveurs locaux) |
+| Tavily, Exa | des tuiles et leurs fiches |
+| Navigateur de pilotage | une tuile et sa fiche — une seule maison pour ses cinq pilotes |
+| z.ai, AI Studio | des tuiles et leurs fiches |
+| Comptes connectés | une tuile et sa fiche |
+| Recharger les clés ajoutées | retirée : aucune clé ne demande un rechargement (une clé confiée part au moteur tout de suite) ; le « N en attente » du vrai panneau compte les connecteurs, et « Recharger les outils ajoutés » est déjà dans Connectors |
+| Clé d'un serveur ajouté | plus d'écran : un serveur ajouté par nom ou adresse devient une fiche de service, sa clé s'ajoute dessus (ce que fait `registry:install` du vrai panneau) |
+
+### Ce que le vrai panneau lira
+
+- `providers:list` (ProviderView : id, name, kind, strategy, baseUrl, keyless, keys, modelCount, origin, engineId,
+  engineVar), `providers:catalog`, `providers:add`, `remove`, `set-base`, `set-strategy`, `add-key`, `remove-key`,
+  `test-key`, et `registry:install` pour le champ « nom ou adresse ». Les pilotes du navigateur sont les clés
+  serveur `fork.webchat.*` ; l'état des chats vient du statut webchat (sites, `verifie`, navigateur).
+- L'état d'une clé est `KeyStatus` (untested, ok, error, exhausted) et `statusLabel` : les mots de l'aperçu sont
+  ceux du service, lus dans son code — pas mesurés sur de vraies clés. L'état d'une tuile suit
+  `providerCardStatus` : une clé acceptée suffit ; sinon à tester ; sinon à réparer (une seule clé dit sa cause).
+- Le masque vient du service (`maskSecret`) : l'aperçu le reproduit pour une clé saisie, le vrai panneau le recevra.
+- Non prouvés côté moteur, à vérifier avant le branchement : les noms de modèles par fournisseur à l'écran
+  (ProviderView ne porte que `modelCount`), l'état « Connexion à faire » d'un chat (sa session vit dans les
+  cookies du profil dédié), le catalogue des modèles locaux (`hermes model`, Local models), les comptes (RPC
+  `connectors.connect`, `connectors.accounts.*`). Les noms de modèles de l'aperçu sont fictifs.
+
+### Mesuré (build `ol8oZTe89RYY0doJes3Wf`, révision `232c62e`, vrais clics)
+
+- **La grille** : page de 1392 px à 1440 × 900 et de 1600 px à 1920 × 1080 ; tuiles de 267 × 111 px sur quatre
+  colonnes à 1440, de 252 × 111 sur cinq à 1920 ; la ligne des pastilles tient sur 34 px ; aucune page ne défile
+  (900 / 900, 1080 / 1080). À l'ouverture le focus reste sur le rail ; après « ‹ » ou Échap, il revient à la tuile
+  d'où l'on vient, ou à la porte « Upload ».
+- **OpenRouter** : quatre sections et le retrait, 736 px de haut, aucun geste au repos ; la page ne défile pas.
+  Avec une note, elle dépasse de 41 px : le pied de l'aperçu (« Aperçu de conception… », 49 px) en est la cause —
+  il n'existera pas dans le panneau.
+- « Tester » → « Test… » → verdict ; clé trop courte : « Ajouter » grisé et « 8 caractères au moins. » ; une clé de
+  26 caractères → « Ajouter », la ligne naît « sk-••••••••wxyz · Essai 2 · à tester », le secret ne paraît nulle
+  part ; « Tester » → « 12 modèles — compte actif ».
+- Adresse modifiée → Annuler et Enregistrer sur la ligne du champ ; sans https → « https requis (http sur cette
+  machine seulement). » ; enregistrée → « Revenir à l'adresse par défaut » ; le retour donne l'adresse d'origine.
+- Ordre : « Tournante » choisie. Croix d'une clé → demande sur la ligne → Supprimer : la ligne part. « Retirer
+  OpenRouter… » → « Retirer OpenRouter et ses 3 clés ? » → la grille sans lui (« Tout 10 », « Fournisseurs 3 »).
+- **Nous Research** (clé du moteur) : ni « Tester », ni croix, ni adresse, ni retrait ; « Nouvelle clé » +
+  « Remplacer » → « sk-••••••••abcd », étiquette gardée.
+- **Tavily** : « Vérification… » → « Clé active ». **Exa** : la ligne d'ajout seule ; clé ajoutée → « à tester » →
+  « Clé active » ; sa tuile le dit.
+- **Navigateur de pilotage** : « Ouverture… » → « Actif · 9222 » et « Fermer » ; port modifié (9333) → Annuler et
+  Enregistrer → « Actif · 9333 ». **AI Studio** : « Connexion à faire », « Ouvrir AI Studio » → « …connectez-vous
+  dans sa fenêtre. »
+- **Modèles sur cette machine** : « Installer » → « Installation… » → « Installé » et trois modèles ;
+  « Télécharger », « Utiliser » → « Utilisé par les nouvelles conversations » ; un serveur local ajouté → sa
+  ligne, puis sa tuile (« Modèles locaux 2 »). **Comptes** : « Nous » + « Connecter » → « Connecté » ; tuile
+  « 1 compte ».
+- **Upload** : NVIDIA → « NVIDIA est déjà dans la liste. » ; « Autre » sans https → refus ; avec → la fiche
+  « https://relais.example.com/v1 », retour « ‹ Providers » ; « serper » en Service → sa fiche, tuile « Sans clé ».
+- Pastille « Services » → 3 tuiles ; recherche « nvidia » : « Aucun résultat. » sous Services, 1 tuile sous Tout.
+- Aucune erreur console. Thème clair regardé (grille et fiche d'OpenRouter). Non vérifié : le clavier dans la
+  grille (Tab, flèches), les largeurs sous 1440 px, le survol.
+
+### Trois défauts vus à l'écran, corrigés (245)
+
+- Une clé du moteur portait une croix de retrait, et son étiquette « Fournie au moteur » était tronquée ;
+  « Remplacer » la renommait en « Clé ».
+- Les gestes de l'adresse prenaient une ligne de plus : la fiche tenait en 900 px au repos, plus avec une adresse
+  enregistrée.
+- La recherche prenait le focus à l'ouverture et le reprenait après Échap.
+
+### Suite
+
+1. Le regard de l'utilisatrice — en particulier sur quatre choix qui ne sont pas dans sa demande : l'entrée ouverte
+   directement sur la grille, « Tester » pour un fournisseur et « Vérifier » pour un service (le vrai panneau dit
+   « Tester » pour les deux), le retrait demandé sur place, « Installer » sans taille (la maquette disait
+   ≈ 200 Mo ; la doc du moteur dit « quelques centaines de Mo »).
+2. Connectors, dernière entrée du groupe encore en lignes à plat ; puis la passe des états ; puis le panneau réel.
