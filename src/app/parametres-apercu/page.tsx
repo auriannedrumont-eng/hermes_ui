@@ -1473,7 +1473,7 @@ export default function ParametresApercu() {
                 className="-ml-2 mb-3 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:hover:bg-muted/60"
               >
                 <ChevronLeft aria-hidden="true" className="size-4" />
-                {libelleRetour(pile, origine, ENTREE_PAR_ID[entree].titre)}
+                {libelleRetour(pile, origine, ENTREE_PAR_ID[entree]?.titre ?? "Hermes")}
               </button>
               <h1 id="titre-ecran" className="text-[19px] font-bold tracking-tight">
                 {ecranOuvert.titre}
