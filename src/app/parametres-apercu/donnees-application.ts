@@ -15,6 +15,7 @@ const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
 export const CONVERSATIONS: EntreeDonnees = {
   id: "conversations",
   titre: "Conversations",
+  plat: true,
   plis: [
     {
       id: "conversations:nouvelles-conversations",
@@ -223,7 +224,7 @@ export const MODES: EntreeDonnees = {
         {
           lignes: [
             { kind: "choix", nom: "Modèle du mode", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES.slice(1), "Chat IA web"] },
-            { kind: "texte", nom: "Consigne du mode", valeur: "", placement: "Ex. : réponds en français, de façon brève" },
+            { kind: "texte", nom: "Consigne du mode", valeur: "", placement: "Ex. : réponds en français, de façon brève", lignes: 3 },
           ],
         },
       ],
@@ -236,7 +237,7 @@ export const MODES: EntreeDonnees = {
         {
           lignes: [
             { kind: "choix", nom: "Modèle du mode", valeur: "Modèle principal", options: ["Modèle principal", MODELES[1], MODELES[0]] },
-            { kind: "texte", nom: "Consigne du mode", valeur: "Propose un plan numéroté avant toute action. Attends mon accord avant de modifier quoi que ce soit." },
+            { kind: "texte", nom: "Consigne du mode", valeur: "Propose un plan numéroté avant toute action. Attends mon accord avant de modifier quoi que ce soit.", lignes: 3 },
           ],
         },
       ],
@@ -249,7 +250,7 @@ export const MODES: EntreeDonnees = {
         {
           lignes: [
             { kind: "choix", nom: "Modèle du mode", valeur: "Modèle principal", options: ["Modèle principal", MODELES[2]] },
-            { kind: "texte", nom: "Consigne du mode", valeur: "Lis le fichier avant de le modifier. Lance les tests après chaque changement et montre le résultat." },
+            { kind: "texte", nom: "Consigne du mode", valeur: "Lis le fichier avant de le modifier. Lance les tests après chaque changement et montre le résultat.", lignes: 3 },
           ],
         },
       ],
@@ -263,7 +264,7 @@ export const MODES: EntreeDonnees = {
           lignes: [
             { kind: "choix", nom: "Voix A", valeur: MODELES[1], options: MODELES },
             { kind: "choix", nom: "Voix B", valeur: MODELES[0], options: MODELES },
-            { kind: "texte", nom: "Consigne commune", valeur: "", placement: "Optionnelle" },
+            { kind: "texte", nom: "Consigne commune", valeur: "", placement: "Optionnelle", lignes: 3 },
           ],
         },
       ],
@@ -291,7 +292,7 @@ export const MODES: EntreeDonnees = {
         },
         {
           lignes: [
-            { kind: "texte", nom: "Consigne des conseillers", valeur: "Une intervention par tour, {angle}, {tours} tours au total." },
+            { kind: "texte", nom: "Consigne des voix", valeur: "Une intervention par tour, {angle}, {tours} tours au total.", lignes: 3 },
           ],
         },
       ],
@@ -316,7 +317,7 @@ export const MODES: EntreeDonnees = {
           ],
         },
         {
-          lignes: [{ kind: "texte", nom: "Consigne des membres", valeur: "", placement: "Optionnelle" }],
+          lignes: [{ kind: "texte", nom: "Consigne des voix", valeur: "", placement: "Optionnelle", lignes: 3 }],
         },
       ],
     },
@@ -343,10 +344,10 @@ export const MODES: EntreeDonnees = {
         {
           libelle: "Consignes des étapes",
           lignes: [
-            { kind: "texte", nom: "Débat", valeur: "Cadre le besoin en trois questions courtes avant de proposer." },
-            { kind: "texte", nom: "Plan", valeur: "", placement: "Optionnelle" },
-            { kind: "texte", nom: "Code", valeur: "", placement: "Optionnelle" },
-            { kind: "texte", nom: "Test", valeur: "", placement: "Optionnelle" },
+            { kind: "texte", nom: "Débat", valeur: "Cadre le besoin en trois questions courtes avant de proposer.", lignes: 3 },
+            { kind: "texte", nom: "Plan", valeur: "", placement: "Optionnelle", lignes: 3 },
+            { kind: "texte", nom: "Code", valeur: "", placement: "Optionnelle", lignes: 3 },
+            { kind: "texte", nom: "Test", valeur: "", placement: "Optionnelle", lignes: 3 },
           ],
         },
       ],
@@ -362,6 +363,7 @@ export const MODES: EntreeDonnees = {
 export const APPEARANCE: EntreeDonnees = {
   id: "appearance",
   titre: "Appearance",
+  plat: true,
   plis: [
     {
       id: "appearance:theme-et-texte",
@@ -409,11 +411,12 @@ export const APPEARANCE: EntreeDonnees = {
       id: "appearance:avance",
       titre: "Avancé",
       valeur: "1 réglage expert",
+      avance: true,
+      // Le nom vient de l'arbre v4 (passe A : « Avancé — 1 : verbosité des
+      // outils ») ; la maquette ne donne aucun choix : la valeur se lit.
       groupes: [
         {
-          lignes: [
-            { kind: "choix", nom: "Détail des outils dans le fil", valeur: "Normal", options: ["Normal", "Détaillé", "Réduit"] },
-          ],
+          lignes: [{ kind: "valeur", nom: "Verbosité des outils", valeur: "Normale" }],
         },
       ],
     },
@@ -574,7 +577,9 @@ export const DONNEES: EntreeDonnees = {
 
 // ── System ────────────────────────────────────────────────────────────────
 // Arbre : App updates, Health check — l'application et son service ; le moteur
-// vit dans Hermes › Engine.
+// vit dans Hermes › Engine. La liste d'états du dernier démarrage a le droit de
+// dire l'état d'une autre maison (DESIGN-EPURE §14) : ce sont des états, pas
+// des réglages.
 export const SYSTEME: EntreeDonnees = {
   id: "systeme",
   titre: "System",
@@ -583,6 +588,7 @@ export const SYSTEME: EntreeDonnees = {
       id: "systeme:application",
       titre: "Application",
       valeur: "Mise à jour disponible",
+      exception: "action",
       groupes: [
         {
           lignes: [
@@ -609,8 +615,12 @@ export const SYSTEME: EntreeDonnees = {
           ],
         },
         {
-          libelle: "Service de chat",
-          lignes: [{ kind: "valeur", nom: "Dernière vérification", valeur: "4 sur 4" }],
+          libelle: "Service et moteur",
+          lignes: [
+            { kind: "valeur", nom: "Service de chat", valeur: "4 vérifications sur 4" },
+            { kind: "valeur", nom: "Moteur Hermes", valeur: "Branché · 4 sur 4" },
+            { kind: "valeur", nom: "Fichiers de clés", valeur: "3 fournisseurs lus" },
+          ],
         },
       ],
     },

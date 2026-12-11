@@ -11,6 +11,7 @@ import type { EntreeDonnees } from "./donnees-types";
 export const SKILLS: EntreeDonnees = {
   id: "skills",
   titre: "Skills",
+  plat: true,
   plis: [
     {
       id: "skills:gestion",
@@ -22,7 +23,7 @@ export const SKILLS: EntreeDonnees = {
             { kind: "porte", nom: "Installés", valeur: "53 skills", ecran: "skills:installes" },
             { kind: "porte", nom: "Découvrir", ecran: "skills:decouvrir" },
             { kind: "porte", nom: "Créer un skill", ecran: "skills:creer" },
-            { kind: "porte", nom: "Mises à jour", valeur: "1 disponible", ecran: "skills:mises-a-jour" },
+            { kind: "porte", nom: "Mises à jour", valeur: "1 disponible", exception: "action", ecran: "skills:mises-a-jour" },
             { kind: "porte", nom: "Maintenance", valeur: "Tous les 7 jours", ecran: "skills:maintenance" },
             { kind: "porte", nom: "Sources", valeur: "2 sources", ecran: "skills:sources" },
           ],
@@ -32,14 +33,18 @@ export const SKILLS: EntreeDonnees = {
     {
       id: "skills:avance",
       titre: "Avancé",
-      valeur: "4 réglages experts",
+      valeur: "5 réglages experts",
+      avance: true,
+      // Clés réelles du moteur (skills.*) : nom, valeur par défaut et bornes
+      // viennent de sa configuration ; rien n'est inventé.
       groupes: [
         {
           lignes: [
-            { kind: "interrupteur", nom: "Historique des installations", valeur: true, attend: "redemarrage" },
-            { kind: "choix", nom: "Longueur des descriptions", valeur: "Par défaut", options: ["Par défaut", "Courte", "Complète"], attend: "redemarrage" },
-            { kind: "choix", nom: "Durée maximale d'une commande de skill", valeur: "Par défaut", options: ["Par défaut", "1 min", "5 min", "15 min"], attend: "redemarrage" },
+            { kind: "interrupteur", nom: "Registre des modifications de skills", valeur: true, attend: "redemarrage" },
+            { kind: "compteur", nom: "Largeur des descriptions dans l'index (caractères)", valeur: 60, min: 60, max: 1024, attend: "session" },
             { kind: "interrupteur", nom: "Variables remplacées dans les skills", valeur: true, attend: "redemarrage" },
+            { kind: "interrupteur", nom: "Commandes d'un skill exécutées à son chargement", valeur: false, attend: "redemarrage" },
+            { kind: "texte", nom: "Délai de chaque commande de skill (s)", valeur: "10", court: true, attend: "redemarrage" },
           ],
         },
       ],
@@ -165,15 +170,19 @@ export const CONNECTORS: EntreeDonnees = {
     {
       id: "connectors:avance",
       titre: "Avancé",
-      valeur: "5 réglages experts",
+      valeur: "7 réglages experts",
+      // Clés réelles du moteur (mcp_discovery_timeout, mcp.*, plugins.*) : nom,
+      // valeur par défaut et valeurs acceptées viennent de sa configuration.
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Attente des serveurs au premier tour", valeur: "Par défaut", options: ["Par défaut", "10 s", "30 s", "1 min"], attend: "redemarrage" },
-            { kind: "interrupteur", nom: "Recharger dès qu'un fichier change", valeur: false, attend: "redemarrage" },
-            { kind: "choix", nom: "Serveurs découverts à la fois", valeur: "Par défaut", options: ["Par défaut", "5", "10", "20"], attend: "redemarrage" },
-            { kind: "interrupteur", nom: "Un processus par plugin", valeur: true, attend: "redemarrage" },
-            { kind: "choix", nom: "Délais des plugins", valeur: "Par défaut", options: ["Par défaut", "Courts", "Longs"], attend: "redemarrage" },
+            { kind: "texte", nom: "Attente des serveurs au premier tour (s)", valeur: "1,5", court: true, attend: "redemarrage" },
+            { kind: "interrupteur", nom: "Recharger dès que la liste des serveurs change", valeur: true, attend: "redemarrage" },
+            { kind: "texte", nom: "Serveurs découverts à la fois (0 = illimité)", valeur: "4", court: true, attend: "redemarrage" },
+            { kind: "choix", nom: "Lieu d'exécution des plugins", valeur: "in_process", options: ["in_process", "host"], attend: "redemarrage" },
+            { kind: "texte", nom: "Délai de clonage d'un plugin (s)", valeur: "300", court: true, attend: "redemarrage" },
+            { kind: "texte", nom: "Délai d'un rappel de hook (s)", valeur: "30", court: true, attend: "redemarrage" },
+            { kind: "texte", nom: "Délai de chargement d'un plugin (s)", valeur: "10", court: true, attend: "redemarrage" },
           ],
         },
       ],
@@ -265,6 +274,7 @@ export const CONNECTORS: EntreeDonnees = {
 export const PROVIDERS: EntreeDonnees = {
   id: "providers",
   titre: "Providers",
+  plat: true,
   plis: [
     {
       id: "providers:fournisseurs",
@@ -275,7 +285,7 @@ export const PROVIDERS: EntreeDonnees = {
           lignes: [
             { kind: "porte", nom: "OpenRouter", valeur: "3 clés · 12 modèles", ecran: "providers:openrouter" },
             { kind: "porte", nom: "Z.AI", valeur: "1 clé · 4 modèles", ecran: "providers:zai" },
-            { kind: "porte", nom: "NVIDIA", valeur: "Clé refusée", ecran: "providers:nvidia" },
+            { kind: "porte", nom: "NVIDIA", valeur: "Clé refusée", exception: "erreur", ecran: "providers:nvidia" },
             { kind: "porte", nom: "Ajouter un fournisseur", ecran: "providers:ajouter-fournisseur" },
             { kind: "porte", nom: "Modèles sur cette machine", valeur: "Aucun", ecran: "providers:locaux" },
             { kind: "bouton", nom: "Recharger les clés ajoutées", libelle: "Appliquer", apres: "À jour" },
@@ -307,7 +317,7 @@ export const PROVIDERS: EntreeDonnees = {
           lignes: [
             { kind: "bouton", nom: "Navigateur de pilotage", libelle: "Ouvrir le navigateur", apres: "Ouvert" },
             { kind: "porte", nom: "z.ai", valeur: "Prêt", ecran: "providers:chat-zai" },
-            { kind: "porte", nom: "AI Studio", valeur: "Connexion à faire", ecran: "providers:chat-ai-studio" },
+            { kind: "porte", nom: "AI Studio", valeur: "Connexion à faire", exception: "action", ecran: "providers:chat-ai-studio" },
           ],
         },
       ],
@@ -318,7 +328,7 @@ export const PROVIDERS: EntreeDonnees = {
       valeur: "Aucun compte",
       groupes: [
         {
-          lignes: [{ kind: "porte", nom: "Ajouter un compte", ecran: "providers:comptes-ajouter" }],
+          lignes: [{ kind: "porte", nom: "Comptes connectés", valeur: "Aucun", ecran: "providers:comptes-ajouter" }],
         },
       ],
     },

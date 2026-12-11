@@ -8,10 +8,18 @@
 /** Ce qu'un réglage attend : dit en bas du volet, jamais sur la ligne. */
 export type EffetAttente = "redemarrage" | "conversation" | "session";
 
+/** L'exception, et elle seule, a une couleur — toujours avec un mot (DESIGN-EPURE E5). */
+export type Exception = "erreur" | "action";
+
 /** Ce que retient l'état local d'une entrée, ligne par ligne. */
 export type Valeur = string | number | boolean | string[];
 
-type BaseLigne = { nom: string; attend?: EffetAttente };
+type BaseLigne = {
+  nom: string;
+  attend?: EffetAttente;
+  /** Une valeur qui demande l'œil : « erreur » prend la couleur d'erreur du dépôt, « action » l'orange de la marque. */
+  exception?: Exception;
+};
 
 export type LigneDonnee =
   /** Un nom et une valeur grise, quatre mots au plus. */
@@ -25,8 +33,16 @@ export type LigneDonnee =
   | (BaseLigne & { kind: "compteur"; valeur: number; min: number; max: number; pas?: number })
   /** Un curseur et sa valeur ; l'unité est affichée. */
   | (BaseLigne & { kind: "curseur"; valeur: number; min: number; max: number; pas?: number; unite: string })
-  /** Un champ d'une ligne ; `masque` pour ce qui ne se lit jamais en clair. */
-  | (BaseLigne & { kind: "texte"; valeur: string; placement?: string; masque?: boolean })
+  /** Un champ d'une ligne ; `masque` pour ce qui ne se lit jamais en clair,
+   *  `court` pour un nombre, `lignes` (plus de 1) pour une zone de texte. */
+  | (BaseLigne & {
+      kind: "texte";
+      valeur: string;
+      placement?: string;
+      masque?: boolean;
+      court?: boolean;
+      lignes?: number;
+    })
   /** Une commande : après le geste, la ligne dit `apres` (valeur) ou le volet dit `confirme`. */
   | (BaseLigne & { kind: "bouton"; libelle: string; apres?: string; confirme?: string })
   /** La ligne ouvre un écran à la place de la liste. */
@@ -56,7 +72,15 @@ export type LigneEcran = LigneDonnee | LigneAjout;
 export type GroupeDonnee = { libelle?: string; lignes: LigneDonnee[] };
 export type GroupeEcran = { libelle?: string; lignes: LigneEcran[] };
 
-export type PliDonnee = { id: string; titre: string; valeur: string; groupes: GroupeDonnee[] };
+export type PliDonnee = {
+  id: string;
+  titre: string;
+  valeur: string;
+  /** Dans une entrée à plat, reste un pli fermé, en bas de l'entrée. */
+  avance?: boolean;
+  exception?: Exception;
+  groupes: GroupeDonnee[];
+};
 
 export type BoutonPied = {
   libelle: string;
@@ -85,6 +109,8 @@ export type EcranDonnee = {
 export type EntreeDonnees = {
   id: string;
   titre: string;
+  /** Liste à plat (DESIGN-EPURE §6) : les réglages visibles sans clic, en groupes. */
+  plat?: boolean;
   plis: PliDonnee[];
   ecrans: EcranDonnee[];
   /** Écrans restés « pas encore dessiné » : leur titre. */

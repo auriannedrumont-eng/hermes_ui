@@ -10,7 +10,7 @@
 // « ‹ Model » ou Échap revient. L'effet d'un réglage
 // (au redémarrage…) ne s'écrit pas sur sa ligne : il se dit en bas du volet
 // quand un réglage attend.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   Brain,
@@ -65,9 +65,11 @@ import type {
   EcranDonnee,
   ElementListe,
   EntreeDonnees,
+  Exception,
   GroupeEcran,
   LigneAjout,
   LigneEcran,
+  PliDonnee,
   Valeur,
 } from "./donnees-types";
 
@@ -114,17 +116,17 @@ const LIBELLE_VERIFICATION = {
 } as const;
 const HERMES = { icon: Cpu, id: "hermes", label: "Hermes" };
 const AJOUTS = [
-  { icon: FileText, id: "skills", label: "Skills" },
+  { icon: FileText, id: "skills", label: "Skills", alerte: true },
   { icon: Wrench, id: "connectors", label: "Connectors" },
-  { icon: Server, id: "providers", label: "Providers" },
+  { icon: Server, id: "providers", label: "Providers", alerte: true },
 ];
 const APPLICATION = [
   { icon: Clock, id: "conversations", label: "Conversations" },
   { icon: Brain, id: "modes", label: "Modes" },
   { icon: Palette, id: "appearance", label: "Appearance" },
   { icon: SlidersHorizontal, id: "general", label: "General" },
-  { icon: ShieldCheck, id: "donnees", label: "Data\ \&\ Privacy" },
-  { icon: HardDrive, id: "systeme", label: "System" },
+  { icon: ShieldCheck, id: "donnees", label: "Data & Privacy" },
+  { icon: HardDrive, id: "systeme", label: "System", alerte: true },
 ];
 
 // Les neuf entrées dessinées depuis leurs données, et ce qu'il en faut pour le
@@ -256,23 +258,35 @@ function Ligne({ nom, valeur, commande, porte, renvoi, id }: LigneProps) {
 const PLI_OUVERT =
   "data-[state=open]:-mx-3 data-[state=open]:my-1 data-[state=open]:rounded-lg data-[state=open]:bg-hermes-soft data-[state=open]:px-3 data-[state=open]:border-b-transparent";
 
-/** Un pli fermé : son titre et UNE valeur en gris, rien d'autre. */
+/** L'exception, et elle seule, a une couleur : « erreur » prend la couleur d'erreur du dépôt, « action » l'orange de la marque (DESIGN-EPURE E5). */
+const COULEUR_EXCEPTION: Record<Exception, string> = {
+  erreur: "text-destructive",
+  action: "text-hermes-strong",
+};
+
+/** Un pli fermé : son titre et UNE valeur en gris, rien d'autre — sauf l'exception, qui a une couleur. */
 function Pli({
   id,
   titre,
   valeur,
+  exception,
   children,
 }: {
   id: string;
   titre: string;
   valeur: string;
+  exception?: Exception;
   children: ReactNode;
 }) {
   return (
     <AccordionItem value={id} className={PLI_OUVERT}>
       <AccordionTrigger className="min-h-11 items-center gap-3 py-1.5 text-sm font-medium hover:no-underline [&>svg]:translate-y-0">
         <span className="min-w-0 flex-1 truncate">{titre}</span>
-        <span className="min-w-0 max-w-[60%] shrink truncate font-normal text-muted-foreground">
+        <span
+          className={`min-w-0 max-w-[60%] shrink truncate font-normal ${
+            exception ? COULEUR_EXCEPTION[exception] : "text-muted-foreground"
+          }`}
+        >
           {valeur}
         </span>
       </AccordionTrigger>
@@ -472,11 +486,12 @@ type Origine = { porte: string; pli: string };
  *  où il revient. */
 type PileEcrans = { ecran: string; origine: Origine | null }[];
 
-/** Ce que dit le « ‹ Retour » : l'écran d'où l'on vient, sinon le pli de la liste. */
-function libelleRetour(pile: PileEcrans, origine: Origine | null): string {
+/** Ce que dit le « ‹ Retour » : l'écran d'où l'on vient, sinon le pli de la
+ *  liste — ou l'entrée quand elle est à plat (aucun pli ouvert). */
+function libelleRetour(pile: PileEcrans, origine: Origine | null, titreEntree: string): string {
   const precedent = pile[pile.length - 1];
   if (precedent) return ECRANS_PAR_ID[precedent.ecran]?.titre ?? TITRE_ECRAN[precedent.ecran] ?? "";
-  return TITRE_DU_PLI[origine?.pli ?? ""] ?? "";
+  return TITRE_DU_PLI[origine?.pli ?? ""] ?? titreEntree;
 }
 
 /** Un réglage qui attend le dit en bas du volet ; la valeur se retient à sa clé. */
@@ -491,12 +506,18 @@ function surBouton(outils: OutilsLigne, ligne: Extract<LigneEcran, { kind: "bout
   if (ligne.confirme) outils.confirmer(ligne.confirme);
 }
 
+/** La valeur d'une ligne : grise, sauf l'exception — qui a une couleur et toujours un mot. */
+function valeurTeintee(ligne: { valeur?: string; exception?: Exception }) {
+  if (!ligne.exception || !ligne.valeur) return ligne.valeur;
+  return <span className={COULEUR_EXCEPTION[ligne.exception]}>{ligne.valeur}</span>;
+}
+
 /** Une ligne de réglage dessinée depuis sa donnée : un nom, UNE chose à droite. */
 function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne) {
   const { cle, etat } = outils;
   switch (ligne.kind) {
     case "valeur":
-      return <Ligne nom={ligne.nom} valeur={ligne.valeur} />;
+      return <Ligne nom={ligne.nom} valeur={valeurTeintee(ligne)} />;
     case "interrupteur":
       return (
         <Ligne
@@ -586,17 +607,34 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
       );
     }
     case "texte":
+      // Plusieurs lignes : une zone de texte, qui reste la seule chose à droite de sa ligne.
+      if ((ligne.lignes ?? 1) > 1) {
+        return (
+          <Ligne
+            nom={ligne.nom}
+            commande={
+              <Textarea
+                rows={ligne.lignes}
+                defaultValue={ligne.valeur}
+                placeholder={ligne.placement}
+                aria-label={ligne.nom}
+                className="w-[420px]"
+              />
+            }
+          />
+        );
+      }
       return (
         <Ligne
           nom={ligne.nom}
           commande={
             <Input
-              type={ligne.masque ? "password" : "text"}
+              type={ligne.masque ? "password": "***"}
               aria-label={ligne.nom}
               placeholder={ligne.placement}
               value={lue(etat, cle, ligne.valeur)}
               onChange={(e) => surChangement(outils, ligne, e.target.value)}
-              className="h-8 w-72"
+              className={ligne.court ? "h-8 w-24 text-right tabular-nums" : "h-8 w-72"}
             />
           }
         />
@@ -614,9 +652,17 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
         />
       );
     case "porte":
-      return <Ligne {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={ligne.valeur} />;
+      return (
+        <Ligne {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={valeurTeintee(ligne)} />
+      );
     case "renvoi":
-      return <Ligne nom={ligne.nom} valeur={ligne.valeur} renvoi={outils.vers(ligne.nom, ligne.cible)} />;
+      return (
+        <Ligne
+          nom={ligne.nom}
+          valeur={valeurTeintee(ligne)}
+          renvoi={outils.vers(ligne.nom, ligne.cible)}
+        />
+      );
     case "ajout":
       return <LigneAjout ligne={ligne} {...outils} />;
   }
@@ -792,42 +838,100 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
   };
 }
 
-/** Une entrée du rail dessinée depuis ses données : ses plis, fermés au repos. */
-function EntreeGenerique({
-  entree,
-  pli,
-  surPli,
-  ...outils
-}: { entree: EntreeDonnees; pli: string; surPli: (valeur: string) => void } & OutilsEntree) {
+type PropsEntree = { entree: EntreeDonnees; pli: string; surPli: (valeur: string) => void } & OutilsEntree;
+
+/** Les groupes d'un pli, dans l'ordre des données. */
+function GroupesDuPli({ pli, ...outils }: { pli: PliDonnee } & OutilsEntree) {
+  return (
+    <>
+      {pli.groupes.map((groupe, gi) => (
+        <Liste key={gi} libelle={groupe.libelle}>
+          {groupe.lignes.map((ligne, li) => (
+            <LigneReglage key={li} ligne={ligne} cle={cleDe(pli.id, gi, li)} {...outils} />
+          ))}
+        </Liste>
+      ))}
+    </>
+  );
+}
+
+/** Une entrée en liste à plat (DESIGN-EPURE §6) : ses réglages visibles sans
+ *  clic, en groupes — le titre d'un pli sert d'étiquette à son premier groupe,
+ *  24 px entre groupes ; seuls les plis « Avancé » restent fermés, en bas. */
+function EntreePlat({ entree, pli, surPli, ...outils }: PropsEntree) {
+  const avances = entree.plis.filter((pliDonnee) => pliDonnee.avance);
+  return (
+    <>
+      {entree.plis
+        .filter((pliDonnee) => !pliDonnee.avance)
+        .map((pliDonnee) => (
+          <Fragment key={pliDonnee.id}>
+            {pliDonnee.groupes.map((groupe, gi) => (
+              <Liste key={gi} libelle={gi === 0 ? pliDonnee.titre : groupe.libelle}>
+                {groupe.lignes.map((ligne, li) => (
+                  <LigneReglage key={li} ligne={ligne} cle={cleDe(pliDonnee.id, gi, li)} {...outils} />
+                ))}
+              </Liste>
+            ))}
+          </Fragment>
+        ))}
+      {avances.length > 0 && (
+        <div className="mt-6">
+          <Accordion type="single" collapsible value={pli} onValueChange={surPli} className="w-full">
+            {avances.map((pliDonnee) => (
+              <Pli
+                key={pliDonnee.id}
+                id={pliDonnee.id}
+                titre={pliDonnee.titre}
+                valeur={pliDonnee.valeur}
+                exception={pliDonnee.exception}
+              >
+                <GroupesDuPli pli={pliDonnee} {...outils} />
+              </Pli>
+            ))}
+          </Accordion>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Une entrée du rail dessinée depuis ses données : ses plis, fermés au
+ *  repos — ou une liste à plat quand elle le demande. */
+function EntreeGenerique({ entree, pli, surPli, ...outils }: PropsEntree) {
+  if (entree.plat) return <EntreePlat entree={entree} pli={pli} surPli={surPli} {...outils} />;
   return (
     <Accordion type="single" collapsible value={pli} onValueChange={surPli} className="mt-2 w-full">
       {entree.plis.map((pliDonnee) => (
-        <Pli key={pliDonnee.id} id={pliDonnee.id} titre={pliDonnee.titre} valeur={pliDonnee.valeur}>
-          {pliDonnee.groupes.map((groupe, gi) => (
-            <Liste key={gi} libelle={groupe.libelle}>
-              {groupe.lignes.map((ligne, li) => (
-                <LigneReglage key={li} ligne={ligne} cle={cleDe(pliDonnee.id, gi, li)} {...outils} />
-              ))}
-            </Liste>
-          ))}
+        <Pli
+          key={pliDonnee.id}
+          id={pliDonnee.id}
+          titre={pliDonnee.titre}
+          valeur={pliDonnee.valeur}
+          exception={pliDonnee.exception}
+        >
+          <GroupesDuPli pli={pliDonnee} {...outils} />
         </Pli>
       ))}
     </Accordion>
   );
 }
 
-/** Une entrée du rail qui s'ouvre ; active, elle porte la même marque que « Hermes ». */
+/** Une entrée du rail qui s'ouvre ; active, elle porte la même marque que « Hermes ».
+ *  Un point, et un seul, pour ce qui demande une action (DESIGN-EPURE E5). */
 function EntreeRailCliquable({
   icon,
   id,
   label,
   actif,
+  alerte = false,
   choisir,
 }: {
   icon: LucideIcon;
   id: string;
   label: string;
   actif: boolean;
+  alerte?: boolean;
   choisir: (id: string) => void;
 }) {
   return (
@@ -835,9 +939,18 @@ function EntreeRailCliquable({
       type="button"
       aria-current={actif ? "true" : undefined}
       onClick={() => choisir(id)}
-      className="w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
+      className="relative w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
     >
       <EntreeRail icon={icon} label={label} actif={actif} />
+      {alerte && (
+        <>
+          <span className="sr-only"> — demande une action</span>
+          <span
+            aria-hidden="true"
+            className="absolute top-1/2 right-2.5 size-1.5 -translate-y-1/2 rounded-full bg-hermes-strong"
+          />
+        </>
+      )}
     </button>
   );
 }
@@ -1360,7 +1473,7 @@ export default function ParametresApercu() {
                 className="-ml-2 mb-3 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:hover:bg-muted/60"
               >
                 <ChevronLeft aria-hidden="true" className="size-4" />
-                {libelleRetour(pile, origine)}
+                {libelleRetour(pile, origine, ENTREE_PAR_ID[entree].titre)}
               </button>
               <h1 id="titre-ecran" className="text-[19px] font-bold tracking-tight">
                 {ecranOuvert.titre}
