@@ -398,3 +398,36 @@ Un défaut pris par cette preuve : ouvrir une porte de Hermes vidait la page (li
 table des neuf entrées seulement) ; corrigé (226). Non vérifié sur les neuf entrées : thème clair, largeurs
 sous 1440 px, survol, clavier. Huit écrans restent « pas encore dessiné ».
 5. La passe C (les états), puis le panneau réel.
+6. PROPOSITION à valider (11/12) — ranger les skills par origine (§16), puis redessiner « Installés » ; puis
+   dessiner « Découvrir », « Créer un skill » et « Ajouter un service ».
+
+## 16. Les skills rangés par origine — proposition (11/12)
+
+Remarque de l'utilisatrice : « ce qui m'embête, c'est d'avoir toutes les skills en vrac : celles créées pour les
+projets par Hermes, celles d'Hermes moteur, les miennes et les autres. »
+
+Mesuré sur son profil le 11/12 : 230 skills sur le disque (hors archive), 83 sous un dossier `custom`, plus de
+seize catégories de sujet (software-development 76, productivity 34, creative 31, research 18…). Le moteur tient
+déjà trois registres cachés dans `skills/` : `.bundled_manifest` (skills fournis), `.hub` (installations du
+catalogue), `.usage.json` (marque `created_by: agent` sur 28 skills). Rien n'enregistre « pour quel projet ».
+
+Proposition : dans « Installés », ranger d'abord par ORIGINE, en quatre groupes, par ordre alphabétique à
+l'intérieur ; la catégorie de sujet devient un filtre.
+
+| Groupe | Ce qu'il contient | Ce que le moteur sait déjà | Ce qu'il faut ajouter |
+|---|---|---|---|
+| À toi | tes skills généraux, valables dans tous les projets | le dossier `custom` ; l'absence de la marque « créé par Hermes » | un réglage « Rangement » par skill |
+| Projets | créés par Hermes pour un projet, sous-groupés par projet | la marque `created_by: agent` (28) | une ligne « projet » écrite à la création : le dossier de travail de la conversation |
+| Catalogue | installés depuis le catalogue ou une adresse Git | le registre `.hub` | rien |
+| Moteur | fournis avec Hermes : se désactivent, ne se suppriment pas ; groupe fermé par défaut | `.bundled_manifest` | rien |
+
+Loi « pas de doublons » : le moteur range (il crée et connaît l'origine), l'application se raccorde — la liste des
+skills de la passerelle doit dire l'origine et le projet de chaque skill.
+
+Déroulé proposé pour l'ajout (11/12) : la catégorie vient avec le skill ; elle n'est demandée que si le skill ne
+la dit pas (c'est ce que fait l'installeur du moteur : catégories existantes, nouveau nom, ou rien).
+
+Piste à vérifier avant de promettre : un skill de projet ne se chargerait que dans les conversations de ce
+projet ; aujourd'hui les 230 skills entrent dans l'index de chaque session.
+
+Chiffre de l'aperçu : « 53 skills » vient de la maquette ; à remplacer par des comptes plausibles.
