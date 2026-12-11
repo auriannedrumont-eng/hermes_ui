@@ -57,9 +57,9 @@ function texteSkill(s: SkillApercu): string {
 
 const ETIQUETTE = "mb-1 text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
 const LIGNE_FILTRE =
-  "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-foreground/5";
+  "flex w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-foreground/5";
 const TUILE =
-  "cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors hover:border-foreground/25 hover:bg-foreground/[3%]";
+  "cursor-pointer rounded-lg border px-4 py-3 text-left transition-colors hover:border-foreground/25 hover:bg-foreground/[3%]";
 
 /** Une ligne de facette : un nom, son compte ; la facette en cours prend la teinte de la marque. */
 function Facette({
@@ -103,7 +103,7 @@ function FiltresSkills({
   surCategorie: (v: string) => void;
 }) {
   return (
-    <nav aria-label="Filtres des skills" className="max-h-[640px] overflow-y-auto">
+    <nav aria-label="Filtres des skills" className="max-h-[calc(100vh-324px)] overflow-y-auto pr-1">
       <p className={ETIQUETTE}>Origine</p>
       <ul>
         <Facette nom="Toutes" compte={TOTAL} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
@@ -111,7 +111,7 @@ function FiltresSkills({
           <Facette key={o} nom={o} compte={COMPTES_ORIGINE[o]} enCours={origine === o} surChoix={() => surOrigine(o)} />
         ))}
       </ul>
-      <p className={`${ETIQUETTE} mt-5`}>Catégorie</p>
+      <p className={`${ETIQUETTE} mt-7`}>Catégorie</p>
       <ul>
         <Facette nom="Toutes" compte="" enCours={categorie === "Toutes"} surChoix={() => surCategorie("Toutes")} />
         {categories.map((c) => (
@@ -138,7 +138,7 @@ function TuilesSkills({
     <div
       role="listbox"
       aria-label="Skills"
-      className="grid max-h-[640px] grid-cols-2 content-start gap-2 overflow-y-auto"
+      className="grid max-h-[calc(100vh-324px)] grid-cols-2 content-start gap-3 overflow-y-auto pr-3"
     >
       {visibles.map((s) => {
         const selection = s.nom === selectionne;
@@ -157,7 +157,7 @@ function TuilesSkills({
                 <span className="shrink-0 text-[12.5px] text-hermes-strong">désactivé</span>
               )}
             </span>
-            <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{s.resume}</span>
+            <span className="mt-1.5 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">{s.resume}</span>
           </button>
         );
       })}
@@ -191,8 +191,8 @@ function FicheSkill({
   return (
     <>
       <h2 className="text-[16px] font-semibold tracking-tight">{skill.nom}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{skill.resume}</p>
-      <dl className="mt-4 space-y-2 text-sm">
+      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{skill.resume}</p>
+      <dl className="mt-5 space-y-3 text-sm">
         {lignes.map(([nom, valeur]) => (
           <div key={nom} className="flex items-baseline justify-between gap-3">
             <dt className="shrink-0 text-muted-foreground">{nom}</dt>
@@ -200,7 +200,7 @@ function FicheSkill({
           </div>
         ))}
       </dl>
-      <div className="mt-4 flex items-center justify-between gap-3 text-sm">
+      <div className="mt-5 flex items-center justify-between gap-3 text-sm">
         <span>Activé</span>
         <Switch
           checked={actif}
@@ -208,14 +208,13 @@ function FicheSkill({
           aria-label={actif ? `Désactiver ${skill.nom}` : `Activer ${skill.nom}`}
         />
       </div>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button variant="primary" size="sm" onClick={surModifier}>
+      <div className="mt-6 flex flex-col items-stretch gap-2.5">
+        <Button variant="primary" onClick={surModifier}>
           <Pencil aria-hidden="true" className="size-[13px]" strokeWidth={2} />
           Modifier
         </Button>
         <Button
           variant="outline"
-          size="sm"
           onClick={() => confirmer(`Dossier de ${skill.nom} ouvert dans l'explorateur.`)}
         >
           <FolderOpen aria-hidden="true" className="size-[13px]" strokeWidth={2} />
@@ -224,7 +223,6 @@ function FicheSkill({
         {!skill.moteur && (
           <Button
             variant="outline"
-            size="sm"
             onClick={() => confirmer(`${skill.nom} désinstallé — son dossier part à la corbeille.`)}
           >
             <Trash2 aria-hidden="true" className="size-[13px]" strokeWidth={2} />
@@ -233,7 +231,7 @@ function FicheSkill({
         )}
       </div>
       {skill.moteur && (
-        <p className="mt-3 text-[12.5px] text-muted-foreground">
+        <p className="mt-4 text-[12.5px] leading-relaxed text-muted-foreground">
           Fourni avec Hermes : il se désactive, ne se supprime pas.
         </p>
       )}
@@ -277,16 +275,16 @@ function EditeurSkill({
         }}
         aria-label={`Texte du skill ${skill.nom}`}
         spellCheck={false}
-        className="mt-3 h-[372px] resize-none font-mono text-[12px] leading-relaxed"
+        className="mt-4 h-[430px] resize-none p-3.5 font-mono text-[12.5px] leading-relaxed"
       />
-      <p className="mt-1.5 text-[12.5px] text-muted-foreground tabular-nums">
+      <p className="mt-2 text-[12.5px] text-muted-foreground tabular-nums">
         {brouillon.split("\n").length} lignes · {brouillon.length} caractères
       </p>
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={surAnnuler}>
+      <div className="mt-5 flex justify-end gap-2.5">
+        <Button variant="outline" onClick={surAnnuler}>
           Annuler
         </Button>
-        <Button variant="primary" size="sm" onClick={surEnregistrer}>
+        <Button variant="primary" onClick={surEnregistrer}>
           Enregistrer
         </Button>
       </div>
@@ -334,11 +332,11 @@ export function ExplorateurSkills({ confirmer }: { confirmer: (message: string) 
 
   return (
     <div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <div className="relative min-w-0 flex-1">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             autoFocus
@@ -346,7 +344,7 @@ export function ExplorateurSkills({ confirmer }: { confirmer: (message: string) 
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Nom, sujet ou catégorie d'un skill"
             aria-label="Rechercher un skill"
-            className="h-9 pl-8"
+            className="h-10 border-border bg-background pl-9 text-sm"
           />
         </div>
         <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
@@ -354,7 +352,7 @@ export function ExplorateurSkills({ confirmer }: { confirmer: (message: string) 
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-[196px_minmax(0,1fr)_318px] gap-5">
+      <div className="mt-6 grid grid-cols-[208px_minmax(0,1fr)_368px] gap-7">
         <FiltresSkills
           origine={origine}
           categorie={categorie}
@@ -371,7 +369,7 @@ export function ExplorateurSkills({ confirmer }: { confirmer: (message: string) 
             setEdition(false);
           }}
         />
-        <div key={selectionne.nom} className="max-h-[640px] overflow-y-auto">
+        <div key={selectionne.nom} className="max-h-[calc(100vh-324px)] overflow-y-auto">
           {edition ? (
             <EditeurSkill
               skill={selectionne}
