@@ -434,34 +434,58 @@ projet ; aujourd'hui les 230 skills entrent dans l'index de chaque session.
 
 Chiffre de l'aperçu : « 53 skills » vient de la maquette ; à remplacer par des comptes plausibles.
 
-## 17. Les skills rangés par origine — le dessin (11/12)
+## 17. Les skills rangés par origine — le dessin et la piste vérifiée (11/12)
 
 Décision du §16 mise en dessin (commit 230) : « Installés » range les skills par ORIGINE — À toi,
-Projets, Catalogue, Moteur — et la catégorie de sujet devient un filtre. L'aperçu disait « 53
-skills » (compte de la maquette du 07/12) ; il porte maintenant les comptes mesurés.
+Projets, Catalogue, Moteur — et la catégorie de sujet devient un filtre. La piste du §16 a été
+vérifiée dans le code du moteur : elle est **à moitié fausse**, et le point important y était déjà
+résolu. L'aperçu disait « 53 skills » (compte de la maquette du 07/12) ; il porte les comptes mesurés.
 
-### Ce que les registres du moteur disent (profil de l'utilisatrice, 11/12)
+### La piste vérifiée : un skill de projet ne se charge que dans son projet — OUI, par le tier projet
 
-| Origine | Source | Compte | Ce qu'il faut encore |
+- L'index des skills est rendu dans le prompt système au **premier tour** d'une session, et jamais
+  re-rendu ensuite (`agent/system_prompt.py:777-789`, `agent/conversation_loop.py:822-948`). Il scanne
+  le profil, puis le **tier projet**, puis `skills.create_dir` et `skills.external_dirs`
+  (`agent/prompt_builder.py:1242-1470`).
+- Le tier projet, c'est `<racine git>/.hermes/skills` et `.agents/skills`, chargés **seulement** si
+  (a) la racine du dépôt est listée dans `skills.trusted_project_dirs` (`hermes skills trust`), et
+  (b) le dossier de travail de la session est ce dépôt (`agent/skill_utils.py:511-665`,
+  `config_defaults.py:1404`, `tui_gateway/contracts/sessions.py:118`). Trois limites : il faut une
+  racine `.git` (un simple dossier ne suffit pas), `skills.project_discovery: false` coupe tout, et le
+  tier projet **passe avant** les autres (un skill de dépôt masque sans le dire un skill de profil de
+  même nom).
+- Conséquence pour la promesse : « ne se charge que dans son dossier » est vrai **sous ces trois
+  conditions**. Le panneau réel doit le dire ainsi, pas plus largement.
+
+### Ce que les registres disent de l'origine (mesuré sur le profil, 11/12)
+
+| Origine | Source | Compte | Ce qu'il faut savoir |
 |---|---|---|---|
-| À toi | aucun registre (fichiers sans marque) | 140 | un réglage « Rangement » par skill, plus tard |
-| Projets | `.usage.json` → `created_by: agent` (28 marqués, 22 présents, 6 archivés) | 22 | une ligne « projet » écrite à la création — le moteur ne l'écrit pas |
-| Catalogue | `.hub/lock.json` (12 installés, dont 8 déjà fournis avec le moteur) | 4 | rien |
-| Moteur | `.bundled_manifest` | 64 | rien : il se désactive, ne se supprime pas |
+| À toi | le reste du profil (aucun registre, ou `created_by` qui ne prouve rien) | 162 | `created_by` vaut `agent`, `learn`, `installed` ou rien : c'est un opt-in de curation, pas une preuve d'auteur (`tools/skill_usage.py:290-341`) |
+| Projets | le TIER PROJET du moteur | 6 | 6 skills dans 4 dépôts de confiance (2 + 2 + 1 + 1) ; ils vivent dans les dépôts, pas dans le profil |
+| Catalogue | `.hub/lock.json` | 4 | 12 installés, dont 8 déjà fournis avec le moteur ; le registre porte source, identifiant, fichiers, dates |
+| Moteur | `.bundled_manifest` | 64 | format `nom:hash`, pas de version ; il se désactive, ne se supprime pas |
 
-230 fichiers `SKILL.md` au total, 211 noms distincts (19 skills vivent dans deux catégories), 23
-catégories, 10 skills à la racine — d'où l'option « Sans catégorie » du filtre, qui les retrouve.
-Le catalogue de « Découvrir » compte 107 255 skills (index du moteur, cache du 07/12).
+Profil : 230 fichiers `SKILL.md`, 211 noms distincts (19 skills vivent dans deux catégories), 23
+catégories, 10 à la racine — d'où l'option « Sans catégorie » du filtre, qui les retrouve. Plus les
+6 du tier projet : l'écran « Installés » compte **236**. Le catalogue de « Découvrir » compte
+107 255 skills (index du moteur, cache du 07/12).
+
+Deux corrections au §16 : « la marque `created_by: agent` (28) » ne dit pas « créé par Hermes pour un
+projet » (22 présents, 6 archivés — c'est une marque de curation, sans projet attaché), et « une ligne
+« projet » écrite à la création » n'est plus nécessaire pour que le projet soit su : le tier le sait
+par l'emplacement du skill.
 
 ### L'écran « Installés »
 
-- quatre groupes, chacun avec son compte dans son étiquette (« À toi · 140 ») ; les skills de projet
-  se sous-groupent par projet (« Projets Hermes · 9 ») ; le Moteur est un pli FERMÉ au repos
+- quatre groupes, chacun avec son compte dans son étiquette (« À toi · 162 ») ; les skills de projet se
+  sous-groupent par projet (« Projets Hermes · 2 ») ; le Moteur est un pli FERMÉ au repos
   (« Moteur — 64 skills ») ;
 - une ligne « Catégorie — Toutes ⌄ » filtre la liste ; chaque skill porte sa catégorie dans les
   données, jamais à l'écran (le sujet devient le filtre, il ne s'écrit plus sur la ligne) ;
-- les comptes des étiquettes restent la taille du groupe ; la note du bas dit ce que la recherche et
-  le filtre laissent voir (« 18 sur 230 », « 1 sur 230 ») et rappelle l'effet de l'interrupteur ;
+- la note du bas compte ce que la recherche et le filtre laissent (« 19 sur 236 », « 5 sur 236 ») puis
+  dit les deux effets : un skill de projet ne se charge que dans son dossier, l'interrupteur vaut pour
+  les nouvelles conversations ;
 - l'interrupteur reste la seule chose à droite d'une ligne de skill.
 
 ### Les trois écrans
@@ -478,15 +502,32 @@ Le catalogue de « Découvrir » compte 107 255 skills (index du moteur, cache d
   adresse » et son bouton, comme le vrai panneau (`providers-section.tsx`, v2.6) ; la clé s'ajoute
   ensuite sur la fiche du service. Le service ajouté apparaît « Sans clé ».
 
+### Ce que le vrai panneau pourra lire (vérifié dans le moteur)
+
+- L'origine par skill n'est agrégée qu'à **un** endroit : la route REST `GET /api/skills`
+  (`hermes_cli/web_routers/skills.py:360-395`) — origine (hub > fourni > externe > agent), `locked`,
+  `enabled`, usage. Ailleurs elle est perdue : `find_all_skills()` ne rend que nom, description,
+  catégorie, et le tier projet n'y survit que par un préfixe `[project]` dans l'index.
+- Le reste de la surface utile est REST aussi : `PUT /api/skills/toggle` (activé/désactivé),
+  `PUT /api/skills/lock`, `POST /api/skills` (création **avec catégorie**), `PUT /api/skills/content`,
+  `POST /api/skills/hub/uninstall` (catalogue seulement), `GET /api/skills/hub/search`.
+- La méthode RPC `skills.manage` ne suffit pas : `list` n'est pas lié à la session, ne dit ni
+  l'origine ni l'état ; il n'y a ni création, ni suppression, ni activation, ni catégorie à
+  l'installation ; et `search` casse à cette version (`r.describe()` sur des `SkillMeta` qui n'en ont
+  pas → erreur 5024). Le catalogue se cherche par `GET /api/skills/hub/search`.
+- Désactivation : listes de noms dans `config.yaml` (`skills.disabled`,
+  `skills.platform_disabled.<plateforme>`), les skills essentiels ne se désactivent pas. Suppression :
+  le catalogue seulement ; un skill local s'archive dans `skills/.archive/`.
+
 ### Mesuré sur le rendu servi (révision `77b68b8`, 1440 × 900, vrais clics)
 
-- « Installés » : 16 lignes à l'écran (deux filtres, quatorze skills), 44 px chacune, un seul bord
-  droit (écart 0) ; étiquettes À toi · 140, Projets · 22, Projets Hermes · 9, Site vitrine · 7,
-  Suivi des ventes · 6, Catalogue · 4 ; pli « Moteur — 64 skills » fermé, ouvert à la demande
-  (4 lignes : docx, pdf, xlsx, arxiv).
+- « Installés » : 17 lignes à l'écran (deux filtres, quinze skills), 44 px chacune, un seul bord
+  droit (écart 0) ; étiquettes À toi · 162, Projets · 6, Projets Hermes · 2, Site vitrine · 2, Suivi
+  des ventes · 1, Veille tarifs · 1, Catalogue · 4 ; pli « Moteur — 64 skills » fermé, ouvert à la
+  demande (4 lignes : docx, pdf, xlsx, arxiv).
 - Filtre : « productivity » → 3 lignes et le pli Moteur garde ses 3 skills de la catégorie ;
   « Sans catégorie » → 1 (« brouillons ») et le pli Moteur disparaît ; recherche « reunion » → 1 ;
-  la note se recalcule à chaque fois. Retour à « Toutes » : 18 sur 230.
+  la note se recalcule à chaque fois. Retour à « Toutes » : 19 sur 236.
 - Trois écrans et la fiche ouverts par de vrais clics ; notes des commandes lues (« pdf installé —
   sa fiche est dans « Installés ». », « Brouillon écrit — relis-le avant de l'enregistrer. »,
   « tavily » saisi au clavier puis ajouté : la ligne dit « Sans clé ») ; retour par « ‹ » et Échap
@@ -511,9 +552,9 @@ Le catalogue de « Découvrir » compte 107 255 skills (index du moteur, cache d
 ### Suite
 
 1. Le regard de l'utilisatrice sur les quatre écrans.
-2. La passe des états (recherche vide, skill désactivé, installation en cours, service refusé),
-   puis le panneau réel.
-3. Décider ce que fait un skill créé par Hermes hors projet : aujourd'hui la marque `created_by:
-   agent` existe, le projet non — le groupe « Projets » est donc une cible tant que le moteur
-   n'écrit pas la ligne « projet » (ou que l'application ne la déduit pas du dossier de travail de
-   la conversation où le skill est né).
+2. La passe des états (recherche vide, skill désactivé, installation en cours, service refusé), puis le
+   panneau réel — qui lira `GET /api/skills` et non `skills.manage`.
+3. Trancher le sort des skills créés par Hermes hors projet : ils restent dans « À toi » (la marque
+   `created_by` ne prouve pas l'auteur). Si l'on veut qu'ils suivent un projet, il faut que le moteur
+   écrive le dossier de travail de la conversation à la création, puis les charge comme le tier
+   projet : c'est une évolution du moteur, pas un réglage.
