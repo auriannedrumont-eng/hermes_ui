@@ -685,3 +685,31 @@ Mesuré sur le rendu servi (build `a15d8ca`, vrais clics) : à 1440 × 900, colo
 tuiles de 222 px de large et 86 px de haut ; à 1920 × 1080, colonnes 208 / 690 / 368, tuiles de
 326 px ; aucune page ne défile aux deux tailles (900/900 et 1080/1080) ; 19 tuiles ; l'éditeur garde
 368 px de large et 430 de haut ; aucune erreur console.
+
+### Vocabulaire des maisons (238)
+
+« Origine », « À toi », « Catalogue », « Moteur » sont des mots de conception, pas d'application.
+Demande : « trouve d'autres noms pour le menu origine, plus app friendly ».
+
+- Le groupe s'appelle **Afficher** (il filtre, comme dans les boutiques d'applications) :
+  **Tout** (236), **Mes skills** (162), **Par projet** (6), **Boutique** (4), **Intégrés** (64).
+  « Par projet » dit l'essentiel — le skill ne se charge que là ; « Intégrés » est le mot des
+  applications pour ce qui est fourni avec l'outil ; « Boutique » dit où l'aller chercher.
+- La fiche dit **Source** : Mes skills, Par projet — <projet>, Boutique, Intégré à Hermes.
+- Le second groupe devient **Sujet** — le mot de la décision du 11/12 (« le sujet devient un
+  filtre ») — et non « Catégorie » ; même mot sur les fiches du catalogue et sur « Créer un
+  skill » (« Choisir un sujet », « Nouveau sujet… ») ; les skills sans sujet se disent
+  « Sans sujet ».
+- Les clés des données ne changent pas (À toi, Projets, Catalogue, Moteur) : le vocabulaire vit
+  dans une seule table, `ORIGINES` du navigateur.
+
+Deux autres jeux de noms ont été écartés : « Les miens · En projet · La boutique · Fournis par
+Hermes » (parle en « tu », mais « Les miens » est ambigu et « En projet » moins juste que « Par
+projet ») ; « Partout · Par projet · Boutique · Intégrés » (dit où le skill se charge, mais
+« Partout » se confond avec « Tout »).
+
+Mesuré (build `9adf162`, vrais clics) : AFFICHER / SUJET, facettes « Tout 236, Mes skills 162,
+Par projet 6, Boutique 4, Intégrés 64 » ; fiche « Source Mes skills · Sujet software-development »,
+« Source Par projet — Projets Hermes », « Source Intégré à Hermes » ; fiche de catalogue
+« Sujet — Choisir un sujet » ; « Créer un skill » : « Sujet — Choisir un sujet ». Aucune erreur
+console.
