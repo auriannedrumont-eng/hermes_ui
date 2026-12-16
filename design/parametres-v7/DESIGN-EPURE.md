@@ -1095,3 +1095,67 @@ skill » (le fichier, tel quel) et son compte de lignes.
 
 Lot 2 — un seul chemin ; lot 3 — la grille aux bonnes dimensions ; lot 4 — les mots et l'accès ; puis la
 passe des états, puis le panneau réel, en page entière pour ces deux entrées.
+
+## 25. Le lot 2 — un seul chemin (16/12)
+
+Demande : la suite du §24, lot 2. Constat repris : « Skills » demandait « Installés » avant sa
+grille, « Providers » ouvrait la sienne ; « Upload » était une ligne de liste dans l'un, un bouton en
+haut à droite dans l'autre ; un lien de retour sur une grille seulement.
+
+### Ce qui change (commits 251 et 252, révision `698492c`)
+
+- « Skills » s'ouvre sur sa grille, comme « Providers » : même en-tête — recherche (qui ne prend
+  plus le focus à l'ouverture), compte, « Upload » en haut à droite —, pastilles « Afficher », menu
+  « Sujet ». La liste « Gestion des skills » et l'écran « Skills installés » n'existent plus : ni
+  « ‹ » ni titre intermédiaire. Les deux grilles se choisissent par une table (`GRILLE_ENTREE`), pas
+  par une branche de plus.
+- Les autres écrans de Skills tiennent sur une ligne de liens, à droite du titre : « Créer un skill ·
+  Mises à jour · 1 disponible · Maintenance · Sources · Avancé ». Un lien est une porte
+  (`porte-<écran>`) : le « ‹ Retour » et Échap lui rendent le focus. L'exception seule est en
+  couleur : « 1 disponible » en orange, sous le point du rail. Les valeurs des anciennes lignes
+  (« Tous les 7 jours », « 2 sources », « 5 réglages experts ») ne sont plus : un lien dit où il
+  mène, l'écran dit l'état.
+- « Avancé » (5 réglages experts) est un écran derrière son lien : laissé en pli fermé, il vivait
+  sous soixante rangées de tuiles. Mêmes lignes, mêmes clés d'état (`skills:avance:0:i`).
+- L'entrée étant large d'un bout à l'autre, ses écrans de données (Upload, Créer un skill, Mises à
+  jour, Maintenance, Sources, Avancé, fiches du catalogue) tiennent en 760 px avec leurs commandes,
+  comme une fiche. Dans le volet étroit (Connectors, Application), rien ne bouge : premier rang à
+  16 px du titre, un seul bord droit par liste, commandes au bord du contenu.
+- Une porte porte l'id de l'écran qu'elle ouvre : « Upload » portait `porte-skills:upload` et ouvrait
+  `skills:decouvrir` — le retour laissait le focus au corps. Vu à l'écran, corrigé en 252.
+
+### Mesuré (build servi, révision `698492c`, vrais clics, 1440 × 900 et 860 × 900)
+
+- « Skills » : titre à y 49 ; la ligne de liens sur la même ligne (y 55, de x 903 à 1371) ; recherche
+  à y 94 (848 px) ; compte ; « Upload » à (1283, 98), 88 × 32 — le même bouton, au même endroit, que
+  celui de Providers ; bord droit des liens = bord droit du bouton (1371). Pastilles à y 155,
+  19 tuiles. Ni « Installés », ni « Gestion des skills ». Le focus reste sur l'entrée du rail.
+- À 860 px : les liens passent sous le titre (y 84, de x 267 à 735), la recherche se serre (268 px),
+  aucun défilement horizontal (850 sur 860).
+- « Upload » → « ‹ Skills », le catalogue en 760 px (5 lignes de 44 px, un bord droit) ; retour →
+  focus sur « Upload ». « Mises à jour » → 3 lignes, « Tout mettre à jour » au bord droit du bloc
+  (1027) ; retour → focus sur le lien. « Avancé » → 5 lignes ; « Maintenance » → 5 lignes et ses
+  deux commandes ; « Sources » → 4 lignes : chacun rend le focus à son lien. « Upload » › notion :
+  « ‹ Upload », « Installer » ; Échap deux fois rend la grille, focus sur « Upload ». Une tuile
+  (docx) : « ‹ Skills » ; au retour le focus tombe au corps — la tuile n'a pas d'id (lot 4).
+- Connectors, voie étroite (chemin inchangé) : « Options du connecteur », premier rang à 16 px sous
+  le titre, 4 lignes de 44 px à un seul bord droit, « Mettre à jour » au bord du contenu.
+- Providers : inchangé (11 tuiles, « Upload » à (1283, 98)).
+- Aucune erreur console. Preuves de code : tsc ×3, eslint 0 message, crapper (aucune fonction
+  grossie, maximum 42 ; `ecranHorsHermes` 9 → 8, `pageLargePour` 4 → 1 ; `LiensEcrans` 4,
+  `EntreeTitre` 2), détecteur impeccable sans constat, gardes de source 0 échec, suite autonome
+  37/41 (2 ignorés, les 2 EBUSY de pile vivante), sonde de rendu du lot 17/17
+  (`db/sonde-rendu-lot2.tsx`), sonde du lot 1 18/18, sonde Providers 78/78. Compte des lignes par
+  genre sur toutes les entrées hors Hermes, même traversée sur HEAD : seules les six portes de la
+  liste partent (21 → 15), aucun réglage ne bouge.
+
+### Repéré au passage (hors lot)
+
+- Sous 860 px, pastilles et « Sujet » prennent trois lignes avant la première tuile (déjà là avant
+  le lot ; lot 3 : recherche et pastilles fixes).
+- La tuile d'un skill n'a pas d'id : le retour d'une fiche ne lui rend pas le focus (lot 4).
+
+### Suite
+
+Lot 3 — la grille aux bonnes dimensions ; lot 4 — les mots et l'accès ; puis la passe des états, puis
+le panneau réel, en page entière pour ces deux entrées.
