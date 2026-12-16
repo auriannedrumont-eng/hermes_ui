@@ -1236,3 +1236,72 @@ la recherche partait avec le défilement.
 
 Lot 4 — les mots et l'accès ; puis la passe des états, puis le panneau réel, en page entière pour
 ces deux entrées.
+
+## 27. Le lot 4 — les mots et l'accès (16/12)
+
+Demande : la suite du §24, lot 4 — « les mots et l'accès » : « Sujet : productivity », « mlops »,
+deux « Tout » sur la même ligne ; une tuile annoncée « option, non sélectionnée » à un lecteur
+d'écran, des flèches sans effet ; le focus ne revient pas à la tuile d'un skill ; sous 640 px le
+rail disparaît et rien ne le remplace.
+
+### Ce qui change (commits 257 et 258, révision `04d462a`)
+
+- Les sujets se disent en français : une table (`NOMS_SUJETS`, `donnees-ajouts.ts`) — productivity
+  → Productivité, mlops → IA et modèles, software-development → Développement logiciel, creative →
+  Créatif, research → Recherche, meta → Agent et skills, github → GitHub, media → Médias, web →
+  Web, note-taking → Prise de notes, Sans catégorie → Sans sujet ; une clé inconnue se dit telle
+  quelle. La clé des données ne bouge pas ; la fiche, le catalogue et « Créer un skill » lisent la
+  table, et la recherche lit aussi le mot affiché.
+- Plus deux « Tout » sur la ligne des filtres : le menu Sujet ouvre sur « Tous les sujets » ; la
+  pastille « Afficher » garde « Tout ».
+- Les tuiles ne sont plus des « option » dans une liste fausse : `role="option"`, `aria-selected`
+  et `role="listbox"` retirés des deux grilles. Ce sont des boutons (`data-tuile`), et la grille ne
+  promet plus de flèches.
+- Chaque tuile de skill porte l'id de sa porte (`porte-skills:fiche:<nom>`) : le « ‹ Retour » de la
+  fiche lui rend le focus, comme sur Providers depuis le §22.
+- Les étiquettes de maison sont des titres (`h2`) ; le bouton de pli vit dedans.
+- Sous 640 px, où le rail disparaît, un menu de section en haut du contenu (étiquette
+  « Paramètres », puis Hermes · Upload (Skills, Connectors, Providers) · Application) le remplace ;
+  il ne se montre pas au-delà (commit 258 : la capture à 375 px montrait « Skills » deux fois, le
+  mot « Paramètres » du rail avait disparu avec lui).
+
+### Mesuré (build `Mua6OK5DgaYfvXUoc2Vbs`, révision `04d462a`, vrais clics, 1440 × 900 et 375 × 800)
+
+- Skills, 1440 × 900 : 0 `role="option"`, 0 `role="listbox"`, 0 `aria-selected` ; 4 titres (Mes
+  skills, Par projet, Boutique, Intégrés) ; 11 tuiles `button`, la première porte
+  `id="porte-skills:fiche:resume-de-reunion"`. Le déclencheur du sujet dit « Tous les sujets ».
+- Menu Sujet ouvert : « Tous les sujets, Développement logiciel, Productivité, Créatif, Recherche,
+  IA et modèles, Web, Sans sujet » ; aucune clé anglaise dans le texte de la page. « Productivité »
+  choisie : 6 tuiles (Mes skills, Par projet, Intégrés), « 6 affichés · 236 installés ».
+- Fiche `resume-de-reunion` : « Sujet Productivité » (le dossier reste `productivity/...`) ;
+  « ‹ Retour » : le focus est sur `porte-skills:fiche:resume-de-reunion`.
+- Providers, 1440 × 900 : 0 option, 0 liste ; 5 titres ; 11 tuiles.
+- 375 × 800 : le rail n'est pas là, le menu de section est là (étiquette « Paramètres », valeur
+  « Hermes »), aucun débordement horizontal. Menu ouvert : les 10 entrées (Hermes, Skills,
+  Connectors, Providers, Conversations, Modes, Appearance, General, Data & Privacy, System),
+  groupées Upload / Application. « Skills » choisi : titre Skills, 11 tuiles, le menu dit
+  « Skills ». À 1440, le menu étroit est en `display: none` et le rail est visible.
+- Aucune erreur console sur ces gestes (collecteur posé avant les scripts de la page).
+- Preuves de code : tsc ×3, eslint 0 message, crapper (aucune fonction grossie, `ParametresApercu`
+  42, `SectionGrille` 10, `GrilleSkills` 6, `nomSujet` 2, `SelecteurSections` 1), détecteur
+  impeccable sans constat, gardes de source 0 échec, suite autonome 37/41 (2 ignorés, les 2 EBUSY
+  de pile vivante), sonde de rendu du lot 19/19 (`db/sonde-rendu-lot4.tsx`), lot 1 18/18, lot 2
+  17/17, lot 3 29/29 (tuiles comptées par `data-tuile`), Providers 78/78.
+
+### Choix fait, non demandé
+
+- La grille est une liste de boutons : Tab les parcourt, aucun role ne promet des flèches. Une
+  vraie navigation aux flèches (focus déplacé) reste possible si on la veut.
+- Pas de retouche des pastilles sous 860 px : la bande collante y mesure 209 px (trois lignes,
+  inchangée depuis le lot 3) ; les pastilles gardent leur taille partout. À trancher à la passe des
+  états.
+
+### Repéré au passage (hors lot)
+
+- À 375 px, la ligne des liens du titre casse après un « · » (« Mises à jour 1 disponible · » en
+  fin de ligne) : laissé au lot des liens (§25).
+- Le compte « 19 affichés » sous maisons repliées reste celui du §26.
+
+### Suite
+
+La passe des états, puis le panneau réel, en page entière pour ces deux entrées.
