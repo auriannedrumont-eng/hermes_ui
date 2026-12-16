@@ -1001,3 +1001,97 @@ sections ; il l'était déjà pour les 236 skills réels.
 - Des sous-groupes par projet dans « Par projet » (un troisième niveau).
 - Un compte par section.
 
+## 24. La revue du 16/12 — et le lot 1, les gestes sûrs (16/12)
+
+Demande : « charge impeccable. pense encore ui des panneau skill et provider ». Méthode : une lecture sur
+l'écran servi (6 écrans, 1440 et 860 px), deux évaluations isolées (une revue de design, un détecteur avec
+mesures), le tout croisé par l'agent. Revue indépendante : 23 sur 36 (l'aide, n° 10, sans objet) — plus
+faibles : la cohérence entre les deux entrées, la prévention des erreurs, la rapidité sur une longue
+liste. Détecteur : 0 constat sur les sources ; sur la page, le pied de l'aperçu (11 px) et les exemples
+gris des champs (4,2:1 pour 4,5 requis).
+
+### Ce qui tient
+
+La fiche : tout sur place, les gestes quand ils ont à faire, les clés masquées, l'exception seule en
+couleur (9 tuiles grises sur 11). La recherche et les pastilles « Afficher ». Le retour par « ‹ » et Échap,
+qui rend le focus à la tuile sur Providers. 0 erreur de console sur 21 états ; contrastes des textes gris,
+orange et rouge de 5,2 à 6,4:1.
+
+### Ce qui ne va pas, et l'ordre retenu
+
+1. Les gestes qui effacent : « Remettre d'origine » effaçait en un clic le texte enregistré ET le
+   brouillon, sans demande, et restait affiché pendant l'édition à côté d'« Annuler » ; « Désinstaller… »
+   s'exécutait aussitôt ; la note « enregistré » tombait en bas de l'écran (142 px sous le bouton) ;
+   « Upload » s'ouvrait sur « OpenRouter est déjà dans la liste. » ; deux refus en gris.
+2. Deux chemins pour le même genre d'entrée : « Skills » demande « Installés » avant sa grille,
+   « Providers » ouvre la sienne ; « Upload » est une ligne de liste dans l'un, un bouton en haut à
+   droite dans l'autre ; un lien de retour sur une grille seulement.
+3. La grille est calibrée sur 19 tuiles d'exemple : sous « Tout », 236 skills font environ 60 rangées
+   (≈ 6 700 px à 1440, ≈ 12 700 à 860 : estimé depuis le pas mesuré) ; « Boutique » et « Intégrés »
+   prennent 17 rangées pour ce qu'on regarde rarement ; la recherche et les pastilles partent avec le
+   défilement (le rail n'est pas fixe).
+4. Les mots et l'accès : « Sujet : productivity », « mlops », deux « Tout » sur la même ligne ; une
+   tuile annoncée « option, non sélectionnée » à un lecteur d'écran, des flèches sans effet ; le focus ne
+   revient pas à la tuile d'un skill ; sous 640 px le rail disparaît et rien ne le remplace.
+
+Décision de l'utilisatrice (16/12) : **ces deux écrans vivent en page entière, comme l'aperçu** — « Skills »
+et « Providers » prennent tout l'écran, le chat quitte l'écran, « ‹ » ou Échap ramène au chat ; les huit
+autres entrées restent dans le volet de 860 px. Effet au passage dans le panneau réel.
+
+Quatre lots, dans cet ordre : 1 les gestes sûrs ; 2 un seul chemin ; 3 la grille aux bonnes dimensions
+(tuile de provider : nom et état ; maisons qui se replient ; tri par dernière utilisation ; tuiles par
+50 ; recherche et pastilles fixes) ; 4 les mots et l'accès. Non demandé, non fait : la zone « Texte du
+skill » (le fichier, tel quel) et son compte de lignes.
+
+### Le lot 1 — ce qui change (commit 249, révision `8f8be7c`)
+
+- « Remettre d'origine » ne se montre qu'au repos, quand une origine existe et que le texte en diffère ;
+  pendant l'édition, « Annuler » est le seul à effacer un brouillon. Le geste se demande sur place :
+  « Remettre docx à son texte d'origine ? | Annuler | Remettre ».
+- « Désinstaller… » honore ses points de suspension : « Désinstaller excalidraw ? Son dossier part à la
+  corbeille. | Annuler | Désinstaller ». Après le geste, la fiche se referme sur la grille sans sa tuile,
+  et les comptes baissent (« Tout 235 », « Boutique 3 », « 235 installés ») — ce que faisait déjà le
+  retrait d'un provider.
+- La note du dernier geste s'écrit sous la zone de texte, à la place du compte, et s'efface à la frappe :
+  « Enregistré — pris en compte à la prochaine conversation. », « Version d'origine restaurée. ».
+- « Upload » s'ouvre sur le premier fournisseur du catalogue absent de la liste (ici Ollama), sinon
+  « Autre » : un formulaire s'ouvre sur un état valide, le doublon se dit après le choix.
+- Le doublon (« … est déjà dans la liste. ») prend la couleur d'erreur. Les conseils de frappe (« https
+  requis », « 8 caractères au moins. ») restent gris : ils parlent pendant la frappe, avant le geste.
+- `Confirmation` et `Refus` vivent dans `explorateur-skills.tsx`, avec les formes partagées par les deux
+  explorateurs (providers importait déjà de skills : pas d'import en cycle).
+
+### Mesuré (build `O-9mUD2c0gijl4tNQQ_c6`, révision `8f8be7c`, vrais clics, 1440 × 900 et 1920 × 1080)
+
+- docx au repos : « Remettre d'origine », « Ouvrir le dossier », « 17 lignes · 250 caractères ». Une
+  ligne tapée : « Remettre d'origine » disparaît, « Annuler » et « Enregistrer », « 17 lignes ·
+  267 caractères · non enregistré » ; « Annuler » rend le repos.
+- « Remettre d'origine » → « Remettre docx à son texte d'origine ? », « Annuler » et « Remettre » ; le
+  texte n'a pas bougé ; « Annuler » rend le repos ; « Remettre » rend le texte d'origine, la note
+  « Version d'origine restaurée. » à 8 px sous la zone, plus aucun geste d'édition.
+- « Enregistrer » : la note « Enregistré — pris en compte à la prochaine conversation. » à 17 px sous la
+  zone (idem à 1920), aucun paragraphe en bas de page ; une frappe l'efface et rend le compte.
+- excalidraw : « Désinstaller… » → « Désinstaller excalidraw ? Son dossier part à la corbeille. » sur une
+  ligne avec ses deux gestes (y 761, dans les 900 px ; y 756 à 1920) ; « Annuler » rend le repos ;
+  « Désinstaller » → la grille à 18 tuiles, « Tout 235 · Mes skills 162 · Par projet 6 · Boutique 3 ·
+  Intégrés 64 », « 18 affichés · 235 installés », la note en bas.
+- « Upload » au repos : « Fournisseur : Ollama », « Sur votre machine — aucune clé nécessaire. »,
+  `http://localhost:11434/v1`, aucun refus, « Ajouter » actif. Choix d'OpenRouter : « OpenRouter est déjà
+  dans la liste. » en couleur d'erreur, « Ajouter » bloqué. Service « tavily » : même refus en rouge.
+- Aucune erreur console. Le littéral « son texte d'origine » se lit dans un chunk servi
+  (`/_next/static/chunks/2orgijci-nzll.js`). Preuves de code : tsc ×3, eslint 0 message, crapper
+  (TexteSkill 10 → 4, FicheSkill 8 → 7, GestesTexte 10, GestesSkill 3, aucune fonction grossie, maximum
+  42), détecteur impeccable sans constat, gardes de source 0 échec, suite autonome 37/41 (2 ignorés, les
+  2 EBUSY de pile vivante), sonde de rendu 78/78 et sonde du lot 18/18 (`db/sonde-rendu-lot1.tsx`).
+
+### Repéré au passage (hors lot)
+
+- Le refus d'un doublon de fournisseur s'écrit sous la ligne « Adresse » alors qu'il parle du choix
+  « Fournisseur ».
+- Après un retrait ou une désinstallation, le focus va au « ‹ » de la grille : la tuile n'existe plus.
+- Trois points orange du rail à la fois (« Skills », « Providers », « System »).
+
+### Suite
+
+Lot 2 — un seul chemin ; lot 3 — la grille aux bonnes dimensions ; lot 4 — les mots et l'accès ; puis la
+passe des états, puis le panneau réel, en page entière pour ces deux entrées.
