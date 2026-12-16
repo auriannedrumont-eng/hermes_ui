@@ -264,7 +264,7 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
           {visibles.length} affichés · {TOTAL - partis(etat)} installés
         </span>
         <Button
-          id="porte-skills:upload"
+          id="porte-skills:decouvrir"
           variant="outline"
           size="sm"
           onClick={() => porteVers("skills:decouvrir").porte()}
