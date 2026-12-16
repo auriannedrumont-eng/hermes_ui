@@ -1159,3 +1159,80 @@ haut à droite dans l'autre ; un lien de retour sur une grille seulement.
 
 Lot 3 — la grille aux bonnes dimensions ; lot 4 — les mots et l'accès ; puis la passe des états, puis
 le panneau réel, en page entière pour ces deux entrées.
+
+## 26. Le lot 3 — la grille aux bonnes dimensions (16/12)
+
+Demande : la suite du §24, lot 3 — « tuile de provider : nom et état ; maisons qui se replient ;
+tri par dernière utilisation ; tuiles par 50 ; recherche et pastilles fixes ». Constat : la grille
+était calibrée sur 19 tuiles d'exemple ; sous « Tout », 236 skills faisaient environ 60 rangées, et
+la recherche partait avec le défilement.
+
+### Ce qui change (commits 254 et 255, révision `539d5ef`)
+
+- La tuile d'un provider dit le nom puis l'état en mots : deux lignes (« OpenRouter », « 3 clés ·
+  12 modèles »). Le résumé (« ce que c'est ») reste sur sa fiche. La grille de Providers passe de
+  1117 px à 930 px de page : 30 px de défilement contre 217.
+- Les maisons se replient d'un clic sur leur étiquette, devenue un bouton (`aria-expanded`, chevron
+  qui tourne). Sous « Tout », « Boutique » et « Intégrés » s'ouvrent repliées ; « Mes skills » et
+  « Par projet » ouvertes. Le pli vit dans l'état de la page (`skills:deplie:<maison>`) : ouvrir
+  une fiche puis revenir le rend tel quel.
+- Tri par dernière utilisation : le skill servi le plus récemment d'abord (« hier », puis « il y a
+  N jours »), « jamais » en dernier, le nom départage les ex æquo. La donnée d'aperçu porte des
+  jours (`utiliseJours`, `null` = jamais) ; la fiche dit les mêmes mots qu'avant
+  (`depuis(jours)`).
+- 50 tuiles par maison, le reste se demande : un bouton « Afficher plus (N) » sous la grille
+  (`skills:limite:<maison>` dans l'état de la page).
+- La recherche et les pastilles restent en haut de la fenêtre pendant que les tuiles défilent :
+  l'en-tête des deux grilles est un bloc collant (`EnTeteGrille`, `sticky top-0`, fond de la
+  carte, filet dessous). La carte de l'aperçu passe de `overflow-hidden` à `overflow-clip` — un
+  ancêtre `hidden` est le conteneur de défilement du `sticky` et l'en-tête ne se fixait pas.
+- Une recherche ou un sujet en cours déplie tout : sous « Tout », « docx » laissait la seule maison
+  « Intégrés » repliée sur son étiquette (« 1 affichés » sans tuile). Recherche effacée, les
+  maisons reprennent leur pli (commit 255, vu au contrôle).
+
+### Mesuré (build `4HjZkE4udGCOZpuvs1Z3D`, révision `539d5ef`, vrais clics, 1440 × 900 et 860 × 900)
+
+- Skills au repos, 1440 × 900 : 11 tuiles montées (Mes skills 5, Par projet 6) ; « Boutique » et
+  « Intégrés » repliées (chevron à droite), les deux autres ouvertes ; page de 900 px, aucun
+  défilement. Ordre : `resume-de-reunion` (hier) → `brouillons` (il y a 4 mois) ; Par projet :
+  `suivi-des-taches` → `import-des-factures`. Compte inchangé : « 19 affichés · 236 installés ».
+- « Boutique » cliquée : 15 tuiles, `excalidraw` et `weights-and-biases` en dernier (« jamais »,
+  départagés par le nom) ; « Intégrés » cliquée : 19 tuiles, page de 1056 px (156 px de
+  défilement). Défilé : la bande reste à 0 (bas à 121 px), la recherche à 16 px du haut, et un
+  point pris dans la bande rend la pastille — la bande couvre les tuiles.
+- 860 × 900, 19 tuiles : page de 1565 px ; défilé de 600 px, la bande tient en haut (0 → 209 px,
+  pastilles sur trois lignes), recherche à 16 px.
+- Recherche « docx » : « 1 affichés », la maison « Intégrés » s'ouvre, la tuile `docx` paraît ;
+  recherche effacée (quatre Backspace réels) : 11 tuiles, les deux maisons se replient.
+- Fiche `excalidraw` : « Dernière utilisation jamais » ; « ‹ Retour » rend 15 tuiles et
+  « Boutique » toujours dépliée ; le focus tombe au corps (la tuile n'a pas d'id — lot 4).
+- Providers : 11 tuiles de 264 × 71 px, deux lignes (« OpenRouter », « 3 clés · 12 modèles ») ;
+  aucune phrase de résumé dans la grille ; « Clé refusée » en rouge, « Connexion à faire » en
+  orange ; page de 930 px (30 px de défilement). Fiche OpenRouter : le résumé y est ; retour,
+  focus sur la tuile.
+- Aucune erreur console sur ces gestes (collecteur posé avant les scripts de la page).
+- Limite : l'échantillon (19 tuiles) ne dépasse 50 nulle part — le bouton « Afficher plus »
+  n'apparaît donc pas sur l'écran servi. Il est prouvé par la sonde de rendu : 120 tuiles donnent
+  50 montrées et « Afficher plus (70) » ; la limite de « Mes skills » posée à 2 dans l'état donne
+  8 tuiles et « Afficher plus (3) ».
+- Preuves de code : tsc ×3, eslint 0 message sur les fichiers touchés (dépôt : 0 erreur,
+  169 avertissements), crapper (`GrilleSkills` 7 → 6, aucune fonction grossie, `SectionGrille` 10,
+  `sectionSkill` 5, `filtreEnCours` 2, `EnTeteGrille` 1, maximum 42), détecteur impeccable sans
+  constat, gardes de source 0 échec, suite autonome 37/41 (2 ignorés, les 2 EBUSY de pile
+  vivante), sonde de rendu du lot 29/29 (`db/sonde-rendu-lot3.tsx`), sonde du lot 1 18/18 et du
+  lot 2 17/17 (maisons dépliées pour retrouver les 19 tuiles), sonde Providers 78/78.
+
+### Repéré au passage (hors lot)
+
+- Le compte « 19 affichés · 236 installés » compte ce que les filtres laissent, maisons repliées
+  comprises : à l'écran, 11 tuiles pour « 19 affichés » (même famille que « 236 affichés » sous
+  50 tuiles). À trancher à la passe des états, avec le compte du service au panneau réel.
+- La bande collante n'a ni ombre ni fond distinct : au défilement, le filet coupe les tuiles à vif
+  au milieu de leurs titres. À regarder (une ombre portée sous la bande).
+- Sous 860 px, pastilles et « Sujet » prennent trois lignes : la bande collante fait 209 px.
+- La tuile d'un skill n'a pas d'id : le retour d'une fiche laisse le focus au corps (lot 4).
+
+### Suite
+
+Lot 4 — les mots et l'accès ; puis la passe des états, puis le panneau réel, en page entière pour
+ces deux entrées.
