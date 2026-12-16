@@ -271,7 +271,7 @@ export const MODELES_LOCAUX = ["Qwen 3 8B", "Gemma 3 12B", "Llama 3.1 8B"];
 /** L'état partagé de la page : ce qu'un écran retient sous sa clé. */
 export type EtatPartage = {
   lire(cle: string): unknown;
-  changer(cle: string, valeur: string | boolean | string[]): void;
+  changer(cle: string, valeur: string | boolean | number | string[]): void;
 };
 
 export const K = {

@@ -26,7 +26,9 @@ export type SkillApercu = {
   categorie: string;
   /** Le dossier sous le dossier des skills, tel qu'il apparaîtrait sur le disque. */
   dossier: string;
-  utilise: string;
+  /** Jours depuis la dernière utilisation — `null` : jamais utilisé. Sert au TRI de
+   *  la grille, et la fiche le dit en mots (« hier », « il y a 2 jours »). */
+  utiliseJours: number | null;
   actif: boolean;
   /** Fourni avec Hermes : il se désactive, ne se supprime pas. */
   moteur?: boolean;
@@ -35,25 +37,25 @@ export type SkillApercu = {
 };
 
 export const SKILLS_INSTALLES: SkillApercu[] = [
-  { nom: "revue-de-code", resume: "Relire un diff avant de livrer : bugs, sécurité, conventions.", origine: "À toi", categorie: "software-development", dossier: "software-development/revue-de-code", utilise: "il y a 2 jours", actif: true },
-  { nom: "resume-de-reunion", resume: "Transformer des notes de réunion en décisions, responsables et échéances.", origine: "À toi", categorie: "productivity", dossier: "productivity/resume-de-reunion", utilise: "hier", actif: true },
-  { nom: "veille-actualites", resume: "Surveiller quelques sources et rendre une synthèse datée.", origine: "À toi", categorie: "research", dossier: "research/veille-actualites", utilise: "il y a 5 jours", actif: true },
-  { nom: "plan-editorial", resume: "Tenir un calendrier de publications et proposer les sujets.", origine: "À toi", categorie: "creative", dossier: "creative/plan-editorial", utilise: "il y a 3 semaines", actif: false },
-  { nom: "brouillons", resume: "Notes jetées en vrac, à trier un jour.", origine: "À toi", categorie: "Sans catégorie", dossier: "brouillons", utilise: "il y a 4 mois", actif: true },
-  { nom: "suivi-des-taches", resume: "Tenir la liste de tâches d'un projet et son avancement.", origine: "Projets", projet: "Projets Hermes", categorie: "productivity", dossier: "productivity/suivi-des-taches", utilise: "hier", actif: true },
-  { nom: "notes-de-version", resume: "Rédiger une note de version lisible à partir des commits.", origine: "Projets", projet: "Projets Hermes", categorie: "software-development", dossier: "software-development/notes-de-version", utilise: "il y a 3 jours", actif: true },
-  { nom: "pages-wordpress", resume: "Créer et corriger les pages du site vitrine.", origine: "Projets", projet: "Site vitrine", categorie: "web", dossier: "web/pages-wordpress", utilise: "il y a 1 semaine", actif: true },
-  { nom: "textes-du-site", resume: "Écrire les textes du site dans une seule voix.", origine: "Projets", projet: "Site vitrine", categorie: "creative", dossier: "creative/textes-du-site", utilise: "il y a 1 semaine", actif: true },
-  { nom: "import-des-factures", resume: "Lire des factures PDF et remplir le suivi des ventes.", origine: "Projets", projet: "Suivi des ventes", categorie: "productivity", dossier: "productivity/import-des-factures", utilise: "il y a 2 semaines", actif: true },
-  { nom: "releve-des-prix", resume: "Relever les prix d'une liste de produits et signaler les écarts.", origine: "Projets", projet: "Veille tarifs", categorie: "research", dossier: "research/releve-des-prix", utilise: "il y a 4 jours", actif: true },
-  { nom: "excalidraw", resume: "Dessiner des schémas à la main.", origine: "Catalogue", categorie: "creative", dossier: "creative/excalidraw", utilise: "jamais", actif: true },
-  { nom: "llama-cpp", resume: "Faire tourner un modèle local au format GGUF.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utilise: "il y a 3 semaines", actif: true },
-  { nom: "huggingface-hub", resume: "Chercher, télécharger et publier des modèles.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/huggingface-hub", utilise: "il y a 1 mois", actif: true },
-  { nom: "weights-and-biases", resume: "Suivre des expériences d'entraînement.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/evaluation/weights-and-biases", utilise: "jamais", actif: false },
-  { nom: "docx", resume: "Créer, lire et modifier des documents Word.", origine: "Moteur", categorie: "productivity", dossier: "productivity/docx", utilise: "hier", actif: true, moteur: true, modifie: "Ajout : vérifier les tableaux avant d'enregistrer." },
-  { nom: "pdf", resume: "Lire, créer, fusionner et remplir des PDF.", origine: "Moteur", categorie: "productivity", dossier: "productivity/pdf", utilise: "hier", actif: true, moteur: true },
-  { nom: "xlsx", resume: "Créer, lire et modifier des classeurs Excel.", origine: "Moteur", categorie: "productivity", dossier: "productivity/xlsx", utilise: "il y a 2 jours", actif: true, moteur: true },
-  { nom: "arxiv", resume: "Chercher des articles sur arXiv.", origine: "Moteur", categorie: "research", dossier: "research/arxiv", utilise: "il y a 1 semaine", actif: true, moteur: true },
+  { nom: "revue-de-code", resume: "Relire un diff avant de livrer : bugs, sécurité, conventions.", origine: "À toi", categorie: "software-development", dossier: "software-development/revue-de-code", utiliseJours: 2, actif: true },
+  { nom: "resume-de-reunion", resume: "Transformer des notes de réunion en décisions, responsables et échéances.", origine: "À toi", categorie: "productivity", dossier: "productivity/resume-de-reunion", utiliseJours: 1, actif: true },
+  { nom: "veille-actualites", resume: "Surveiller quelques sources et rendre une synthèse datée.", origine: "À toi", categorie: "research", dossier: "research/veille-actualites", utiliseJours: 5, actif: true },
+  { nom: "plan-editorial", resume: "Tenir un calendrier de publications et proposer les sujets.", origine: "À toi", categorie: "creative", dossier: "creative/plan-editorial", utiliseJours: 21, actif: false },
+  { nom: "brouillons", resume: "Notes jetées en vrac, à trier un jour.", origine: "À toi", categorie: "Sans catégorie", dossier: "brouillons", utiliseJours: 120, actif: true },
+  { nom: "suivi-des-taches", resume: "Tenir la liste de tâches d'un projet et son avancement.", origine: "Projets", projet: "Projets Hermes", categorie: "productivity", dossier: "productivity/suivi-des-taches", utiliseJours: 1, actif: true },
+  { nom: "notes-de-version", resume: "Rédiger une note de version lisible à partir des commits.", origine: "Projets", projet: "Projets Hermes", categorie: "software-development", dossier: "software-development/notes-de-version", utiliseJours: 3, actif: true },
+  { nom: "pages-wordpress", resume: "Créer et corriger les pages du site vitrine.", origine: "Projets", projet: "Site vitrine", categorie: "web", dossier: "web/pages-wordpress", utiliseJours: 7, actif: true },
+  { nom: "textes-du-site", resume: "Écrire les textes du site dans une seule voix.", origine: "Projets", projet: "Site vitrine", categorie: "creative", dossier: "creative/textes-du-site", utiliseJours: 7, actif: true },
+  { nom: "import-des-factures", resume: "Lire des factures PDF et remplir le suivi des ventes.", origine: "Projets", projet: "Suivi des ventes", categorie: "productivity", dossier: "productivity/import-des-factures", utiliseJours: 14, actif: true },
+  { nom: "releve-des-prix", resume: "Relever les prix d'une liste de produits et signaler les écarts.", origine: "Projets", projet: "Veille tarifs", categorie: "research", dossier: "research/releve-des-prix", utiliseJours: 4, actif: true },
+  { nom: "excalidraw", resume: "Dessiner des schémas à la main.", origine: "Catalogue", categorie: "creative", dossier: "creative/excalidraw", utiliseJours: null, actif: true },
+  { nom: "llama-cpp", resume: "Faire tourner un modèle local au format GGUF.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utiliseJours: 21, actif: true },
+  { nom: "huggingface-hub", resume: "Chercher, télécharger et publier des modèles.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/huggingface-hub", utiliseJours: 30, actif: true },
+  { nom: "weights-and-biases", resume: "Suivre des expériences d'entraînement.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/evaluation/weights-and-biases", utiliseJours: null, actif: false },
+  { nom: "docx", resume: "Créer, lire et modifier des documents Word.", origine: "Moteur", categorie: "productivity", dossier: "productivity/docx", utiliseJours: 1, actif: true, moteur: true, modifie: "Ajout : vérifier les tableaux avant d'enregistrer." },
+  { nom: "pdf", resume: "Lire, créer, fusionner et remplir des PDF.", origine: "Moteur", categorie: "productivity", dossier: "productivity/pdf", utiliseJours: 1, actif: true, moteur: true },
+  { nom: "xlsx", resume: "Créer, lire et modifier des classeurs Excel.", origine: "Moteur", categorie: "productivity", dossier: "productivity/xlsx", utiliseJours: 2, actif: true, moteur: true },
+  { nom: "arxiv", resume: "Chercher des articles sur arXiv.", origine: "Moteur", categorie: "research", dossier: "research/arxiv", utiliseJours: 7, actif: true, moteur: true },
 ];
 
 /** Les catégories du filtre : les sujets réels du profil, par volume. */
@@ -73,10 +75,12 @@ export const CATEGORIES_SKILL = [
 /** Les quatre maisons d'un skill : leur nom À L'ÉCRAN (vocabulaire app friendly, 11/12),
  *  ce que dit la fiche, et leur volume réel. La clé reste celle des données. */
 export const ORIGINES = [
-  { cle: "À toi", nom: "Mes skills", source: "Mes skills", compte: 162 },
-  { cle: "Projets", nom: "Par projet", source: "Par projet", compte: 6 },
-  { cle: "Catalogue", nom: "Boutique", source: "Boutique", compte: 4 },
-  { cle: "Moteur", nom: "Intégrés", source: "Intégré à Hermes", compte: 64 },
+  { cle: "À toi", nom: "Mes skills", source: "Mes skills", compte: 162, replie: false },
+  { cle: "Projets", nom: "Par projet", source: "Par projet", compte: 6, replie: false },
+  // « Boutique » et « Intégrés » se regardent rarement : leurs maisons s'ouvrent
+  // repliées sous « Tout » (DESIGN-EPURE §24, lot 3).
+  { cle: "Catalogue", nom: "Boutique", source: "Boutique", compte: 4, replie: true },
+  { cle: "Moteur", nom: "Intégrés", source: "Intégré à Hermes", compte: 64, replie: true },
 ] as const;
 
 /** La clé de l'état d'un skill (activé, désactivé) : la fiche la règle, la grille la lit. */
@@ -87,6 +91,27 @@ export const cleRetire = (nom: string) => `skills:retire:${nom}`;
 
 /** Le nom d'un sujet à l'écran ; « Sans catégorie » est la clé des skills qui n'en ont pas. */
 export const nomSujet = (cle: string) => (cle === "Sans catégorie" ? "Sans sujet" : cle);
+
+/** La dernière utilisation en mots — « jamais », « hier », « il y a 3 semaines ». */
+export function depuis(jours: number | null): string {
+  if (jours === null) return "jamais";
+  if (jours === 0) return "aujourd'hui";
+  if (jours === 1) return "hier";
+  if (jours < 7) return `il y a ${jours} jours`;
+  if (jours < 28) {
+    const semaines = Math.round(jours / 7);
+    return `il y a ${semaines} semaine${semaines > 1 ? "s" : ""}`;
+  }
+  return `il y a ${Math.round(jours / 30)} mois`;
+}
+
+/** L'ordre de la grille des skills : la dernière utilisation d'abord (« jamais » en
+ *  dernier), le nom départage les ex æquo. */
+export function parDerniereUtilisation(a: SkillApercu, b: SkillApercu): number {
+  const ja = a.utiliseJours ?? Infinity;
+  const jb = b.utiliseJours ?? Infinity;
+  return ja === jb ? a.nom.localeCompare(b.nom, "fr") : ja - jb;
+}
 
 /** Un skill du catalogue, pas encore installé : la fiche dit ce qu'il fait, sa
  *  source, et son sujet — demandé seulement quand il manque. */

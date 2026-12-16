@@ -8,9 +8,12 @@
 // à son origine. « ‹ » et Échap reviennent, comme sur tout l'aperçu. Données de l'aperçu.
 // Les gestes qui effacent — remettre le texte d'origine, désinstaller — se demandent
 // sur place (DESIGN-EPURE §24), comme le retrait d'un provider.
+// La grille aux bonnes dimensions (§24, lot 3) : dernière utilisation d'abord, maisons
+// qui se replient (Boutique, Intégrés), 50 tuiles à la fois, et l'en-tête — recherche et
+// pastilles — fixe en haut de la fenêtre pendant que les tuiles défilent.
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Search, Upload } from "lucide-react";
+import { ChevronRight, Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -28,13 +31,17 @@ import {
   SKILLS_INSTALLES,
   cleActif,
   cleRetire,
+  depuis,
   nomSujet,
+  parDerniereUtilisation,
   type SkillApercu,
 } from "./donnees-ajouts";
 
 const TOTAL = 236;
+/** Une grille de 236 objets se parcourt par 50 tuiles : la suite se demande d'un clic. */
+const PAR_PAGE = 50;
 /** L'état partagé de la page : ce qu'une ligne retient sous sa clé. */
-type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string | boolean): void };
+type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string | boolean | number): void };
 type PorteVers = (id: string) => { id: string; porte: () => void };
 
 // L'étiquette, la recherche et le filtre en pastille servent aussi à la grille de
@@ -186,17 +193,82 @@ function Tuile({ skill, actif, surOuverture }: { skill: SkillApercu; actif: bool
   );
 }
 
-/** Des tuiles rangées en sections — une par maison quand on montre « Tout » : l'étiquette
- *  de la section, puis ses tuiles en colonnes automatiques. Une seule maison à l'écran
- *  (une pastille) : pas d'étiquette, la pastille la dit déjà. Sert aux skills et aux
- *  providers : une seule forme pour les deux grilles. */
+/** L'en-tête d'une grille — sa recherche, son compte, « Upload », puis ses filtres —
+ *  reste en haut de la fenêtre pendant que les tuiles défilent (DESIGN-EPURE §24). Il
+ *  prend toute la largeur de la colonne, marge intérieure de la page comprise. */
+export function EnTeteGrille({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky top-0 z-10 -mx-5 -mt-4 border-b border-border bg-card px-5 pt-4 pb-3 sm:-mx-6 sm:px-6">
+      {children}
+    </div>
+  );
+}
+
+/** Une section de la grille : sous « Tout », sa maison — l'étiquette se replie d'un clic —
+ *  puis ses tuiles en colonnes automatiques ; au-delà de la limite, un bouton montre la
+ *  suite. Une seule maison à l'écran (une pastille) : pas d'étiquette, la pastille la dit
+ *  déjà. Sert aux skills et aux providers : une seule forme pour les deux grilles. */
+type SectionTuiles = {
+  nom: string;
+  tuiles: ReactNode[];
+  /** Sous « Tout » : la maison est repliée sur son étiquette. */
+  plie?: boolean;
+  surPliage?: () => void;
+  /** Combien de tuiles sont montrées ; le reste se demande. */
+  limite?: number;
+  surPlus?: () => void;
+};
+
+function SectionGrille({ section, titres }: { section: SectionTuiles; titres: boolean }) {
+  const repliable = titres && section.surPliage !== undefined;
+  const plie = repliable && section.plie === true;
+  const montrees = section.limite === undefined ? section.tuiles : section.tuiles.slice(0, section.limite);
+  const reste = section.tuiles.length - montrees.length;
+  return (
+    <section>
+      {titres &&
+        (repliable ? (
+          <button
+            type="button"
+            aria-expanded={!plie}
+            onClick={section.surPliage}
+            className="mb-3 flex cursor-pointer items-center gap-1 rounded-md outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <ChevronRight
+              aria-hidden="true"
+              className={`size-4 text-muted-foreground transition-transform ${plie ? "" : "rotate-90"}`}
+            />
+            <span className={ETIQUETTE}>{section.nom}</span>
+          </button>
+        ) : (
+          <p className={`${ETIQUETTE} mb-3`}>{section.nom}</p>
+        ))}
+      {!plie && (
+        <div
+          role="listbox"
+          aria-label={section.nom}
+          className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]"
+        >
+          {montrees}
+        </div>
+      )}
+      {!plie && reste > 0 && (
+        <Button variant="outline" size="sm" className="mt-4" onClick={section.surPlus}>
+          Afficher plus
+          <span className="tabular-nums text-muted-foreground">({reste})</span>
+        </Button>
+      )}
+    </section>
+  );
+}
+
 export function SectionsTuiles({
   titres,
   sections,
   vide,
 }: {
   titres: boolean;
-  sections: { nom: string; tuiles: ReactNode[] }[];
+  sections: SectionTuiles[];
   vide: string;
 }) {
   const remplies = sections.filter((section) => section.tuiles.length > 0);
@@ -204,19 +276,46 @@ export function SectionsTuiles({
   return (
     <div className="space-y-6">
       {remplies.map((section) => (
-        <section key={section.nom}>
-          {titres && <p className={`${ETIQUETTE} mb-3`}>{section.nom}</p>}
-          <div
-            role="listbox"
-            aria-label={section.nom}
-            className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]"
-          >
-            {section.tuiles}
-          </div>
-        </section>
+        <SectionGrille key={section.nom} section={section} titres={titres} />
       ))}
     </div>
   );
+}
+
+/** Les deux clés de la grille des skills, dans l'état de la page : une maison dépliée
+ *  (Boutique et Intégrés partent repliées), et combien de tuiles elle montre. Aller voir
+ *  une fiche et revenir les rend telles quelles. */
+export const cleDepliee = (maison: string) => `skills:deplie:${maison}`;
+export const cleLimite = (maison: string) => `skills:limite:${maison}`;
+
+/** Une maison de la grille des skills : ses tuiles dans l'ordre de la grille, son pli
+ *  (Boutique et Intégrés partent repliées), et sa limite de 50 tuiles. */
+function sectionSkill(
+  maison: (typeof ORIGINES)[number],
+  visibles: SkillApercu[],
+  etat: EtatPartage,
+  porteVers: PorteVers
+) {
+  const plie = maison.replie && etat.lire(cleDepliee(maison.cle)) !== true;
+  const limite = (etat.lire(cleLimite(maison.cle)) as number | undefined) ?? PAR_PAGE;
+  return {
+    nom: maison.nom,
+    tuiles: visibles
+      .filter((s) => s.origine === maison.cle)
+      .map((s) => (
+        <Tuile
+          key={s.nom}
+          skill={s}
+          actif={(etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif}
+          surOuverture={() => porteVers(`skills:fiche:${s.nom}`).porte()}
+        />
+      )),
+    plie,
+    // Repliée, le clic la déplie ; dépliée, le clic la replie.
+    surPliage: () => etat.changer(cleDepliee(maison.cle), plie),
+    limite,
+    surPlus: () => etat.changer(cleLimite(maison.cle), limite + PAR_PAGE),
+  };
 }
 
 /** La grille des skills : l'entrée même — recherche, compte, « Upload » en haut à
@@ -230,12 +329,14 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
 
   const visibles = useMemo(() => {
     const terme = normaliser(recherche);
-    return SKILLS_INSTALLES.filter((s) => !desinstalle(etat, s)).filter(
-      (s) =>
-        (origine === "Toutes" || s.origine === origine) &&
-        (sujet === "Toutes" || s.categorie === sujet) &&
-        (!terme || normaliser(`${s.nom} ${s.resume} ${s.categorie}`).includes(terme))
-    );
+    return SKILLS_INSTALLES.filter((s) => !desinstalle(etat, s))
+      .filter(
+        (s) =>
+          (origine === "Toutes" || s.origine === origine) &&
+          (sujet === "Toutes" || s.categorie === sujet) &&
+          (!terme || normaliser(`${s.nom} ${s.resume} ${s.categorie}`).includes(terme))
+      )
+      .sort(parDerniereUtilisation);
   }, [recherche, origine, sujet, etat]);
 
   /** Les sujets de l'échantillon, par volume réel. */
@@ -246,71 +347,61 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
 
   return (
     <div>
-      <div className="flex items-center gap-4">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Nom ou sujet d'un skill"
-            aria-label="Rechercher un skill"
-            className="h-10 border-border bg-background pl-9 text-sm"
-          />
-        </div>
-        <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-          {visibles.length} affichés · {TOTAL - partis(etat)} installés
-        </span>
-        <Button
-          id="porte-skills:decouvrir"
-          variant="outline"
-          size="sm"
-          onClick={() => porteVers("skills:decouvrir").porte()}
-        >
-          <Upload aria-hidden="true" className="size-3.5" />
-          Upload
-        </Button>
-      </div>
-
-      <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
-          <Filtre nom="Tout" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => setOrigine("Toutes")} />
-          {ORIGINES.map((o) => (
-            <Filtre
-              key={o.cle}
-              nom={o.nom}
-              compte={volume(etat, o)}
-              enCours={origine === o.cle}
-              surChoix={() => setOrigine(o.cle)}
+      <EnTeteGrille>
+        <div className="flex items-center gap-4">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             />
-          ))}
+            <Input
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Nom ou sujet d'un skill"
+              aria-label="Rechercher un skill"
+              className="h-10 border-border bg-background pl-9 text-sm"
+            />
+          </div>
+          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
+            {visibles.length} affichés · {TOTAL - partis(etat)} installés
+          </span>
+          <Button
+            id="porte-skills:decouvrir"
+            variant="outline"
+            size="sm"
+            onClick={() => porteVers("skills:decouvrir").porte()}
+          >
+            <Upload aria-hidden="true" className="size-3.5" />
+            Upload
+          </Button>
         </div>
-        <div className="flex items-center gap-2">
-          <span className={ETIQUETTE}>Sujet</span>
-          <MenuSujet valeur={sujet} sujets={sujets} surChoix={setSujet} />
-        </div>
-      </div>
 
-      <div className="mt-7">
+        <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
+            <Filtre nom="Tout" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => setOrigine("Toutes")} />
+            {ORIGINES.map((o) => (
+              <Filtre
+                key={o.cle}
+                nom={o.nom}
+                compte={volume(etat, o)}
+                enCours={origine === o.cle}
+                surChoix={() => setOrigine(o.cle)}
+              />
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={ETIQUETTE}>Sujet</span>
+            <MenuSujet valeur={sujet} sujets={sujets} surChoix={setSujet} />
+          </div>
+        </div>
+      </EnTeteGrille>
+
+      <div className="mt-4">
         <SectionsTuiles
           titres={origine === "Toutes"}
           vide="Aucun skill ne répond."
-          sections={ORIGINES.map((maison) => ({
-            nom: maison.nom,
-            tuiles: visibles
-              .filter((s) => s.origine === maison.cle)
-              .map((s) => (
-                <Tuile
-                  key={s.nom}
-                  skill={s}
-                  actif={(etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif}
-                  surOuverture={() => porteVers(`skills:fiche:${s.nom}`).porte()}
-                />
-              )),
-          }))}
+          sections={ORIGINES.map((maison) => sectionSkill(maison, visibles, etat, porteVers))}
         />
       </div>
     </div>
@@ -491,7 +582,7 @@ export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & Outils
     ["Source", skill.projet ? `Par projet — ${skill.projet}` : (maison?.source ?? skill.origine)],
     ["Sujet", nomSujet(skill.categorie)],
     ["Dossier", skill.dossier],
-    ["Dernière utilisation", skill.utilise],
+    ["Dernière utilisation", depuis(skill.utiliseJours)],
   ] as const;
   const actif = (outils.etat.lire(cleActif(skill.nom)) as boolean | undefined) ?? skill.actif;
   return (

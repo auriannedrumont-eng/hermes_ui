@@ -1809,8 +1809,10 @@ export default function ParametresApercu() {
 
   return (
     <main className="min-h-screen bg-background p-6">
+      {/* `overflow-clip` plutôt que `overflow-hidden` : un ancêtre `hidden` devient le
+          conteneur de défilement du `sticky` et l'en-tête des grilles ne se fixe plus. */}
       <div
-        className={`mx-auto flex min-h-[820px] w-full overflow-hidden rounded-r-[22px] border border-border bg-card shadow-2xl ${pageLarge ? "max-w-[1600px]" : "max-w-[860px]"}`}
+        className={`mx-auto flex min-h-[820px] w-full overflow-clip rounded-r-[22px] border border-border bg-card shadow-2xl ${pageLarge ? "max-w-[1600px]" : "max-w-[860px]"}`}
       >
         <RailParametres entree={entree} choisir={choisirEntree} />
 

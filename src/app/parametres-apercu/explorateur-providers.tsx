@@ -56,7 +56,7 @@ import {
   type Pilotes,
   type ServiceDonnees,
 } from "./donnees-providers";
-import { Confirmation, ETIQUETTE, Filtre, Refus, SectionsTuiles, normaliser } from "./explorateur-skills";
+import { Confirmation, ETIQUETTE, EnTeteGrille, Filtre, Refus, SectionsTuiles, normaliser } from "./explorateur-skills";
 
 type PorteVers = (id: string) => { id: string; porte: () => void };
 /** Ce qu'une fiche reçoit : l'état de la page, la note du bas du volet. */
@@ -115,8 +115,9 @@ function Section({ libelle, children }: { libelle: string; children: ReactNode }
 
 // ── La grille ────────────────────────────────────────────────────────────────────
 
-/** Une tuile : le nom, ce que c'est, son état en mots — l'exception en couleur. Elle est
- *  une porte : le « ‹ Retour » lui rend le focus. */
+/** Une tuile : le nom, puis son état en mots — l'exception en couleur (DESIGN-EPURE §24 :
+ *  « nom et état » ; ce que c'est se lit sur la fiche). Elle est une porte : le
+ *  « ‹ Retour » lui rend le focus. */
 function Tuile({ id, objet, surOuverture }: { id: string; objet: ObjetVu; surOuverture: () => void }) {
   return (
     <button
@@ -128,13 +129,8 @@ function Tuile({ id, objet, surOuverture }: { id: string; objet: ObjetVu; surOuv
       className="cursor-pointer rounded-lg border border-border px-4 py-3 text-left transition-colors hover:border-foreground/25 hover:bg-foreground/[3%]"
     >
       <span className="block truncate text-sm font-medium">{objet.donnees.nom}</span>
-      {objet.donnees.resume && (
-        <span className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">
-          {objet.donnees.resume}
-        </span>
-      )}
       <span
-        className={`mt-2 block text-[12.5px] ${objet.exception ? COULEUR_EXCEPTION[objet.exception] : ""}`}
+        className={`mt-1.5 block text-[12.5px] ${objet.exception ? COULEUR_EXCEPTION[objet.exception] : ""}`}
       >
         {objet.mots}
       </span>
@@ -158,54 +154,56 @@ export function GrilleProviders({ etat, porteVers }: { etat: EtatPartage; porteV
 
   return (
     <div>
-      <div className="flex items-center gap-4">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Nom d'un fournisseur, d'un service…"
-            aria-label="Rechercher dans Providers"
-            className="h-10 border-border bg-background pl-9 text-sm"
-          />
+      <EnTeteGrille>
+        <div className="flex items-center gap-4">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Nom d'un fournisseur, d'un service…"
+              aria-label="Rechercher dans Providers"
+              className="h-10 border-border bg-background pl-9 text-sm"
+            />
+          </div>
+          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
+            {visibles.length} affichés · {objets.length} au total
+          </span>
+          <Button
+            id="porte-providers:upload"
+            variant="outline"
+            size="sm"
+            onClick={() => porteVers("providers:upload").porte()}
+          >
+            <Upload aria-hidden="true" className="size-3.5" />
+            Upload
+          </Button>
         </div>
-        <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-          {visibles.length} affichés · {objets.length} au total
-        </span>
-        <Button
-          id="porte-providers:upload"
-          variant="outline"
-          size="sm"
-          onClick={() => porteVers("providers:upload").porte()}
-        >
-          <Upload aria-hidden="true" className="size-3.5" />
-          Upload
-        </Button>
-      </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
-        <Filtre
-          nom="Tout"
-          compte={objets.length}
-          enCours={affichage === "Toutes"}
-          surChoix={() => etat.changer(K.afficher, "Toutes")}
-        />
-        {FAMILLES.map((famille) => (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
           <Filtre
-            key={famille.cle}
-            nom={famille.nom}
-            compte={objets.filter((objet) => objet.donnees.famille === famille.cle).length}
-            enCours={affichage === famille.cle}
-            surChoix={() => etat.changer(K.afficher, famille.cle)}
+            nom="Tout"
+            compte={objets.length}
+            enCours={affichage === "Toutes"}
+            surChoix={() => etat.changer(K.afficher, "Toutes")}
           />
-        ))}
-      </div>
+          {FAMILLES.map((famille) => (
+            <Filtre
+              key={famille.cle}
+              nom={famille.nom}
+              compte={objets.filter((objet) => objet.donnees.famille === famille.cle).length}
+              enCours={affichage === famille.cle}
+              surChoix={() => etat.changer(K.afficher, famille.cle)}
+            />
+          ))}
+        </div>
+      </EnTeteGrille>
 
-      <div className="mt-7">
+      <div className="mt-4">
         {/* « Tout » range les objets par maison, en sections ; une pastille n'en laisse qu'une. */}
         <SectionsTuiles
           titres={affichage === "Toutes"}
