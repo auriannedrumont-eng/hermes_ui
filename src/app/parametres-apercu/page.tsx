@@ -1320,6 +1320,9 @@ function RailParametres({ entree, choisir }: { entree: string; choisir: (id: str
 function SelecteurSections({ entree, choisir }: { entree: string; choisir: (id: string) => void }) {
   return (
     <div className="mb-5 sm:hidden">
+      {/* Le mot que le rail porte en tête de ses entrées : sans lui, à l'étroit, on ne
+          sait plus qu'on est dans les Paramètres. */}
+      <p className="mb-1.5 text-[12.5px] font-medium tracking-wide text-muted-foreground uppercase">Paramètres</p>
       <Select value={entree} onValueChange={choisir}>
         <SelectTrigger className="w-full" aria-label="Section des paramètres">
           <SelectValue />
