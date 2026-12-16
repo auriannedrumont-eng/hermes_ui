@@ -89,8 +89,25 @@ export const cleActif = (nom: string) => `skills:actif:${nom}`;
 /** La clé d'un skill désinstallé depuis l'aperçu : sa tuile part, les comptes baissent. */
 export const cleRetire = (nom: string) => `skills:retire:${nom}`;
 
-/** Le nom d'un sujet à l'écran ; « Sans catégorie » est la clé des skills qui n'en ont pas. */
-export const nomSujet = (cle: string) => (cle === "Sans catégorie" ? "Sans sujet" : cle);
+/** Les sujets à l'écran — le mot de l'utilisatrice, jamais la clé du dossier (DESIGN-EPURE
+ *  §24, lot 4 : « Sujet : productivity », « mlops »). Les clés des données ne changent pas. */
+export const NOMS_SUJETS: Record<string, string> = {
+  "software-development": "Développement logiciel",
+  productivity: "Productivité",
+  creative: "Créatif",
+  research: "Recherche",
+  mlops: "IA et modèles",
+  meta: "Agent et skills",
+  github: "GitHub",
+  media: "Médias",
+  web: "Web",
+  "note-taking": "Prise de notes",
+  "Sans catégorie": "Sans sujet",
+};
+
+/** Le nom d'un sujet à l'écran ; « Sans catégorie » (sans sujet) a le sien, une clé
+ *  inconnue se dit telle quelle. */
+export const nomSujet = (cle: string) => NOMS_SUJETS[cle] ?? cle;
 
 /** La dernière utilisation en mots — « jamais », « hier », « il y a 3 semaines ». */
 export function depuis(jours: number | null): string {
@@ -141,7 +158,7 @@ function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
         lignes: [
           { kind: "valeur", nom: "Source", valeur: c.source },
           c.categorie
-            ? { kind: "valeur", nom: "Sujet", valeur: c.categorie }
+            ? { kind: "valeur", nom: "Sujet", valeur: nomSujet(c.categorie) }
             : {
                 kind: "choix",
                 nom: "Sujet",

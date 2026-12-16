@@ -116,15 +116,14 @@ function Section({ libelle, children }: { libelle: string; children: ReactNode }
 // ── La grille ────────────────────────────────────────────────────────────────────
 
 /** Une tuile : le nom, puis son état en mots — l'exception en couleur (DESIGN-EPURE §24 :
- *  « nom et état » ; ce que c'est se lit sur la fiche). Elle est une porte : le
- *  « ‹ Retour » lui rend le focus. */
+ *  « nom et état » ; ce que c'est se lit sur la fiche). C'est un BOUTON, pas une « option »
+ *  (lot 4), qui porte l'id de sa porte : le « ‹ Retour » lui rend le focus. */
 function Tuile({ id, objet, surOuverture }: { id: string; objet: ObjetVu; surOuverture: () => void }) {
   return (
     <button
       type="button"
       id={id}
-      role="option"
-      aria-selected={false}
+      data-tuile={objet.donnees.id}
       onClick={surOuverture}
       className="cursor-pointer rounded-lg border border-border px-4 py-3 text-left transition-colors hover:border-foreground/25 hover:bg-foreground/[3%]"
     >

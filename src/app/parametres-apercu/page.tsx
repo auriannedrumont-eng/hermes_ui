@@ -42,7 +42,9 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -1312,6 +1314,40 @@ function RailParametres({ entree, choisir }: { entree: string; choisir: (id: str
   );
 }
 
+/** Sous 640 px le rail n'a pas la place et disparaît : ce menu tient sa place, en haut du
+ *  contenu (DESIGN-EPURE §24, lot 4 — « rien ne le remplace »). Sur les écrans plus larges
+ *  le rail est là, le menu ne se montre pas. */
+function SelecteurSections({ entree, choisir }: { entree: string; choisir: (id: string) => void }) {
+  return (
+    <div className="mb-5 sm:hidden">
+      <Select value={entree} onValueChange={choisir}>
+        <SelectTrigger className="w-full" aria-label="Section des paramètres">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={HERMES.id}>{HERMES.label}</SelectItem>
+          <SelectGroup>
+            <SelectLabel>Upload</SelectLabel>
+            {AJOUTS.map((entreeDuRail) => (
+              <SelectItem key={entreeDuRail.id} value={entreeDuRail.id}>
+                {entreeDuRail.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+          <SelectGroup>
+            <SelectLabel>Application</SelectLabel>
+            {APPLICATION.map((entreeDuRail) => (
+              <SelectItem key={entreeDuRail.id} value={entreeDuRail.id}>
+                {entreeDuRail.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 /** Ce qui attend et les renvois se disent ici, jamais sur une ligne. */
 function NotesVolet({ attente, note }: { attente: Partial<Record<Effet, string[]>>; note: string | null }) {
   const attenteAffichee = (Object.keys(EFFETS) as Effet[]).filter(
@@ -1818,6 +1854,7 @@ export default function ParametresApercu() {
 
         {/* L'entrée ouverte — ou l'écran ouvert, à la place de la liste */}
         <div className={`min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px] ${pageLarge ? "sm:px-6" : ""}`}>
+          <SelecteurSections entree={entree} choisir={choisirEntree} />
           {ecranOuvert ? (
             <section aria-labelledby="titre-ecran">
               <button

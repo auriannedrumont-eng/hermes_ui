@@ -163,7 +163,7 @@ function MenuSujet({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="Toutes">Tout</SelectItem>
+        <SelectItem value="Toutes">Tous les sujets</SelectItem>
         {sujets.map((s) => (
           <SelectItem key={s} value={s}>
             {nomSujet(s)}
@@ -174,13 +174,16 @@ function MenuSujet({
   );
 }
 
-/** Une tuile : le nom du skill, ce qu'il fait, « désactivé » en couleur d'exception. */
+/** Une tuile : le nom du skill, ce qu'il fait, « désactivé » en couleur d'exception. Elle
+ *  est un BOUTON (DESIGN-EPURE §24, lot 4) : ni « option, non sélectionnée » à un lecteur
+ *  d'écran ni flèches promises par une liste fausse ; et elle porte l'id de sa porte, pour
+ *  que le « ‹ Retour » de la fiche lui rende le focus. */
 function Tuile({ skill, actif, surOuverture }: { skill: SkillApercu; actif: boolean; surOuverture: () => void }) {
   return (
     <button
       type="button"
-      role="option"
-      aria-selected={false}
+      id={`porte-skills:fiche:${skill.nom}`}
+      data-tuile={skill.nom}
       onClick={surOuverture}
       className="cursor-pointer rounded-lg border border-border px-4 py-3 text-left transition-colors hover:border-foreground/25 hover:bg-foreground/[3%]"
     >
@@ -228,29 +231,25 @@ function SectionGrille({ section, titres }: { section: SectionTuiles; titres: bo
     <section>
       {titres &&
         (repliable ? (
-          <button
-            type="button"
-            aria-expanded={!plie}
-            onClick={section.surPliage}
-            className="mb-3 flex cursor-pointer items-center gap-1 rounded-md outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            <ChevronRight
-              aria-hidden="true"
-              className={`size-4 text-muted-foreground transition-transform ${plie ? "" : "rotate-90"}`}
-            />
-            <span className={ETIQUETTE}>{section.nom}</span>
-          </button>
+          <h2 className="mb-3">
+            <button
+              type="button"
+              aria-expanded={!plie}
+              onClick={section.surPliage}
+              className="flex cursor-pointer items-center gap-1 rounded-md outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <ChevronRight
+                aria-hidden="true"
+                className={`size-4 text-muted-foreground transition-transform ${plie ? "" : "rotate-90"}`}
+              />
+              <span className={ETIQUETTE}>{section.nom}</span>
+            </button>
+          </h2>
         ) : (
-          <p className={`${ETIQUETTE} mb-3`}>{section.nom}</p>
+          <h2 className={`${ETIQUETTE} mb-3`}>{section.nom}</h2>
         ))}
       {!plie && (
-        <div
-          role="listbox"
-          aria-label={section.nom}
-          className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]"
-        >
-          {montrees}
-        </div>
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">{montrees}</div>
       )}
       {!plie && reste > 0 && (
         <Button variant="outline" size="sm" className="mt-4" onClick={section.surPlus}>
@@ -339,7 +338,7 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
         (s) =>
           (origine === "Toutes" || s.origine === origine) &&
           (sujet === "Toutes" || s.categorie === sujet) &&
-          (!terme || normaliser(`${s.nom} ${s.resume} ${s.categorie}`).includes(terme))
+          (!terme || normaliser(`${s.nom} ${s.resume} ${s.categorie} ${nomSujet(s.categorie)}`).includes(terme))
       )
       .sort(parDerniereUtilisation);
   }, [recherche, origine, sujet, etat]);
