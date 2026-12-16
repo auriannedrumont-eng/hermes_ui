@@ -282,6 +282,9 @@ export function SectionsTuiles({
   );
 }
 
+/** Un filtre en cours — une recherche tapée ou un sujet choisi : la grille déplie tout. */
+const filtreEnCours = (recherche: string, sujet: string) => recherche.trim() !== "" || sujet !== "Toutes";
+
 /** Les deux clés de la grille des skills, dans l'état de la page : une maison dépliée
  *  (Boutique et Intégrés partent repliées), et combien de tuiles elle montre. Aller voir
  *  une fiche et revenir les rend telles quelles. */
@@ -289,14 +292,16 @@ export const cleDepliee = (maison: string) => `skills:deplie:${maison}`;
 export const cleLimite = (maison: string) => `skills:limite:${maison}`;
 
 /** Une maison de la grille des skills : ses tuiles dans l'ordre de la grille, son pli
- *  (Boutique et Intégrés partent repliées), et sa limite de 50 tuiles. */
+ *  (Boutique et Intégrés partent repliées), et sa limite de 50 tuiles. Un filtre en
+ *  cours (recherche ou sujet) déplie tout : une maison repliée cacherait ce qu'il trouve. */
 function sectionSkill(
   maison: (typeof ORIGINES)[number],
   visibles: SkillApercu[],
   etat: EtatPartage,
-  porteVers: PorteVers
+  porteVers: PorteVers,
+  filtre: boolean
 ) {
-  const plie = maison.replie && etat.lire(cleDepliee(maison.cle)) !== true;
+  const plie = maison.replie && !filtre && etat.lire(cleDepliee(maison.cle)) !== true;
   const limite = (etat.lire(cleLimite(maison.cle)) as number | undefined) ?? PAR_PAGE;
   return {
     nom: maison.nom,
@@ -401,7 +406,9 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
         <SectionsTuiles
           titres={origine === "Toutes"}
           vide="Aucun skill ne répond."
-          sections={ORIGINES.map((maison) => sectionSkill(maison, visibles, etat, porteVers))}
+          sections={ORIGINES.map((maison) =>
+            sectionSkill(maison, visibles, etat, porteVers, filtreEnCours(recherche, sujet))
+          )}
         />
       </div>
     </div>
