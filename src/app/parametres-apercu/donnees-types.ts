@@ -129,11 +129,17 @@ export type EcranDonnee = {
   pied?: BoutonPied[];
 };
 
+/** Les écrans d'une entrée dont la grille EST l'entrée (Skills, DESIGN-EPURE §24) : une ligne de liens
+ *  à droite du titre, plus de liste devant la grille. `valeur` est l'exception — la seule en couleur. */
+export type LienEcran = { nom: string; valeur?: string; exception?: Exception; ecran: string };
+
 export type EntreeDonnees = {
   id: string;
   titre: string;
   /** Liste à plat (DESIGN-EPURE §6) : les réglages visibles sans clic, en groupes. */
   plat?: boolean;
+  /** Les autres écrans de l'entrée, sur la ligne du titre quand sa grille est l'entrée. */
+  liens?: LienEcran[];
   plis: PliDonnee[];
   ecrans: EcranDonnee[];
   /** Écrans restés « pas encore dessiné » : leur titre. */

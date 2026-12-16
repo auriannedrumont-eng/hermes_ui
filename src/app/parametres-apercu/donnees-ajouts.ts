@@ -8,10 +8,12 @@ import type { EcranDonnee, EntreeDonnees } from "./donnees-types";
 
 // ── Skills ────────────────────────────────────────────────────────────────
 // Arbre : Installed, Upload (ex-Discover), Create, Updates, Maintenance, Sources & bundles.
-// « Installés » range par ORIGINE (DESIGN-EPURE §16 et §17), et chaque skill
-// S'OUVRE sur sa fiche : le nom ouvre, l'interrupteur active — l'idiome du
-// panneau réel (zone d'ouverture, Switch hors du bouton). Une liste de 236
-// objets où l'on ne peut qu'allumer et éteindre ne sert à rien.
+// L'entrée s'ouvre sur sa GRILLE comme Providers — un seul chemin pour le même genre
+// d'entrée (DESIGN-EPURE §24) : « Upload » est la porte en haut à droite de la grille,
+// les autres écrans tiennent sur une ligne de liens à droite du titre. Plus de liste
+// devant 236 objets : « Installés » n'était qu'un clic de plus. Chaque tuile s'OUVRE
+// sur sa fiche (explorateur-skills.tsx). « Avancé » est un écran derrière son lien :
+// un pli sous soixante rangées de tuiles ne se trouve pas.
 
 /** Un skill installé de l'aperçu : sa fiche se dessine depuis cette ligne. */
 export type SkillApercu = {
@@ -139,45 +141,16 @@ function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
 export const SKILLS: EntreeDonnees = {
   id: "skills",
   titre: "Skills",
-  plat: true,
-  plis: [
-    {
-      id: "skills:gestion",
-      titre: "Gestion des skills",
-      valeur: "236 installés",
-      groupes: [
-        {
-          lignes: [
-            { kind: "porte", nom: "Installés", valeur: "236 skills", ecran: "skills:installes" },
-            { kind: "porte", nom: "Upload", ecran: "skills:decouvrir" },
-            { kind: "porte", nom: "Créer un skill", ecran: "skills:creer" },
-            { kind: "porte", nom: "Mises à jour", valeur: "1 disponible", exception: "action", ecran: "skills:mises-a-jour" },
-            { kind: "porte", nom: "Maintenance", valeur: "Tous les 7 jours", ecran: "skills:maintenance" },
-            { kind: "porte", nom: "Sources", valeur: "2 sources", ecran: "skills:sources" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "skills:avance",
-      titre: "Avancé",
-      valeur: "5 réglages experts",
-      avance: true,
-      // Clés réelles du moteur (skills.*) : nom, valeur par défaut et bornes
-      // viennent de sa configuration ; rien n'est inventé.
-      groupes: [
-        {
-          lignes: [
-            { kind: "interrupteur", nom: "Registre des modifications de skills", valeur: true, attend: "redemarrage" },
-            { kind: "compteur", nom: "Largeur des descriptions dans l'index (caractères)", valeur: 60, min: 60, max: 1024, attend: "session" },
-            { kind: "interrupteur", nom: "Variables remplacées dans les skills", valeur: true, attend: "redemarrage" },
-            { kind: "interrupteur", nom: "Commandes d'un skill exécutées à son chargement", valeur: false, attend: "redemarrage" },
-            { kind: "texte", nom: "Délai de chaque commande de skill (s)", valeur: "10", court: true, attend: "redemarrage" },
-          ],
-        },
-      ],
-    },
+  // La ligne du titre : les écrans autour de la grille, l'exception seule en couleur
+  // (le point orange du rail sur « Skills » dit « Mises à jour »).
+  liens: [
+    { nom: "Créer un skill", ecran: "skills:creer" },
+    { nom: "Mises à jour", valeur: "1 disponible", exception: "action", ecran: "skills:mises-a-jour" },
+    { nom: "Maintenance", ecran: "skills:maintenance" },
+    { nom: "Sources", ecran: "skills:sources" },
+    { nom: "Avancé", ecran: "skills:avance" },
   ],
+  plis: [],
   ecrans: [
     {
       id: "skills:decouvrir",
@@ -226,6 +199,23 @@ export const SKILLS: EntreeDonnees = {
       ],
     },
     ...CATALOGUE_SKILLS.map(ficheCatalogue),
+    {
+      id: "skills:avance",
+      titre: "Avancé",
+      // Clés réelles du moteur (skills.*) : nom, valeur par défaut et bornes
+      // viennent de sa configuration ; rien n'est inventé.
+      groupes: [
+        {
+          lignes: [
+            { kind: "interrupteur", nom: "Registre des modifications de skills", valeur: true, attend: "redemarrage" },
+            { kind: "compteur", nom: "Largeur des descriptions dans l'index (caractères)", valeur: 60, min: 60, max: 1024, attend: "session" },
+            { kind: "interrupteur", nom: "Variables remplacées dans les skills", valeur: true, attend: "redemarrage" },
+            { kind: "interrupteur", nom: "Commandes d'un skill exécutées à son chargement", valeur: false, attend: "redemarrage" },
+            { kind: "texte", nom: "Délai de chaque commande de skill (s)", valeur: "10", court: true, attend: "redemarrage" },
+          ],
+        },
+      ],
+    },
     {
       id: "skills:mises-a-jour",
       titre: "Mises à jour",

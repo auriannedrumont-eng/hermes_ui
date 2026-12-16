@@ -71,6 +71,7 @@ import type {
   EntreeDonnees,
   Exception,
   GroupeEcran,
+  LienEcran,
   LigneAjout,
   LigneEcran,
   PliDonnee,
@@ -148,8 +149,6 @@ const ECRANS_PAR_ID: Record<string, EcranDonnee> = Object.fromEntries(
 );
 const TITRE_ECRAN: Record<string, string> = {
   ...ECRANS_A_DESSINER,
-  // Les écrans dessinés par un composant, sans données : leur titre sert au « ‹ Retour ».
-  "skills:installes": "Skills installés",
   ...Object.fromEntries(ENTREES.flatMap((entree) => Object.entries(entree.ecransNonDessines))),
 };
 
@@ -1045,15 +1044,12 @@ function ecranProviders(id: string, outils: OutilsEntree): EcranRendu | null {
 }
 
 /** L'écran d'une entrée dessinée depuis ses données ; sans données, l'écran
- *  « pas encore dessiné ». Les skills installés et leur fiche sont dessinés par
- *  explorateur-skills.tsx (DESIGN-EPURE §20), les écrans de Providers par
- *  explorateur-providers.tsx (§22). */
+ *  « pas encore dessiné ». Les écrans de Providers et la fiche d'un skill sont dessinés
+ *  par leurs composants (explorateur-providers.tsx, §22 ; explorateur-skills.tsx, §20) ;
+ *  la grille des skills est l'entrée même (EntreeOuverte). */
 function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
   const providers = ecranProviders(id, outils);
   if (providers) return providers;
-  if (id === "skills:installes") {
-    return { titre: "Skills installés", corps: <GrilleSkills etat={outils.etat} porteVers={outils.porteVers} /> };
-  }
   if (id.startsWith("skills:fiche:")) {
     const skill = SKILLS_INSTALLES.find((s) => s.nom === id.slice("skills:fiche:".length));
     if (skill) {
@@ -1078,10 +1074,20 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
       ),
     };
   }
+  // Une entrée en page entière (Skills) ouvre ses écrans larges : les lignes et leurs
+  // commandes tiennent en 760 px, comme une fiche — dans le volet étroit, rien ne bouge.
   return {
     titre: donnee.titre,
-    corps: <EcranCorps ecran={donnee} {...outils} />,
-    pied: donnee.pied?.length ? <PiedEcran ecran={donnee} {...outils} /> : undefined,
+    corps: (
+      <div className="max-w-[760px] [&>*:first-child]:mt-0">
+        <EcranCorps ecran={donnee} {...outils} />
+        {donnee.pied?.length ? (
+          <div className="mt-6 flex items-center justify-end gap-2">
+            <PiedEcran ecran={donnee} {...outils} />
+          </div>
+        ) : null}
+      </div>
+    ),
   };
 }
 
@@ -1164,13 +1170,68 @@ function EntreeGenerique({ entree, pli, surPli, ...outils }: PropsEntree) {
   );
 }
 
-/** L'entrée ouverte, hors Hermes : Providers s'ouvre sur sa grille, en pleine largeur
- *  (DESIGN-EPURE §22) ; les autres entrées sont dessinées depuis leurs données. */
+/** Les entrées dont la GRILLE est l'entrée, en pleine largeur : Providers (DESIGN-EPURE §22)
+ *  et Skills (§24) — un seul chemin pour le même genre d'entrée. */
+const GRILLE_ENTREE: Record<string, typeof GrilleProviders> = { providers: GrilleProviders, skills: GrilleSkills };
+
+/** Le titre d'une entrée, et — quand sa grille est l'entrée — ses autres écrans sur une
+ *  ligne de liens, à droite (DESIGN-EPURE §24) : plus de liste devant la grille. */
+function EntreeTitre({ entree, porteVers }: { entree: EntreeDonnees; porteVers: OutilsEntree["porteVers"] }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
+      <h1 className="text-[19px] font-bold tracking-tight">{entree.titre}</h1>
+      {entree.liens && <LiensEcrans liens={entree.liens} titre={entree.titre} porteVers={porteVers} />}
+    </div>
+  );
+}
+
+/** Une ligne de liens : le nom de chaque écran, l'exception seule en couleur. Un lien est
+ *  une porte : le « ‹ Retour » lui rend le focus. */
+function LiensEcrans({
+  liens,
+  titre,
+  porteVers,
+}: {
+  liens: LienEcran[];
+  titre: string;
+  porteVers: OutilsEntree["porteVers"];
+}) {
+  return (
+    <nav aria-label={`Autres écrans de ${titre}`} className="flex flex-wrap items-baseline gap-x-1 gap-y-1">
+      {liens.map((lien, i) => (
+        <Fragment key={lien.ecran}>
+          {i > 0 && (
+            <span aria-hidden="true" className="text-[12.5px] text-muted-foreground/50">
+              ·
+            </span>
+          )}
+          <button
+            type="button"
+            id={`porte-${lien.ecran}`}
+            onClick={() => porteVers(lien.ecran).porte()}
+            className="cursor-pointer rounded-md px-1.5 py-0.5 text-[12.5px] text-muted-foreground outline-none transition-colors hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            {lien.nom}
+            {lien.valeur && (
+              <span className={`ml-1.5 ${lien.exception ? COULEUR_EXCEPTION[lien.exception] : ""}`}>
+                {lien.valeur}
+              </span>
+            )}
+          </button>
+        </Fragment>
+      ))}
+    </nav>
+  );
+}
+
+/** L'entrée ouverte, hors Hermes : sa grille quand elle en a une, en pleine largeur
+ *  (GRILLE_ENTREE) ; sinon ses plis, ou sa liste à plat. */
 function EntreeOuverte(props: PropsEntree) {
-  if (props.entree.id === "providers") {
+  const Grille = GRILLE_ENTREE[props.entree.id];
+  if (Grille) {
     return (
       <div className="mt-4">
-        <GrilleProviders etat={props.etat} porteVers={props.porteVers} />
+        <Grille etat={props.etat} porteVers={props.porteVers} />
       </div>
     );
   }
@@ -1273,11 +1334,10 @@ function NotesVolet({ attente, note }: { attente: Partial<Record<Effet, string[]
 }
 
 /** Un navigateur de plusieurs centaines d'objets prend la page ; un écran de réglages
- *  reste dans le volet étroit. Providers est large d'un bout à l'autre : sa grille est
- *  l'entrée, puis ses fiches et « Upload » (DESIGN-EPURE §22). */
-function pageLargePour(ecran: string | null, entree: string): boolean {
-  if (entree === "providers") return true;
-  return ecran === "skills:installes" || (ecran !== null && ecran.startsWith("skills:fiche:"));
+ *  reste dans le volet étroit. Providers et Skills sont larges d'un bout à l'autre : la
+ *  grille est l'entrée, puis les fiches et les écrans autour (DESIGN-EPURE §22, §24). */
+function pageLargePour(entree: string): boolean {
+  return Boolean(GRILLE_ENTREE[entree]);
 }
 
 const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
@@ -1745,7 +1805,7 @@ export default function ParametresApercu() {
   }
 
   const ecranOuvert = ecran ? ecranRendu(ecran) : null;
-  const pageLarge = pageLargePour(ecran, entree);
+  const pageLarge = pageLargePour(entree);
 
   return (
     <main className="min-h-screen bg-background p-6">
@@ -2061,7 +2121,7 @@ export default function ParametresApercu() {
             </>
           ) : (
             <>
-              <h1 className="text-[19px] font-bold tracking-tight">{ENTREE_PAR_ID[entree].titre}</h1>
+              <EntreeTitre entree={ENTREE_PAR_ID[entree]} porteVers={porteVers} />
               <EntreeOuverte
                 entree={ENTREE_PAR_ID[entree]}
                 pli={pli}

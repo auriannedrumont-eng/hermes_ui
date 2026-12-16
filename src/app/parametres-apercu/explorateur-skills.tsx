@@ -1,15 +1,16 @@
 "use client";
 
 // Les skills installés, en DEUX TEMPS et pleine largeur (DESIGN-EPURE §20) — plus
-// de trois panneaux côte à côte. D'abord la GRILLE : une recherche, des filtres en
-// ligne (Afficher, Sujet), les skills en tuiles. Puis la FICHE du skill, un écran,
-// où son texte s'édite SUR PLACE et se remet à son origine. Chaque temps remplace le
-// précédent ; « ‹ » et Échap reviennent, comme sur tout l'aperçu. Données de l'aperçu.
+// de trois panneaux côte à côte. La GRILLE est l'ENTRÉE, comme celle de Providers —
+// un seul chemin pour le même genre d'entrée (§24) : même en-tête (recherche, compte,
+// « Upload » en haut à droite), les filtres en ligne (Afficher, Sujet), les skills en
+// tuiles. Puis la FICHE du skill, un écran, où son texte s'édite SUR PLACE et se remet
+// à son origine. « ‹ » et Échap reviennent, comme sur tout l'aperçu. Données de l'aperçu.
 // Les gestes qui effacent — remettre le texte d'origine, désinstaller — se demandent
 // sur place (DESIGN-EPURE §24), comme le retrait d'un provider.
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Search } from "lucide-react";
+import { Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -218,8 +219,10 @@ export function SectionsTuiles({
   );
 }
 
-/** La grille des skills : recherche, filtres en ligne, tuiles sur toute la largeur —
- *  en sections par maison sous « Tout ». */
+/** La grille des skills : l'entrée même — recherche, compte, « Upload » en haut à
+ *  droite (la porte des ajouts), filtres en ligne, tuiles sur toute la largeur, en
+ *  sections par maison sous « Tout ». Une grille d'ENTRÉE ne prend pas le focus pour
+ *  sa recherche : à l'ouverture, le focus reste au rail. */
 export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers: PorteVers }) {
   const [recherche, setRecherche] = useState("");
   const [origine, setOrigine] = useState("Toutes");
@@ -250,7 +253,6 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
-            autoFocus
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
             placeholder="Nom ou sujet d'un skill"
@@ -261,6 +263,15 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
         <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
           {visibles.length} affichés · {TOTAL - partis(etat)} installés
         </span>
+        <Button
+          id="porte-skills:upload"
+          variant="outline"
+          size="sm"
+          onClick={() => porteVers("skills:decouvrir").porte()}
+        >
+          <Upload aria-hidden="true" className="size-3.5" />
+          Upload
+        </Button>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-3">
