@@ -1061,7 +1061,7 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
         titre: skill.nom,
         corps: (
           <div className="max-w-[760px]">
-            <FicheSkill skill={skill} etat={outils.etat} confirmer={outils.confirmer} />
+            <FicheSkill skill={skill} etat={outils.etat} confirmer={outils.confirmer} fermer={outils.fermer} />
           </div>
         ),
       };

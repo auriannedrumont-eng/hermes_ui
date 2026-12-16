@@ -5,6 +5,8 @@
 // ligne (Afficher, Sujet), les skills en tuiles. Puis la FICHE du skill, un écran,
 // où son texte s'édite SUR PLACE et se remet à son origine. Chaque temps remplace le
 // précédent ; « ‹ » et Échap reviennent, comme sur tout l'aperçu. Données de l'aperçu.
+// Les gestes qui effacent — remettre le texte d'origine, désinstaller — se demandent
+// sur place (DESIGN-EPURE §24), comme le retrait d'un provider.
 
 import { useMemo, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
@@ -24,6 +26,7 @@ import {
   ORIGINES,
   SKILLS_INSTALLES,
   cleActif,
+  cleRetire,
   nomSujet,
   type SkillApercu,
 } from "./donnees-ajouts";
@@ -59,6 +62,53 @@ function texteSkill(s: SkillApercu): string {
 }
 
 export const ETIQUETTE = "text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
+
+/** Un geste qui efface se demande sur place : la question, puis « Annuler » et le geste.
+ *  Sert aux skills et aux providers (le retrait d'un objet, d'une clé). */
+export function Confirmation({
+  message,
+  libelle,
+  surAnnulation,
+  surConfirmation,
+}: {
+  message: string;
+  libelle: string;
+  surAnnulation: () => void;
+  surConfirmation: () => void;
+}) {
+  return (
+    <>
+      <span className="min-w-0 flex-1 text-[12.5px]">{message}</span>
+      <Button variant="outline" size="sm" onClick={surAnnulation}>
+        Annuler
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+        onClick={surConfirmation}
+      >
+        {libelle}
+      </Button>
+    </>
+  );
+}
+
+/** Un refus sous un champ d'ajout : le mot de l'exception, dans sa couleur. */
+export function Refus({ texte }: { texte: string }) {
+  return <li className="-mx-2 px-2 text-[12.5px] text-destructive">{texte}</li>;
+}
+
+/** Un skill désinstallé depuis l'aperçu n'est plus dans la grille. */
+const desinstalle = (etat: EtatPartage, s: SkillApercu) => etat.lire(cleRetire(s.nom)) === true;
+
+/** Combien de skills sont partis : le compte « installés » en tient compte. */
+const partis = (etat: EtatPartage) => SKILLS_INSTALLES.filter((s) => desinstalle(etat, s)).length;
+
+/** Le volume d'une maison à l'écran : son compte réel, diminué de ses désinstallations. */
+function volume(etat: EtatPartage, maison: { cle: string; compte: number }): number {
+  return maison.compte - SKILLS_INSTALLES.filter((s) => s.origine === maison.cle && desinstalle(etat, s)).length;
+}
 
 /** Un filtre en pastille : un nom, son volume ; celui en cours prend la teinte de la marque. */
 export function Filtre({
@@ -177,13 +227,13 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
 
   const visibles = useMemo(() => {
     const terme = normaliser(recherche);
-    return SKILLS_INSTALLES.filter(
+    return SKILLS_INSTALLES.filter((s) => !desinstalle(etat, s)).filter(
       (s) =>
         (origine === "Toutes" || s.origine === origine) &&
         (sujet === "Toutes" || s.categorie === sujet) &&
         (!terme || normaliser(`${s.nom} ${s.resume} ${s.categorie}`).includes(terme))
     );
-  }, [recherche, origine, sujet]);
+  }, [recherche, origine, sujet, etat]);
 
   /** Les sujets de l'échantillon, par volume réel. */
   const sujets = useMemo(() => {
@@ -209,19 +259,19 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
           />
         </div>
         <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-          {visibles.length} affichés · {TOTAL} installés
+          {visibles.length} affichés · {TOTAL - partis(etat)} installés
         </span>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
-          <Filtre nom="Tout" compte={TOTAL} enCours={origine === "Toutes"} surChoix={() => setOrigine("Toutes")} />
+          <Filtre nom="Tout" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => setOrigine("Toutes")} />
           {ORIGINES.map((o) => (
             <Filtre
               key={o.cle}
               nom={o.nom}
-              compte={o.compte}
+              compte={volume(etat, o)}
               enCours={origine === o.cle}
               surChoix={() => setOrigine(o.cle)}
             />
@@ -261,20 +311,20 @@ export function clesEditeur(nom: string) {
   return { texte: `skills:texte:${nom}`, brouillon: `skills:brouillon:${nom}` };
 }
 
-type OutilsSkill = { etat: EtatPartage; confirmer: (message: string) => void };
+/** Ce qu'une fiche de skill reçoit : l'état de la page, la note du bas du volet, et le
+ *  geste qui referme la fiche sur la grille. */
+type OutilsSkill = { etat: EtatPartage; confirmer: (message: string) => void; fermer: () => void };
 
-/** Le texte d'un skill, éditable SUR PLACE : le brouillon, son compte, et ses gestes —
- *  « Remettre d'origine » quand une origine existe et que le texte en diffère,
- *  « Annuler » et « Enregistrer » quand il y a à enregistrer. */
-function TexteSkill({ skill, etat, confirmer }: { skill: SkillApercu } & OutilsSkill) {
+/** Le texte d'un skill, éditable SUR PLACE : le brouillon, ses gestes (GestesTexte), et
+ *  la note du dernier geste — sous la zone, au ras des gestes, effacée à la frappe. */
+function TexteSkill({ skill, etat }: { skill: SkillApercu } & OutilsSkill) {
   const cles = clesEditeur(skill.nom);
   const originale = texteSkill(skill);
   const enregistre =
     (etat.lire(cles.texte) as string | undefined) ??
     (skill.modifie ? `${originale}\n\n${skill.modifie}` : originale);
   const brouillon = (etat.lire(cles.brouillon) as string | undefined) ?? enregistre;
-  const modifie = brouillon !== enregistre;
-  const remettrePossible = Boolean(skill.moteur || skill.origine === "Catalogue") && brouillon !== originale;
+  const [note, setNote] = useState<string | null>(null);
   return (
     <div className="mt-6 border-t border-border pt-6">
       <div className="flex items-baseline justify-between gap-3">
@@ -286,46 +336,137 @@ function TexteSkill({ skill, etat, confirmer }: { skill: SkillApercu } & OutilsS
       <Textarea
         id="texte-du-skill"
         value={brouillon}
-        onChange={(e) => etat.changer(cles.brouillon, e.target.value)}
+        onChange={(e) => {
+          etat.changer(cles.brouillon, e.target.value);
+          setNote(null);
+        }}
         spellCheck={false}
         className="mt-3 min-h-[320px] resize-y p-4 font-mono text-[12.5px] leading-relaxed"
       />
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[12.5px] text-muted-foreground tabular-nums">
-          {brouillon.split("\n").length} lignes · {brouillon.length} caractères
-          {modifie ? " · non enregistré" : ""}
-        </span>
-        <div className="flex flex-wrap gap-2.5">
-          {remettrePossible && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                etat.changer(cles.texte, originale);
-                etat.changer(cles.brouillon, originale);
-                confirmer(`Version d'origine de ${skill.nom} restaurée.`);
-              }}
-            >
-              Remettre d&apos;origine
-            </Button>
-          )}
-          {modifie && (
-            <Button variant="outline" onClick={() => etat.changer(cles.brouillon, enregistre)}>
-              Annuler
-            </Button>
-          )}
-          {modifie && (
-            <Button
-              variant="primary"
-              onClick={() => {
-                etat.changer(cles.texte, brouillon);
-                confirmer(`${skill.nom} enregistré — pris en compte à la prochaine conversation.`);
-              }}
-            >
-              Enregistrer
-            </Button>
-          )}
-        </div>
+      <GestesTexte
+        skill={skill}
+        etat={etat}
+        originale={originale}
+        enregistre={enregistre}
+        brouillon={brouillon}
+        note={note}
+        surNote={setNote}
+      />
+    </div>
+  );
+}
+
+/** Les gestes du texte, sous la zone : le compte, la note du dernier geste, et — seulement
+ *  quand ils ont à faire — « Annuler » et « Enregistrer » (un brouillon à enregistrer),
+ *  « Remettre d'origine » (au repos, quand une origine existe et que le texte en diffère).
+ *  Remettre efface le texte enregistré : le geste se DEMANDE sur place, comme un retrait,
+ *  et ne se montre pas pendant l'édition — « Annuler » est alors le seul à effacer. */
+function GestesTexte({
+  skill,
+  etat,
+  originale,
+  enregistre,
+  brouillon,
+  note,
+  surNote,
+}: {
+  skill: SkillApercu;
+  etat: EtatPartage;
+  originale: string;
+  enregistre: string;
+  brouillon: string;
+  note: string | null;
+  surNote: (note: string | null) => void;
+}) {
+  const cles = clesEditeur(skill.nom);
+  const [demande, setDemande] = useState(false);
+  const modifie = brouillon !== enregistre;
+  const remettrePossible = Boolean(skill.moteur || skill.origine === "Catalogue") && brouillon !== originale;
+  if (demande) {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2.5">
+        <Confirmation
+          message={`Remettre ${skill.nom} à son texte d'origine ?`}
+          libelle="Remettre"
+          surAnnulation={() => setDemande(false)}
+          surConfirmation={() => {
+            etat.changer(cles.texte, originale);
+            etat.changer(cles.brouillon, originale);
+            setDemande(false);
+            surNote("Version d'origine restaurée.");
+          }}
+        />
       </div>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+      <span className="text-[12.5px] text-muted-foreground tabular-nums">
+        {note ??
+          `${brouillon.split("\n").length} lignes · ${brouillon.length} caractères${modifie ? " · non enregistré" : ""}`}
+      </span>
+      <div className="flex flex-wrap gap-2.5">
+        {!modifie && remettrePossible && (
+          <Button variant="outline" onClick={() => setDemande(true)}>
+            Remettre d&apos;origine
+          </Button>
+        )}
+        {modifie && (
+          <Button variant="outline" onClick={() => etat.changer(cles.brouillon, enregistre)}>
+            Annuler
+          </Button>
+        )}
+        {modifie && (
+          <Button
+            variant="primary"
+            onClick={() => {
+              etat.changer(cles.texte, brouillon);
+              surNote("Enregistré — pris en compte à la prochaine conversation.");
+            }}
+          >
+            Enregistrer
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Les gestes d'un skill, en bas de sa fiche : « Ouvrir le dossier », et « Désinstaller… »
+ *  (pas pour le Moteur, qui se désactive seulement). Désinstaller efface : le geste se
+ *  demande sur place, puis la fiche se referme sur la grille sans sa tuile — la note vient
+ *  après, sinon le retour l'efface. */
+function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
+  const [demande, setDemande] = useState(false);
+  if (demande) {
+    return (
+      <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-border pt-6">
+        <Confirmation
+          message={`Désinstaller ${skill.nom} ? Son dossier part à la corbeille.`}
+          libelle="Désinstaller"
+          surAnnulation={() => setDemande(false)}
+          surConfirmation={() => {
+            outils.etat.changer(cleRetire(skill.nom), true);
+            outils.fermer();
+            outils.confirmer(`${skill.nom} désinstallé — son dossier part à la corbeille.`);
+          }}
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border pt-6">
+      <Button
+        variant="outline"
+        onClick={() => outils.confirmer(`Dossier de ${skill.nom} ouvert dans l'explorateur.`)}
+      >
+        Ouvrir le dossier
+      </Button>
+      {!skill.moteur && (
+        <Button variant="outline" onClick={() => setDemande(true)}>
+          Désinstaller…
+        </Button>
+      )}
     </div>
   );
 }
@@ -362,22 +503,7 @@ export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & Outils
         />
       </div>
       <TexteSkill skill={skill} {...outils} />
-      <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border pt-6">
-        <Button
-          variant="outline"
-          onClick={() => outils.confirmer(`Dossier de ${skill.nom} ouvert dans l'explorateur.`)}
-        >
-          Ouvrir le dossier
-        </Button>
-        {!skill.moteur && (
-          <Button
-            variant="outline"
-            onClick={() => outils.confirmer(`${skill.nom} désinstallé — son dossier part à la corbeille.`)}
-          >
-            Désinstaller…
-          </Button>
-        )}
-      </div>
+      <GestesSkill skill={skill} {...outils} />
       {skill.moteur && (
         <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
           Fourni avec Hermes : il se désactive, ne se supprime pas.

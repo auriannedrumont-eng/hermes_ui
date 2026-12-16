@@ -80,6 +80,9 @@ export const ORIGINES = [
 /** La clé de l'état d'un skill (activé, désactivé) : la fiche la règle, la grille la lit. */
 export const cleActif = (nom: string) => `skills:actif:${nom}`;
 
+/** La clé d'un skill désinstallé depuis l'aperçu : sa tuile part, les comptes baissent. */
+export const cleRetire = (nom: string) => `skills:retire:${nom}`;
+
 /** Le nom d'un sujet à l'écran ; « Sans catégorie » est la clé des skills qui n'en ont pas. */
 export const nomSujet = (cle: string) => (cle === "Sans catégorie" ? "Sans sujet" : cle);
 

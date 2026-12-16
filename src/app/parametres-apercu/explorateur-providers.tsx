@@ -56,7 +56,7 @@ import {
   type Pilotes,
   type ServiceDonnees,
 } from "./donnees-providers";
-import { ETIQUETTE, Filtre, SectionsTuiles, normaliser } from "./explorateur-skills";
+import { Confirmation, ETIQUETTE, Filtre, Refus, SectionsTuiles, normaliser } from "./explorateur-skills";
 
 type PorteVers = (id: string) => { id: string; porte: () => void };
 /** Ce qu'une fiche reçoit : l'état de la page, la note du bas du volet. */
@@ -110,36 +110,6 @@ function Section({ libelle, children }: { libelle: string; children: ReactNode }
       <p className={ETIQUETTE}>{libelle}</p>
       {children}
     </div>
-  );
-}
-
-/** Un retrait se demande sur place : la question, puis « Annuler » et le geste. */
-function Confirmation({
-  message,
-  libelle,
-  surAnnulation,
-  surConfirmation,
-}: {
-  message: string;
-  libelle: string;
-  surAnnulation: () => void;
-  surConfirmation: () => void;
-}) {
-  return (
-    <>
-      <span className="min-w-0 flex-1 text-[12.5px]">{message}</span>
-      <Button variant="outline" size="sm" onClick={surAnnulation}>
-        Annuler
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={surConfirmation}
-      >
-        {libelle}
-      </Button>
-    </>
   );
 }
 
@@ -1090,6 +1060,14 @@ function avisAjout(etat: EtatPartage, nom: string, adresse: string | null) {
   return { dejaLa, adresseValide: adresse === null || ADRESSE_HTTP.test(adresse.trim()) };
 }
 
+/** Le choix par défaut de « Upload » : le premier fournisseur du catalogue qui n'est pas
+ *  déjà dans la liste — sinon « Autre ». Un formulaire s'ouvre sur un état valide : le refus
+ *  (« … est déjà dans la liste. ») ne paraît qu'après un choix de l'utilisatrice. */
+function premierAbsent(etat: EtatPartage): { nom: string; adresse: string } {
+  const absent = CATALOGUE.find((c) => !avisAjout(etat, c.nom, null).dejaLa);
+  return absent ?? { nom: AUTRE, adresse: "" };
+}
+
 /** Un champ d'ajout sous son nom de ligne ; son refus se dit dessous. */
 function ChampAAjouter({
   nom,
@@ -1197,8 +1175,9 @@ function AjoutFournisseur({
   ouvrir: (id: string) => void;
   confirmer: (message: string) => void;
 }) {
-  const [choix, setChoix] = useState(CATALOGUE[0].nom);
-  const [adresse, setAdresse] = useState(CATALOGUE[0].adresse);
+  const premier = premierAbsent(etat);
+  const [choix, setChoix] = useState(premier.nom);
+  const [adresse, setAdresse] = useState(premier.adresse);
   const entree = CATALOGUE.find((c) => c.nom === choix);
   const autre = !entree;
   const nom = entree?.nom ?? adresse.trim();
@@ -1231,9 +1210,7 @@ function AjoutFournisseur({
             if (!dejaLa && adresseValide) ajouterFournisseur(etat, ouvrir, confirmer, entree, adresse);
           }}
         />
-        {dejaLa && (
-          <li className="-mx-2 px-2 text-[12.5px] text-muted-foreground">{nom} est déjà dans la liste.</li>
-        )}
+        {dejaLa && <Refus texte={`${nom} est déjà dans la liste.`} />}
       </ul>
       <PiedAjout
         bloque={dejaLa || !adresseValide}
@@ -1272,12 +1249,13 @@ function AjoutService({
           nom="Nom ou adresse"
           valeur={saisie}
           placement="ex. tavily"
-          refuse={dejaLa ? `${nom} est déjà dans la liste.` : null}
+          refuse={null}
           surChangement={setSaisie}
           surValidation={() => {
             if (nom !== "" && !dejaLa) ajouter();
           }}
         />
+        {dejaLa && <Refus texte={`${nom} est déjà dans la liste.`} />}
       </ul>
       <PiedAjout bloque={nom === "" || dejaLa} surAjout={ajouter} />
     </>
