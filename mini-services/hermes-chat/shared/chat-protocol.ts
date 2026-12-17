@@ -711,6 +711,65 @@ export interface SkillSettingsPatch {
   valeurs: Partial<SkillsSettings & CuratorSettings>;
 }
 
+
+// ── Comptes (connecteurs hébergés — maison « Comptes » de Providers, 285+) ──
+// Tout vient de la gateway du moteur (méthodes `connectors.*`, owner account),
+// qui relaie le portail Nous : rien n'est tenu par le service ni par l'écran.
+
+/** Un connecteur du catalogue public (`connectors.catalog`) — 61 au 17/12. */
+export interface ConnecteurCatalogue {
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  logoUrl: string | null;
+}
+
+/** L'état d'un compte connecté, tel que le moteur le classe. */
+export type EtatCompte = "pending" | "active" | "failed" | "expired" | "revoked" | "inactive";
+
+/** La ligne d'état d'un connecteur pour le compte (`connectors.list {owner: account}`). */
+export interface CompteConnecteur {
+  connector: string;
+  enabled: boolean;
+  connected: boolean;
+  status: EtatCompte | null;
+  statusReason: string | null;
+}
+
+/** Un compte connecté (`connectors.accounts`). */
+export interface CompteHote {
+  connectionId: string;
+  connector: string;
+  status: EtatCompte;
+  statusReason: string | null;
+  label: string;
+  alias: string | null;
+  active: boolean;
+  disabled: boolean;
+}
+
+/** Une cible d'une opération de connexion : son état, et le lien à ouvrir
+ *  (`connectUrl` — lien d'autorisation, jamais un secret). */
+export interface CompteCible {
+  name: string;
+  state: string;
+  resolved: boolean;
+  detail: string | null;
+  instructions: string | null;
+  connectUrl: string | null;
+  alias: string | null;
+  connectionId: string | null;
+}
+
+/** Une opération de connexion (`connectors.connect` / `operation.status`). */
+export interface CompteConnexion {
+  opId: string;
+  seq: number;
+  settled: boolean;
+  targets: CompteCible[];
+}
+
 // ── Bornes des modes (miroir obligatoire : saisie UI ↔ revalidation) ────
 // Le front affiche et borne la saisie, le service revalide : les bornes
 // vivent ICI pour ne jamais diverger (une valeur est acceptée par l'écran

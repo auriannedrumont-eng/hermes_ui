@@ -21,6 +21,7 @@
 //   skills:modifies/curateur/reglages (lot 4 : modifiés, maintenance, réglages),
 //   skills:install/uninstall/update/update-one/reset/maintenance-run (commandes — issue par skills:changed),
 //   skills:curateur-pause/reglages-set (pause de la maintenance, réglages skills.*/curator.*)
+//   comptes:catalogue/liste/comptes/connecter/operation (connecteurs hébergés, via connectors.* du moteur)
 // Événements serveur -> client :
 //   stream:start, stream:delta, stream:reasoning, stream:status, stream:tool,
 //   stream:done, stream:error, message:appended, message:deleted,
@@ -55,6 +56,7 @@ import { registerProvidersExtensionsHandlers } from "./handlers/providers-extens
 import { registerSettingsSystemHandlers, startUpdateWatchdog, currentUpdateState } from "./handlers/settings-system";
 import { registerAgentMotorHandlers } from "./handlers/agent-motor";
 import { registerSkillsHandlers } from "./handlers/skills";
+import { registerComptesHandlers } from "./handlers/comptes";
 import { startAgentMotorWatchdog } from "./agent-motor";
 import { probeMotorSessionsOnce } from "./motor-sessions";
 import { toHttpBase } from "./hermes-connector";
@@ -800,6 +802,7 @@ io.on("connection", (socket) => {
   registerSettingsSystemHandlers(socket);
   registerAgentMotorHandlers(socket);
   registerSkillsHandlers(socket);
+  registerComptesHandlers(socket);
   registerStorageHandlers(socket);
 
   socket.on("disconnect", (reason) => {

@@ -87,11 +87,12 @@ function askControl(socketPath: string, request: Record<string, unknown>): Promi
   });
 }
 
-/** Ticket native-http minté sur le contrôle du moteur, ou null (moteur
- *  absent, socket muet, enveloppe refusée) — l'appelant décide du repli.
- *  Le ticket est À USAGE UNIQUE : un mint par requête HTTP. */
-export async function mintNativeHttpTicket(
+/** Ticket d'un but (« native-http », « interactive ») minté sur le socket de
+ *  contrôle du moteur, ou null (moteur absent, socket muet, enveloppe
+ *  refusée) — l'appelant décide du repli. Le ticket est À USAGE UNIQUE. */
+async function mintTicket(
   home: string,
+  purpose: "native-http" | "interactive",
 ): Promise<{ ticket: string; apiOrigin: string | null } | null> {
   const socketPath = controlSocketPath(home);
   if (!socketPath) return null;
@@ -108,7 +109,7 @@ export async function mintNativeHttpTicket(
       protocol: 1,
       id: 2,
       verb: "session-ticket",
-      params: { profile_id: profileId, instance_id: ep.instance_id, purpose: "native-http" },
+      params: { profile_id: profileId, instance_id: ep.instance_id, purpose },
     });
     const ticket = grant?.result?.ticket ?? grant?.ticket;
     if (typeof ticket !== "string" || !ticket) return null;
@@ -119,4 +120,23 @@ export async function mintNativeHttpTicket(
   } catch {
     return null;
   }
+}
+
+/** Ticket native-http minté sur le contrôle du moteur, ou null (moteur
+ *  absent, socket muet, enveloppe refusée) — l'appelant décide du repli.
+ *  Le ticket est À USAGE UNIQUE : un mint par requête HTTP. */
+export async function mintNativeHttpTicket(
+  home: string,
+): Promise<{ ticket: string; apiOrigin: string | null } | null> {
+  return mintTicket(home, "native-http");
+}
+
+/** Ticket « interactive » — le grant d'un client local (celui que donne
+ *  `hermes gateway attach --json`) : la gateway ne laisse passer les méthodes
+ *  hors session (connectors.* par exemple) que sur une socket qui le porte
+ *  (ws_legacy_fallback.py). Usage unique, TTL 30 s. */
+export async function mintInteractiveTicket(
+  home: string,
+): Promise<{ ticket: string; apiOrigin: string | null } | null> {
+  return mintTicket(home, "interactive");
 }
