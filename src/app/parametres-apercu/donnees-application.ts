@@ -15,7 +15,9 @@ const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
 export const CONVERSATIONS: EntreeDonnees = {
   id: "conversations",
   titre: "Conversations",
-  plat: true,
+  // En plis fermés, comme Hermes (301) : 7 groupes et 31 réglages faisaient plus de deux
+  // écrans tout ouverts ; chaque pli dit sa valeur (« Barre d'envoi — Web, micro, image,
+  // agents ») et s'ouvre sur sa teinte. §6 l'avait mise à plat quand on l'estimait à un écran.
   plis: [
     {
       id: "conversations:nouvelles-conversations",
