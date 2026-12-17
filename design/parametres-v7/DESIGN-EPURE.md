@@ -2061,3 +2061,34 @@ Mesuré sur la maquette servie (build `e481ae8`) : 1440 × 900 — 7 plis fermé
 Écarté : la teinte sur les sections ouvertes des grilles (47 cartes teintées, c'est trop) ; « Pilotes du navigateur » et « Serveurs locaux », qui sont le sujet de leur page ; le texte du skill en pli, qui cacherait la matière du skill derrière un clic.
 
 À savoir : dans l'application, l'onglet Hermes n'a PAS encore ces plis — il montre tout ouvert sur plus d'un écran et demi (colonne de 881 px, contenu de 1 423 px). Il les aura quand la maquette y sera reportée.
+
+
+## 38. La page Conversations après sa critique (18/12, 303)
+
+Critique demandée (« critique la page conversations. + que manque t il »), puis « go » pour une première fournée. La critique a été relevée sur la maquette servie (1440 × 900, plis ouverts et fermés ; 375 × 812), pas de mémoire.
+
+### Ce qui a été corrigé (303)
+
+- Découpe de « Dossiers et historique » (8 lignes, 4 sujets, la valeur ne disait qu'un sujet) en trois plis : « Dossier de travail — Aucun » (champ, règles AGENTS.md, bouton Créer — l'écran `conversations:dossier-de-travail` disparaît), « Historique — Sans archivage automatique » (ordre des conversations, archivage automatique, délai d'archivage, éphémères) et « Documents — Panneau et aperçu actifs » (panneau, prévisualisation). Le classement « Dossier des premières conversations » rejoint « Nouvelles conversations ».
+- « Voix » (ex « Voix et saisie », valeur « Dictée et lecture » : une description, pas un état) : valeur d'état « Voix du système » ; la dictée est ajoutée (« Dictée vocale ») — l'arbre la met chez Voice, l'application a la dictée (`use-dictation.ts`, `audio:transcribe`) ; « Mot de réveil — À venir » reste ; les deux lignes de saisie (longs collages, menu /) rejoignent « Barre d'envoi » (7 lignes).
+- Inertie : `selon` sur une ligne — le nom d'un interrupteur du même groupe — grise la ligne et désactive sa commande tant qu'il est éteint : « Délai d'archivage » sans « Archivage automatique ». Générique : `estInerte`, `LignesPli`, `Ligne`, `Choix`, `Compteur` (`desactive`), `LigneReglage` (`inerte`).
+- « Statistiques d'usage — 0,42 $ » : le pli ne garde que la période (réglage) et une porte « Chiffres d'usage — 12 sessions · 148 messages » vers l'écran des trois chiffres ; « cette semaine » ne contredit plus « 7 jours ».
+
+### Mesuré sur la maquette servie (build `e549ebe`)
+
+Neuf plis : « Nouvelles conversations — Chat », « Barre d'envoi — Web, micro, image, agents », « Voix — Voix du système », « Pendant un tour — Mettre en file », « Modèles et prompts — 3 favoris · 2 prompts », « Dossier de travail — Aucun », « Historique — Sans archivage automatique », « Documents — Panneau et aperçu actifs », « Statistiques d'usage — 0,42 $ ».
+
+1440 × 900 : contenu de chaque pli vérifié (« Voix » 4 lignes dont « Dictée vocale » ; « Barre d'envoi » 7 ; « Nouvelles conversations » 4 ; « Documents » 2 ; « Historique » 4) ; « Délai d'archivage » : nom gris et menu désactivé quand « Archivage automatique » est éteint, vif et actif après un clic réel sur l'interrupteur, inerte de nouveau après un second clic ; « Créer » → la ligne dit « Créé » et le bouton disparaît ; porte « Chiffres d'usage » → écran à trois lignes (Sessions 12, Messages 148, Coût 0,42 $), Échap ramène aux neuf plis ; Appearance inchangé (1 pli, 9 lignes). 375 × 812 : neuf lignes, aucun titre coupé, débord 0 ; « Historique » ouvert : « 90 jours » désactivé, « Récents » actif. Détecteur impeccable : aucun constat.
+
+### Correction d'une mesure de la critique
+
+Le retrait du contenu d'un pli ouvert est bien de 12 px (E9) : le texte du titre est à 533, celui de la première ligne à 545. La mesure de 4 px (528 → 532) lisait la boîte de la ligne, qui porte la marge -8 du filet (`FILET_LIGNE`) et dont le texte commence 8 px plus loin. Rien à corriger, ni ici ni dans Hermes.
+
+### Ce qui reste ouvert (de la critique)
+
+- Deux chantiers à part : la recherche d'un réglage dans le volet (aucune aujourd'hui : le rail n'a que dix entrées et la seule recherche vit dans des sous-écrans) ; l'écart au défaut et « Rétablir » (une ligne qui n'apparaît qu'en cas d'écart).
+- Libellés obscurs (E1 : un libellé qui doit être expliqué est un libellé raté) : « Déroulé dans la conversation », « Réduire les longs collages », « Question en marge », « Guider », « Presets », « Commandes du moteur dans le menu / » ; et « Dossier des premières conversations » côtoie « Dossier de travail » (deux sens de « dossier »). À renommer ou doter d'une infobulle.
+- États d'exception non prévus (« Aucune voix disponible sur ce système », « Dossier introuvable »).
+- Le contexte « Dossier de travail » n'est pas en tête d'entrée (6e pli, deux clics).
+- « Mot de réveil — À venir » : marqueur assumé, à garder ou retirer.
+- Appearance reste à plat (choix de l'utilisatrice).
