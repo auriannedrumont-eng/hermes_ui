@@ -27,7 +27,6 @@ import {
   Server,
   ShieldCheck,
   SlidersHorizontal,
-  Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -124,7 +123,6 @@ const LIBELLE_VERIFICATION = {
 const HERMES = { icon: Cpu, id: "hermes", label: "Hermes" };
 const AJOUTS = [
   { icon: FileText, id: "skills", label: "Skills", alerte: true },
-  { icon: Wrench, id: "connectors", label: "Connectors" },
   { icon: Server, id: "providers", label: "Providers", alerte: true },
 ];
 const APPLICATION = [

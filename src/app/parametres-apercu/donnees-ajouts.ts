@@ -1,4 +1,6 @@
-// Données des trois entrées du groupe « Ajouts » : Skills, Connectors, Providers.
+// Données des deux entrées du groupe « Ajouts » : Skills, Providers. L'entrée « Connectors »
+// n'y est plus (281) : l'application réelle ne l'a pas — l'ajout d'un outil ou d'un serveur vit
+// dans « Outils & extensions » ; les comptes ne sont pas dessinés.
 // Contenu repris de la maquette de référence (design/parametres-v6/05-trois-familles.html)
 // et de l'arbre v4 (design/parametres-v7/ARBORESCENCE-PARAMETRES-v4.md) : aucun
 // réglage perdu, mais sur la ligne « nom + une chose à droite ». Un réglage n'a
@@ -326,129 +328,6 @@ export const SKILLS: EntreeDonnees = {
   ecransNonDessines: {},
 };
 
-// ── Connectors ────────────────────────────────────────────────────────────
-// Arbre : Add connector, MCP servers, Plugins & extensions. La clé d'un serveur
-// ajouté vit dans Providers : les clés n'ont qu'une maison.
-export const CONNECTORS: EntreeDonnees = {
-  id: "connectors",
-  titre: "Connectors",
-  plis: [
-    {
-      id: "connectors:outils",
-      titre: "Outils ajoutés",
-      valeur: "2 ajoutés",
-      groupes: [
-        {
-          lignes: [
-            { kind: "porte", nom: "Ajouter un outil", ecran: "connectors:outils-ajoutes" },
-            { kind: "porte", nom: "Hooks d'événements", valeur: "Aucun", ecran: "connectors:hooks" },
-            { kind: "bouton", nom: "Recharger les outils ajoutés", libelle: "Appliquer", apres: "À jour" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "connectors:avance",
-      titre: "Avancé",
-      valeur: "7 réglages experts",
-      // Clés réelles du moteur (mcp_discovery_timeout, mcp.*, plugins.*) : nom,
-      // valeur par défaut et valeurs acceptées viennent de sa configuration.
-      groupes: [
-        {
-          lignes: [
-            { kind: "texte", nom: "Attente des serveurs au premier tour (s)", valeur: "1,5", court: true, attend: "redemarrage" },
-            { kind: "interrupteur", nom: "Recharger dès que la liste des serveurs change", valeur: true, attend: "redemarrage" },
-            { kind: "texte", nom: "Serveurs découverts à la fois (0 = illimité)", valeur: "4", court: true, attend: "redemarrage" },
-            { kind: "choix", nom: "Lieu d'exécution des plugins", valeur: "in_process", options: ["in_process", "host"], attend: "redemarrage" },
-            { kind: "texte", nom: "Délai de clonage d'un plugin (s)", valeur: "300", court: true, attend: "redemarrage" },
-            { kind: "texte", nom: "Délai d'un rappel de hook (s)", valeur: "30", court: true, attend: "redemarrage" },
-            { kind: "texte", nom: "Délai de chargement d'un plugin (s)", valeur: "10", court: true, attend: "redemarrage" },
-          ],
-        },
-      ],
-    },
-  ],
-  ecrans: [
-    {
-      id: "connectors:outils-ajoutes",
-      titre: "Outils ajoutés",
-      groupes: [
-        {
-          lignes: [
-            {
-              kind: "ajout",
-              nom: "Ajouter un outil",
-              placement: "nom ou adresse",
-              libelle: "Ajouter",
-              etat: "Installé",
-              elements: [
-                { nom: "webchat-pilot", etat: "À jour", ecran: "connectors:options-webchat-pilot" },
-                { nom: "mem-local", etat: "Mise à jour disponible", ecran: "connectors:options-mem-local" },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: "connectors:options-webchat-pilot",
-      titre: "Options du connecteur",
-      groupes: [
-        {
-          lignes: [
-            { kind: "valeur", nom: "webchat-pilot", valeur: "Dépôt Git · 2.3.1" },
-            { kind: "interrupteur", nom: "Outil activé", valeur: true, attend: "conversation" },
-            { kind: "choix", nom: "Version épinglée", valeur: "2.3.1 (épinglée)", options: ["2.3.1 (épinglée)", "Dernière version"], attend: "redemarrage" },
-            { kind: "bouton", nom: "Vérifier maintenant", libelle: "Vérifier", apres: "Vérifié à l'instant" },
-          ],
-        },
-      ],
-      pied: [
-        { libelle: "Retirer…", variante: "contour", apres: "webchat-pilot retiré." },
-        { libelle: "Mettre à jour", variante: "plein", apres: "Mis à jour." },
-      ],
-    },
-    {
-      id: "connectors:options-mem-local",
-      titre: "Options du connecteur",
-      groupes: [
-        {
-          lignes: [
-            { kind: "valeur", nom: "mem-local", valeur: "Serveur local" },
-            { kind: "interrupteur", nom: "Outil activé", valeur: true, attend: "conversation" },
-            { kind: "choix", nom: "Version épinglée", valeur: "Dernière version", options: ["1.4.0 (épinglée)", "Dernière version"], attend: "redemarrage" },
-            { kind: "bouton", nom: "Vérifier maintenant", libelle: "Vérifier", apres: "Vérifié à l'instant" },
-          ],
-        },
-      ],
-      pied: [
-        { libelle: "Retirer…", variante: "contour", apres: "mem-local retiré." },
-        { libelle: "Mettre à jour", variante: "plein", apres: "Mis à jour." },
-      ],
-    },
-    {
-      id: "connectors:hooks",
-      titre: "Hooks d'événements",
-      groupes: [
-        {
-          lignes: [
-            {
-              kind: "ajout",
-              nom: "Ajouter un hook",
-              placement: "Nom du hook",
-              libelle: "Créer",
-              etat: "Créé",
-              vide: "Aucun hook",
-              attend: "redemarrage",
-            },
-          ],
-        },
-      ],
-    },
-  ],
-  ecransNonDessines: {},
-};
-
 // ── Providers ─────────────────────────────────────────────────────────────
 // Les clés, les fournisseurs, les services et les chats du web — une seule maison.
 // L'entrée s'ouvre sur sa GRILLE, puis la FICHE de l'objet, où tout s'édite sur
@@ -462,4 +341,4 @@ export const PROVIDERS: EntreeDonnees = {
   ecransNonDessines: {},
 };
 
-export const ENTREES_AJOUTS = [SKILLS, CONNECTORS, PROVIDERS];
+export const ENTREES_AJOUTS = [SKILLS, PROVIDERS];
