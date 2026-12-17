@@ -2,7 +2,8 @@
 
 // La grille de Providers — l'entrée même, en page entière (DESIGN-EPURE §22,
 // panneau réel lot 2 : §32) : une recherche, le compte, la porte « Upload »,
-// les pastilles « Afficher », les objets en tuiles par maison. Les états sont
+// les pastilles « Afficher », les objets en tuiles par maison. Sous « Tout »,
+// le bloc « Comptes » est replié sur son étiquette (§36, 293). Les états sont
 // ceux du service : en attente (squelette), refusée (« Réessayer »), moteur
 // éteint (une ligne, la liste reste), et sans un seul objet au premier
 // démarrage, le parcours guidé prend l'écran.
@@ -71,10 +72,22 @@ function Tuile({ objet, surOuverture }: { objet: ObjetGrille; surOuverture: () =
   );
 }
 
+/** Sous « Tout », le bloc « Comptes » est replié sur son étiquette (293) : 61
+ *  cartes grises ne noient pas la grille. Il s'ouvre d'un clic, reste ouvert
+ *  tant que la page vit (l'état vit dans la page), et s'ouvre tout seul sous
+ *  une recherche — un résultat caché ne servirait à rien. Derrière sa
+ *  pastille, pas de pli : la pastille demande ces cartes. */
+const blocComptesPlie = (afficher: Affichage, deplies: boolean, terme: string) =>
+  afficher === "Toutes" && !deplies && terme === "";
+
 /** La maison « Comptes » : les connectés en tête (s'ils existent), puis le
  *  catalogue groupé par catégorie — une tuile par connecteur, toutes visibles
  *  même sans compte (les non connectées sont atténuées, 285). */
-function sectionComptes(objets: ObjetGrille[], nav: NavigationPage) {
+function sectionComptes(
+  objets: ObjetGrille[],
+  nav: NavigationPage,
+  pli: { plie: boolean; surPliage: () => void }
+) {
   const comptes = objets.filter((objet): objet is ObjetCompte => objet.sorte === "compte");
   const tuiles = (liste: ObjetCompte[]) =>
     liste.map((objet) => (
@@ -93,7 +106,14 @@ function sectionComptes(objets: ObjetGrille[], nav: NavigationPage) {
       tuiles: tuiles(comptes.filter((objet) => !objet.connecte && categorie(objet) === nom)),
     });
   }
-  return { nom: "Comptes", tuiles: [] as ReactNode[], groupes };
+  return {
+    nom: "Comptes",
+    tuiles: [] as ReactNode[],
+    groupes,
+    compte: comptes.length,
+    plie: pli.plie,
+    surPliage: pli.surPliage,
+  };
 }
 
 export function GrilleProviders({
@@ -101,6 +121,8 @@ export function GrilleProviders({
   engineOn,
   webchatCharge,
   comptes,
+  comptesDeplies,
+  surDepliComptes,
   objets,
   afficher,
   surAfficher,
@@ -112,6 +134,10 @@ export function GrilleProviders({
   webchatCharge: boolean;
   /** La source des comptes (catalogue, comptes connectés, gestes). */
   comptes: ComptesApi;
+  /** Le bloc « Comptes » est ouvert sous « Tout » : l'état vit dans la page,
+   *  une fiche ouverte puis refermée le rend tel quel. */
+  comptesDeplies: boolean;
+  surDepliComptes: (deplies: boolean) => void;
   objets: ObjetGrille[];
   afficher: Affichage;
   surAfficher: (valeur: Affichage) => void;
@@ -126,6 +152,9 @@ export function GrilleProviders({
     () => filtrerObjets(objets, afficher, normaliser(recherche)),
     [objets, afficher, recherche]
   );
+  const plieComptes = blocComptesPlie(afficher, comptesDeplies, normaliser(recherche));
+  // Les tuiles d'un bloc replié ne sont pas des affichées.
+  const cachees = plieComptes ? visibles.filter((objet) => objet.famille === "compte").length : 0;
 
   return (
     <div>
@@ -146,7 +175,7 @@ export function GrilleProviders({
           </div>
           {!attente && (
             <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-              {visibles.length} affichés · {objets.length} au total
+              {visibles.length - cachees} affichés · {objets.length} au total
             </span>
           )}
           <Button
@@ -203,7 +232,12 @@ export function GrilleProviders({
               }
               sections={FAMILLES.map((famille) => {
                 const deLaFamille = visibles.filter((objet) => objet.famille === famille.cle);
-                if (famille.cle === "compte") return sectionComptes(deLaFamille, nav);
+                if (famille.cle === "compte") {
+                  return sectionComptes(deLaFamille, nav, {
+                    plie: plieComptes,
+                    surPliage: () => surDepliComptes(plieComptes),
+                  });
+                }
                 return {
                   nom: famille.nom,
                   tuiles: deLaFamille.map((objet) => (

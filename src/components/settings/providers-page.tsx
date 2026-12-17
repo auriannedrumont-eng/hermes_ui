@@ -39,6 +39,9 @@ export function PageProviders({
   const webchat = useWebchat();
   const comptesApi = useComptes();
   const [afficher, setAfficher] = useState<Affichage>("Toutes");
+  // Le bloc « Comptes » est plié sous « Tout » (293) ; l'état vit dans la
+  // page : une fiche ouverte puis refermée le rend tel quel.
+  const [comptesDeplies, setComptesDeplies] = useState(false);
   const status = webchat.status;
   const objets = useMemo(
     () => [
@@ -119,6 +122,8 @@ export function PageProviders({
           engineOn={engineOn}
           webchatCharge={status !== null}
           comptes={comptesApi}
+          comptesDeplies={comptesDeplies}
+          surDepliComptes={setComptesDeplies}
           objets={objets}
           afficher={afficher}
           surAfficher={setAfficher}
