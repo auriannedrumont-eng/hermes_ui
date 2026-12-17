@@ -6,6 +6,8 @@
 // de l'objet, un écran, où tout se fait SUR PLACE : les gestes ne se montrent que quand
 // ils ont à faire. « Upload » est la porte des ajouts. Données de l'aperçu ; une clé
 // saisie ne quitte pas le champ qui la reçoit — seules les vues masquées s'affichent.
+// « Comptes » (§36) : le catalogue RÉEL des 61 services que le moteur branche par un
+// compte, replié sous « Tout » ; ses comptes connectés sont fictifs.
 
 import { useState, type ReactNode } from "react";
 import { ChevronRight, Search, Upload, X } from "lucide-react";
@@ -33,7 +35,9 @@ import {
   STRATEGIES,
   ajouterObjet,
   clesDe,
+  comptesDe,
   ecrireJson,
+  etatDe,
   idNeuf,
   lirePilotes,
   lueChaine,
@@ -47,6 +51,7 @@ import {
   pret,
   type ChatDonnees,
   type CleFournisseur,
+  type ConnecteurDonnees,
   type EntreeCatalogue,
   type EtatCle,
   type EtatPartage,
@@ -56,6 +61,7 @@ import {
   type Pilotes,
   type ServiceDonnees,
 } from "./donnees-providers";
+import { CATEGORIES, CATALOGUE_COMPTES, MOTS_ETAT, type Compte } from "./donnees-comptes";
 import {
   BANDEAU_MOTEUR,
   BandeauEtat,
@@ -161,6 +167,86 @@ function Tuile({ id, objet, surOuverture }: { id: string; objet: ObjetVu; surOuv
   );
 }
 
+/** Une carte de service du catalogue « Comptes » : le nom, son état en mots quand un
+ *  compte s'y rattache, et ce qu'il fait (deux lignes au plus). Sans compte : teinte
+ *  atténuée (285). Un BOUTON qui porte l'id de sa porte. */
+function TuileConnecteur({ id, objet, surOuverture }: { id: string; objet: ObjetVu; surOuverture: () => void }) {
+  const attenuee = !objet.connecte;
+  return (
+    <button
+      type="button"
+      id={id}
+      data-tuile={objet.donnees.id}
+      data-connecte={objet.connecte ? "oui" : "non"}
+      onClick={surOuverture}
+      className={`cursor-pointer rounded-lg border px-4 py-3 text-left transition-colors hover:border-foreground/25 ${
+        attenuee ? "border-border/70 bg-muted/40 hover:bg-muted/60" : "border-border hover:bg-foreground/[3%]"
+      }`}
+    >
+      <span className="flex min-w-0 items-baseline gap-2">
+        <span className={`min-w-0 flex-1 truncate text-sm font-medium ${attenuee ? "text-muted-foreground" : ""}`}>
+          {objet.donnees.nom}
+        </span>
+        {objet.mots && (
+          <span
+            className={`shrink-0 text-[12.5px] ${objet.exception ? COULEUR_EXCEPTION[objet.exception] : attenuee ? "text-muted-foreground" : ""}`}
+          >
+            {objet.mots}
+          </span>
+        )}
+      </span>
+      <span className="mt-1.5 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">
+        {objet.donnees.resume}
+      </span>
+    </button>
+  );
+}
+
+type ConnecteurVu = ObjetVu & { donnees: ConnecteurDonnees };
+const estConnecteur = (objet: ObjetVu): objet is ConnecteurVu => objet.donnees.sorte === "connecteur";
+
+/** Sous « Tout », le bloc « Comptes » arrive replié sur son étiquette (293) : 61
+ *  cartes ne noient pas la grille. Il s'ouvre d'un clic, reste ouvert tant que la
+ *  page vit, et s'ouvre tout seul sous une recherche. Derrière sa pastille, pas de pli. */
+const blocComptesPlie = (affichage: string, deplies: boolean, terme: string) =>
+  affichage === "Toutes" && !deplies && terme === "";
+
+/** Le bloc « Comptes » : les services qui ont un compte en tête (« Connectés »), puis
+ *  le catalogue par catégorie, en français. */
+function sectionComptes(visibles: ObjetVu[], porteVers: PorteVers, pli: { plie: boolean; surPliage: () => void }) {
+  const services = visibles.filter(estConnecteur);
+  const tuiles = (liste: ConnecteurVu[]) =>
+    liste.map((objet) => (
+      <TuileConnecteur
+        key={objet.donnees.id}
+        id={`porte-providers:fiche:${objet.donnees.id}`}
+        objet={objet}
+        surOuverture={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
+      />
+    ));
+  const groupes: { nom: string; tuiles: ReactNode[] }[] = [];
+  const connectes = services.filter((objet) => objet.mots !== "");
+  if (connectes.length > 0) groupes.push({ nom: "Connectés", tuiles: tuiles(connectes) });
+  const categorie = (objet: ConnecteurVu) => CATEGORIES[objet.donnees.categorie] ?? "Autre";
+  const noms = [...new Set(services.filter((objet) => objet.mots === "").map(categorie))].sort((a, b) =>
+    a.localeCompare(b, "fr")
+  );
+  for (const nom of noms) {
+    groupes.push({
+      nom,
+      tuiles: tuiles(services.filter((objet) => objet.mots === "" && categorie(objet) === nom)),
+    });
+  }
+  return {
+    nom: "Comptes",
+    tuiles: [] as ReactNode[],
+    groupes,
+    compte: services.length,
+    plie: pli.plie,
+    surPliage: pli.surPliage,
+  };
+}
+
 /** Ce que la grille de Providers reçoit : l'état de la page, les portes, la note du bas. */
 export type OutilsGrilleProviders = { etat: EtatPartage; porteVers: PorteVers; confirmer: (message: string) => void };
 
@@ -242,23 +328,43 @@ function EnTeteProviders({
 const ERREUR_PROVIDERS =
   "La liste des fournisseurs n'a pas pu être lue : le service n'a pas répondu. Les clés restent lisibles.";
 
+/** Le catalogue des comptes se lit plus tard que le reste (il vient du portail) et ne
+ *  se lit ni sans service ni moteur éteint : ses lignes d'état sont à part. */
+const ATTENTE_COMPTES = "Comptes — lecture du catalogue…";
+const ERREUR_COMPTES = "Comptes — le catalogue n'a pas pu être lu : le service n'a pas répondu.";
+const MOTEUR_ETEINT_COMPTES = "Comptes — moteur éteint : le catalogue ne peut pas être lu.";
+
 /** Le corps de la grille de Providers selon l'état : tuiles grises en attente, l'erreur ou
- *  le bandeau du moteur éteint au-dessus de la liste qui reste — sinon les sections. */
+ *  le bandeau du moteur éteint au-dessus de la liste qui reste — sinon les sections. Le
+ *  bloc « Comptes » dit son propre état en dessous. */
 function CorpsProviders({
   ecran,
   etat,
   porteVers,
   visibles,
   surReessai,
+  surReessaiComptes,
+  plieComptes,
+  surPliComptes,
 }: {
   ecran: EtatEcran;
   etat: EtatPartage;
   porteVers: PorteVers;
   visibles: ObjetVu[];
   surReessai: () => void;
+  surReessaiComptes: () => void;
+  plieComptes: boolean;
+  surPliComptes: () => void;
 }) {
   const affichage = lueChaine(etat, K.afficher, "Toutes");
-  if (ecran === "chargement") return <GrilleSquelette />;
+  if (ecran === "chargement") {
+    return (
+      <>
+        <GrilleSquelette />
+        <p className="mt-4 text-[12.5px] text-muted-foreground">{ATTENTE_COMPTES}</p>
+      </>
+    );
+  }
   return (
     <>
       {ecran === "erreur" && <ErreurListe message={ERREUR_PROVIDERS} surReessai={surReessai} />}
@@ -266,42 +372,66 @@ function CorpsProviders({
       <SectionsTuiles
         titres={affichage === "Toutes"}
         vide="Aucun résultat."
-        sections={FAMILLES.map((famille) => ({
-          nom: famille.nom,
-          tuiles: visibles
-            .filter((objet) => objet.donnees.famille === famille.cle)
-            .map((objet) => (
-              <Tuile
-                key={objet.donnees.id}
-                id={`porte-providers:fiche:${objet.donnees.id}`}
-                objet={objet}
-                surOuverture={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
-              />
-            )),
-        }))}
+        sections={FAMILLES.map((famille) => {
+          if (famille.cle === "compte") {
+            return sectionComptes(visibles, porteVers, { plie: plieComptes, surPliage: surPliComptes });
+          }
+          return {
+            nom: famille.nom,
+            tuiles: visibles
+              .filter((objet) => objet.donnees.famille === famille.cle)
+              .map((objet) => (
+                <Tuile
+                  key={objet.donnees.id}
+                  id={`porte-providers:fiche:${objet.donnees.id}`}
+                  objet={objet}
+                  surOuverture={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
+                />
+              )),
+          };
+        })}
       />
+      {ecran === "erreur" && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-[12.5px] text-destructive">
+          <span>{ERREUR_COMPTES}</span>
+          <Button variant="outline" size="sm" onClick={surReessaiComptes}>
+            Réessayer
+          </Button>
+        </div>
+      )}
+      {ecran === "moteur-eteint" && (
+        <p className="mt-4 text-[12.5px] text-muted-foreground">{MOTEUR_ETEINT_COMPTES}</p>
+      )}
     </>
   );
 }
 
-/** Les objets que la pastille et la recherche laissent : de quoi peindre la grille. */
+/** Les objets que la pastille et la recherche laissent : de quoi peindre la grille.
+ *  La recherche d'un service du catalogue porte aussi sur sa catégorie. */
 const filtrerObjets = (objets: ObjetVu[], affichage: string, terme: string) =>
-  objets.filter(
-    (objet) =>
-      (affichage === "Toutes" || objet.donnees.famille === affichage) &&
-      (!terme || normaliser(`${objet.donnees.nom} ${objet.donnees.resume}`).includes(terme))
-  );
+  objets.filter((objet) => {
+    if (affichage !== "Toutes" && objet.donnees.famille !== affichage) return false;
+    if (!terme) return true;
+    const categorie = estConnecteur(objet) ? (CATEGORIES[objet.donnees.categorie] ?? "") : "";
+    return normaliser(`${objet.donnees.nom} ${objet.donnees.resume} ${categorie}`).includes(terme);
+  });
 
 /** La grille de Providers : recherche, pastilles « Afficher », tuiles sur toute la
- *  largeur — et la porte « Upload ». Elle est l'entrée même : onze objets n'ont pas
+ *  largeur — et la porte « Upload ». Elle est l'entrée même : les objets n'ont pas
  *  besoin d'un menu devant eux. Sans un seul fournisseur (état vide, premier démarrage),
  *  le parcours guidé prend l'écran. */
 export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProviders) {
   const [recherche, setRecherche] = useState("");
   const ecran = etatEcran(etat);
   const affichage = lueChaine(etat, K.afficher, "Toutes");
-  const objets = objetsProviders(etat);
+  // Sans service (erreur) ni moteur (éteint), le catalogue des comptes ne se lit pas :
+  // ses cartes ne se dessinent pas, sa ligne dit pourquoi.
+  const lisible = ecran !== "erreur" && ecran !== "moteur-eteint";
+  const objets = objetsProviders(etat).filter((objet) => lisible || !estConnecteur(objet));
   const visibles = filtrerObjets(objets, affichage, normaliser(recherche));
+  const plieComptes = blocComptesPlie(affichage, lueVrai(etat, K.comptesDeplies), normaliser(recherche));
+  // Les cartes d'un bloc replié ne sont pas des affichées.
+  const cachees = plieComptes ? visibles.filter(estConnecteur).length : 0;
 
   if (estParcours(ecran)) return <ParcoursProviders etat={etat} confirmer={confirmer} />;
   return (
@@ -313,7 +443,7 @@ export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProv
         recherche={recherche}
         surRecherche={setRecherche}
         objets={objets}
-        affiches={visibles.length}
+        affiches={visibles.length - cachees}
       />
       <div className="mt-4">
         <CorpsProviders
@@ -323,8 +453,14 @@ export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProv
           visibles={visibles}
           surReessai={() => {
             etat.changer(cleEtatApercu, "normal");
-            confirmer("Liste relue — 11 objets.");
+            confirmer(`Liste relue — ${objets.filter((objet) => !estConnecteur(objet)).length} objets.`);
           }}
+          surReessaiComptes={() => {
+            etat.changer(cleEtatApercu, "normal");
+            confirmer(`Catalogue des comptes relu — ${CATALOGUE_COMPTES.length} services.`);
+          }}
+          plieComptes={plieComptes}
+          surPliComptes={() => etat.changer(K.comptesDeplies, plieComptes)}
         />
       </div>
     </div>
@@ -1267,62 +1403,126 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
   );
 }
 
-/** « Comptes connectés » : les comptes, et « Connecter » — la validation se fait dans
- *  la fenêtre du fournisseur, jamais ici. */
-function FicheComptes({ etat, confirmer }: OutilsFiche) {
-  const [saisie, setSaisie] = useState("");
-  const comptes = lueListe(etat, K.comptes);
-  const nom = saisie.trim();
-  const dejaLa = nom !== "" && comptes.includes(nom);
+/** Deux lignes de compte pour le même compte : même service, même libellé (la liste
+ *  rangée en JSON rend de nouveaux objets à chaque lecture). */
+const memeCompte = (a: Compte, b: Compte) => a.slug === b.slug && a.libelle === b.libelle;
+
+/** Une ligne de compte connecté : son libellé, son état, « Reconnecter » et « Retirer » —
+ *  le retrait se demande sur la ligne, jamais dans une boîte. */
+function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFiche) {
+  const [demande, setDemande] = useState(false);
+  const geste = useGeste();
+  const vue = MOTS_ETAT[compte.etat];
+
+  function retirer() {
+    ecrireJson(etat, K.comptes, comptesDe(etat).filter((c) => !memeCompte(c, compte)));
+    setDemande(false);
+    confirmer(`Compte « ${compte.libelle} » retiré.`);
+  }
+
+  function reconnecter() {
+    geste.lancer(() => {
+      ecrireJson(
+        etat,
+        K.comptes,
+        comptesDe(etat).map((c) => (memeCompte(c, compte) ? { ...c, etat: "en-attente" as const } : c))
+      );
+      confirmer(`Reconnexion de « ${compte.libelle} » ouverte dans le navigateur — validez-la dans sa fenêtre.`);
+    });
+  }
 
   return (
-    <div>
-      <Section libelle="Comptes">
+    <Ligne nom={compte.libelle}>
+      <span
+        className={`shrink-0 text-[12.5px] ${vue.exception ? COULEUR_EXCEPTION[vue.exception] : "text-muted-foreground"}`}
+      >
+        {vue.mots}
+      </span>
+      {demande ? (
+        <Confirmation
+          message={`Retirer le compte « ${compte.libelle} » ?`}
+          libelle="Retirer"
+          surAnnulation={() => setDemande(false)}
+          surConfirmation={retirer}
+        />
+      ) : (
+        <>
+          <Button variant="outline" size="sm" disabled={geste.enCours} onClick={reconnecter}>
+            Reconnecter
+          </Button>
+          <Button variant="outline" size="sm" disabled={geste.enCours} onClick={() => setDemande(true)}>
+            Retirer
+          </Button>
+        </>
+      )}
+    </Ligne>
+  );
+}
+
+/** La fiche d'un service du catalogue « Comptes » : ce qu'il fait (au-dessus), sa
+ *  catégorie, son état, ses comptes, et « Connecter » — la validation se fait dans la
+ *  fenêtre du service, jamais ici. */
+function FicheConnecteur({ objet, etat, confirmer }: { objet: ConnecteurDonnees } & OutilsFiche) {
+  const geste = useGeste();
+  const siens = comptesDe(etat).filter((compte) => compte.slug === objet.slug);
+  const vue = etatDe(objet, etat);
+  const attente = siens.some((compte) => compte.etat === "en-attente");
+
+  function connecter() {
+    geste.lancer(() => {
+      ecrireJson(etat, K.comptes, [...comptesDe(etat), { slug: objet.slug, libelle: objet.nom, etat: "en-attente" }]);
+      confirmer(`Connexion à ${objet.nom} ouverte dans le navigateur — validez-la dans sa fenêtre.`);
+    });
+  }
+
+  return (
+    <>
+      <Section libelle="Service">
         <ul>
-          {comptes.map((compte) => (
-            <li key={compte} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-              <span className="min-w-0 flex-1 truncate">{compte}</span>
-              <span className="text-[12.5px] text-muted-foreground">Connecté</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`Retirer le compte ${compte}`}
-                onClick={() => {
-                  etat.changer(K.comptes, comptes.filter((c) => c !== compte));
-                  confirmer(`Compte ${compte} retiré.`);
-                }}
-              >
-                <X />
-              </Button>
-            </li>
-          ))}
-          <Ligne nom="Compte">
-            <Input
-              value={saisie}
-              aria-label="Compte à connecter"
-              placeholder="Google, GitHub ou Nous"
-              onChange={(e) => setSaisie(e.target.value)}
-              className="h-8 w-[240px]"
-            />
-            {nom !== "" && (
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={dejaLa}
-                onClick={() => {
-                  etat.changer(K.comptes, [...comptes, nom]);
-                  setSaisie("");
-                  confirmer(`Connexion à ${nom} ouverte dans le navigateur — validez-la dans sa fenêtre.`);
-                }}
-              >
-                Connecter
-              </Button>
-            )}
+          <Ligne nom="Catégorie">
+            <span className="text-muted-foreground">{CATEGORIES[objet.categorie] ?? "Autre"}</span>
           </Ligne>
-          {dejaLa && <li className="-mx-2 px-2 text-[12.5px] text-muted-foreground">{nom} est déjà connecté.</li>}
+          <Ligne nom="État">
+            <span className={vue.exception ? COULEUR_EXCEPTION[vue.exception] : "text-muted-foreground"}>
+              {vue.mots || "Non connecté"}
+            </span>
+          </Ligne>
         </ul>
       </Section>
-    </div>
+      {siens.length > 0 && (
+        <Section libelle={siens.length > 1 ? `Comptes connectés (${siens.length})` : "Compte connecté"}>
+          <ul>
+            {siens.map((compte) => (
+              <LigneCompte key={compte.libelle} compte={compte} etat={etat} confirmer={confirmer} />
+            ))}
+          </ul>
+        </Section>
+      )}
+      <Section libelle="Connexion">
+        {siens.length === 0 ? (
+          <>
+            <p className="text-sm text-muted-foreground">Ce service n'est pas connecté.</p>
+            <Button variant="primary" size="sm" className="mt-3" disabled={geste.enCours} onClick={connecter}>
+              {geste.enCours ? "Ouverture…" : "Connecter"}
+            </Button>
+          </>
+        ) : attente ? (
+          <>
+            <p className="text-sm text-hermes-strong">En attente d'autorisation</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => confirmer(`Fenêtre d'autorisation de ${objet.nom} ouverte.`)}
+            >
+              Ouvrir l'autorisation
+            </Button>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Connecté.</p>
+        )}
+      </Section>
+    </>
   );
 }
 
@@ -1366,12 +1566,10 @@ function FicheObjet({
       ) : (
         <FicheChat objet={objet} etat={etat} confirmer={confirmer} />
       );
+    case "connecteur":
+      return <FicheConnecteur objet={objet} etat={etat} confirmer={confirmer} />;
     default:
-      return objet.famille === "compte" ? (
-        <FicheComptes etat={etat} confirmer={confirmer} />
-      ) : (
-        <FicheModelesLocaux etat={etat} confirmer={confirmer} porteVers={porteVers} />
-      );
+      return <FicheModelesLocaux etat={etat} confirmer={confirmer} porteVers={porteVers} />;
   }
 }
 
@@ -1392,8 +1590,13 @@ function PiedAjout({ bloque, surAjout }: { bloque: boolean; surAjout: () => void
 
 /** Ce qu'il faut savoir avant d'ajouter : un doublon, une adresse sans https. */
 function avisAjout(etat: EtatPartage, nom: string, adresse: string | null) {
+  // Les 61 services du catalogue « Comptes » ne comptent pas : un fournisseur peut
+  // porter le même nom qu'un service en ligne.
   const dejaLa =
-    nom !== "" && objetsProviders(etat).some((o) => o.donnees.nom.toLowerCase() === nom.toLowerCase());
+    nom !== "" &&
+    objetsProviders(etat).some(
+      (o) => !estConnecteur(o) && o.donnees.nom.toLowerCase() === nom.toLowerCase()
+    );
   return { dejaLa, adresseValide: adresse === null || ADRESSE_HTTP.test(adresse.trim()) };
 }
 

@@ -277,6 +277,9 @@ type SectionTuiles = {
   /** Sous « Tout » : la maison est repliée sur son étiquette. */
   plie?: boolean;
   surPliage?: () => void;
+  /** Le nombre de tuiles de la maison, dit à côté de son étiquette repliable :
+   *  ce qu'elle cache se sait sans l'ouvrir. */
+  compte?: number;
   /** Combien de tuiles sont montrées ; le reste se demande. */
   limite?: number;
   surPlus?: () => void;
@@ -348,6 +351,9 @@ function SectionGrille({ section, titres }: { section: SectionTuiles; titres: bo
                 className={`size-4 text-muted-foreground transition-transform ${plie ? "" : "rotate-90"}`}
               />
               <span className={ETIQUETTE}>{section.nom}</span>
+              {section.compte !== undefined && (
+                <span className="text-[12.5px] tabular-nums text-muted-foreground">{section.compte}</span>
+              )}
             </button>
           </h2>
         ) : (

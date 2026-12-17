@@ -5,7 +5,10 @@
 // que le branchement remplace la source sans refaire l'écran. Aucune donnée réelle :
 // les clés sont fictives et déjà masquées, comme le service les rend (providers.ts,
 // maskSecret) ; l'état d'une clé reprend les mots de son test (statusLabel).
+// Seule exception, « Comptes » : le catalogue des 61 services est réel
+// (donnees-comptes.ts) ; ses comptes connectés sont fictifs.
 import type { Exception } from "./donnees-types";
+import { CATALOGUE_COMPTES, COMPTES_EXEMPLES, MOTS_ETAT, type Compte } from "./donnees-comptes";
 
 /** L'ordre d'utilisation des clés d'un fournisseur (ProviderStrategy). */
 export type Strategie = "fill_first" | "round_robin" | "least_used";
@@ -76,10 +79,19 @@ export type ChatDonnees = Commun & {
   pret?: boolean;
 };
 
-/** Un objet qui n'est qu'une maison : « Modèles sur cette machine », « Comptes connectés ». */
-export type HubDonnees = Commun & { sorte: "hub"; famille: "local" | "compte" };
+/** Un objet qui n'est qu'une maison : « Modèles sur cette machine ». */
+export type HubDonnees = Commun & { sorte: "hub"; famille: "local" };
 
-export type ObjetDonnees = FournisseurDonnees | ServiceDonnees | ChatDonnees | HubDonnees;
+/** Un service du catalogue « Comptes » : ce que le moteur sait brancher par un
+ *  compte (le catalogue réel, `donnees-comptes.ts`). */
+export type ConnecteurDonnees = Commun & {
+  sorte: "connecteur";
+  famille: "compte";
+  slug: string;
+  categorie: string;
+};
+
+export type ObjetDonnees = FournisseurDonnees | ServiceDonnees | ChatDonnees | HubDonnees | ConnecteurDonnees;
 
 const MODELES_OPENROUTER = [
   "hermes-4-70b",
@@ -108,10 +120,10 @@ const MODELES_NOUS = ["hermes-4-70b", "hermes-4-405b", "hermes-4"];
 
 export const ID_NAVIGATEUR = "providers:navigateur";
 export const ID_LOCAUX = "providers:locaux";
-export const ID_COMPTES = "providers:comptes";
 
 /** Ce que la grille montre : quatre fournisseurs, deux services, trois chats du web,
- *  les modèles de la machine et les comptes. Chaque état réel y est une fois. */
+ *  les modèles de la machine — et, à part, les 61 services du catalogue « Comptes ».
+ *  Chaque état réel y est une fois. */
 export const OBJETS: ObjetDonnees[] = [
   {
     id: "providers:openrouter",
@@ -215,7 +227,6 @@ export const OBJETS: ObjetDonnees[] = [
     sorte: "hub",
     famille: "local",
   },
-  { id: ID_COMPTES, nom: "Comptes connectés", resume: "Les connexions par compte : Google, GitHub, Nous.", sorte: "hub", famille: "compte" },
 ];
 
 /** Le catalogue de « Upload » : ce que le vrai sélecteur offre (ProviderCatalogEntry). */
@@ -294,7 +305,10 @@ export const K = {
   moteurLocal: "providers:local:moteur",
   modeleTelecharge: (nom: string) => `providers:local:telecharge:${nom}`,
   modeleUtilise: "providers:local:utilise",
+  /** Les comptes connectés du catalogue « Comptes » (liste rangée en JSON) et le pli
+   *  de son bloc sous « Tout ». */
   comptes: "providers:comptes",
+  comptesDeplies: "providers:comptes:deplies",
 };
 
 export const lueVrai = (etat: EtatPartage, cle: string) => etat.lire(cle) === true;
@@ -411,20 +425,49 @@ export function etatDe(objet: ObjetDonnees, etat: EtatPartage): EtatVu {
       return pret(objet, etat)
         ? { mots: "Prêt", connecte: true }
         : { mots: "Connexion à faire", exception: "action", connecte: false };
+    case "connecteur":
+      return etatConnecteur(objet, etat);
     default:
-      if (objet.famille === "compte") {
-        const n = lueListe(etat, K.comptes).length;
-        return n === 0 ? { mots: "Aucun compte", connecte: false } : { mots: pluriel(n, "compte"), connecte: true };
-      }
       return etatModelesLocaux(etat);
   }
 }
 
+/** L'identifiant d'un service du catalogue « Comptes ». */
+export const idCompte = (slug: string) => `compte:${slug}`;
+
+/** Les comptes connectés : les trois d'exemple, tels que les gestes de l'aperçu les
+ *  ont changés (connexion, reconnexion, retrait). */
+export const comptesDe = (etat: EtatPartage): Compte[] =>
+  lueJson<Compte[]>(etat, K.comptes) ?? COMPTES_EXEMPLES;
+
+/** L'état d'un service du catalogue : celui de ses comptes — un actif le connecte ;
+ *  sans compte, rien à dire (la teinte atténuée le dit, 285) ; sinon l'état du
+ *  premier, en couleur d'exception. */
+function etatConnecteur(objet: ConnecteurDonnees, etat: EtatPartage): EtatVu {
+  const siens = comptesDe(etat).filter((compte) => compte.slug === objet.slug);
+  if (siens.length === 0) return { mots: "", connecte: false };
+  const actifs = siens.filter((compte) => compte.etat === "actif");
+  if (actifs.length > 0) {
+    return { mots: actifs.length > 1 ? pluriel(actifs.length, "comptes") : "Actif", connecte: true };
+  }
+  return { ...MOTS_ETAT[siens[0].etat], connecte: false };
+}
+
 /** Ce que la grille montre : les objets de l'aperçu et ceux ajoutés ici, moins les
- *  retirés, rangés par maison — chaque objet avec son état en mots. */
+ *  retirés, rangés par maison — chaque objet avec son état en mots —, puis les 61
+ *  services du catalogue « Comptes ». */
 export function objetsProviders(etat: EtatPartage): ObjetVu[] {
   const ajoutes = lueListe(etat, K.ajouts).map((id) => lueJson<ObjetDonnees>(etat, K.objet(id)));
-  return [...OBJETS, ...ajoutes]
+  const connecteurs: ObjetDonnees[] = CATALOGUE_COMPTES.map((service) => ({
+    id: idCompte(service.slug),
+    nom: service.nom,
+    resume: service.description,
+    sorte: "connecteur",
+    famille: "compte",
+    slug: service.slug,
+    categorie: service.categorie,
+  }));
+  return [...OBJETS, ...ajoutes, ...connecteurs]
     .filter((objet): objet is ObjetDonnees => objet !== undefined && !lueVrai(etat, K.retire(objet.id)))
     .sort((a, b) => FAMILLES.findIndex((f) => f.cle === a.famille) - FAMILLES.findIndex((f) => f.cle === b.famille))
     .map((donnees) => ({ donnees, ...etatDe(donnees, etat) }));
