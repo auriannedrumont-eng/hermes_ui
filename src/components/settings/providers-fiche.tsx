@@ -100,12 +100,13 @@ function LigneCle({
   surRetrait?: () => void;
 }) {
   return (
-    <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-      <code className="w-[150px] flex-none truncate font-mono text-[12.5px] text-muted-foreground">
+    <li className={`${CORPS_LIGNE} ${FILET_LIGNE} flex-wrap gap-y-1`}>
+      <code className="w-[150px] flex-none truncate font-mono text-[12.5px] text-muted-foreground max-sm:w-[120px]">
         {cle.masked}
       </code>
-      <span className="w-[150px] flex-none truncate">{cle.label}</span>
-      <span className={`min-w-0 flex-1 truncate text-[12.5px] ${COULEUR_CLE[cle.status]}`}>
+      <span className="w-[150px] flex-none truncate max-sm:w-auto max-sm:flex-1">{cle.label}</span>
+      {/* Étroit (téléphone) : l'état passe à la ligne avec ses gestes, rien n'est coupé. */}
+      <span className={`min-w-[140px] flex-1 truncate text-[12.5px] ${COULEUR_CLE[cle.status]}`}>
         {motsDeLaCle(cle)}
       </span>
       {verbe && <BoutonTest verbe={verbe} enCours={enCours} desactive={desactive} surTest={surTest} />}
@@ -155,16 +156,16 @@ function LigneAjoutCle({
 
   return (
     <>
-      <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+      <li className={`${CORPS_LIGNE} ${FILET_LIGNE} flex-wrap gap-y-1`}>
         {remplace ? (
-          <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground">Nouvelle clé</span>
+          <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground max-sm:w-[120px]">Nouvelle clé</span>
         ) : (
           <Input
             aria-label="Étiquette de la clé"
             placeholder="Étiquette (ex. Perso)"
             value={etiquette}
             onChange={(e) => setEtiquette(e.target.value)}
-            className="h-8 w-[150px] flex-none"
+            className="h-8 w-[150px] flex-none max-sm:w-[120px]"
           />
         )}
         <Input
@@ -577,6 +578,7 @@ function FicheFournisseur({
               if (valeur) void appliquerStrategie(provider, valeur as ProviderStrategy, outils);
             }}
             aria-label="Ordre d'utilisation des clés"
+            className="w-auto max-w-full flex-wrap"
           >
             {STRATEGIES.map((strategie) => (
               <ToggleGroupItem key={strategie.cle} value={strategie.cle}>

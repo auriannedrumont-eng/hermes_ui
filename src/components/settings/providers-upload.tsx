@@ -93,7 +93,7 @@ function ChampAAjouter({
           onKeyDown={(e) => {
             if (e.key === "Enter") surValidation();
           }}
-          className={`h-8 w-[340px] text-[12.5px] ${mono ? "font-mono" : ""}`}
+          className={`h-8 w-[340px] max-w-full text-[12.5px] ${mono ? "font-mono" : ""}`}
         />
       </Ligne>
       {refuse && <Refus texte={refuse} />}
@@ -212,7 +212,7 @@ function AjoutFournisseur({ api, ouvrir, dire }: OutilsAjout) {
       <ul>
         <Ligne nom="Fournisseur">
           <Select value={valeur} onValueChange={choisir}>
-            <SelectTrigger aria-label="Fournisseur" className="h-8 w-[340px]">
+            <SelectTrigger aria-label="Fournisseur" className="h-8 w-[340px] max-w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

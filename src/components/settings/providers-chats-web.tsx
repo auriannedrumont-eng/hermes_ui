@@ -70,7 +70,7 @@ function PilotesDuNavigateur({ webchat, dire }: { webchat: WebchatApi; dire: (m:
               onChange={(e) =>
                 webchat.setDrafts((d) => ({ ...d, [CLES_PILOTES[cle]]: e.target.value }))
               }
-              className={`h-8 w-[340px] ${cle === "dossier" || cle === "chemin" ? "font-mono" : "tabular-nums"} text-[12.5px]`}
+              className={`h-8 w-[340px] max-w-full ${cle === "dossier" || cle === "chemin" ? "font-mono" : "tabular-nums"} text-[12.5px]`}
             />
           </Ligne>
         ))}
