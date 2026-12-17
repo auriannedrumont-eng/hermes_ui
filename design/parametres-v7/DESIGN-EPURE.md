@@ -1488,3 +1488,99 @@ deux aperçus sont la référence. Reste à porter ces deux écrans dans l'appli
   sont listées (entrées du rail qui ouvrent l'écran plein) ?
 - Ce que devient la paire « Fournisseurs » + « Clés de services » : une seule entrée « Providers »,
   comme dans l'aperçu.
+
+## 31. Le panneau réel — lot 1, la page entière (17/12)
+
+Demande : la suite du §30 — le lot 1, la coquille et la navigation, sans données.
+
+### Ce qui change (commits 268 et 269, révision `a52d6ce`)
+
+- Skills et Providers vivent en page entière dans l'application : tu cliques sur l'une des deux
+  dans le rail, le volet s'efface et la page Paramètres prend tout l'écran — même rail à gauche,
+  carte de 1600 px dans une marge de 24 px, comme l'aperçu. « ‹ Retour » ramène au chat ; Échap
+  fait pareil.
+- La page n'est pas une route : c'est le même dialogue que le volet, passé à tout l'écran
+  (`parametres-dialogue.tsx`). Le chat reste monté dessous — socket, tour en vol, brouillon — et
+  l'arbre est le même des deux côtés : le focus reste sur l'entrée du rail que tu viens de
+  choisir.
+- Une seule liste d'entrées (`entrees.ts`), chacune avec sa contenance ; le rail
+  (`rail-sections.tsx`) et le pied (`pied-volet.tsx`) sont communs au volet et à la page, corps
+  verbatim de l'ancien volet. Dans le rail de la page, une entrée du volet (« Interface »)
+  referme la page et ouvre le volet dessus ; dans le volet, « Skills » et « Providers » ouvrent
+  la page.
+- Le rail garde onze entrées : « Fournisseurs » et « Clés de services » n'en font plus qu'une,
+  « Providers », et « Skills » prend la place libre. Rien ne se perd : en attendant sa grille
+  (lot 2), la page Providers montre les deux panneaux actuels, en 760 px comme une fiche ; le
+  pied y dit l'état du moteur et les modifications en attente, comme dans le volet.
+- La page Skills porte seulement le titre et la pastille « à venir » : aucune source encore
+  (lot 3), rien de faux à l'écran.
+- Les mots qui nommaient les deux entrées disent « Providers » : l'infobulle du bouton Web, la
+  note du sélecteur de modèles, le toast d'ajout, le refus du service, l'indice et le renvoi
+  « Gérer les clés » d'Outils & extensions.
+- Chaque ouverture repart d'« Interface » ; la fermeture ne change plus l'entrée (le retour se
+  faisait à la fermeture : la page serait redevenue le volet le temps de son animation de
+  sortie).
+- Vu à la mesure, corrigé dans le lot (269) : sous 1100 px, le rail passe en haut et la colonne
+  de contenu ne pouvait plus rétrécir — rien ne défilait, le pied sortait de l'écran. Elle
+  reçoit `min-h-0`. Le volet d'avant le lot avait le même défaut (« Modes de chat » y était coupé
+  sans ascenseur).
+
+### Mesuré (build `ZRdr9roSO2nkvbTYbasgl`, révision `a52d6ce`, vrais clics, 1440 × 900, 900 × 800 et 375 × 800)
+
+- L'engrenage ouvre le volet : 860 px, onze entrées dans l'ordre Interface, Modèles, Modes de
+  chat, Skills, Providers, Chats web, Outils & extensions, Hermes, Profils, Système, Stockage,
+  sa croix en haut à droite.
+- Les neuf entrées du volet se comparent à la relève d'avant le lot, entrée par entrée (titre,
+  longueur du texte, nombre de cartes) : sept identiques ; Outils & extensions a perdu sept
+  caractères (son indice dit « Providers ») ; Système annonce une mise à jour du moteur
+  disponible, que la relève d'avant ne montrait pas — un état lu au service, qui diffère d'une
+  relance à l'autre (non mesuré comme tel).
+- « Providers » : le dialogue couvre 1440 × 900, la carte va de 24 à 1416 ; l'entrée active et
+  le focus sont sur « Providers » ; titres « Providers », « Fournisseurs », « Clés de services » ;
+  un bouton « Retour », pas de croix ; la zone défile, le pied finit à 875 px.
+- « ‹ Retour » : le dialogue se referme, le compositeur est visible, le brouillon saisi avant
+  l'ouverture est toujours là (effacé après la mesure). Échap sur la page : referme.
+- « Skills » : titre « Skills », pastille « à venir », rien d'autre.
+- De la page Skills, un clic sur « Interface » : la page se referme, le volet s'ouvre sur
+  Interface (860 px, focus sur l'entrée). Rouvert par l'engrenage : Interface.
+- « Outils & extensions » → « Gérer les clés » : la page Providers.
+- 900 × 800 : carte 852 × 752, rail en haut (76 px), zone de 639 px qui défile, pied à 775 px,
+  aucun débordement horizontal. 375 × 800 : carte 327 × 752, rail de 61 px, zone de 654 px, pied
+  à 775 px. Le volet à 900 px : « Modes de chat » défile (zone de 689 px, déplacement réel de
+  400 px), pied à 800 px.
+- Aucune erreur console sur ces gestes (collecteur posé avant les scripts de la page).
+- Preuves de code : tsc ×3, eslint 0 message sur les fichiers du lot (un avertissement antérieur
+  dans composer.tsx), crapper (`SettingsPanel` 26 → 17, `AddAnything` 17 → 16 ; nouveaux
+  `RailSections` 8, `ParametresDialogue` 5, `PiedVolet` 3, `PageEntiere` 2), détecteur impeccable
+  sans constat, gardes de source 0 échec, suite autonome 37/41 (2 ignorés, les 2 EBUSY de pile
+  vivante).
+
+### Choix fait, non demandé
+
+- La page est un volet qui prend tout l'écran, pas une route : le chat ne se démonte pas, et
+  « Retour » le retrouve tel qu'il était.
+- La carte garde la hauteur de la fenêtre et la colonne défile (rail et pied fixes) ; l'aperçu,
+  lui, fait défiler la page entière. La différence ne se voit que sur un contenu plus haut que
+  l'écran.
+- La page n'a pas de croix : une action, un seul endroit — « ‹ Retour ».
+- En attendant le lot 2, « Providers » montre les panneaux actuels sous leur propre titre
+  (« Fournisseurs », « Clés de services ») : trois titres de même taille se suivent ; ils
+  partent avec la grille.
+- « Retour » ne dit que cela : l'écran d'où l'on vient (le chat) n'a pas de nom.
+
+### Repéré au passage (hors lot)
+
+- À 375 px, les cartes de fournisseur actuelles débordent à droite dans leur carte (l'état
+  d'une clé et « Tester » sont coupés) : elles partent au lot 2.
+- Le rail d'origine (corps verbatim) : l'entrée ACTIVE, survolée, perd sa teinte — le gris du
+  survol l'emporte sur la teinte de la marque (mesuré par pseudo-état forcé : `--hermes-soft` à
+  16 % au repos, gris à 50 % sous le pointeur). Laissé : ce n'est pas du lot ; à corriger sur le
+  rail commun, d'un seul geste, si le signalement de l'entrée ouverte doit tenir sous le
+  pointeur.
+
+### Suite
+
+Le lot 2 : Providers réel — la grille, la fiche de l'objet, « Upload » et le parcours guidé
+branchés sur le service, avec leurs états. La coquille attend un contenu à côté du titre (les
+liens d'écrans) et un corps ; « ‹ Retour » devra remonter d'un cran dans la page avant de
+ramener au chat ; l'en-tête collant des grilles se vérifie dans la zone qui défile.
