@@ -332,14 +332,22 @@ export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProv
  *  ne quitte pas son champ : seule sa vue masquée entre dans l'objet ajouté. */
 const PAS_PARCOURS = ["Choisir un fournisseur", "Coller la clé", "Tester"] as const;
 
+/** Les titres des trois pas : le pas 2 se nomme « Sur votre machine » quand le fournisseur
+ *  choisi n'a pas de clé (Ollama) — « Coller la clé » mentirait. */
+const titresParcours = (sansCle: boolean) =>
+  PAS_PARCOURS.map((titre, i) => (i === 1 && sansCle ? "Sur votre machine" : titre));
+
+/** Le fournisseur choisi demande-t-il une clé ? Non s'il n'y en a pas encore, ni pour un
+ *  fournisseur de la machine. */
+const sansCleDe = (entree: EntreeCatalogue | undefined) => entree?.sansCle === true;
+
 function PasParcours({ pas, sansCle }: { pas: number; sansCle: boolean }) {
-  const titres = PAS_PARCOURS.map((titre, i) => (i === 1 && sansCle ? "Sur votre machine" : titre));
   return (
     <ol
       aria-label="Parcours du premier fournisseur"
       className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted-foreground"
     >
-      {titres.map((titre, i) => (
+      {titresParcours(sansCle).map((titre, i) => (
         <li
           key={titre}
           aria-current={pas === i + 1 ? "step" : undefined}
@@ -506,7 +514,7 @@ function ParcoursProviders({ etat, confirmer }: { etat: EtatPartage; confirmer: 
 
   return (
     <div className="max-w-[760px]">
-      <PasParcours pas={pas} sansCle={entree?.sansCle === true} />
+      <PasParcours pas={pas} sansCle={sansCleDe(entree)} />
       {pas === 1 && (
         <ChoixParcours
           surChoix={(valeur) => {
