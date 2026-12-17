@@ -1995,4 +1995,4 @@ Demande de l'utilisatrice : « les comptes, comptes de quoi ? » — la sonde du
 
 - Non joués, dits : un « Connecter » valide (le moteur crée l'identité invitée et ouvre une opération chez le portail ; l'utilisatrice ne veut pas connecter de compte pour l'instant), « Reconnecter » et « Retirer » (aucun compte connecté).
 - L'aperçu (`/parametres-apercu`) garde sa maison « Comptes connectés » de maquette (Google, GitHub, Nous ; une tuile hub) — à aligner sur le catalogue réel si on veut.
-- L'entrée active du rail qui perd sa teinte sous le pointeur (rail commun) reste ouverte.
+- L'entrée active du rail qui perdait sa teinte sous le pointeur (rail commun, §31) : corrigée au 290 — les classes de survol ne s'appliquent plus qu'aux entrées au repos, l'entrée active garde `bg-hermes-soft text-hermes-text` sous le pointeur (mesuré par pseudo-état forcé, build `54c78ab` : au repos `lab(66.497 41.2866 54.4513 / 0.16)`, survol forcé le même pixel 243, 131, 62, 41 ; l'entrée au repos n'a pas `bg-hermes-soft`, `RailSections` crapper 8 inchange).
