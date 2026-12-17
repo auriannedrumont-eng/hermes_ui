@@ -2027,3 +2027,32 @@ Ce qui diffère de l'application (à aligner après validation) : « Connectés 
 - Non joués, dits : un « Connecter » valide (le moteur crée l'identité invitée et ouvre une opération chez le portail ; l'utilisatrice ne veut pas connecter de compte pour l'instant), « Reconnecter » et « Retirer » (aucun compte connecté).
 - L'aperçu est dessiné (295, 296, ci-dessus) et attend le regard de l'utilisatrice ; l'application s'alignera sur la maquette validée (écarts ci-dessus). Points à trancher avec elle : le mot « services » pour les 61 alors que « Services » nomme déjà les services à clé ; les deux « Réessayer » de l'état Erreur ; les descriptions en anglais ; les trois comptes d'exemple.
 - L'entrée active du rail qui perdait sa teinte sous le pointeur (rail commun, §31) : corrigée au 290 — les classes de survol ne s'appliquent plus qu'aux entrées au repos, l'entrée active garde `bg-hermes-soft text-hermes-text` sous le pointeur (mesuré par pseudo-état forcé, build `54c78ab` : au repos `lab(66.497 41.2866 54.4513 / 0.16)`, survol forcé le même pixel 243, 131, 62, 41 ; l'entrée au repos n'a pas `bg-hermes-soft`, `RailSections` crapper 8 inchange).
+
+
+## 37. Les plis à teinte — où il en faut (17/12, 298 et 299)
+
+Demande de l'utilisatrice, après « la maquette me convient » : « continuons la maquette : comme pour l'onglet Hermes, regarde là où on aurait besoin d'accordéons avec teinte ». En restant dans la maquette ; l'application attend.
+
+### Ce que dit le relevé (maquette servie, 1440 × 900)
+
+- Le pli de l'onglet Hermes (§13) : fermé, son titre et sa valeur ; ouvert, la teinte pâle de la marque ; un seul ouvert à la fois.
+- Les plis existants, comptés sur le rendu (déclencheurs d'accordéon) : Hermes 8 (Model, Instructions, Memory & context, Capabilities, Permissions, Automation, Profiles, Engine) ; Modes 7 (un par mode) ; General 4 ; System 2 ; Appearance 1 (« Avancé ») ; Data & Privacy 1 (« Vos données ») ; Conversations aucun. C'est le choix de §6 et de la passe du 11/12 : Skills, Providers, Appearance et Conversations « à plat » (leurs réglages visibles sans clic), le reste en plis fermés.
+- Skills et Providers sont depuis en page entière ; leurs pages ne sont pas longues : page d'un fournisseur 864 px de contenu (Clés 240, Adresse 100, Ordre des clés 96, Modèles 248), page d'un skill 939, pour 750 px visibles.
+- Deux propositions faites à l'oral sont tombées en relisant avant de dessiner : la section « Modèles » d'un fournisseur ne liste AUCUN modèle — deux lignes (un compte, cinq noms, « et N autres »), dans l'aperçu comme dans l'application (`providers-fiche.tsx`, `Modeles` : « 46 modèles proposés par Hermes ») ; le texte d'un skill vit dans une zone de 320 px de haut qui défile en interne (`TexteSkill`). Le volume réel ne les allonge pas.
+- Le candidat mesuré est Conversations : 7 groupes, 31 lignes, tout ouvert — Nouvelles conversations 179 px, Barre d'envoi 267, Voix et saisie 291, Pendant un tour 179, Modèles et prompts 179, Dossiers et historique 423, Statistiques d'usage 287 — environ 1 800 px, plus de deux écrans ; §6 l'estimait à 1 150 px. Chaque groupe porte déjà sa valeur dans les données (« Nouvelles conversations — Chat », « Barre d'envoi — Web, micro, image, agents », « Statistiques d'usage — 0,42 $ cette semaine »). Appearance tient en un écran (9 lignes, 3 groupes, plus son pli « Avancé »).
+- Volumes réels mesurés au passage (à garder) : 104 fichiers SKILL.md sur la machine, 2 336 caractères au minimum, 8 679 en médiane, 35 808 au plus ; 45 dépassent 10 000. OpenRouter sert 46 modèles, opencode 58.
+
+### Ce qui est dessiné (aperçu)
+
+- Dans la grille des skills, chaque ligne repliable dit son compte, comme un pli dit sa valeur : « Mes skills 162 », « Par projet 6 », « Importé 4 », « Intégrés 64 » — le même nombre que sa pastille (le volume de la maison, diminué des désinstallations) ; sous une recherche, celui des résultats. « Comptes 61 » le disait déjà (§36).
+- Mesuré sur la maquette servie (build `bbfaac7`) : 1440 × 900 — les quatre lignes comme les pastilles ; recherche « reunion » → « Mes skills 1 » ; 375 × 812 : mêmes lignes, débord 0. Détecteur impeccable : aucun constat. L'application suivra à l'alignement (`skills-grille.tsx`, même ligne).
+
+### En attente du choix de l'utilisatrice
+
+1. Conversations en sept plis à teinte, fermés, chacun avec sa valeur : l'onglet tient en un écran et se lit comme Hermes. Ce choix retire le « réglages visibles sans clic » de §6 pour cette entrée.
+2. Facultatif : Appearance en trois plis (« Thème et texte — Sombre », « Dans la conversation — Raisonnement affiché », « Colonnes — 19 % »), pour le même langage.
+3. À part : la liste COMPLETE des modèles d'un fournisseur sur demande (aujourd'hui « et 41 autres » ne se voit nulle part) — un manque, pas une longueur.
+
+Écarté : la teinte sur les sections ouvertes des grilles (47 cartes teintées, c'est trop) ; « Pilotes du navigateur » et « Serveurs locaux », qui sont le sujet de leur page ; le texte du skill en pli, qui cacherait la matière du skill derrière un clic.
+
+À savoir : dans l'application, l'onglet Hermes n'a PAS encore ces plis — il montre tout ouvert sur plus d'un écran et demi (colonne de 881 px, contenu de 1 423 px). Il les aura quand la maquette y sera reportée.
