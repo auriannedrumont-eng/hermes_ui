@@ -1940,6 +1940,11 @@ lot du plan du §30 : le panneau réel est complet.
 - `docs/ETAT.md` (synthèse du 16/12) dit encore « Skills à venir » dans sa ligne Paramètres.
 - `hermes curator archive <nom>` existe (archivage récupérable, `curator restore`) : ce serait
   la porte pour retirer un skill créé ici — non éprouvée, non dessinée.
+- « Comptes » (connexion par compte, OAuth) : la gateway du moteur a `connectors.list` et `connectors.connect` — la
+  source existe côté moteur, non éprouvée depuis l'application ; si un jour on les dessine, ce seraient des
+  tuiles dans Providers, pas un panneau. L'onglet « Connectors » de l'aperçu, reste de la maquette d'avant le
+  panneau réel, est retiré (281) : l'ajout d'un outil ou d'un serveur vit dans « Outils & extensions ». Vérifié
+  sur le rendu servi (le rail de l'aperçu ne le nomme plus, Skills et Providers s'ouvrent, 0 erreur console).
 
 ### Suite
 
