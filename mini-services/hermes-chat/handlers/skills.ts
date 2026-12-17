@@ -102,8 +102,17 @@ async function geste(
  *  mettre à jour, remettre à son texte d'origine, lancer la maintenance) : il
  *  rend la main tout de suite (`enCours`), suit la commande jusqu'à sa fin,
  *  puis diffuse la liste relue et l'issue dans la note — `fait`, ou `echec`
- *  suivi du mot du moteur. `args` est la commande ENTIÈRE du moteur. */
-async function actionDeFond(cb: Callback, args: string[], fait: string, echec: string): Promise<void> {
+ *  suivi du mot du moteur. `args` est la commande ENTIÈRE du moteur.
+ *  `direLeMoteur` joint ses derniers mots même quand il réussit : une mise à
+ *  jour sans rien à faire sort en code 0 en disant « No updates available. »
+ *  — sans ses mots, la note dirait « mise à jour terminée » à tort. */
+async function actionDeFond(
+  cb: Callback,
+  args: string[],
+  fait: string,
+  echec: string,
+  direLeMoteur = false
+): Promise<void> {
   const cible = cibleMoteur();
   if (!cible) {
     repondre(cb, { error: SANS_MOTEUR });
@@ -111,7 +120,11 @@ async function actionDeFond(cb: Callback, args: string[], fait: string, echec: s
   }
   repondre(cb, { ok: true, enCours: true });
   const issue = await lancerCommande(args);
-  await diffuser(issue.ok ? fait : `${echec}${issue.detail ? ` : ${issue.detail}` : ""}`);
+  if (issue.ok) {
+    await diffuser(direLeMoteur && issue.detail ? `${fait} — ${issue.detail}` : fait);
+    return;
+  }
+  await diffuser(`${echec}${issue.detail ? ` : ${issue.detail}` : ""}`);
 }
 
 /** Les réglages que l'écran a le droit d'écrire chez le moteur, et leur forme :
@@ -321,7 +334,7 @@ function registerSkillsActions(socket: Socket): void {
 
   socket.on("skills:update", (cb?: (data: unknown) => void) =>
     // Sans --force : un skill modifié ici est sauté par le moteur, jamais écrasé.
-    actionDeFond(cb, ["skills", "update"], "Skills mis à jour.", "La mise à jour n'a pas abouti")
+    actionDeFond(cb, ["skills", "update"], "Mise à jour des skills terminée.", "La mise à jour n'a pas abouti", true)
   );
 
   socket.on("skills:update-one", (payload: { name?: string }, cb?: (data: unknown) => void) => {
@@ -333,8 +346,9 @@ function registerSkillsActions(socket: Socket): void {
     return actionDeFond(
       cb,
       ["skills", "update", nom],
-      `« ${nom} » mis à jour.`,
-      `« ${nom} » n'a pas été mis à jour`
+      `« ${nom} » : mise à jour terminée.`,
+      `« ${nom} » n'a pas été mis à jour`,
+      true
     );
   });
 
