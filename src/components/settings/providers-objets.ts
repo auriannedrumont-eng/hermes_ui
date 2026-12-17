@@ -2,10 +2,17 @@
 // §32) — fonctions pures : ce que le service rend devient des tuiles, chacune
 // avec son état en mots. Les maisons sont celles de l'aperçu (§22) qui ont une
 // source réelle : les fournisseurs, les services, les chats du web (statut
-// du navigateur de pilotage) et les modèles locaux (un fournisseur sans clé).
-// « Comptes » n'y est pas : aucune source prouvée côté moteur (RPC
-// `connectors.*`), rien de faux à l'écran.
-import type { ProviderKeyView, ProviderView } from "@/lib/chat-types";
+// du navigateur de pilotage), les modèles locaux (un fournisseur sans clé) et
+// les comptes (le catalogue des connecteurs hébergés que relaie le moteur,
+// lot 5 : §36).
+import type {
+  CompteConnecteur,
+  CompteHote,
+  ConnecteurCatalogue,
+  EtatCompte,
+  ProviderKeyView,
+  ProviderView,
+} from "@/lib/chat-types";
 import { keyStatusLabel } from "@/hooks/use-providers";
 import type { SiteStatus } from "@/hooks/use-webchat";
 import { normaliser, type Exception } from "@/components/settings/grille-commun";
@@ -17,11 +24,18 @@ export type { Exception };
  *  modèles, modèle local sans clé, chat vérifié, navigateur actif). */
 export type EtatVu = { mots: string; exception?: Exception; connecte: boolean };
 
+/** L'exception, et elle seule, a une couleur (DESIGN-EPURE E5). */
+export const COULEUR_EXCEPTION: Record<Exception, string> = {
+  erreur: "text-destructive",
+  action: "text-hermes-strong",
+};
+
 export const FAMILLES = [
   { cle: "fournisseur", nom: "Fournisseurs" },
   { cle: "service", nom: "Services" },
   { cle: "chat", nom: "Chats du web" },
   { cle: "local", nom: "Modèles locaux" },
+  { cle: "compte", nom: "Comptes" },
 ] as const;
 export type Famille = (typeof FAMILLES)[number]["cle"];
 export type Affichage = "Toutes" | Famille;
@@ -32,6 +46,9 @@ export const ID_UPLOAD = "providers:upload";
 export const ID_NAVIGATEUR = "providers:navigateur";
 export const idFiche = (objet: string) => `providers:fiche:${objet}`;
 export const idChat = (site: string) => `providers:chat:${site}`;
+/** L'écran d'un connecteur hébergé (maison « Comptes »). */
+export const PREFIXE_COMPTE = "comptes:fiche:";
+export const idCompte = (slug: string) => `${PREFIXE_COMPTE}${slug}`;
 export const porteDe = (ecran: string) => `porte-${ecran}`;
 
 export const pluriel = (n: number, nom: string) => `${n} ${nom}${n > 1 ? "s" : ""}`;
@@ -46,12 +63,14 @@ const ADRESSE_LOCALE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i;
  *  dite avant le geste. */
 export const adresseValide = (valeur: string) => ADRESSE_HTTP.test(valeur) || ADRESSE_LOCALE.test(valeur);
 
-type Commun = { id: string; nom: string; famille: Famille } & EtatVu;
+/** Ce sur quoi la recherche porte en plus du nom (description, catégorie…). */
+type Commun = { id: string; nom: string; famille: Famille; recherche?: string } & EtatVu;
 
 export type ObjetGrille =
   | (Commun & { sorte: "provider"; provider: ProviderView })
   | (Commun & { sorte: "navigateur" })
-  | (Commun & { sorte: "chat"; site: SiteStatus });
+  | (Commun & { sorte: "chat"; site: SiteStatus })
+  | (Commun & { sorte: "compte"; connecteur: ConnecteurCatalogue; comptes: CompteHote[] });
 
 /** Une maison par fournisseur : sans clé, c'est un modèle local (Ollama,
  *  LM Studio) ; sinon sa sorte. */
@@ -139,12 +158,78 @@ export function objetsProviders(
   return [...tuiles, ...chats].sort((a, b) => rang(a.famille) - rang(b.famille));
 }
 
+/** L'état d'un compte connecté en un mot. */
+export const MOTS_COMPTE: Record<EtatCompte, string> = {
+  pending: "En attente",
+  active: "Actif",
+  failed: "En échec",
+  expired: "Expiré",
+  revoked: "Révoqué",
+  inactive: "Inactif",
+};
+
+/** L'état d'un connecteur du catalogue : ses comptes connectés d'abord (un
+ *  actif = connecté ; plusieurs = leur nombre), sinon la ligne du moteur
+ *  (`connectors.list`). Rien de connecté = teinte atténuée (285). */
+export function etatDuCompte(
+  siens: CompteHote[],
+  ligne: CompteConnecteur | undefined
+): EtatVu {
+  if (siens.length === 0) {
+    const statut = ligne?.status ?? null;
+    if (ligne?.connected === true && statut === "active") return { mots: "Actif", connecte: true };
+    if (statut === "pending") return { mots: "En attente", exception: "action", connecte: false };
+    if (statut === "failed" || statut === "expired") {
+      return { mots: "À reconnecter", exception: "erreur", connecte: false };
+    }
+    return { mots: "", connecte: false };
+  }
+  const actifs = siens.filter((compte) => compte.status === "active");
+  if (actifs.length > 0) {
+    return {
+      mots: actifs.length > 1 ? `${actifs.length} comptes` : "Actif",
+      connecte: true,
+    };
+  }
+  const premier = siens[0].status;
+  if (premier === "pending") return { mots: "En attente", exception: "action", connecte: false };
+  if (premier === "failed" || premier === "expired") {
+    return { mots: "À reconnecter", exception: "erreur", connecte: false };
+  }
+  return { mots: MOTS_COMPTE[premier] ?? premier, connecte: false };
+}
+
+/** Les objets de la maison « Comptes » : un par connecteur du catalogue
+ *  (61 au 17/12), l'état venant des comptes connectés et de la liste du
+ *  moteur. Le catalogue est la seule source des tuiles : sans lui, rien. */
+export function objetsComptes(
+  catalogue: ConnecteurCatalogue[] | null,
+  connecteurs: CompteConnecteur[],
+  comptes: CompteHote[]
+): ObjetGrille[] {
+  if (!catalogue) return [];
+  const lignes = new Map(connecteurs.map((ligne) => [ligne.connector, ligne]));
+  return catalogue.map((connecteur) => {
+    const siens = comptes.filter((compte) => compte.connector === connecteur.slug);
+    return {
+      sorte: "compte" as const,
+      id: idCompte(connecteur.slug),
+      nom: connecteur.name,
+      famille: "compte" as const,
+      connecteur,
+      comptes: siens,
+      recherche: `${connecteur.description} ${connecteur.category}`,
+      ...etatDuCompte(siens, lignes.get(connecteur.slug)),
+    };
+  });
+}
+
 /** Les objets que la pastille et la recherche laissent. */
 export const filtrerObjets = (objets: ObjetGrille[], affichage: Affichage, terme: string) =>
   objets.filter(
     (objet) =>
       (affichage === "Toutes" || objet.famille === affichage) &&
-      (!terme || normaliser(objet.nom).includes(terme))
+      (!terme || normaliser(`${objet.nom} ${objet.recherche ?? ""}`).includes(terme))
   );
 
 /** Le titre d'un écran ouvert : « Upload », ou le nom de son objet ; rien

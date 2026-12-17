@@ -153,3 +153,35 @@ export async function lireOperationCompte(
   });
   return okRep(rep) ? { ok: true, valeur: connexionDe(rep.resultat) } : refus(rep);
 }
+
+/** Retire un compte connecté (`connectors.accounts.remove`) : le moteur rend
+ *  `{connection_id, connector, status: "removed"}`. Non joué au 17/12 (aucun
+ *  compte connecté ici). */
+export async function retirerCompte(
+  connectionId: string,
+  home = hermesHome()
+): Promise<Lecture<true>> {
+  const rep = await rpcGateway(
+    home,
+    "connectors.accounts.remove",
+    { connection_id: connectionId },
+    45_000
+  );
+  return okRep(rep) ? { ok: true, valeur: true } : refus(rep);
+}
+
+/** « Reconnecter » un compte existant (réparation) : l'opération de connexion
+ *  avec `reconnect` et l'identifiant du compte. Non joué au 17/12. */
+export async function reconnecterCompte(
+  slug: string,
+  connectionId: string,
+  home = hermesHome()
+): Promise<Lecture<CompteConnexion>> {
+  const rep = await rpcGateway(
+    home,
+    "connectors.connect",
+    { owner: { type: "account" }, connectors: [slug], reconnect: true, connection_id: connectionId },
+    45_000
+  );
+  return okRep(rep) ? { ok: true, valeur: connexionDe(rep.resultat) } : refus(rep);
+}

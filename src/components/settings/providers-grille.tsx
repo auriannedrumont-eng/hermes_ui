@@ -7,7 +7,7 @@
 // éteint (une ligne, la liste reste), et sans un seul objet au premier
 // démarrage, le parcours guidé prend l'écran.
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,22 +23,18 @@ import {
   normaliser,
 } from "@/components/settings/grille-commun";
 import {
+  COULEUR_EXCEPTION,
   FAMILLES,
   ID_UPLOAD,
   filtrerObjets,
   porteDe,
   type Affichage,
-  type Exception,
   type ObjetGrille,
 } from "@/components/settings/providers-objets";
+import { TuileCompte, type ObjetCompte } from "@/components/settings/providers-comptes";
 import type { ProvidersApi } from "@/hooks/use-providers";
+import type { ComptesApi } from "@/hooks/use-comptes";
 import type { NavigationPage } from "@/components/settings/page-entiere";
-
-/** L'exception, et elle seule, a une couleur (DESIGN-EPURE E5). */
-export const COULEUR_EXCEPTION: Record<Exception, string> = {
-  erreur: "text-destructive",
-  action: "text-hermes-strong",
-};
 
 /** L'erreur de la liste des fournisseurs : le service n'a pas répondu ; les
  *  clés restent lisibles. */
@@ -75,10 +71,36 @@ function Tuile({ objet, surOuverture }: { objet: ObjetGrille; surOuverture: () =
   );
 }
 
+/** La maison « Comptes » : les connectés en tête (s'ils existent), puis le
+ *  catalogue groupé par catégorie — une tuile par connecteur, toutes visibles
+ *  même sans compte (les non connectées sont atténuées, 285). */
+function sectionComptes(objets: ObjetGrille[], nav: NavigationPage) {
+  const comptes = objets.filter((objet): objet is ObjetCompte => objet.sorte === "compte");
+  const tuiles = (liste: ObjetCompte[]) =>
+    liste.map((objet) => (
+      <TuileCompte key={objet.id} objet={objet} surOuverture={() => nav.ouvrir(objet.id)} />
+    ));
+  const groupes: { nom: string; tuiles: ReactNode[] }[] = [];
+  const connectes = comptes.filter((objet) => objet.connecte);
+  if (connectes.length > 0) groupes.push({ nom: "Connectés", tuiles: tuiles(connectes) });
+  const categorie = (objet: ObjetCompte) => objet.connecteur.category || "Sans catégorie";
+  const categories = [...new Set(comptes.filter((objet) => !objet.connecte).map(categorie))].sort((a, b) =>
+    a.localeCompare(b, "fr")
+  );
+  for (const nom of categories) {
+    groupes.push({
+      nom,
+      tuiles: tuiles(comptes.filter((objet) => !objet.connecte && categorie(objet) === nom)),
+    });
+  }
+  return { nom: "Comptes", tuiles: [] as ReactNode[], groupes };
+}
+
 export function GrilleProviders({
   api,
   engineOn,
   webchatCharge,
+  comptes,
   objets,
   afficher,
   surAfficher,
@@ -88,6 +110,8 @@ export function GrilleProviders({
   engineOn: boolean;
   /** Le statut des chats du web est lu : sans lui, les tuiles de chat attendent. */
   webchatCharge: boolean;
+  /** La source des comptes (catalogue, comptes connectés, gestes). */
+  comptes: ComptesApi;
   objets: ObjetGrille[];
   afficher: Affichage;
   surAfficher: (valeur: Affichage) => void;
@@ -177,19 +201,29 @@ export function GrilleProviders({
                   ? "Aucun fournisseur pour l'instant — « Upload » en ajoute un."
                   : "Aucun résultat."
               }
-              sections={FAMILLES.map((famille) => ({
-                nom: famille.nom,
-                tuiles: visibles
-                  .filter((objet) => objet.famille === famille.cle)
-                  .map((objet) => (
+              sections={FAMILLES.map((famille) => {
+                const deLaFamille = visibles.filter((objet) => objet.famille === famille.cle);
+                if (famille.cle === "compte") return sectionComptes(deLaFamille, nav);
+                return {
+                  nom: famille.nom,
+                  tuiles: deLaFamille.map((objet) => (
                     <Tuile key={objet.id} objet={objet} surOuverture={() => nav.ouvrir(objet.id)} />
                   )),
-              }))}
+                };
+              })}
             />
             {/* Les chats du web arrivent avec leur statut : une ligne le temps
                 qu'il vienne, rien d'imaginaire à leur place. */}
             {!webchatCharge && (
               <p className="mt-4 text-[12.5px] text-muted-foreground">Chats du web — chargement…</p>
+            )}
+            {/* Le catalogue des comptes vient du portail Nous : une ligne le
+                temps de sa lecture (~600 ms), ou la cause de son refus. */}
+            {!comptes.charge && !comptes.erreur && (
+              <p className="mt-4 text-[12.5px] text-muted-foreground">Comptes — lecture du catalogue…</p>
+            )}
+            {comptes.erreur && (
+              <p className="mt-4 text-[12.5px] text-destructive">Comptes — {comptes.erreur}</p>
             )}
           </>
         )}

@@ -15,6 +15,8 @@ import {
   lireComptesHote,
   lireListeComptes,
   lireOperationCompte,
+  reconnecterCompte,
+  retirerCompte,
 } from "../engine-comptes";
 import type { Lecture } from "../engine-skills";
 
@@ -59,4 +61,24 @@ export function registerComptesHandlers(socket: Socket): void {
     }
     return repondreLecture(cb, lireOperationCompte(opId), "connexion");
   });
+  socket.on("comptes:retirer", (payload: { connectionId?: string }, cb?: (data: unknown) => void) => {
+    const connectionId = champ(payload?.connectionId);
+    if (!connectionId) {
+      repondre(cb, { error: "Compte inconnu" });
+      return;
+    }
+    return repondreLecture(cb, retirerCompte(connectionId), "ok");
+  });
+  socket.on(
+    "comptes:reconnecter",
+    (payload: { slug?: string; connectionId?: string }, cb?: (data: unknown) => void) => {
+      const slug = champ(payload?.slug);
+      const connectionId = champ(payload?.connectionId);
+      if (!SLUG_CONNECTEUR.test(slug) || !connectionId) {
+        repondre(cb, { error: "Compte inconnu" });
+        return;
+      }
+      return repondreLecture(cb, reconnecterCompte(slug, connectionId), "connexion");
+    }
+  );
 }

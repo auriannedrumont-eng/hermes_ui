@@ -1,10 +1,11 @@
 "use client";
 
-// La page Providers (panneau réel, lot 2 : DESIGN-EPURE §32) : la grille de
-// ses objets, ou l'écran ouvert à la place — une fiche, « Upload » — et, au
-// premier démarrage, le parcours guidé. Les objets viennent du service
-// (fournisseurs et leurs clés, chats du web et navigateur de pilotage) ;
-// rien d'imaginaire : une maison sans source n'y est pas.
+// La page Providers (panneau réel, lot 2 : DESIGN-EPURE §32 ; maison
+// « Comptes », lot 5 : §36) : la grille de ses objets, ou l'écran ouvert à la
+// place — une fiche, « Upload » — et, au premier démarrage, le parcours
+// guidé. Les objets viennent du service (fournisseurs et leurs clés, chats du
+// web et navigateur de pilotage, connecteurs hébergés par le moteur) ; rien
+// d'imaginaire : une maison sans source n'y est pas.
 
 import { useMemo, useState, type RefObject } from "react";
 import { entreeDe } from "@/components/settings/entrees";
@@ -12,8 +13,9 @@ import { EnTetePage, type NavigationPage } from "@/components/settings/page-enti
 import { GrilleProviders } from "@/components/settings/providers-grille";
 import { EcranProviders } from "@/components/settings/providers-fiche";
 import { ParcoursProviders } from "@/components/settings/providers-upload";
-import { objetsProviders, titreEcran, type Affichage } from "@/components/settings/providers-objets";
+import { objetsProviders, objetsComptes, titreEcran, type Affichage } from "@/components/settings/providers-objets";
 import { useWebchat } from "@/hooks/use-webchat";
+import { useComptes } from "@/hooks/use-comptes";
 import type { ProvidersApi } from "@/hooks/use-providers";
 
 /** Le nom de l'entrée, que dit le « ‹ » d'un écran ouvert. */
@@ -35,11 +37,12 @@ export function PageProviders({
   boutonRetour: RefObject<HTMLButtonElement | null>;
 }) {
   const webchat = useWebchat();
+  const comptesApi = useComptes();
   const [afficher, setAfficher] = useState<Affichage>("Toutes");
   const status = webchat.status;
   const objets = useMemo(
-    () =>
-      objetsProviders(
+    () => [
+      ...objetsProviders(
         api.providers,
         status
           ? {
@@ -49,7 +52,9 @@ export function PageProviders({
             }
           : null
       ),
-    [api.providers, status]
+      ...objetsComptes(comptesApi.catalogue, comptesApi.connecteurs, comptesApi.comptes),
+    ],
+    [api.providers, status, comptesApi.catalogue, comptesApi.connecteurs, comptesApi.comptes]
   );
 
   // Premier démarrage : la liste est lue, pas un seul objet, le moteur
@@ -77,6 +82,7 @@ export function PageProviders({
             engineOn={engineOn}
             afficher={afficher}
             webchat={webchat}
+            comptes={comptesApi}
             api={api}
             {...nav}
           />
@@ -112,6 +118,7 @@ export function PageProviders({
           api={api}
           engineOn={engineOn}
           webchatCharge={status !== null}
+          comptes={comptesApi}
           objets={objets}
           afficher={afficher}
           surAfficher={setAfficher}

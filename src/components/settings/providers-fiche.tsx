@@ -25,18 +25,22 @@ import {
   Section,
 } from "@/components/settings/grille-commun";
 import { FicheChat, FicheNavigateur } from "@/components/settings/providers-chats-web";
+import { FicheCompte } from "@/components/settings/providers-comptes";
 import { UploadProviders } from "@/components/settings/providers-upload";
 import {
   ID_NAVIGATEUR,
   ID_UPLOAD,
+  PREFIXE_COMPTE,
   SILENT_SERVICE,
   adresseValide,
   idChat,
   idFiche,
   motsDeLaCle,
+  objetsComptes,
   pluriel,
   type Affichage,
 } from "@/components/settings/providers-objets";
+import type { ComptesApi } from "@/hooks/use-comptes";
 import type { NavigationPage } from "@/components/settings/page-entiere";
 
 /** L'ordre d'utilisation des clés d'un fournisseur (ProviderStrategy). */
@@ -641,6 +645,7 @@ export function EcranProviders({
   engineOn,
   afficher,
   webchat,
+  comptes,
   ...outils
 }: {
   id: string;
@@ -648,10 +653,20 @@ export function EcranProviders({
   /** La pastille de la grille : « Upload » s'ouvre sur la même maison. */
   afficher: Affichage;
   webchat: WebchatApi;
+  /** La source des comptes : la fiche d'un connecteur s'y lit et s'y joue. */
+  comptes: ComptesApi;
 } & OutilsFiche &
   NavigationPage) {
   if (id === ID_UPLOAD) return <UploadProviders afficher={afficher} {...outils} />;
   if (id === ID_NAVIGATEUR) return <FicheNavigateur webchat={webchat} dire={outils.dire} />;
+  if (id.startsWith(PREFIXE_COMPTE)) {
+    const slug = id.slice(PREFIXE_COMPTE.length);
+    const connecteur = comptes.catalogue?.find((c) => c.slug === slug);
+    if (!connecteur) return null;
+    const objet = objetsComptes([connecteur], comptes.connecteurs, comptes.comptes)[0];
+    if (!objet || objet.sorte !== "compte") return null;
+    return <FicheCompte objet={objet} api={comptes} dire={outils.dire} />;
+  }
   const site = webchat.sites.find((s) => idChat(s.id) === id);
   if (site) return <FicheChat site={site} webchat={webchat} dire={outils.dire} />;
   const provider = outils.api.providers.find((p) => idFiche(p.id) === id);
