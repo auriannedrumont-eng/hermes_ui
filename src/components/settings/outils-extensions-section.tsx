@@ -163,15 +163,19 @@ export function ToolsExtensionsSection({
         ))}
       </div>
 
-      {/* ── Skills : état réel (moteur) ──────────────────────────────── */}
-      <div className="mt-6 flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3">
+      {/* ── Skills : leur écran est la page « Skills » (une action, un seul endroit) ─ */}
+      <div className="mt-6 flex items-center gap-3 rounded-xl border border-border px-4 py-3">
         <div className="min-w-0 flex-1">
           <div className="text-[12.5px] font-semibold">Skills</div>
-          <div className="mt-px text-[11px] leading-snug text-muted-foreground">
-            Aucun pour l&apos;instant — les procédures du moteur apparaîtront ici au branchement.
-          </div>
         </div>
-        <Pastille tone="off" label="à venir" className="flex-none" />
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => onNavigate("skills")}
+          className="flex-none cursor-pointer rounded-sm px-2 py-1 text-[11px] font-semibold text-hermes-text transition-colors hover:bg-hermes/10"
+        >
+          Ouvrir
+        </Button>
       </div>
     </section>
   );

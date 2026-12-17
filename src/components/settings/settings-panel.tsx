@@ -136,7 +136,7 @@ export function SettingsPanel({
   const nav = useNavigationPage(section);
   // Les skills se lisent chez le moteur (lot 3 : DESIGN-EPURE §33) ; le
   // service n'en garde aucune copie, la page les relit à chaque ouverture.
-  const skills = useSkills(open && section === "skills");
+  const skills = useSkills(open && section === "skills", nav.dire);
 
   // Chaque OUVERTURE repart de la première section — jamais un retour à
   // la fermeture : la page entière redeviendrait le volet le temps de son

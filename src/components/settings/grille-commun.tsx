@@ -6,10 +6,12 @@
 // réglage. Corps de l'aperçu (explorateur-skills.tsx), à la mise en page du
 // vrai panneau : la colonne de contenu porte 20 px de marge (34 px à partir
 // de 1100 px), et l'en-tête d'une grille prend toute la largeur, marges
-// comprises. La grille de Skills (lot 4) y ajoutera ses maisons repliables
-// et sa limite de tuiles.
+// comprises. La grille de Skills (lot 4) y apporte ses maisons repliables, ses
+// sous-groupes et sa limite de tuiles — les options absentes gardent la forme
+// d'avant pour la grille de Providers.
 
 import type { ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -165,10 +167,31 @@ export function ErreurListe({ message, surReessai }: { message: string; surReess
   );
 }
 
-/** Une section de la grille : sa maison, puis ses tuiles en colonnes
- *  automatiques. Une seule maison à l'écran (une pastille) : pas d'étiquette,
- *  la pastille la dit déjà. */
-type SectionTuiles = { nom: string; tuiles: ReactNode[] };
+/** Une section de la grille : sa maison — l'étiquette se replie d'un clic —,
+ *  puis ses tuiles en colonnes automatiques ; des sous-groupes sous un petit
+ *  titre au lieu d'une liste à plat ; au-delà de la limite, un bouton montre la
+ *  suite. Une seule maison à l'écran (une pastille) : pas d'étiquette, la
+ *  pastille la dit déjà. Sert aux skills et aux providers : une seule forme
+ *  pour les deux grilles (les options absentes rendent la grille d'avant). */
+type GroupeTuiles = { nom: string; tuiles: ReactNode[] };
+type SectionTuiles = {
+  nom: string;
+  tuiles: ReactNode[];
+  /** Des sous-groupes sous un petit titre discret au lieu d'une liste à plat. */
+  groupes?: GroupeTuiles[];
+  /** Sous « Tout » : la maison est repliée sur son étiquette. */
+  plie?: boolean;
+  surPliage?: () => void;
+  /** Combien de tuiles sont montrées ; le reste se demande. */
+  limite?: number;
+  surPlus?: () => void;
+};
+
+/** Le nombre de tuiles d'une section, groupée ou non. */
+export const nombreTuiles = (section: SectionTuiles) =>
+  section.groupes
+    ? section.groupes.reduce((total, groupe) => total + groupe.tuiles.length, 0)
+    : section.tuiles.length;
 
 /** La grille d'une liste de tuiles : colonnes automatiques, 240 px au moins. */
 function Grille({ tuiles }: { tuiles: ReactNode[] }) {
@@ -177,11 +200,71 @@ function Grille({ tuiles }: { tuiles: ReactNode[] }) {
   );
 }
 
+/** Les groupes coupés à la limite de tuiles : chacun garde ses tuiles, dans
+ *  l'ordre ; un groupe que la limite vide ne se rend pas. */
+function couperGroupes(groupes: GroupeTuiles[], limite: number | undefined): GroupeTuiles[] {
+  const coupes: GroupeTuiles[] = [];
+  let reste = limite ?? Infinity;
+  for (const groupe of groupes) {
+    const prises = groupe.tuiles.slice(0, Math.max(0, reste));
+    reste -= prises.length;
+    if (prises.length > 0) coupes.push({ nom: groupe.nom, tuiles: prises });
+  }
+  return coupes;
+}
+
+/** Les tuiles d'une section : à plat, ou sous le petit titre de leur groupe.
+ *  La limite coupe l'ensemble, groupes compris. */
+function CorpsSection({ section }: { section: SectionTuiles }) {
+  if (!section.groupes) {
+    const montrees = section.limite === undefined ? section.tuiles : section.tuiles.slice(0, section.limite);
+    return <Grille tuiles={montrees} />;
+  }
+  return (
+    <div className="space-y-5">
+      {couperGroupes(section.groupes, section.limite).map((groupe) => (
+        <div key={groupe.nom}>
+          <h3 className="mb-2.5 text-[12.5px] text-muted-foreground">{groupe.nom}</h3>
+          <Grille tuiles={groupe.tuiles} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SectionGrille({ section, titres }: { section: SectionTuiles; titres: boolean }) {
+  const repliable = titres && section.surPliage !== undefined;
+  const plie = repliable && section.plie === true;
+  const total = nombreTuiles(section);
+  const reste = total - Math.min(total, section.limite ?? total);
   return (
     <section>
-      {titres && <h2 className={`${ETIQUETTE} mb-3`}>{section.nom}</h2>}
-      <Grille tuiles={section.tuiles} />
+      {titres &&
+        (repliable ? (
+          <h2 className="mb-3">
+            <button
+              type="button"
+              aria-expanded={!plie}
+              onClick={section.surPliage}
+              className="flex cursor-pointer items-center gap-1 rounded-md outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <ChevronRight
+                aria-hidden="true"
+                className={`size-4 text-muted-foreground transition-transform ${plie ? "" : "rotate-90"}`}
+              />
+              <span className={ETIQUETTE}>{section.nom}</span>
+            </button>
+          </h2>
+        ) : (
+          <h2 className={`${ETIQUETTE} mb-3`}>{section.nom}</h2>
+        ))}
+      {!plie && <CorpsSection section={section} />}
+      {!plie && reste > 0 && (
+        <Button variant="outline" size="sm" className="mt-4" onClick={section.surPlus}>
+          Afficher plus
+          <span className="tabular-nums text-muted-foreground">({reste})</span>
+        </Button>
+      )}
     </section>
   );
 }
@@ -195,7 +278,7 @@ export function SectionsTuiles({
   sections: SectionTuiles[];
   vide: string;
 }) {
-  const remplies = sections.filter((section) => section.tuiles.length > 0);
+  const remplies = sections.filter((section) => nombreTuiles(section) > 0);
   if (remplies.length === 0) return <p className="text-[12.5px] text-muted-foreground">{vide}</p>;
   return (
     <div className="space-y-6">

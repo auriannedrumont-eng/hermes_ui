@@ -656,6 +656,61 @@ export interface SkillChange {
   note?: string | null;
 }
 
+// ── Skills, lot 4 : l'écran (DESIGN-EPURE §34) — les portes que le moteur ouvre en plus ──
+
+/** Réponse de `skills:modifies` : les skills FOURNIS dont la copie d'ici diffère de
+ *  l'origine (`hermes skills list-modified --json`, une commande du moteur : 3 à 4 s).
+ *  Seuls ceux-là ont « Remettre d'origine ». */
+export interface SkillModified {
+  modifies: string[];
+}
+
+/** La maintenance des skills (le « curator » du moteur), telle qu'il la tient
+ *  (GET /api/curator) : ses seuils EFFECTIFS et son dernier passage. */
+export interface CuratorState {
+  enabled: boolean;
+  paused: boolean;
+  intervalHours: number | null;
+  minIdleHours: number | null;
+  staleAfterDays: number | null;
+  archiveAfterDays: number | null;
+  /** Date du dernier passage (ISO), null = jamais. */
+  lastRunAt: string | null;
+}
+
+/** Les réglages `skills.*` de la configuration du moteur (GET /api/config, valeurs
+ *  effectives : ce qui n'est pas écrit vaut sa valeur par défaut). Écran « Avancé ». */
+export interface SkillsSettings {
+  ledger: boolean;
+  indexDescLimit: number;
+  templateVars: boolean;
+  inlineShell: boolean;
+  inlineShellTimeout: number;
+}
+
+/** Les réglages `curator.*` de la configuration du moteur. Écran « Maintenance ». */
+export interface CuratorSettings {
+  enabled: boolean;
+  intervalHours: number;
+  staleAfterDays: number;
+  archiveAfterDays: number;
+  backupEnabled: boolean;
+}
+
+/** Réponse de `skills:reglages` : les deux bloces, lus chez le moteur ; absents quand
+ *  il ne les rend pas. */
+export interface SkillSettingsView {
+  skills?: SkillsSettings;
+  curator?: CuratorSettings;
+}
+
+/** Ce que `skills:reglages-set` écrit : UN bloc, les seules clés changées. Le service
+ *  ne laisse passer que les clés connues de ce bloc (table du service). */
+export interface SkillSettingsPatch {
+  section: "skills" | "curator";
+  valeurs: Partial<SkillsSettings & CuratorSettings>;
+}
+
 // ── Bornes des modes (miroir obligatoire : saisie UI ↔ revalidation) ────
 // Le front affiche et borne la saisie, le service revalide : les bornes
 // vivent ICI pour ne jamais diverger (une valeur est acceptée par l'écran

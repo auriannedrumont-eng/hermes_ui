@@ -18,7 +18,9 @@
 //   system:update-request (drapeau au lanceur) / system:update-log (journal live)
 //   webchat:status/open/close (fournisseur « Chats IA web » — pilotage navigateur)
 //   skills:list/content/set-content/create/toggle/catalogue/recherche/preview/updates,
-//   skills:install/uninstall/update (commandes du moteur — issue par skills:changed)
+//   skills:modifies/curateur/reglages (lot 4 : modifiés, maintenance, réglages),
+//   skills:install/uninstall/update/update-one/reset/maintenance-run (commandes — issue par skills:changed),
+//   skills:curateur-pause/reglages-set (pause de la maintenance, réglages skills.*/curator.*)
 // Événements serveur -> client :
 //   stream:start, stream:delta, stream:reasoning, stream:status, stream:tool,
 //   stream:done, stream:error, message:appended, message:deleted,

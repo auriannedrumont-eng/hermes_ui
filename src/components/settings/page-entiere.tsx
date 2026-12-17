@@ -155,6 +155,7 @@ export function PageEntiere({
     <PageSkills
       api={skills}
       engineOn={engineOn}
+      nav={nav}
       onRetour={onRetour}
       boutonRetour={boutonRetour}
     />

@@ -28,10 +28,30 @@
 //   • un skill de projet ne se charge que dans une session dont le dossier de
 //     travail est ce projet — le service n'en donne aucun à ses sessions : la
 //     maison « Par projet » n'a pas de source dans l'application.
+//
+// Panneau réel, lot 4 (DESIGN-EPURE §34) — les portes que l'écran ouvre en plus,
+// toutes mesurées le 17/12 sur le moteur de l'application :
+//   • `hermes skills list-modified --json` (commande, 3 à 4 s) nomme les fournis
+//     dont la copie d'ici diffère de l'origine ; `hermes skills reset <nom>
+//     --restore --yes` rend le texte d'origine à l'un d'eux ;
+//   • `hermes skills update <nom>` met un importé à jour, lui seul ;
+//   • GET /api/curator (35 ms) dit l'état EFFECTIF de la maintenance (activée,
+//     en pause, ses seuils, son dernier passage) ; PUT /api/curator/paused la
+//     suspend ou la reprend ; `hermes curator run` la lance (commande : la route
+//     du moteur meurt ici comme celles du catalogue) ;
+//   • GET /api/config (14 ms) rend TOUTE la configuration du moteur : seuls les
+//     bloces `skills` et `curator` en sortent, rien d'autre ne remonte au fil ;
+//     PUT /api/config (la porte du tableau de bord du moteur, fusion profonde)
+//     n'écrit que les clés envoyées — mesuré : deux lignes ajoutées au fichier,
+//     rien d'autre ne bouge. Une valeur remise à son défaut par cette porte y
+//     reste ÉCRITE (le moteur garde un réglage qu'on a explicitement posé) :
+//     même effet, deux lignes de plus dans config.yaml.
 import { spawn } from "node:child_process";
 import { commandeMoteur } from "./agent-motor";
 import { engineErrorText, engineFetch, type EngineTarget } from "./engine-providers";
 import type {
+  CuratorSettings,
+  CuratorState,
   SkillCatalogResult,
   SkillContent,
   SkillHubEntry,
@@ -39,6 +59,8 @@ import type {
   SkillHubPreview,
   SkillProvenance,
   SkillSearchResult,
+  SkillSettingsView,
+  SkillsSettings,
   SkillUpdateRow,
   SkillView,
 } from "./shared/chat-protocol";
@@ -144,16 +166,20 @@ export function creerSkill(
   return ecrire(target, "/api/skills", "POST", { name, content, ...(category ? { category } : {}) });
 }
 
-/** Lance une commande « skills » du moteur — la même que sa route lance
- *  elle-même (« skills install <identifiant> --yes »…) — et attend sa fin :
- *  `ok` = code de sortie nul ; `detail` = la fin de ce qu'elle a dit (le mot
- *  du moteur, pour une cause vraie). */
-export function lancerCommandeSkills(args: string[]): Promise<IssueAction> {
-  const { cmd, args: complets, cwd, env } = commandeMoteur(["skills", ...args]);
+/** L'issue d'une commande du moteur, avec la fin de ce qu'elle a dit. */
+export type IssueCommande = IssueAction & { sortie: string };
+
+/** Lance une commande du moteur avec le python de l'application et attend sa
+ *  fin : `ok` = code de sortie nul ; `detail` = ses deux dernières lignes (le
+ *  mot du moteur, pour une cause vraie) ; `sortie` = la fin de tout ce qu'elle
+ *  a dit (une commande qui répond en JSON s'y lit). */
+export function lancerCommande(args: string[]): Promise<IssueCommande> {
+  const { cmd, args: complets, cwd, env } = commandeMoteur(args);
   // Sans le python portable et le dossier du moteur, `commandeMoteur` rend le
   // `hermes` du PATH : ce serait l'AUTRE installation qui répondrait ((181)).
   if (!cwd || !env) {
-    return Promise.resolve({ ok: false, detail: "le moteur de l'application est introuvable" });
+    const absent = { ok: false, detail: "le moteur de l'application est introuvable", sortie: "" };
+    return Promise.resolve(absent);
   }
   return new Promise((resoudre) => {
     let sortie = "";
@@ -165,7 +191,7 @@ export function lancerCommandeSkills(args: string[]): Promise<IssueAction> {
       env: { ...env, PYTHONIOENCODING: "utf-8" },
       stdio: ["ignore", "pipe", "pipe"],
     });
-    const clore = (issue: IssueAction) => {
+    const clore = (issue: IssueCommande) => {
       if (finie) return;
       finie = true;
       clearTimeout(minuteur);
@@ -173,17 +199,25 @@ export function lancerCommandeSkills(args: string[]): Promise<IssueAction> {
     };
     minuteur = setTimeout(() => {
       child.kill();
-      clore({ ok: false, detail: `toujours en cours au bout de ${Math.round(DUREE_MAX_MS / 1000)} secondes` });
+      clore({
+        ok: false,
+        detail: `toujours en cours au bout de ${Math.round(DUREE_MAX_MS / 1000)} secondes`,
+        sortie,
+      });
     }, DUREE_MAX_MS);
     const garder = (donnees: Buffer) => {
       sortie = (sortie + donnees.toString("utf-8")).slice(-20_000);
     };
     child.stdout.on("data", garder);
     child.stderr.on("data", garder);
-    child.on("error", (e) => clore({ ok: false, detail: e.message }));
-    child.on("close", (code) => clore({ ok: code === 0, detail: dernierMots(sortie) }));
+    child.on("error", (e) => clore({ ok: false, detail: e.message, sortie }));
+    child.on("close", (code) => clore({ ok: code === 0, detail: dernierMots(sortie), sortie: sortie.trim() }));
   });
 }
+
+/** Une commande « skills » du moteur — la même que sa route lance elle-même
+ *  (« skills install <identifiant> --yes »…). */
+export const lancerCommandeSkills = (args: string[]) => lancerCommande(["skills", ...args]);
 
 /** Les derniers mots d'une sortie : ses deux dernières lignes non vides. */
 function dernierMots(sortie: string): string | null {
@@ -304,3 +338,102 @@ export async function lireMisesAJour(target: EngineTarget): Promise<Lecture<Skil
     })),
   };
 }
+
+/** Les skills FOURNIS dont la copie d'ici diffère de l'origine — ceux qu'« hermes
+ *  update » garde au lieu de les écraser. La commande du moteur les nomme en JSON
+ *  (3 à 4 s : le temps de son démarrage). */
+export async function lireModifies(): Promise<Lecture<string[]>> {
+  const issue = await lancerCommandeSkills(["list-modified", "--json"]);
+  // La sortie mêle ses journaux éventuels au JSON : on lit du premier crochet au dernier.
+  const debut = issue.sortie.indexOf("[");
+  const fin = issue.sortie.lastIndexOf("]");
+  const json = debut >= 0 && fin > debut ? issue.sortie.slice(debut, fin + 1) : "";
+  try {
+    const liste: unknown = JSON.parse(json);
+    return { ok: true, valeur: Array.isArray(liste) ? liste.map(String) : [] };
+  } catch {
+    return { ok: false, error: issue.detail ?? "la commande du moteur n'a pas répondu" };
+  }
+}
+
+/** Un nombre de la configuration du moteur ; null s'il est absent ou illisible. */
+function nombre(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+/** Un interrupteur de la configuration du moteur ; son défaut quand il est absent. */
+function booleen(v: unknown, defaut: boolean): boolean {
+  return typeof v === "boolean" ? v : defaut;
+}
+
+/** L'état de la maintenance, tel que le moteur la tient (ses seuils EFFECTIFS). */
+export async function lireCurateur(target: EngineTarget): Promise<Lecture<CuratorState>> {
+  const res = await engineFetch(target, "/api/curator");
+  const corps = res.body;
+  if (!res.ok || !corps || typeof corps !== "object") return { ok: false, error: cause(res) };
+  return {
+    ok: true,
+    valeur: {
+      enabled: booleen(corps.enabled, true),
+      paused: booleen(corps.paused, false),
+      intervalHours: nombre(corps.interval_hours),
+      minIdleHours: nombre(corps.min_idle_hours),
+      staleAfterDays: nombre(corps.stale_after_days),
+      archiveAfterDays: nombre(corps.archive_after_days),
+      lastRunAt: texte(corps.last_run_at) || null,
+    },
+  };
+}
+
+/** Suspend la maintenance jusqu'à reprise, ou la reprend (le moteur l'écrit lui-même). */
+export const pauserCurateur = (target: EngineTarget, paused: boolean) =>
+  ecrire(target, "/api/curator/paused", "PUT", { paused });
+
+/** Le bloc `skills` de la configuration, avec ses défauts quand une clé manque. */
+function reglagesSkills(v: unknown): SkillsSettings {
+  const b = (v ?? {}) as Record<string, unknown>;
+  return {
+    ledger: booleen(b.ledger, true),
+    indexDescLimit: nombre(b.index_desc_limit) ?? 60,
+    templateVars: booleen(b.template_vars, true),
+    inlineShell: booleen(b.inline_shell, false),
+    inlineShellTimeout: nombre(b.inline_shell_timeout) ?? 10,
+  };
+}
+
+/** Le bloc `curator` de la configuration, avec ses défauts quand une clé manque. */
+function reglagesCurateur(v: unknown): CuratorSettings {
+  const b = (v ?? {}) as Record<string, unknown>;
+  const sauvegarde = (b.backup ?? {}) as Record<string, unknown>;
+  return {
+    enabled: booleen(b.enabled, true),
+    intervalHours: nombre(b.interval_hours) ?? 168,
+    staleAfterDays: nombre(b.stale_after_days) ?? 14,
+    archiveAfterDays: nombre(b.archive_after_days) ?? 30,
+    backupEnabled: booleen(sauvegarde.enabled, true),
+  };
+}
+
+/** Les réglages des skills et de leur maintenance. Le moteur rend TOUTE sa
+ *  configuration (des adresses, des noms de variables) : seuls ces deux bloces en
+ *  sortent — rien d'autre ne remonte au fil. */
+export async function lireReglages(target: EngineTarget): Promise<Lecture<SkillSettingsView>> {
+  const res = await engineFetch(target, "/api/config");
+  const corps = res.body;
+  if (!res.ok || !corps || typeof corps !== "object") return { ok: false, error: cause(res) };
+  return {
+    ok: true,
+    valeur: {
+      skills: corps.skills && typeof corps.skills === "object" ? reglagesSkills(corps.skills) : undefined,
+      curator: corps.curator && typeof corps.curator === "object" ? reglagesCurateur(corps.curator) : undefined,
+    },
+  };
+}
+
+/** Écrit les clés changées d'UN bloc, par la porte du tableau de bord du moteur
+ *  (fusion profonde : ce qui n'est pas envoyé ne bouge pas). */
+export const ecrireReglages = (
+  target: EngineTarget,
+  section: "skills" | "curator",
+  valeurs: Record<string, unknown>
+) => ecrire(target, "/api/config", "PUT", { config: { [section]: valeurs } });
