@@ -2047,11 +2047,16 @@ Demande de l'utilisatrice, après « la maquette me convient » : « continuons 
 - Dans la grille des skills, chaque ligne repliable dit son compte, comme un pli dit sa valeur : « Mes skills 162 », « Par projet 6 », « Importé 4 », « Intégrés 64 » — le même nombre que sa pastille (le volume de la maison, diminué des désinstallations) ; sous une recherche, celui des résultats. « Comptes 61 » le disait déjà (§36).
 - Mesuré sur la maquette servie (build `bbfaac7`) : 1440 × 900 — les quatre lignes comme les pastilles ; recherche « reunion » → « Mes skills 1 » ; 375 × 812 : mêmes lignes, débord 0. Détecteur impeccable : aucun constat. L'application suivra à l'alignement (`skills-grille.tsx`, même ligne).
 
-### En attente du choix de l'utilisatrice
+### Ce qui est dessiné : Conversations en sept plis (301)
 
-1. Conversations en sept plis à teinte, fermés, chacun avec sa valeur : l'onglet tient en un écran et se lit comme Hermes. Ce choix retire le « réglages visibles sans clic » de §6 pour cette entrée.
-2. Facultatif : Appearance en trois plis (« Thème et texte — Sombre », « Dans la conversation — Raisonnement affiché », « Colonnes — 19 % »), pour le même langage.
-3. À part : la liste COMPLETE des modèles d'un fournisseur sur demande (aujourd'hui « et 41 autres » ne se voit nulle part) — un manque, pas une longueur.
+Choix de l'utilisatrice : « ok » après la recommandation (« Conversations en sept plis ; Appearance reste à plat »). Un seul changement dans les données : le drapeau `plat` retiré de CONVERSATIONS (`donnees-application.ts`) — le rendu des plis existait déjà (`EntreeGenerique`, `Pli`). Fermés au repos, chacun dit sa valeur : « Nouvelles conversations — Chat », « Barre d'envoi — Web, micro, image, agents », « Voix et saisie — Dictée et lecture », « Pendant un tour — Mettre en file », « Modèles et prompts — 3 favoris · 2 prompts », « Dossiers et historique — Aucun dossier de travail », « Statistiques d'usage — 0,42 $ cette semaine ». Ouvert, le pli prend la teinte (mesuré : fond `lab(66.497 41.2866 54.4513 / 0.16)`, rayon 12 px), un seul à la fois.
+
+Mesuré sur la maquette servie (build `e481ae8`) : 1440 × 900 — 7 plis fermés, aucun réglage visible sans clic ; « Barre d'envoi » ouvert → 5 lignes, « Dossiers » refermé ; « Dossiers et historique » ouvert → 8 lignes, pli de 433 px ; Appearance inchangé (1 pli : « Avancé »). 375 × 812 : sept lignes de 285 à 325 px de large sur 44 px de haut, dans l'écran, débord 0 ; « Dossiers » ouvert → 8 lignes, débord 0. Détecteur impeccable : aucun constat. §6 (« Conversations à plat ») est remplacé pour cette entrée : l'entrée faisait deux écrans et demi, pas un.
+
+### En attente
+
+- Facultatif : Appearance en trois plis (« Thème et texte — Sombre », « Dans la conversation — Raisonnement affiché », « Colonnes — 19 % »), pour le même langage — elle reste à plat sur décision de l'utilisatrice.
+- À part : la liste COMPLETE des modèles d'un fournisseur sur demande (aujourd'hui « et 41 autres » ne se voit nulle part) — un manque, pas une longueur.
 
 Écarté : la teinte sur les sections ouvertes des grilles (47 cartes teintées, c'est trop) ; « Pilotes du navigateur » et « Serveurs locaux », qui sont le sujet de leur page ; le texte du skill en pli, qui cacherait la matière du skill derrière un clic.
 
