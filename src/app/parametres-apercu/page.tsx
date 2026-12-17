@@ -71,6 +71,7 @@ import type {
   ElementListe,
   EntreeDonnees,
   Exception,
+  GroupeDonnee,
   GroupeEcran,
   LienEcran,
   LigneAjout,
@@ -217,14 +218,16 @@ type LigneProps = {
   /** La ligne mène à une autre section : flèche ↗. */
   renvoi?: () => void;
   id?: string;
+  /** Inerte : le nom passe en gris, la commande est désactivée (`selon`). */
+  inerte?: boolean;
 };
 
 /** Une ligne de réglage : un nom, et UNE chose à droite — une valeur, une
  *  commande ou une flèche. */
-function Ligne({ nom, valeur, commande, porte, renvoi, id }: LigneProps) {
+function Ligne({ nom, valeur, commande, porte, renvoi, id, inerte = false }: LigneProps) {
   const corps = (
     <>
-      <span className="min-w-0 flex-1 truncate">{nom}</span>
+      <span className={`min-w-0 flex-1 truncate ${inerte ? "text-muted-foreground" : ""}`}>{nom}</span>
       {valeur !== undefined && (
         <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground">
           {valeur}
@@ -247,7 +250,8 @@ function Ligne({ nom, valeur, commande, porte, renvoi, id }: LigneProps) {
           id={id ? `porte-${id}` : undefined}
           data-reglage={id}
           onClick={porte ?? renvoi}
-          className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5`}
+          disabled={inerte}
+          className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5 disabled:cursor-default disabled:hover:bg-transparent`}
         >
           {corps}
         </button>
@@ -355,15 +359,17 @@ function Choix({
   options,
   libelle,
   placement,
+  desactive = false,
 }: {
   valeur?: string;
   surChangement: (v: string) => void;
   options: string[];
   libelle: string;
   placement?: string;
+  desactive?: boolean;
 }) {
   return (
-    <Select value={valeur} onValueChange={surChangement}>
+    <Select value={valeur} onValueChange={surChangement} disabled={desactive}>
       <SelectTrigger size="sm" className="w-48" aria-label={libelle}>
         <SelectValue placeholder={placement} />
       </SelectTrigger>
@@ -386,6 +392,7 @@ function Compteur({
   pas = 1,
   libelle,
   surChangement,
+  desactive = false,
 }: {
   valeur: number;
   min: number;
@@ -393,6 +400,7 @@ function Compteur({
   pas?: number;
   libelle: string;
   surChangement: (v: number) => void;
+  desactive?: boolean;
 }) {
   return (
     <div role="group" aria-label={libelle} className="flex items-center gap-1">
@@ -401,7 +409,7 @@ function Compteur({
         variant="outline"
         size="sm"
         aria-label={`Diminuer : ${libelle}`}
-        disabled={valeur <= min}
+        disabled={desactive || valeur <= min}
         onClick={() => surChangement(Math.max(min, valeur - pas))}
       >
         <Minus />
@@ -412,7 +420,7 @@ function Compteur({
         variant="outline"
         size="sm"
         aria-label={`Augmenter : ${libelle}`}
-        disabled={valeur >= max}
+        disabled={desactive || valeur >= max}
         onClick={() => surChangement(Math.min(max, valeur + pas))}
       >
         <Plus />
@@ -569,19 +577,25 @@ function valeurTeintee(ligne: { valeur?: string; exception?: Exception }) {
 }
 
 /** Une ligne de réglage dessinée depuis sa donnée : un nom, UNE chose à droite. */
-function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne) {
+function LigneReglage({
+  ligne,
+  inerte = false,
+  ...outils
+}: { ligne: LigneEcran; inerte?: boolean } & OutilsLigne) {
   const { cle, etat } = outils;
   switch (ligne.kind) {
     case "valeur":
-      return <Ligne nom={ligne.nom} valeur={valeurTeintee(ligne)} />;
+      return <Ligne nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />;
     case "interrupteur":
       return (
         <Ligne
           nom={ligne.nom}
+          inerte={inerte}
           commande={
             <Switch
               checked={lue(etat, cle, ligne.valeur)}
               aria-label={ligne.nom}
+              disabled={inerte}
               onCheckedChange={(v) => surChangement(outils, ligne, v)}
             />
           }
@@ -591,6 +605,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
       return (
         <Ligne
           nom={ligne.nom}
+          inerte={inerte}
           commande={
             <Choix
               valeur={lue(etat, cle, ligne.valeur)}
@@ -598,6 +613,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
               options={ligne.options}
               libelle={ligne.nom}
               placement={ligne.placement}
+              desactive={inerte}
             />
           }
         />
@@ -606,10 +622,12 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
       return (
         <Ligne
           nom={ligne.nom}
+          inerte={inerte}
           commande={
             <ToggleGroup
               type="single"
               size="sm"
+              disabled={inerte}
               value={lue(etat, cle, ligne.valeur)}
               onValueChange={(v) => v && surChangement(outils, ligne, v)}
               aria-label={ligne.nom}
@@ -627,6 +645,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
       return (
         <Ligne
           nom={ligne.nom}
+          inerte={inerte}
           commande={
             <Compteur
               valeur={lue(etat, cle, ligne.valeur)}
@@ -635,6 +654,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
               pas={ligne.pas}
               libelle={ligne.nom}
               surChangement={(v) => surChangement(outils, ligne, v)}
+              desactive={inerte}
             />
           }
         />
@@ -644,6 +664,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
       return (
         <Ligne
           nom={ligne.nom}
+          inerte={inerte}
           commande={
             <div className="flex w-[220px] items-center gap-3">
               <Slider
@@ -653,6 +674,7 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
                 max={ligne.max}
                 step={ligne.pas}
                 aria-label={ligne.nom}
+                disabled={inerte}
               />
               <span className="w-10 text-right tabular-nums">
                 {n} {ligne.unite}
@@ -668,12 +690,14 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
         return (
           <Ligne
             nom={ligne.nom}
+            inerte={inerte}
             commande={
               <Textarea
                 rows={ligne.lignes}
                 defaultValue={ligne.valeur}
                 placeholder={ligne.placement}
                 aria-label={ligne.nom}
+                disabled={inerte}
                 className="w-[420px]"
               />
             }
@@ -683,12 +707,14 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
       return (
         <Ligne
           nom={ligne.nom}
+          inerte={inerte}
           commande={
             <Input
               type={ligne.masque ? "password" : "text"}
               aria-label={ligne.nom}
               placeholder={ligne.placement}
               value={lue(etat, cle, ligne.valeur)}
+              disabled={inerte}
               onChange={(e) => surChangement(outils, ligne, e.target.value)}
               className={ligne.court ? "h-8 w-24 text-right tabular-nums" : "h-8 w-72"}
             />
@@ -696,12 +722,13 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
         />
       );
     case "bouton":
-      if (etat.lire(`${cle}:fait`)) return <Ligne nom={ligne.nom} valeur={ligne.apres} />;
+      if (etat.lire(`${cle}:fait`)) return <Ligne nom={ligne.nom} valeur={ligne.apres} inerte={inerte} />;
       return (
         <Ligne
           nom={ligne.nom}
+          inerte={inerte}
           commande={
-            <Button variant="outline" size="sm" onClick={() => surBouton(outils, ligne)}>
+            <Button variant="outline" size="sm" disabled={inerte} onClick={() => surBouton(outils, ligne)}>
               {ligne.libelle}
             </Button>
           }
@@ -721,12 +748,13 @@ function LigneReglage({ ligne, ...outils }: { ligne: LigneEcran } & OutilsLigne)
         );
       }
       return (
-        <Ligne {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={valeurTeintee(ligne)} />
+        <Ligne {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />
       );
     case "renvoi":
       return (
         <Ligne
           nom={ligne.nom}
+          inerte={inerte}
           valeur={valeurTeintee(ligne)}
           renvoi={outils.vers(ligne.nom, ligne.cible)}
         />
@@ -1093,15 +1121,53 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
 
 type PropsEntree = { entree: EntreeDonnees; pli: string; surPli: (valeur: string) => void } & OutilsEntree;
 
+/** Une ligne est inerte quand l'interrupteur qu'elle nomme (`selon`) est éteint :
+ *  celui du même groupe, dont l'état vit à sa propre clé. */
+function estInerte(
+  lignes: GroupeDonnee["lignes"],
+  ligne: LigneEcran,
+  prefixe: string,
+  etat: EtatReglages,
+  rang: number
+): boolean {
+  if (!ligne.selon) return false;
+  const rangGouverneur = lignes.findIndex((l) => l.nom === ligne.selon && l.kind === "interrupteur");
+  const gouverneur = rangGouverneur >= 0 ? lignes[rangGouverneur] : undefined;
+  if (!gouverneur || gouverneur.kind !== "interrupteur" || rangGouverneur === rang) return false;
+  return !lue(etat, cleDe(prefixe, rangGouverneur), gouverneur.valeur);
+}
+
+/** Les lignes d'un pli : chacune à sa clé, avec l'inertie que lui donne `selon`. */
+function LignesPli({
+  lignes,
+  prefixe,
+  ...outils
+}: {
+  lignes: GroupeDonnee["lignes"];
+  prefixe: string;
+} & OutilsEntree) {
+  return (
+    <>
+      {lignes.map((ligne, rang) => (
+        <LigneReglage
+          key={rang}
+          ligne={ligne}
+          cle={cleDe(prefixe, rang)}
+          inerte={estInerte(lignes, ligne, prefixe, outils.etat, rang)}
+          {...outils}
+        />
+      ))}
+    </>
+  );
+}
+
 /** Les groupes d'un pli, dans l'ordre des données. */
 function GroupesDuPli({ pli, ...outils }: { pli: PliDonnee } & OutilsEntree) {
   return (
     <>
       {pli.groupes.map((groupe, gi) => (
         <Liste key={gi} libelle={groupe.libelle}>
-          {groupe.lignes.map((ligne, li) => (
-            <LigneReglage key={li} ligne={ligne} cle={cleDe(pli.id, gi, li)} {...outils} />
-          ))}
+          <LignesPli lignes={groupe.lignes} prefixe={cleDe(pli.id, gi)} {...outils} />
         </Liste>
       ))}
     </>
@@ -1121,9 +1187,7 @@ function EntreePlat({ entree, pli, surPli, ...outils }: PropsEntree) {
           <Fragment key={pliDonnee.id}>
             {pliDonnee.groupes.map((groupe, gi) => (
               <Liste key={gi} libelle={gi === 0 ? pliDonnee.titre : groupe.libelle}>
-                {groupe.lignes.map((ligne, li) => (
-                  <LigneReglage key={li} ligne={ligne} cle={cleDe(pliDonnee.id, gi, li)} {...outils} />
-                ))}
+                <LignesPli lignes={groupe.lignes} prefixe={cleDe(pliDonnee.id, gi)} {...outils} />
               </Liste>
             ))}
           </Fragment>

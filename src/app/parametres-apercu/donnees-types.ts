@@ -17,6 +17,10 @@ export type Valeur = string | number | boolean | string[];
 type BaseLigne = {
   nom: string;
   attend?: EffetAttente;
+  /** Le nom d'un interrupteur du même groupe, dans un pli : éteint, la ligne
+   *  est inerte — grisée, sa commande désactivée (« Délai d'archivage » sans
+   *  « Archivage automatique », 303). */
+  selon?: string;
   /** Une valeur qui demande l'œil : « erreur » prend la couleur d'erreur du dépôt, « action » l'orange de la marque. */
   exception?: Exception;
   /** Le sujet d'un skill (sa catégorie) : lu par le filtre d'un écran, jamais dessiné

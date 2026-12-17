@@ -12,12 +12,16 @@ const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
 // Les groupes nommés d'UI-SECTIONS §5, plus le pli « Nouvelles conversations »
 // (arbre : Defaults). Arbre : Composer, Voice, Prompt library, Defaults,
 // Favorite models, Presets, Projects & folders, History, Artifacts.
+// Découpe du 18/12 (303, DESIGN-EPURE §38) : « Dossiers et historique » (8 lignes,
+// 4 sujets) devient trois plis — Dossier de travail, Historique, Documents ; le
+// classement des premières conversations rejoint « Nouvelles conversations » ;
+// les deux lignes de saisie rejoignent « Barre d'envoi » ; le pli « Voix » ne
+// garde que la voix et ajoute la dictée (arbre : Voice — dictée, lecture à voix
+// haute) ; les chiffres d'usage quittent le pli des réglages pour un écran, sur
+// une porte.
 export const CONVERSATIONS: EntreeDonnees = {
   id: "conversations",
   titre: "Conversations",
-  // En plis fermés, comme Hermes (301) : 7 groupes et 31 réglages faisaient plus de deux
-  // écrans tout ouverts ; chaque pli dit sa valeur (« Barre d'envoi — Web, micro, image,
-  // agents ») et s'ouvre sur sa teinte. §6 l'avait mise à plat quand on l'estimait à un écran.
   plis: [
     {
       id: "conversations:nouvelles-conversations",
@@ -29,6 +33,7 @@ export const CONVERSATIONS: EntreeDonnees = {
             { kind: "choix", nom: "Mode des nouvelles conversations", valeur: "Chat", options: ["Chat", "Plan", "Code", "Comparer", "Débat", "Conseil", "Auto"] },
             { kind: "interrupteur", nom: "Déroulé dans la conversation", valeur: true },
             { kind: "interrupteur", nom: "Modèles dans le déroulé", valeur: true },
+            { kind: "choix", nom: "Dossier des premières conversations", valeur: "Projets Hermes", options: ["Projets Hermes", "Site vitrine", "Demander"] },
           ],
         },
       ],
@@ -45,26 +50,23 @@ export const CONVERSATIONS: EntreeDonnees = {
             { kind: "interrupteur", nom: "Bouton Image", valeur: true },
             { kind: "interrupteur", nom: "Bouton Agents", valeur: true },
             { kind: "segmente", nom: "Touche Entrée", valeur: "Entrée : envoyer", options: ["Entrée : envoyer", "Entrée : retour"] },
+            { kind: "interrupteur", nom: "Réduire les longs collages", valeur: true },
+            { kind: "interrupteur", nom: "Commandes du moteur dans le menu /", valeur: true },
           ],
         },
       ],
     },
     {
-      id: "conversations:voix-et-saisie",
-      titre: "Voix et saisie",
-      valeur: "Dictée et lecture",
+      id: "conversations:voix",
+      titre: "Voix",
+      valeur: "Voix du système",
       groupes: [
         {
           lignes: [
             { kind: "choix", nom: "Voix de lecture", valeur: "Voix du système", options: ["Voix du système", "Autre…"] },
             { kind: "interrupteur", nom: "Lecture automatique", valeur: false },
+            { kind: "interrupteur", nom: "Dictée vocale", valeur: true },
             { kind: "valeur", nom: "Mot de réveil", valeur: "À venir" },
-          ],
-        },
-        {
-          lignes: [
-            { kind: "interrupteur", nom: "Réduire les longs collages", valeur: true },
-            { kind: "interrupteur", nom: "Commandes du moteur dans le menu /", valeur: true },
           ],
         },
       ],
@@ -98,22 +100,41 @@ export const CONVERSATIONS: EntreeDonnees = {
       ],
     },
     {
-      id: "conversations:dossiers-et-historique",
-      titre: "Dossiers et historique",
-      valeur: "Aucun dossier de travail",
+      id: "conversations:dossier-de-travail",
+      titre: "Dossier de travail",
+      valeur: "Aucun",
       groupes: [
         {
           lignes: [
-            { kind: "porte", nom: "Dossier de travail", valeur: "Aucun", ecran: "conversations:dossier-de-travail" },
-            { kind: "choix", nom: "Ordre des conversations", valeur: "Récents", options: ["Récents", "Nom (A → Z)"] },
-            { kind: "choix", nom: "Dossier des premières conversations", valeur: "Projets Hermes", options: ["Projets Hermes", "Site vitrine", "Demander"] },
+            { kind: "texte", nom: "Dossier de travail", valeur: "", placement: "Aucun dossier" },
+            { kind: "valeur", nom: "Règles du dossier (AGENTS.md)", valeur: "Absentes" },
+            { kind: "bouton", nom: "Créer le fichier de règles", libelle: "Créer", apres: "Créé" },
           ],
         },
+      ],
+    },
+    {
+      id: "conversations:historique",
+      titre: "Historique",
+      valeur: "Sans archivage automatique",
+      groupes: [
         {
           lignes: [
+            { kind: "choix", nom: "Ordre des conversations", valeur: "Récents", options: ["Récents", "Nom (A → Z)"] },
             { kind: "interrupteur", nom: "Archivage automatique", valeur: false },
-            { kind: "choix", nom: "Délai d'archivage", valeur: "90 jours", options: ["30 jours", "90 jours", "1 an"] },
+            { kind: "choix", nom: "Délai d'archivage", valeur: "90 jours", options: ["30 jours", "90 jours", "1 an"], selon: "Archivage automatique" },
             { kind: "interrupteur", nom: "Conversations éphémères par défaut", valeur: false },
+          ],
+        },
+      ],
+    },
+    {
+      id: "conversations:documents",
+      titre: "Documents",
+      valeur: "Panneau et aperçu actifs",
+      groupes: [
+        {
+          lignes: [
             { kind: "interrupteur", nom: "Ouvrir le panneau des documents", valeur: true },
             { kind: "interrupteur", nom: "Prévisualiser les documents", valeur: true },
           ],
@@ -123,14 +144,12 @@ export const CONVERSATIONS: EntreeDonnees = {
     {
       id: "conversations:statistiques",
       titre: "Statistiques d'usage",
-      valeur: "0,42 $ cette semaine",
+      valeur: "0,42 $",
       groupes: [
         {
           lignes: [
             { kind: "segmente", nom: "Période", valeur: "7 jours", options: ["7 jours", "30 jours"] },
-            { kind: "valeur", nom: "Sessions", valeur: "12" },
-            { kind: "valeur", nom: "Messages", valeur: "148" },
-            { kind: "valeur", nom: "Coût", valeur: "0,42 $" },
+            { kind: "porte", nom: "Chiffres d'usage", valeur: "12 sessions · 148 messages", ecran: "conversations:chiffres-usage" },
           ],
         },
       ],
@@ -195,14 +214,14 @@ export const CONVERSATIONS: EntreeDonnees = {
       ],
     },
     {
-      id: "conversations:dossier-de-travail",
-      titre: "Dossier de travail",
+      id: "conversations:chiffres-usage",
+      titre: "Chiffres d'usage",
       groupes: [
         {
           lignes: [
-            { kind: "texte", nom: "Dossier de travail", valeur: "", placement: "Aucun dossier" },
-            { kind: "valeur", nom: "Règles du dossier (AGENTS.md)", valeur: "Absentes" },
-            { kind: "bouton", nom: "Créer le fichier de règles", libelle: "Créer", apres: "Créé" },
+            { kind: "valeur", nom: "Sessions", valeur: "12" },
+            { kind: "valeur", nom: "Messages", valeur: "148" },
+            { kind: "valeur", nom: "Coût", valeur: "0,42 $" },
           ],
         },
       ],
