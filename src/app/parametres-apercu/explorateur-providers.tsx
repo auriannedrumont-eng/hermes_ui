@@ -332,13 +332,14 @@ export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProv
  *  ne quitte pas son champ : seule sa vue masquée entre dans l'objet ajouté. */
 const PAS_PARCOURS = ["Choisir un fournisseur", "Coller la clé", "Tester"] as const;
 
-function PasParcours({ pas }: { pas: number }) {
+function PasParcours({ pas, sansCle }: { pas: number; sansCle: boolean }) {
+  const titres = PAS_PARCOURS.map((titre, i) => (i === 1 && sansCle ? "Sur votre machine" : titre));
   return (
     <ol
       aria-label="Parcours du premier fournisseur"
       className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted-foreground"
     >
-      {PAS_PARCOURS.map((titre, i) => (
+      {titres.map((titre, i) => (
         <li
           key={titre}
           aria-current={pas === i + 1 ? "step" : undefined}
@@ -505,7 +506,7 @@ function ParcoursProviders({ etat, confirmer }: { etat: EtatPartage; confirmer: 
 
   return (
     <div className="max-w-[760px]">
-      <PasParcours pas={pas} />
+      <PasParcours pas={pas} sansCle={entree?.sansCle === true} />
       {pas === 1 && (
         <ChoixParcours
           surChoix={(valeur) => {
