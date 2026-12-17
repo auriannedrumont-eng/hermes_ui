@@ -1305,3 +1305,57 @@ rail disparaît et rien ne le remplace.
 ### Suite
 
 La passe des états, puis le panneau réel, en page entière pour ces deux entrées.
+
+## 28. Par projet et Importé — des sous-groupes, et un nom neuf (16/12)
+
+Demande : « par projet, il n'y a pas de section de projets. pareil pour boutique, il n'y a pas les
+provenances. changer le nom boutique pour "uploaded" "importé" ».
+
+### Ce qui change (commit 260, révision `dff61ed`)
+
+- « Boutique » s'appelle **« Importé »** : la pastille (« Importé 4 »), le titre de la maison, la
+  source de la fiche (« Importé — Officiel », « Importé — Communauté »). En anglais « Uploaded »
+  était l'autre mot proposé ; « Importé » suit les autres maisons, toutes en français.
+- Sous « Par projet », un sous-groupe par projet (titre discret, puis ses tuiles) : Projets
+  Hermes, Site vitrine, Suivi des ventes, Veille tarifs dans l'échantillon, par ordre de nom ;
+  dans chaque groupe, la dernière utilisation d'abord.
+- Sous « Importé », un sous-groupe par provenance : Officiel d'abord, Communauté ensuite ; la
+  donnée d'aperçu porte la provenance (`SkillApercu.provenance` : excalidraw et llama-cpp
+  officiels, les deux autres de la communauté). La fiche d'un skill importé dit sa provenance
+  dans sa ligne « Source ».
+- Les sous-groupes se montrent aussi quand une pastille n'en laisse qu'une maison (le titre de la
+  maison se tait, les sous-groupes restent) ; un groupe vide ne se montre pas ; la limite de 50
+  tuiles coupe l'ensemble des groupes (« Afficher plus » annonce le reste).
+- La note d'installation d'une fiche du catalogue parlait encore d'un écran « Installés » disparu
+  au lot 2 : elle dit « Importé ».
+
+### Mesuré (build `rEywSa3Wm9DZCrf1LmE8A`, révision `dff61ed`, vrais clics, 1440 × 900)
+
+- Skills au repos : titres « Mes skills, Par projet, Importé, Intégrés » ; sous « Par projet »
+  quatre sous-titres (Projets Hermes, Site vitrine, Suivi des ventes, Veille tarifs) ; 11 tuiles ;
+  « Boutique » n'apparaît plus nulle part ; pastilles « Tout 236, Mes skills 162, Par projet 6,
+  Importé 4, Intégrés 64 ».
+- « Importé » dépliée : deux sous-titres « Officiel » (llama-cpp, excalidraw) et « Communauté »
+  (huggingface-hub, weights-and-biases) ; 15 tuiles.
+- Fiche excalidraw : « Source Importé — Officiel », « Sujet Créatif ».
+- Pastille « Par projet » : aucun titre de maison, les quatre sous-titres restent, 6 tuiles,
+  « 6 affichés · 236 installés ». Pastille « Importé » : les sous-titres Officiel et Communauté,
+  4 tuiles, « 4 affichés · 236 installés ».
+- Aucune erreur console.
+- Preuves de code : tsc ×3, eslint 0 message, crapper (aucune fonction grossie : `SectionGrille`
+  10, `GrilleSkills` 6 ; nouveaux `groupesDe` 7, `sourceDe` 5, `couperGroupes` 4, `CorpsSection`
+  3, `Grille` 1), détecteur impeccable sans constat, gardes de source 0 échec, suite autonome
+  37/41 (2 ignorés, les 2 EBUSY de pile vivante), sonde de rendu du lot 15/15
+  (`db/sonde-rendu-lot5.tsx`), lot 1 18/18, lot 2 17/17, lot 3 29/29, lot 4 19/19, Providers
+  78/78.
+
+### Repéré au passage (hors lot)
+
+- Les sous-titres des sous-groupes sont discrets (même gris que les résumés des tuiles, sans
+  graisse) : à renforcer (graisse, ou petite icône) si la hiérarchie ne se lit pas d'emblée.
+- Les compteurs par sous-groupe ne sont pas affichés (`Projets Hermes` est à 2 tuiles) : non
+  demandé.
+
+### Suite
+
+La passe des états, puis le panneau réel, en page entière pour ces deux entrées.
