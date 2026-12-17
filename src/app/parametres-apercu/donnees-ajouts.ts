@@ -26,6 +26,8 @@ export type SkillApercu = {
   categorie: string;
   /** Le dossier sous le dossier des skills, tel qu'il apparaîtrait sur le disque. */
   dossier: string;
+  /** D'où il a été importé du catalogue (Skills Hub) : officiel ou communauté. */
+  provenance?: Provenance;
   /** Jours depuis la dernière utilisation — `null` : jamais utilisé. Sert au TRI de
    *  la grille, et la fiche le dit en mots (« hier », « il y a 2 jours »). */
   utiliseJours: number | null;
@@ -48,15 +50,20 @@ export const SKILLS_INSTALLES: SkillApercu[] = [
   { nom: "textes-du-site", resume: "Écrire les textes du site dans une seule voix.", origine: "Projets", projet: "Site vitrine", categorie: "creative", dossier: "creative/textes-du-site", utiliseJours: 7, actif: true },
   { nom: "import-des-factures", resume: "Lire des factures PDF et remplir le suivi des ventes.", origine: "Projets", projet: "Suivi des ventes", categorie: "productivity", dossier: "productivity/import-des-factures", utiliseJours: 14, actif: true },
   { nom: "releve-des-prix", resume: "Relever les prix d'une liste de produits et signaler les écarts.", origine: "Projets", projet: "Veille tarifs", categorie: "research", dossier: "research/releve-des-prix", utiliseJours: 4, actif: true },
-  { nom: "excalidraw", resume: "Dessiner des schémas à la main.", origine: "Catalogue", categorie: "creative", dossier: "creative/excalidraw", utiliseJours: null, actif: true },
-  { nom: "llama-cpp", resume: "Faire tourner un modèle local au format GGUF.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utiliseJours: 21, actif: true },
-  { nom: "huggingface-hub", resume: "Chercher, télécharger et publier des modèles.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/huggingface-hub", utiliseJours: 30, actif: true },
-  { nom: "weights-and-biases", resume: "Suivre des expériences d'entraînement.", origine: "Catalogue", categorie: "mlops", dossier: "mlops/evaluation/weights-and-biases", utiliseJours: null, actif: false },
+  { nom: "excalidraw", resume: "Dessiner des schémas à la main.", origine: "Catalogue", provenance: "Officiel", categorie: "creative", dossier: "creative/excalidraw", utiliseJours: null, actif: true },
+  { nom: "llama-cpp", resume: "Faire tourner un modèle local au format GGUF.", origine: "Catalogue", provenance: "Officiel", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utiliseJours: 21, actif: true },
+  { nom: "huggingface-hub", resume: "Chercher, télécharger et publier des modèles.", origine: "Catalogue", provenance: "Communauté", categorie: "mlops", dossier: "mlops/huggingface-hub", utiliseJours: 30, actif: true },
+  { nom: "weights-and-biases", resume: "Suivre des expériences d'entraînement.", origine: "Catalogue", provenance: "Communauté", categorie: "mlops", dossier: "mlops/evaluation/weights-and-biases", utiliseJours: null, actif: false },
   { nom: "docx", resume: "Créer, lire et modifier des documents Word.", origine: "Moteur", categorie: "productivity", dossier: "productivity/docx", utiliseJours: 1, actif: true, moteur: true, modifie: "Ajout : vérifier les tableaux avant d'enregistrer." },
   { nom: "pdf", resume: "Lire, créer, fusionner et remplir des PDF.", origine: "Moteur", categorie: "productivity", dossier: "productivity/pdf", utiliseJours: 1, actif: true, moteur: true },
   { nom: "xlsx", resume: "Créer, lire et modifier des classeurs Excel.", origine: "Moteur", categorie: "productivity", dossier: "productivity/xlsx", utiliseJours: 2, actif: true, moteur: true },
   { nom: "arxiv", resume: "Chercher des articles sur arXiv.", origine: "Moteur", categorie: "research", dossier: "research/arxiv", utiliseJours: 7, actif: true, moteur: true },
 ];
+
+/** La provenance d'un skill importé du catalogue — sa source au Skills Hub —, dans
+ *  l'ordre où on la lit : l'officiel d'abord, la communauté ensuite. */
+export const PROVENANCES = ["Officiel", "Communauté"] as const;
+export type Provenance = (typeof PROVENANCES)[number];
 
 /** Les catégories du filtre : les sujets réels du profil, par volume. */
 export const CATEGORIES_SKILL = [
@@ -77,9 +84,9 @@ export const CATEGORIES_SKILL = [
 export const ORIGINES = [
   { cle: "À toi", nom: "Mes skills", source: "Mes skills", compte: 162, replie: false },
   { cle: "Projets", nom: "Par projet", source: "Par projet", compte: 6, replie: false },
-  // « Boutique » et « Intégrés » se regardent rarement : leurs maisons s'ouvrent
-  // repliées sous « Tout » (DESIGN-EPURE §24, lot 3).
-  { cle: "Catalogue", nom: "Boutique", source: "Boutique", compte: 4, replie: true },
+  // « Importé » (le catalogue d'où l'on tire un skill) et « Intégrés » se regardent
+  // rarement : leurs maisons s'ouvrent repliées sous « Tout » (DESIGN-EPURE §24, lot 3).
+  { cle: "Catalogue", nom: "Importé", source: "Importé", compte: 4, replie: true },
   { cle: "Moteur", nom: "Intégrés", source: "Intégré à Hermes", compte: 64, replie: true },
 ] as const;
 
@@ -174,7 +181,7 @@ function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
       {
         libelle: "Installer",
         variante: "plein",
-        apres: `${c.nom} installé — sa fiche est dans « Installés ».`,
+        apres: `${c.nom} installé — sa fiche est dans « Importé ».`,
       },
     ],
   };

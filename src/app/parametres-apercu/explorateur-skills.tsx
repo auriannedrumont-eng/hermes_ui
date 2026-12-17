@@ -9,7 +9,7 @@
 // Les gestes qui effacent — remettre le texte d'origine, désinstaller — se demandent
 // sur place (DESIGN-EPURE §24), comme le retrait d'un provider.
 // La grille aux bonnes dimensions (§24, lot 3) : dernière utilisation d'abord, maisons
-// qui se replient (Boutique, Intégrés), 50 tuiles à la fois, et l'en-tête — recherche et
+// qui se replient (Importé, Intégrés), 50 tuiles à la fois, et l'en-tête — recherche et
 // pastilles — fixe en haut de la fenêtre pendant que les tuiles défilent.
 
 import { useMemo, useState, type ReactNode } from "react";
@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   CATEGORIES_SKILL,
   ORIGINES,
+  PROVENANCES,
   SKILLS_INSTALLES,
   cleActif,
   cleRetire,
@@ -211,9 +212,13 @@ export function EnTeteGrille({ children }: { children: ReactNode }) {
  *  puis ses tuiles en colonnes automatiques ; au-delà de la limite, un bouton montre la
  *  suite. Une seule maison à l'écran (une pastille) : pas d'étiquette, la pastille la dit
  *  déjà. Sert aux skills et aux providers : une seule forme pour les deux grilles. */
+type GroupeTuiles = { nom: string; tuiles: ReactNode[] };
 type SectionTuiles = {
   nom: string;
   tuiles: ReactNode[];
+  /** Des sous-groupes sous un petit titre — le projet d'un skill « Par projet », sa
+   *  provenance « Importé » — au lieu d'une liste à plat. */
+  groupes?: GroupeTuiles[];
   /** Sous « Tout » : la maison est repliée sur son étiquette. */
   plie?: boolean;
   surPliage?: () => void;
@@ -222,11 +227,56 @@ type SectionTuiles = {
   surPlus?: () => void;
 };
 
+/** Le nombre de tuiles d'une section, groupée ou non. */
+const nombreTuiles = (section: SectionTuiles) =>
+  section.groupes
+    ? section.groupes.reduce((total, groupe) => total + groupe.tuiles.length, 0)
+    : section.tuiles.length;
+
+/** La grille d'une liste de tuiles : colonnes automatiques, 240 px au moins. */
+function Grille({ tuiles }: { tuiles: ReactNode[] }) {
+  return (
+    <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">{tuiles}</div>
+  );
+}
+
+/** Les groupes coupés à la limite de tuiles : chacun garde ses tuiles, dans l'ordre ; un
+ *  groupe que la limite vide ne se rend pas. */
+function couperGroupes(groupes: GroupeTuiles[], limite: number | undefined): GroupeTuiles[] {
+  const coupes: GroupeTuiles[] = [];
+  let reste = limite ?? Infinity;
+  for (const groupe of groupes) {
+    const prises = groupe.tuiles.slice(0, Math.max(0, reste));
+    reste -= prises.length;
+    if (prises.length > 0) coupes.push({ nom: groupe.nom, tuiles: prises });
+  }
+  return coupes;
+}
+
+/** Les tuiles d'une section : à plat, ou sous le petit titre de leur groupe. La limite
+ *  coupe l'ensemble, groupes compris. */
+function CorpsSection({ section }: { section: SectionTuiles }) {
+  if (!section.groupes) {
+    const montrees = section.limite === undefined ? section.tuiles : section.tuiles.slice(0, section.limite);
+    return <Grille tuiles={montrees} />;
+  }
+  return (
+    <div className="space-y-5">
+      {couperGroupes(section.groupes, section.limite).map((groupe) => (
+        <div key={groupe.nom}>
+          <h3 className="mb-2.5 text-[12.5px] text-muted-foreground">{groupe.nom}</h3>
+          <Grille tuiles={groupe.tuiles} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SectionGrille({ section, titres }: { section: SectionTuiles; titres: boolean }) {
   const repliable = titres && section.surPliage !== undefined;
   const plie = repliable && section.plie === true;
-  const montrees = section.limite === undefined ? section.tuiles : section.tuiles.slice(0, section.limite);
-  const reste = section.tuiles.length - montrees.length;
+  const total = nombreTuiles(section);
+  const reste = total - Math.min(total, section.limite ?? total);
   return (
     <section>
       {titres &&
@@ -248,9 +298,7 @@ function SectionGrille({ section, titres }: { section: SectionTuiles; titres: bo
         ) : (
           <h2 className={`${ETIQUETTE} mb-3`}>{section.nom}</h2>
         ))}
-      {!plie && (
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">{montrees}</div>
-      )}
+      {!plie && <CorpsSection section={section} />}
       {!plie && reste > 0 && (
         <Button variant="outline" size="sm" className="mt-4" onClick={section.surPlus}>
           Afficher plus
@@ -270,7 +318,7 @@ export function SectionsTuiles({
   sections: SectionTuiles[];
   vide: string;
 }) {
-  const remplies = sections.filter((section) => section.tuiles.length > 0);
+  const remplies = sections.filter((section) => nombreTuiles(section) > 0);
   if (remplies.length === 0) return <p className="text-[12.5px] text-muted-foreground">{vide}</p>;
   return (
     <div className="space-y-6">
@@ -285,13 +333,58 @@ export function SectionsTuiles({
 const filtreEnCours = (recherche: string, sujet: string) => recherche.trim() !== "" || sujet !== "Toutes";
 
 /** Les deux clés de la grille des skills, dans l'état de la page : une maison dépliée
- *  (Boutique et Intégrés partent repliées), et combien de tuiles elle montre. Aller voir
+ *  (Importé et Intégrés partent repliés), et combien de tuiles elle montre. Aller voir
  *  une fiche et revenir les rend telles quelles. */
 export const cleDepliee = (maison: string) => `skills:deplie:${maison}`;
 export const cleLimite = (maison: string) => `skills:limite:${maison}`;
 
+/** Les tuiles d'une liste de skills, dans l'ordre de la grille. */
+function tuilesDe(liste: SkillApercu[], etat: EtatPartage, porteVers: PorteVers) {
+  return liste.map((s) => (
+    <Tuile
+      key={s.nom}
+      skill={s}
+      actif={(etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif}
+      surOuverture={() => porteVers(`skills:fiche:${s.nom}`).porte()}
+    />
+  ));
+}
+
+/** L'ordre de lecture des provenances : celle qui n'est pas dans la table passe en dernier. */
+const rangProvenance = (provenance: string) => {
+  const rang = (PROVENANCES as readonly string[]).indexOf(provenance);
+  return rang < 0 ? PROVENANCES.length : rang;
+};
+
+/** Les sous-groupes d'une maison (DESIGN-EPURE §24, lot 5) : un par projet sous « Par
+ *  projet », par nom ; un par provenance sous « Importé », l'officiel d'abord. Les autres
+ *  maisons restent à plat. Un groupe sans tuile ne se montre pas. */
+function groupesDe(
+  maison: (typeof ORIGINES)[number],
+  liste: SkillApercu[],
+  etat: EtatPartage,
+  porteVers: PorteVers
+): GroupeTuiles[] | undefined {
+  if (maison.cle === "Projets") {
+    const projets = [...new Set(liste.map((s) => s.projet ?? "Sans projet"))].sort((a, b) => a.localeCompare(b, "fr"));
+    return projets.map((projet) => ({
+      nom: projet,
+      tuiles: tuilesDe(liste.filter((s) => (s.projet ?? "Sans projet") === projet), etat, porteVers),
+    }));
+  }
+  if (maison.cle === "Catalogue") {
+    const provenances = [...new Set(liste.map((s) => s.provenance ?? "Provenance inconnue"))];
+    provenances.sort((a, b) => rangProvenance(a) - rangProvenance(b));
+    return provenances.map((provenance) => ({
+      nom: provenance,
+      tuiles: tuilesDe(liste.filter((s) => (s.provenance ?? "Provenance inconnue") === provenance), etat, porteVers),
+    }));
+  }
+  return undefined;
+}
+
 /** Une maison de la grille des skills : ses tuiles dans l'ordre de la grille, son pli
- *  (Boutique et Intégrés partent repliées), et sa limite de 50 tuiles. Un filtre en
+ *  (Importé et Intégrés partent repliés), et sa limite de 50 tuiles. Un filtre en
  *  cours (recherche ou sujet) déplie tout : une maison repliée cacherait ce qu'il trouve. */
 function sectionSkill(
   maison: (typeof ORIGINES)[number],
@@ -302,18 +395,12 @@ function sectionSkill(
 ) {
   const plie = maison.replie && !filtre && etat.lire(cleDepliee(maison.cle)) !== true;
   const limite = (etat.lire(cleLimite(maison.cle)) as number | undefined) ?? PAR_PAGE;
+  const deLaMaison = visibles.filter((s) => s.origine === maison.cle);
+  const groupes = groupesDe(maison, deLaMaison, etat, porteVers);
   return {
     nom: maison.nom,
-    tuiles: visibles
-      .filter((s) => s.origine === maison.cle)
-      .map((s) => (
-        <Tuile
-          key={s.nom}
-          skill={s}
-          actif={(etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif}
-          surOuverture={() => porteVers(`skills:fiche:${s.nom}`).porte()}
-        />
-      )),
+    tuiles: groupes ? [] : tuilesDe(deLaMaison, etat, porteVers),
+    groupes,
     plie,
     // Repliée, le clic la déplie ; dépliée, le clic la replie.
     surPliage: () => etat.changer(cleDepliee(maison.cle), plie),
@@ -579,13 +666,20 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
   );
 }
 
+/** La source d'un skill en une ligne : sa maison, le projet s'il en a un, la provenance de
+ *  ce qui vient du catalogue (« Importé — Officiel »). */
+function sourceDe(skill: SkillApercu): string {
+  if (skill.projet) return `Par projet — ${skill.projet}`;
+  if (skill.provenance) return `Importé — ${skill.provenance}`;
+  return ORIGINES.find((o) => o.cle === skill.origine)?.source ?? skill.origine;
+}
+
 /** La fiche d'un skill : ce qu'il fait, d'où il vient, où il vit, son état — et son
  *  texte, éditable sur place. « Ouvrir le dossier », « Désinstaller… » (pas pour le
  *  Moteur, qui se désactive seulement). */
 export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
-  const maison = ORIGINES.find((o) => o.cle === skill.origine);
   const lignes = [
-    ["Source", skill.projet ? `Par projet — ${skill.projet}` : (maison?.source ?? skill.origine)],
+    ["Source", sourceDe(skill)],
     ["Sujet", nomSujet(skill.categorie)],
     ["Dossier", skill.dossier],
     ["Dernière utilisation", depuis(skill.utiliseJours)],
