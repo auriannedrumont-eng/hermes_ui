@@ -64,6 +64,7 @@ import { ParametresDialogue } from "@/components/settings/parametres-dialogue";
 import { RailSections } from "@/components/settings/rail-sections";
 import { PiedVolet } from "@/components/settings/pied-volet";
 import { PageEntiere, useNavigationPage } from "@/components/settings/page-entiere";
+import { useSkills } from "@/hooks/use-skills";
 
 interface SettingsPanelProps {
   open: boolean;
@@ -133,6 +134,9 @@ export function SettingsPanel({
   const page = enPageEntiere(section);
   // Les écrans d'une page entière (fiche, « Upload ») et la note de son pied.
   const nav = useNavigationPage(section);
+  // Les skills se lisent chez le moteur (lot 3 : DESIGN-EPURE §33) ; le
+  // service n'en garde aucune copie, la page les relit à chaque ouverture.
+  const skills = useSkills(open && section === "skills");
 
   // Chaque OUVERTURE repart de la première section — jamais un retour à
   // la fermeture : la page entière redeviendrait le volet le temps de son
@@ -164,6 +168,7 @@ export function SettingsPanel({
     if (open) apiRef.current.refresh();
     // (deps volontairement sans `api` : cf. commentaire ci-dessus)
   }, [open]);
+
 
   const isLocal = connected && mode !== "gateway";
   // Loi « une seule voix » (24/11) : sans gateway, aucune réponse n'arrive —
@@ -260,6 +265,7 @@ export function SettingsPanel({
             <PageEntiere
               section={section}
               api={api}
+              skills={skills}
               engineOn={connected && mode === "gateway"}
               nav={nav}
               onRetour={() => onOpenChange(false)}

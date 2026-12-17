@@ -67,11 +67,15 @@ export interface EngineSnapshot {
 
 const TIMEOUT_MS = 8000;
 
-/** Requête authentifiée sur le moteur : un ticket neuf par appel (usage unique). */
-async function engineFetch(
+/** Requête authentifiée sur le moteur : un ticket neuf par appel (usage unique).
+ *  Partagée par tout ce qui parle au moteur par ses routes (fournisseurs,
+ *  skills — engine-skills.ts). `timeoutMs` : les routes qui vont chercher un
+ *  paquet sur le réseau (fiche du catalogue, recherche, mises à jour) prennent
+ *  de 3 à 11 secondes, mesuré — le défaut de 8 s les coupait. */
+export async function engineFetch(
   target: EngineTarget,
   path: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; timeoutMs?: number } = {},
 ): Promise<{ ok: boolean; status: number; body: any }> {
   const grant = await mintNativeHttpTicket(target.home);
   try {
@@ -84,7 +88,7 @@ async function engineFetch(
         ...(grant ? { "x-hermes-gateway-ticket": grant.ticket } : {}),
       },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
     });
     let body: any = null;
     try {

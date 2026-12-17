@@ -17,6 +17,8 @@
 //   system:renderCache/clearRenderCache (v2.4 — profils de rendu Chrome)
 //   system:update-request (drapeau au lanceur) / system:update-log (journal live)
 //   webchat:status/open/close (fournisseur « Chats IA web » — pilotage navigateur)
+//   skills:list/content/set-content/create/toggle/catalogue/recherche/preview/updates,
+//   skills:install/uninstall/update (commandes du moteur — issue par skills:changed)
 // Événements serveur -> client :
 //   stream:start, stream:delta, stream:reasoning, stream:status, stream:tool,
 //   stream:done, stream:error, message:appended, message:deleted,
@@ -25,6 +27,7 @@
 //   conversations:created, conversations:pinned,
 //   artifact:created, artifact:delta, artifact:updated,
 //   settings:changed, providers:changed, models:changed, extensions:changed,
+//   skills:changed (liste relue chez le moteur, et note d'un geste),
 //   system-prompt:changed, system-prompts:changed, custom-instructions:changed,
 //   share:changed,
 //   memory:changed,
@@ -49,6 +52,7 @@ import { registerArtifactsSharesHandlers } from "./handlers/artifacts-shares";
 import { registerProvidersExtensionsHandlers } from "./handlers/providers-extensions";
 import { registerSettingsSystemHandlers, startUpdateWatchdog, currentUpdateState } from "./handlers/settings-system";
 import { registerAgentMotorHandlers } from "./handlers/agent-motor";
+import { registerSkillsHandlers } from "./handlers/skills";
 import { startAgentMotorWatchdog } from "./agent-motor";
 import { probeMotorSessionsOnce } from "./motor-sessions";
 import { toHttpBase } from "./hermes-connector";
@@ -793,6 +797,7 @@ io.on("connection", (socket) => {
   registerProvidersExtensionsHandlers(socket);
   registerSettingsSystemHandlers(socket);
   registerAgentMotorHandlers(socket);
+  registerSkillsHandlers(socket);
   registerStorageHandlers(socket);
 
   socket.on("disconnect", (reason) => {

@@ -530,6 +530,132 @@ export interface ExtensionView {
   lastCheckedAt?: string | null;
 }
 
+// ── Skills (panneau réel, lot 3 : DESIGN-EPURE §33) — lus et écrits chez le moteur ──
+// Le moteur est seul à charger les skills : tout vient de ses routes HTTP
+// (GET /api/skills…), jamais d'une copie locale au service.
+
+/** D'où vient un skill, tel que le moteur le classe (hub > bundled > external > agent) :
+ *  importé du catalogue, fourni avec Hermes, monté d'un dossier externe, ou créé ici. */
+export type SkillProvenance = "hub" | "bundled" | "external" | "agent";
+
+/** Un skill du profil (GET /api/skills) — la liste de `skills:list` et de `skills:changed`. */
+export interface SkillView {
+  /** Nom que le moteur accepte dans tous les gestes — la clé d'un skill. */
+  name: string;
+  /** Ce qu'il fait (la description de son SKILL.md). */
+  description: string;
+  /** Son sujet (la catégorie de son dossier) ; chaîne vide = sans sujet. */
+  category: string;
+  provenance: SkillProvenance;
+  /** Activé : le moteur le charge dans chaque nouvelle session. */
+  enabled: boolean;
+  /** Verrouillé contre les modifications de l'AGENT — celles de l'utilisateur restent libres. */
+  locked: boolean;
+  /** Utilisations, consultations et modifications comptées par le moteur (0 = jamais).
+   *  Ses routes ne rendent AUCUNE date : « dernière utilisation » n'a pas de source. */
+  usage: number;
+}
+
+/** Réponse de `skills:content` — le texte d'un skill et l'endroit où il vit. */
+export interface SkillContent {
+  name: string;
+  /** Le SKILL.md tel qu'il est enregistré. */
+  content: string;
+  /** Chemin du SKILL.md sur le disque (le dossier s'en déduit). */
+  path: string;
+}
+
+/** Une source du catalogue (Skills Hub), telle que le moteur la configure. */
+export interface SkillHubSource {
+  id: string;
+  label: string;
+  /** Absent = rien à signaler ; false = injoignable (l'index), true = disponible. */
+  available?: boolean;
+  /** GitHub : limite de requêtes atteinte. */
+  rateLimited?: boolean;
+  /** false = cette source se lit par l'index (la chercher seule ne sert à rien). */
+  searchable: boolean;
+}
+
+/** Un skill du catalogue (à la une, ou résultat d'une recherche). */
+export interface SkillHubEntry {
+  name: string;
+  description: string;
+  /** Identifiant de sa source (« official », « skills-sh »…). */
+  source: string;
+  /** À renvoyer tel quel à `skills:install`. */
+  identifier: string;
+  /** builtin | trusted | community. */
+  trustLevel: string;
+  repo: string | null;
+  tags: string[];
+}
+
+/** Un skill importé, selon le verrou du catalogue. */
+export interface SkillHubInstalled {
+  identifier: string;
+  name: string;
+  trustLevel: string;
+}
+
+/** Réponse de `skills:catalogue` — les sources, les skills à la une, les importés. */
+export interface SkillCatalogResult {
+  sources: SkillHubSource[];
+  /** L'index du moteur répond : ses résultats couvrent plusieurs sources à la fois. */
+  indexAvailable: boolean;
+  featured: SkillHubEntry[];
+  installed: SkillHubInstalled[];
+}
+
+/** Réponse de `skills:recherche`. */
+export interface SkillSearchResult {
+  results: SkillHubEntry[];
+  /** Résultats par source (ceux que l'index a déjà couverts ne cherchent pas seuls). */
+  sourceCounts: Record<string, number>;
+  /** Sources qui n'ont pas répondu dans le délai du moteur. */
+  timedOut: string[];
+  installed: SkillHubInstalled[];
+}
+
+/** Réponse de `skills:preview` — un skill du catalogue, lu sans l'installer. */
+export interface SkillHubPreview {
+  name: string;
+  description: string;
+  source: string;
+  identifier: string;
+  trustLevel: string;
+  repo: string | null;
+  tags: string[];
+  /** Son SKILL.md. */
+  skillMd: string;
+  /** Ses fichiers (chemins relatifs). */
+  files: string[];
+}
+
+/** Réponse de `skills:updates` : les importés dont le moteur a trouvé une mise à jour. */
+export interface SkillUpdateRow {
+  name: string;
+  identifier: string;
+  source: string;
+}
+
+/** Réponse d'un geste qui passe par une commande du moteur (`skills:install`,
+ *  `skills:uninstall`, `skills:update`) : il rend la main tout de suite ; l'issue
+ *  arrive par `skills:changed`, dans sa note. */
+export interface SkillActionStarted {
+  ok: true;
+  /** La commande tourne : son issue n'est pas encore connue. */
+  enCours: true;
+}
+
+/** Diffusion `skills:changed`. Après un geste, la liste est relue : si elle ne
+ *  peut pas l'être, `skills` est absent (l'écran garde la sienne) et la note le dit. */
+export interface SkillChange {
+  skills?: SkillView[];
+  /** Ce qu'un geste vient de faire ; null ou absent = rien à dire. */
+  note?: string | null;
+}
+
 // ── Bornes des modes (miroir obligatoire : saisie UI ↔ revalidation) ────
 // Le front affiche et borne la saisie, le service revalide : les bornes
 // vivent ICI pour ne jamais diverger (une valeur est acceptée par l'écran

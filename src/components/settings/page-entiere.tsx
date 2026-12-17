@@ -1,16 +1,18 @@
 "use client";
 
-// La page entière des Paramètres (DESIGN-EPURE §30–§32) : le contenu d'une
+// La page entière des Paramètres (DESIGN-EPURE §30–§33) : le contenu d'une
 // entrée en page entière. Lot 1 : la coquille — « ‹ Retour » ramène au chat.
 // Lot 2 : la page a ses écrans À ELLE (la fiche d'un objet, « Upload ») :
 // « ‹ Providers » remonte d'un cran à la grille avant de ramener au chat,
 // Échap fait pareil, et la note du pied dit ce qu'un geste vient de faire.
+// Lot 3 : la page Skills lit sa source chez le moteur (le compte des skills).
 import { ChevronLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Pastille } from "@/components/settings/bits";
-import { entreeDe, type SectionId, type SectionIdPage } from "@/components/settings/entrees";
+import type { SectionId, SectionIdPage } from "@/components/settings/entrees";
 import { PageProviders } from "@/components/settings/providers-page";
+import { PageSkills } from "@/components/settings/skills-page";
 import type { ProvidersApi } from "@/hooks/use-providers";
+import type { SkillsApi } from "@/hooks/use-skills";
 
 /** La navigation DANS une page entière : un écran à la fois remplace la
  *  grille ; son retour lui rend le focus à sa porte. */
@@ -117,12 +119,15 @@ export function EnTetePage({
 export function PageEntiere({
   section,
   api,
+  skills,
   engineOn,
   nav,
   onRetour,
 }: {
   section: SectionIdPage;
   api: ProvidersApi;
+  /** La liste des skills, lue chez le moteur (lot 3). */
+  skills: SkillsApi;
   /** La gateway répond : sans elle, les tests de clé attendent (bandeau). */
   engineOn: boolean;
   nav: NavigationPage;
@@ -147,14 +152,11 @@ export function PageEntiere({
     );
   }
   return (
-    <>
-      <EnTetePage
-        boutonRetour={boutonRetour}
-        surRetour={onRetour}
-        libelle="Retour"
-        titre={entreeDe(section)?.label}
-        aCoteDuTitre={<Pastille tone="off" label="à venir" />}
-      />
-    </>
+    <PageSkills
+      api={skills}
+      engineOn={engineOn}
+      onRetour={onRetour}
+      boutonRetour={boutonRetour}
+    />
   );
 }
