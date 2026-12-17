@@ -62,7 +62,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ENTREES_AJOUTS } from "./donnees-ajouts";
 import { ENTREES_APPLICATION } from "./donnees-application";
-import { FicheSkill, GrilleSkills } from "./explorateur-skills";
+import { FicheSkill, GrilleSkills, cleEtatApercu, etatEcran, type EtatEcran } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
 import { SKILLS_INSTALLES } from "./donnees-ajouts";
 import type {
@@ -1233,7 +1233,7 @@ function EntreeOuverte(props: PropsEntree) {
   if (Grille) {
     return (
       <div className="mt-4">
-        <Grille etat={props.etat} porteVers={props.porteVers} />
+        <Grille etat={props.etat} porteVers={props.porteVers} confirmer={props.confirmer} />
       </div>
     );
   }
@@ -1347,6 +1347,52 @@ function SelecteurSections({ entree, choisir }: { entree: string; choisir: (id: 
           </SelectGroup>
         </SelectContent>
       </Select>
+    </div>
+  );
+}
+
+/** Les états que la passe des états dessine (DESIGN-EPURE §24) : le sélecteur du pied de
+ *  page les montre sur les deux grilles, Skills et Providers, pour les juger — le vrai
+ *  panneau, lui, lira l'état de ses appels. */
+const ETATS_APERCU: { cle: EtatEcran; nom: string }[] = [
+  { cle: "normal", nom: "Normal" },
+  { cle: "chargement", nom: "Chargement" },
+  { cle: "vide", nom: "Vide" },
+  { cle: "erreur", nom: "Erreur" },
+  { cle: "moteur-eteint", nom: "Moteur éteint" },
+  { cle: "premier-demarrage", nom: "Premier démarrage" },
+];
+
+/** Le pied de l'aperçu : sa note, et — sur les deux grilles à état — le sélecteur d'état. */
+function PiedApercu({
+  avecEtats,
+  ecran,
+  surChoix,
+}: {
+  avecEtats: boolean;
+  ecran: EtatEcran;
+  surChoix: (valeur: EtatEcran) => void;
+}) {
+  return (
+    <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="text-[11px] text-muted-foreground">Aperçu de conception — page hors panneau, données fictives.</p>
+      {avecEtats && (
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-muted-foreground">État :</span>
+          <Select value={ecran} onValueChange={(valeur) => surChoix(valeur as EtatEcran)}>
+            <SelectTrigger size="sm" aria-label="État de l'aperçu" className="h-7 w-[180px] text-[11px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ETATS_APERCU.map((etatPossible) => (
+                <SelectItem key={etatPossible.cle} value={etatPossible.cle}>
+                  {etatPossible.nom}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
     </div>
   );
 }
@@ -1845,6 +1891,7 @@ export default function ParametresApercu() {
 
   const ecranOuvert = ecran ? ecranRendu(ecran) : null;
   const pageLarge = pageLargePour(entree);
+  const ecranApercu = etatEcran(etat);
 
   return (
     <main className="min-h-screen bg-background p-6">
@@ -2183,9 +2230,11 @@ export default function ParametresApercu() {
           {/* Ce qui attend et les renvois se disent ici, jamais sur une ligne. */}
           <NotesVolet attente={attente} note={note} />
 
-          <p className="mt-8 text-[11px] text-muted-foreground">
-            Aperçu de conception — page hors panneau, données fictives.
-          </p>
+          <PiedApercu
+            avecEtats={pageLarge}
+            ecran={ecranApercu}
+            surChoix={(valeur) => etat.changer(cleEtatApercu, valeur)}
+          />
         </div>
       </div>
     </main>

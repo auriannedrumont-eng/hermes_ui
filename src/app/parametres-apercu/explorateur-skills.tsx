@@ -14,8 +14,10 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, Search, Upload } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -41,6 +43,20 @@ import {
 const TOTAL = 236;
 /** Une grille de 236 objets se parcourt par 50 tuiles : la suite se demande d'un clic. */
 const PAR_PAGE = 50;
+
+/** L'état que l'aperçu montre des deux grilles — la passe des états (DESIGN-EPURE §24) : le
+ *  sélecteur du pied de page le règle ; le vrai panneau, lui, le lira de ses appels. */
+export const cleEtatApercu = "apercu:etat";
+export type EtatEcran = "normal" | "chargement" | "vide" | "erreur" | "moteur-eteint" | "premier-demarrage";
+/** L'état d'écran en cours ; « normal » quand le sélecteur n'en a pas posé. */
+export const etatEcran = (etat: { lire(cle: string): unknown }): EtatEcran => {
+  const valeur = etat.lire(cleEtatApercu);
+  return typeof valeur === "string" ? (valeur as EtatEcran) : "normal";
+};
+/** Le moteur ne répond pas : la liste reste lisible, ses gestes de test attendent. */
+export const testsInactifs = (etat: { lire(cle: string): unknown }) => etatEcran(etat) === "moteur-eteint";
+/** Providers sans un seul fournisseur : le parcours guidé prend l'écran. */
+export const estParcours = (ecran: EtatEcran) => ecran === "vide" || ecran === "premier-demarrage";
 /** L'état partagé de la page : ce qu'une ligne retient sous sa clé. */
 type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string | boolean | number): void };
 type PorteVers = (id: string) => { id: string; porte: () => void };
@@ -205,6 +221,45 @@ export function EnTeteGrille({ children }: { children: ReactNode }) {
     <div className="sticky top-0 z-10 -mx-5 -mt-4 border-b border-border bg-card px-5 pt-4 pb-3 sm:-mx-6 sm:px-6">
       {children}
     </div>
+  );
+}
+
+/** Le squelette d'une grille qui attend : des tuiles grises dans ses colonnes — l'attente
+ *  est un squelette dans la liste, jamais un spinner central (COMPOSANTS.md). */
+export function GrilleSquelette({ nombre = 8 }: { nombre?: number }) {
+  return (
+    <div aria-hidden="true" className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
+      {Array.from({ length: nombre }, (_, i) => (
+        <Skeleton key={i} className="h-[76px] rounded-lg" />
+      ))}
+    </div>
+  );
+}
+
+/** Le bandeau court du moteur éteint : une ligne, sans action — l'action de reprise est dans
+ *  Hermes › Engine, seule maison de l'état (DESIGN-SECTIONS-v2, P13). */
+export const BANDEAU_MOTEUR = "Moteur éteint — dernier relevé. Le démarrer dans Hermes › Engine.";
+
+export function BandeauEtat({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="mb-4 text-[12.5px] text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+/** L'erreur d'une liste : un bandeau au-dessus, la liste reste lisible (elle ne se vide
+ *  jamais), et « Réessayer » relance la lecture — ici, il rend la liste de l'aperçu. */
+export function ErreurListe({ message, surReessai }: { message: string; surReessai: () => void }) {
+  return (
+    <Alert variant="destructive" className="mb-4">
+      <AlertDescription>
+        <p>{message}</p>
+        <Button variant="outline" size="sm" className="mt-1" onClick={surReessai}>
+          Réessayer
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -409,14 +464,156 @@ function sectionSkill(
   };
 }
 
+/** Ce que la grille de Skills reçoit : l'état de la page, les portes, et la note du bas
+ *  (le « Réessayer » d'une erreur la dit là). */
+export type OutilsGrille = { etat: EtatPartage; porteVers: PorteVers; confirmer: (message: string) => void };
+
+/** L'en-tête de la grille des skills, selon l'état : complet — recherche, compte, « Upload »,
+ *  pastilles —, sans compte pendant l'attente, ou réduit à « Upload » quand rien n'est
+ *  installé (chercher dans le vide n'avance à rien). */
+function EnTeteSkills({
+  ecran,
+  etat,
+  porteVers,
+  recherche,
+  surRecherche,
+  origine,
+  surOrigine,
+  sujet,
+  surSujet,
+  sujets,
+  affiches,
+}: {
+  ecran: EtatEcran;
+  etat: EtatPartage;
+  porteVers: PorteVers;
+  recherche: string;
+  surRecherche: (valeur: string) => void;
+  origine: string;
+  surOrigine: (valeur: string) => void;
+  sujet: string;
+  surSujet: (valeur: string) => void;
+  sujets: string[];
+  affiches: number;
+}) {
+  const porteUpload = (
+    <Button
+      id="porte-skills:decouvrir"
+      variant="outline"
+      size="sm"
+      onClick={() => porteVers("skills:decouvrir").porte()}
+    >
+      <Upload aria-hidden="true" className="size-3.5" />
+      Upload
+    </Button>
+  );
+  if (ecran === "vide") {
+    return (
+      <EnTeteGrille>
+        <div className="flex justify-end">{porteUpload}</div>
+      </EnTeteGrille>
+    );
+  }
+  return (
+    <EnTeteGrille>
+      <div className="flex items-center gap-4">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            value={recherche}
+            onChange={(e) => surRecherche(e.target.value)}
+            placeholder="Nom ou sujet d'un skill"
+            aria-label="Rechercher un skill"
+            className="h-10 border-border bg-background pl-9 text-sm"
+          />
+        </div>
+        {ecran !== "chargement" && (
+          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
+            {affiches} affichés · {TOTAL - partis(etat)} installés
+          </span>
+        )}
+        {porteUpload}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
+          <Filtre nom="Tout" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
+          {ORIGINES.map((o) => (
+            <Filtre
+              key={o.cle}
+              nom={o.nom}
+              compte={volume(etat, o)}
+              enCours={origine === o.cle}
+              surChoix={() => surOrigine(o.cle)}
+            />
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={ETIQUETTE}>Sujet</span>
+          <MenuSujet valeur={sujet} sujets={sujets} surChoix={surSujet} />
+        </div>
+      </div>
+    </EnTeteGrille>
+  );
+}
+
+/** L'erreur de la liste des skills : la recherche du moteur ne répond pas (5024), le filtre
+ *  local, lui, marche encore. */
+const ERREUR_SKILLS =
+  "La liste des skills n'a pas pu être lue : la recherche du moteur est en panne (5024). Le filtre local marche encore.";
+
+/** Le corps de la grille des skills selon l'état : une phrase quand rien n'est installé,
+ *  des tuiles grises en attente, l'erreur ou le bandeau du moteur éteint au-dessus de la
+ *  liste qui reste — sinon les sections. */
+function CorpsSkills({
+  ecran,
+  etat,
+  porteVers,
+  recherche,
+  sujet,
+  origine,
+  visibles,
+  surReessai,
+}: {
+  ecran: EtatEcran;
+  etat: EtatPartage;
+  porteVers: PorteVers;
+  recherche: string;
+  sujet: string;
+  origine: string;
+  visibles: SkillApercu[];
+  surReessai: () => void;
+}) {
+  if (ecran === "vide") return <p className="text-[12.5px] text-muted-foreground">Aucun skill installé.</p>;
+  if (ecran === "chargement") return <GrilleSquelette />;
+  return (
+    <>
+      {ecran === "erreur" && <ErreurListe message={ERREUR_SKILLS} surReessai={surReessai} />}
+      {ecran === "moteur-eteint" && <BandeauEtat>{BANDEAU_MOTEUR}</BandeauEtat>}
+      <SectionsTuiles
+        titres={origine === "Toutes"}
+        vide="Aucun skill ne répond."
+        sections={ORIGINES.map((maison) =>
+          sectionSkill(maison, visibles, etat, porteVers, filtreEnCours(recherche, sujet))
+        )}
+      />
+    </>
+  );
+}
+
 /** La grille des skills : l'entrée même — recherche, compte, « Upload » en haut à
  *  droite (la porte des ajouts), filtres en ligne, tuiles sur toute la largeur, en
  *  sections par maison sous « Tout ». Une grille d'ENTRÉE ne prend pas le focus pour
  *  sa recherche : à l'ouverture, le focus reste au rail. */
-export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers: PorteVers }) {
+export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
   const [recherche, setRecherche] = useState("");
   const [origine, setOrigine] = useState("Toutes");
   const [sujet, setSujet] = useState("Toutes");
+  const ecran = etatEcran(etat);
 
   const visibles = useMemo(() => {
     const terme = normaliser(recherche);
@@ -438,63 +635,32 @@ export function GrilleSkills({ etat, porteVers }: { etat: EtatPartage; porteVers
 
   return (
     <div>
-      <EnTeteGrille>
-        <div className="flex items-center gap-4">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Nom ou sujet d'un skill"
-              aria-label="Rechercher un skill"
-              className="h-10 border-border bg-background pl-9 text-sm"
-            />
-          </div>
-          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {visibles.length} affichés · {TOTAL - partis(etat)} installés
-          </span>
-          <Button
-            id="porte-skills:decouvrir"
-            variant="outline"
-            size="sm"
-            onClick={() => porteVers("skills:decouvrir").porte()}
-          >
-            <Upload aria-hidden="true" className="size-3.5" />
-            Upload
-          </Button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
-            <Filtre nom="Tout" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => setOrigine("Toutes")} />
-            {ORIGINES.map((o) => (
-              <Filtre
-                key={o.cle}
-                nom={o.nom}
-                compte={volume(etat, o)}
-                enCours={origine === o.cle}
-                surChoix={() => setOrigine(o.cle)}
-              />
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={ETIQUETTE}>Sujet</span>
-            <MenuSujet valeur={sujet} sujets={sujets} surChoix={setSujet} />
-          </div>
-        </div>
-      </EnTeteGrille>
-
+      <EnTeteSkills
+        ecran={ecran}
+        etat={etat}
+        porteVers={porteVers}
+        recherche={recherche}
+        surRecherche={setRecherche}
+        origine={origine}
+        surOrigine={setOrigine}
+        sujet={sujet}
+        surSujet={setSujet}
+        sujets={sujets}
+        affiches={visibles.length}
+      />
       <div className="mt-4">
-        <SectionsTuiles
-          titres={origine === "Toutes"}
-          vide="Aucun skill ne répond."
-          sections={ORIGINES.map((maison) =>
-            sectionSkill(maison, visibles, etat, porteVers, filtreEnCours(recherche, sujet))
-          )}
+        <CorpsSkills
+          ecran={ecran}
+          etat={etat}
+          porteVers={porteVers}
+          recherche={recherche}
+          sujet={sujet}
+          origine={origine}
+          visibles={visibles}
+          surReessai={() => {
+            etat.changer(cleEtatApercu, "normal");
+            confirmer("Liste relue — 236 skills.");
+          }}
         />
       </div>
     </div>

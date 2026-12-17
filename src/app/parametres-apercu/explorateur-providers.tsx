@@ -56,7 +56,24 @@ import {
   type Pilotes,
   type ServiceDonnees,
 } from "./donnees-providers";
-import { Confirmation, ETIQUETTE, EnTeteGrille, Filtre, Refus, SectionsTuiles, normaliser } from "./explorateur-skills";
+import {
+  BANDEAU_MOTEUR,
+  BandeauEtat,
+  Confirmation,
+  ErreurListe,
+  ETIQUETTE,
+  EnTeteGrille,
+  Filtre,
+  GrilleSquelette,
+  Refus,
+  SectionsTuiles,
+  cleEtatApercu,
+  estParcours,
+  etatEcran,
+  normaliser,
+  testsInactifs,
+  type EtatEcran,
+} from "./explorateur-skills";
 
 type PorteVers = (id: string) => { id: string; porte: () => void };
 /** Ce qu'une fiche reçoit : l'état de la page, la note du bas du volet. */
@@ -137,96 +154,398 @@ function Tuile({ id, objet, surOuverture }: { id: string; objet: ObjetVu; surOuv
   );
 }
 
-/** La grille de Providers : recherche, pastilles « Afficher », tuiles sur toute la
- *  largeur — et la porte « Upload ». Elle est l'entrée même : onze objets n'ont pas
- *  besoin d'un menu devant eux. */
-export function GrilleProviders({ etat, porteVers }: { etat: EtatPartage; porteVers: PorteVers }) {
-  const [recherche, setRecherche] = useState("");
+/** Ce que la grille de Providers reçoit : l'état de la page, les portes, la note du bas. */
+export type OutilsGrilleProviders = { etat: EtatPartage; porteVers: PorteVers; confirmer: (message: string) => void };
+
+/** L'en-tête de la grille de Providers, selon l'état — sans compte pendant l'attente. */
+function EnTeteProviders({
+  ecran,
+  etat,
+  porteVers,
+  recherche,
+  surRecherche,
+  objets,
+  affiches,
+}: {
+  ecran: EtatEcran;
+  etat: EtatPartage;
+  porteVers: PorteVers;
+  recherche: string;
+  surRecherche: (valeur: string) => void;
+  objets: ObjetVu[];
+  affiches: number;
+}) {
   const affichage = lueChaine(etat, K.afficher, "Toutes");
-  const objets = objetsProviders(etat);
-  const terme = normaliser(recherche);
-  const visibles = objets.filter(
+  return (
+    <EnTeteGrille>
+      <div className="flex items-center gap-4">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            value={recherche}
+            onChange={(e) => surRecherche(e.target.value)}
+            placeholder="Nom d'un fournisseur, d'un service…"
+            aria-label="Rechercher dans Providers"
+            className="h-10 border-border bg-background pl-9 text-sm"
+          />
+        </div>
+        {ecran !== "chargement" && (
+          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
+            {affiches} affichés · {objets.length} au total
+          </span>
+        )}
+        <Button
+          id="porte-providers:upload"
+          variant="outline"
+          size="sm"
+          onClick={() => porteVers("providers:upload").porte()}
+        >
+          <Upload aria-hidden="true" className="size-3.5" />
+          Upload
+        </Button>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
+        <Filtre
+          nom="Tout"
+          compte={objets.length}
+          enCours={affichage === "Toutes"}
+          surChoix={() => etat.changer(K.afficher, "Toutes")}
+        />
+        {FAMILLES.map((famille) => (
+          <Filtre
+            key={famille.cle}
+            nom={famille.nom}
+            compte={objets.filter((objet) => objet.donnees.famille === famille.cle).length}
+            enCours={affichage === famille.cle}
+            surChoix={() => etat.changer(K.afficher, famille.cle)}
+          />
+        ))}
+      </div>
+    </EnTeteGrille>
+  );
+}
+
+/** L'erreur de la liste des fournisseurs : le service n'a pas répondu ; les clés restent
+ *  lisibles. */
+const ERREUR_PROVIDERS =
+  "La liste des fournisseurs n'a pas pu être lue : le service n'a pas répondu. Les clés restent lisibles.";
+
+/** Le corps de la grille de Providers selon l'état : tuiles grises en attente, l'erreur ou
+ *  le bandeau du moteur éteint au-dessus de la liste qui reste — sinon les sections. */
+function CorpsProviders({
+  ecran,
+  etat,
+  porteVers,
+  visibles,
+  surReessai,
+}: {
+  ecran: EtatEcran;
+  etat: EtatPartage;
+  porteVers: PorteVers;
+  visibles: ObjetVu[];
+  surReessai: () => void;
+}) {
+  const affichage = lueChaine(etat, K.afficher, "Toutes");
+  if (ecran === "chargement") return <GrilleSquelette />;
+  return (
+    <>
+      {ecran === "erreur" && <ErreurListe message={ERREUR_PROVIDERS} surReessai={surReessai} />}
+      {ecran === "moteur-eteint" && <BandeauEtat>{BANDEAU_MOTEUR}</BandeauEtat>}
+      <SectionsTuiles
+        titres={affichage === "Toutes"}
+        vide="Aucun résultat."
+        sections={FAMILLES.map((famille) => ({
+          nom: famille.nom,
+          tuiles: visibles
+            .filter((objet) => objet.donnees.famille === famille.cle)
+            .map((objet) => (
+              <Tuile
+                key={objet.donnees.id}
+                id={`porte-providers:fiche:${objet.donnees.id}`}
+                objet={objet}
+                surOuverture={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
+              />
+            )),
+        }))}
+      />
+    </>
+  );
+}
+
+/** Les objets que la pastille et la recherche laissent : de quoi peindre la grille. */
+const filtrerObjets = (objets: ObjetVu[], affichage: string, terme: string) =>
+  objets.filter(
     (objet) =>
       (affichage === "Toutes" || objet.donnees.famille === affichage) &&
       (!terme || normaliser(`${objet.donnees.nom} ${objet.donnees.resume}`).includes(terme))
   );
 
+/** La grille de Providers : recherche, pastilles « Afficher », tuiles sur toute la
+ *  largeur — et la porte « Upload ». Elle est l'entrée même : onze objets n'ont pas
+ *  besoin d'un menu devant eux. Sans un seul fournisseur (état vide, premier démarrage),
+ *  le parcours guidé prend l'écran. */
+export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProviders) {
+  const [recherche, setRecherche] = useState("");
+  const ecran = etatEcran(etat);
+  const affichage = lueChaine(etat, K.afficher, "Toutes");
+  const objets = objetsProviders(etat);
+  const visibles = filtrerObjets(objets, affichage, normaliser(recherche));
+
+  if (estParcours(ecran)) return <ParcoursProviders etat={etat} confirmer={confirmer} />;
   return (
     <div>
-      <EnTeteGrille>
-        <div className="flex items-center gap-4">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Nom d'un fournisseur, d'un service…"
-              aria-label="Rechercher dans Providers"
-              className="h-10 border-border bg-background pl-9 text-sm"
-            />
-          </div>
-          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {visibles.length} affichés · {objets.length} au total
-          </span>
-          <Button
-            id="porte-providers:upload"
-            variant="outline"
-            size="sm"
-            onClick={() => porteVers("providers:upload").porte()}
-          >
-            <Upload aria-hidden="true" className="size-3.5" />
-            Upload
-          </Button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
-          <Filtre
-            nom="Tout"
-            compte={objets.length}
-            enCours={affichage === "Toutes"}
-            surChoix={() => etat.changer(K.afficher, "Toutes")}
-          />
-          {FAMILLES.map((famille) => (
-            <Filtre
-              key={famille.cle}
-              nom={famille.nom}
-              compte={objets.filter((objet) => objet.donnees.famille === famille.cle).length}
-              enCours={affichage === famille.cle}
-              surChoix={() => etat.changer(K.afficher, famille.cle)}
-            />
-          ))}
-        </div>
-      </EnTeteGrille>
-
+      <EnTeteProviders
+        ecran={ecran}
+        etat={etat}
+        porteVers={porteVers}
+        recherche={recherche}
+        surRecherche={setRecherche}
+        objets={objets}
+        affiches={visibles.length}
+      />
       <div className="mt-4">
-        {/* « Tout » range les objets par maison, en sections ; une pastille n'en laisse qu'une. */}
-        <SectionsTuiles
-          titres={affichage === "Toutes"}
-          vide="Aucun résultat."
-          sections={FAMILLES.map((famille) => ({
-            nom: famille.nom,
-            tuiles: visibles
-              .filter((objet) => objet.donnees.famille === famille.cle)
-              .map((objet) => (
-                <Tuile
-                  key={objet.donnees.id}
-                  id={`porte-providers:fiche:${objet.donnees.id}`}
-                  objet={objet}
-                  surOuverture={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
-                />
-              )),
-          }))}
+        <CorpsProviders
+          ecran={ecran}
+          etat={etat}
+          porteVers={porteVers}
+          visibles={visibles}
+          surReessai={() => {
+            etat.changer(cleEtatApercu, "normal");
+            confirmer("Liste relue — 11 objets.");
+          }}
         />
       </div>
     </div>
   );
 }
 
+// ── Le parcours guidé (premier démarrage, liste vide) ──────────────────────────
+
+/** Le parcours guidé de Providers — premier démarrage, ou liste vide (DESIGN-SECTIONS-v2,
+ *  matrice des états) : trois pas, choisir un fournisseur, coller sa clé, voir le test.
+ *  À la fin le fournisseur rejoint la liste et l'aperçu revient à la grille. La clé saisie
+ *  ne quitte pas son champ : seule sa vue masquée entre dans l'objet ajouté. */
+const PAS_PARCOURS = ["Choisir un fournisseur", "Coller la clé", "Tester"] as const;
+
+function PasParcours({ pas }: { pas: number }) {
+  return (
+    <ol
+      aria-label="Parcours du premier fournisseur"
+      className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted-foreground"
+    >
+      {PAS_PARCOURS.map((titre, i) => (
+        <li
+          key={titre}
+          aria-current={pas === i + 1 ? "step" : undefined}
+          className={`flex items-center gap-1.5 ${pas === i + 1 ? "text-foreground" : ""}`}
+        >
+          {i > 0 && <span aria-hidden="true">·</span>}
+          <span className="tabular-nums">{i + 1}</span>
+          {titre}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Pas 1 : les fournisseurs connus, une ligne chacun. */
+function ChoixParcours({ surChoix }: { surChoix: (nom: string) => void }) {
+  return (
+    <ul className="mt-4">
+      {CATALOGUE.map((entree) => (
+        <li key={entree.nom}>
+          <button
+            type="button"
+            onClick={() => surChoix(entree.nom)}
+            className={`${CORPS_LIGNE} ${FILET_LIGNE} w-full cursor-pointer text-left transition-colors hover:bg-foreground/5`}
+          >
+            <span className="min-w-0 flex-1 truncate">{entree.nom}</span>
+            <span className="min-w-0 max-w-[60%] truncate text-[12.5px] text-muted-foreground">{entree.accroche}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Pas 2 : la clé, masquée dans son champ ; « Tester » s'active à huit caractères. Un
+ *  fournisseur de la machine n'a pas de clé à coller — « Continuer » suffit. */
+function CleParcours({
+  entree,
+  cle,
+  enCours,
+  surCle,
+  surRetour,
+  surSuite,
+}: {
+  entree: EntreeCatalogue;
+  cle: string;
+  enCours: boolean;
+  surCle: (valeur: string) => void;
+  surRetour: () => void;
+  surSuite: () => void;
+}) {
+  const assezLongue = cle.length >= 8;
+  return (
+    <div className="mt-4 max-w-[560px]">
+      <p className="text-sm">
+        {entree.nom} — <span className="text-muted-foreground">{entree.accroche}</span>
+      </p>
+      {entree.sansCle ? (
+        <>
+          <p className="mt-3 text-[12.5px] text-muted-foreground">Sur votre machine — aucune clé nécessaire.</p>
+          <div className="mt-4 flex justify-end">
+            <Button variant="primary" size="sm" onClick={surSuite}>
+              Continuer
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <label htmlFor="cle-premier-fournisseur" className="mt-4 block text-sm font-medium">
+            Clé
+          </label>
+          <Input
+            id="cle-premier-fournisseur"
+            type="password"
+            value={cle}
+            autoComplete="off"
+            spellCheck={false}
+            aria-label="Clé du fournisseur"
+            onChange={(e) => surCle(e.target.value)}
+            className="mt-1.5 h-9 font-mono text-[12.5px]"
+          />
+          {!assezLongue && <p className="mt-1.5 text-[12.5px] text-muted-foreground">8 caractères au moins.</p>}
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <Button variant="ghost" size="sm" onClick={surRetour}>
+              ‹ Changer de fournisseur
+            </Button>
+            <Button variant="primary" size="sm" disabled={!assezLongue || enCours} onClick={surSuite}>
+              {enCours ? "Test…" : "Tester"}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Pas 3 : le verdict du test, puis « Terminer » qui referme le parcours. */
+function TestParcours({ entree, surTerminer }: { entree: EntreeCatalogue; surTerminer: () => void }) {
+  return (
+    <div className="mt-4 max-w-[560px]">
+      <p className="text-sm">{entree.nom}</p>
+      <p className="mt-2 text-[12.5px] text-muted-foreground">
+        {entree.sansCle ? "Aucune clé nécessaire — prêt." : `Clé testée — ${entree.testOk}.`}
+      </p>
+      <div className="mt-4 flex justify-end">
+        <Button variant="primary" size="sm" onClick={surTerminer}>
+          Terminer
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Le geste par lequel le parcours s'achève : le fournisseur entre dans la liste avec sa clé
+ *  déjà testée (sa vue masquée seule), et l'aperçu revient à la grille. */
+function ajouterDuParcours(
+  etat: EtatPartage,
+  entree: EntreeCatalogue,
+  cle: string,
+  confirmer: (message: string) => void
+) {
+  const id = idNeuf();
+  const cleTestee: CleFournisseur[] = entree.sansCle
+    ? []
+    : [{ id: `${id}-cle`, masquee: masquer(cle), etiquette: "Clé", etat: "ok", mots: entree.testOk, bref: "Acceptée" }];
+  ajouterObjet(etat, {
+    id,
+    nom: entree.nom,
+    resume: entree.accroche,
+    sorte: "fournisseur",
+    famille: entree.sansCle ? "local" : "fournisseur",
+    cles: cleTestee,
+    strategie: "fill_first",
+    adresseDefaut: entree.adresse,
+    testOk: entree.testOk,
+    modeles: entree.modeles,
+    sansCle: entree.sansCle,
+  });
+  etat.changer(cleEtatApercu, "normal");
+  confirmer(
+    entree.sansCle
+      ? `${entree.nom} ajouté — aucune clé nécessaire.`
+      : `${entree.nom} ajouté — clé testée : ${entree.testOk}.`
+  );
+}
+
+/** Le parcours, de son premier pas à son dernier : son pas en cours, son fournisseur, et sa
+ *  clé (dans le champ seulement). */
+function ParcoursProviders({ etat, confirmer }: { etat: EtatPartage; confirmer: (message: string) => void }) {
+  const [pas, setPas] = useState(1);
+  const [nom, setNom] = useState<string | null>(null);
+  const [cle, setCle] = useState("");
+  const geste = useGeste();
+  const entree = CATALOGUE.find((c) => c.nom === nom);
+
+  function finir() {
+    if (entree) ajouterDuParcours(etat, entree, cle, confirmer);
+  }
+
+  return (
+    <div className="max-w-[760px]">
+      <PasParcours pas={pas} />
+      {pas === 1 && (
+        <ChoixParcours
+          surChoix={(valeur) => {
+            setNom(valeur);
+            setCle("");
+            setPas(2);
+          }}
+        />
+      )}
+      {pas === 2 && entree && (
+        <CleParcours
+          entree={entree}
+          cle={cle}
+          enCours={geste.enCours}
+          surCle={setCle}
+          surRetour={() => setPas(1)}
+          surSuite={() => (entree.sansCle ? setPas(3) : geste.lancer(() => setPas(3)))}
+        />
+      )}
+      {pas === 3 && entree && <TestParcours entree={entree} surTerminer={finir} />}
+    </div>
+  );
+}
+
 // ── Les clés ─────────────────────────────────────────────────────────────────────
+
+/** Le geste d'une clé : « Tester » ou « Vérifier » — inactif quand le moteur ne répond pas
+ *  (la clé reste lisible, son test attend le moteur). */
+function BoutonTest({
+  verbe,
+  enCours,
+  desactive,
+  surTest,
+}: {
+  verbe: string;
+  enCours: boolean;
+  desactive?: boolean;
+  surTest: () => void;
+}) {
+  return (
+    <Button variant="outline" size="sm" disabled={enCours || desactive === true} onClick={surTest}>
+      {enCours ? (verbe === "Tester" ? "Test…" : "Vérification…") : verbe}
+    </Button>
+  );
+}
 
 /** Une clé : sa vue masquée, son étiquette, son état en mots — puis « Tester » ou
  *  « Vérifier », et son retrait (sauf une clé du moteur : elle ne se retire pas). */
@@ -234,6 +553,7 @@ function LigneCle({
   cle,
   enCours,
   verbe,
+  desactive,
   surTest,
   surRetrait,
 }: {
@@ -241,6 +561,8 @@ function LigneCle({
   enCours: boolean;
   /** « Tester » pour un fournisseur, « Vérifier » pour un service ; rien pour une clé du moteur. */
   verbe: string | null;
+  /** Le moteur ne répond pas : le test attend. */
+  desactive?: boolean;
   surTest: () => void;
   surRetrait?: () => void;
 }) {
@@ -251,11 +573,7 @@ function LigneCle({
       </code>
       <span className="w-[150px] flex-none truncate">{cle.etiquette}</span>
       <span className={`min-w-0 flex-1 truncate text-[12.5px] ${COULEUR_CLE[cle.etat]}`}>{cle.mots}</span>
-      {verbe && (
-        <Button variant="outline" size="sm" disabled={enCours} onClick={surTest}>
-          {enCours ? (verbe === "Tester" ? "Test…" : "Vérification…") : verbe}
-        </Button>
-      )}
+      {verbe && <BoutonTest verbe={verbe} enCours={enCours} desactive={desactive} surTest={surTest} />}
       {surRetrait && (
         <Button
           variant="ghost"
@@ -405,6 +723,7 @@ function BlocCles({
             cle={cle}
             enCours={enCours === cle.id}
             verbe={verbe}
+            desactive={testsInactifs(etat)}
             surTest={() => tester(cle)}
             surRetrait={verbe ? () => setARetirer(cle.id) : undefined}
           />
