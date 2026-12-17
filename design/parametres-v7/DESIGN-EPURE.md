@@ -1703,3 +1703,106 @@ Demande : la suite du §31 — la vraie grille de Providers, branchée sur les d
 Le lot 3 : Skills réel — la source (liste, dossier, provenance, activation, désinstallation,
 installation depuis le catalogue) côté service et contrat de la gateway. « Comptes » et « Modèles sur
 cette machine » attendent une source prouvée avant d'entrer dans la grille.
+## 33. Le panneau réel — lot 3, la source des skills (17/12)
+
+Demande : la suite du §32 — la source des skills : liste, dossier, provenance, activation,
+installation, côté service et contrat de la gateway. L'écran des skills est le lot 4.
+
+### Ce qui change (commit 274, révision `096a630`)
+
+- Les skills se lisent et s'écrivent CHEZ LE MOTEUR, par ses routes HTTP officielles (un ticket
+  à usage unique par appel) : `engine-skills.ts` les appelle, `handlers/skills.ts` les expose au
+  fil, le protocole partagé (`chat-protocol.ts`) porte leurs formes. Le service ne garde aucune
+  copie : rien de faux ne peut rester affiché.
+- Ce que la liste rend (`skills:list`, `GET /api/skills`) : le nom, ce que le skill fait, son
+  sujet, d'où il vient (importé du catalogue, fourni avec Hermes, monté d'un dossier externe,
+  ou créé ici), activé ou non, verrouillé ou non contre les modifications de l'agent, et un
+  NOMBRE d'utilisations. Elle ne rend AUCUNE date : « dernière utilisation » n'a pas de source,
+  l'écran ne l'inventera pas.
+- Le texte d'un skill se lit et s'écrit (`skills:content`, `skills:set-content`), avec le chemin
+  de son fichier : le dossier d'un skill ne se sait qu'en lisant son texte. Un skill se crée
+  (`skills:create`), s'active et se désactive (`skills:toggle`).
+- Le catalogue du moteur se lit : ses sources et ses skills à la une (`skills:catalogue`), une
+  recherche (`skills:recherche`), la fiche d'un skill avant de l'installer (`skills:preview`),
+  les mises à jour disponibles (`skills:updates`).
+- Installer (`skills:install`), désinstaller (`skills:uninstall`) et mettre à jour
+  (`skills:update`) passent par la commande du moteur — « hermes skills install… », lancée avec
+  le python de l'application. La route du moteur lance la même commande par son chargeur
+  d'environnement, qui refuse dans cette installation (mesuré : « no dependency environment is
+  committed for this install ; run hermes pm repair »). Le geste rend la main tout de suite ;
+  l'issue arrive dans une note, avec la cause du moteur quand il refuse.
+- Un geste fait relit la liste et la diffuse (`skills:changed`) ; si la liste ne peut pas être
+  relue, l'écran garde la sienne et la note le dit — jamais une liste vide à sa place.
+- L'écran : la page Skills dit son compte en gris à droite de la ligne du titre (« 53 skills ») ;
+  la pastille « à venir » part, la source existant. Ses états : liste refusée (« Réessayer »),
+  moteur éteint (une ligne). La page relit la liste chaque fois qu'elle s'ouvre : un skill peut
+  naître pendant une conversation.
+- Vu à la mesure, corrigé dans le lot : la fiche du catalogue, la recherche et les mises à jour
+  vont chercher un paquet sur le réseau (3 à 11 secondes) — le délai de 8 secondes des appels au
+  moteur les coupait ; il se règle maintenant par appel.
+
+### Mesuré (build `XGfE2bLzQ6kanPufmUD8l`, révision `096a630`, vrais clics, 1440 × 900 et 375 × 800)
+
+- Sur le moteur de l'application (53 skills : 47 fournis avec Hermes, 5 importés — tous du
+  catalogue officiel —, 1 créé ici ; aucun désactivé, aucun verrouillé ; dix sujets), par la
+  socket du service réel, tout remis en état à la fin :
+  - la liste en 150 à 220 ms, sept champs par ligne, par ordre de nom ; le texte d'un skill et
+    le chemin de son fichier ; le catalogue (9 sources, 12 skills à la une, 5 importés) ; une
+    recherche (30 résultats) ; la fiche d'un skill du catalogue ; les mises à jour (0 à 1, 15 s) ;
+  - désactiver puis réactiver un skill : la liste dit l'état à chaque pas ; en réactivant, le
+    moteur écrit lui-même `skills: disabled: []` dans sa configuration (deux lignes, aucun skill
+    désactivé) ;
+  - créer un skill de sonde, écrire son texte, le relire ; il vit sous `data/skills`, puis il
+    en est retiré : il quitte la liste ;
+  - `official/security/1password` installé en 4 s : il entre dans la liste comme importé (54
+    skills, 6 importés), puis désinstallé (53 skills). Une première tentative a échoué par QUOTA
+    GitHub anonyme épuisé (60 requêtes par heure, consommées par les lectures du catalogue) : la
+    cause du moteur est rendue telle quelle dans la note — un compte GitHub déclaré chez le
+    moteur lèverait cette limite ;
+  - désinstaller un skill qui n'est pas importé : refusé par le moteur, dit par la note.
+- La page Skills : l'engrenage ouvre le volet (860 px, dix entrées) ; « Skills » prend tout
+  l'écran — titre « Skills », « 53 skills » à droite de la ligne du titre, plus de « à venir »,
+  « ‹ Retour » ; le focus est sur l'entrée du rail. 375 × 800 : carte 327 × 752, zone de 325 px
+  sans rien qui dépasse, pied à 775 px. « ‹ Retour » : le dialogue se referme, le compositeur
+  revient. Aucune erreur console sur ces gestes.
+- Preuves de code : tsc ×3, eslint 0 message sur les fichiers du lot, crapper (nouvelles fonctions
+  ≤ 17 : `registerSkillsGestes` 17, `chercherCatalogue` et `lireFicheCatalogue` 9,
+  `lancerCommandeSkills` 4), détecteur impeccable sans constat, gardes de source 0 échec, suite
+  autonome 37/41 (2 ignorés, les 2 EBUSY de pile vivante).
+
+### Choix fait, non demandé
+
+- La source ne passe jamais par les fichiers du moteur (ni `data/skills`, ni `.usage.json`, ni
+  `.hub/lock.json`) : ses routes et sa commande, rien d'autre — une mise à jour du moteur peut
+  changer un fichier, pas son contrat.
+- Trois gestes prennent la commande du moteur plutôt que sa route : la route échoue dans cette
+  installation. C'est la même commande, avec le python qui sert déjà le moteur de l'application.
+- `skills:update` ne force rien : un skill modifié ici est sauté par le moteur, jamais écrasé.
+- Le compte des skills se dit « 53 skills », à droite de la ligne du titre, dans la grammaire de
+  la ligne (un nom, une chose à droite) ; la grille du lot 4 le reprendra dans son en-tête.
+- Non joué : `skills:update` sur les skills de l'utilisatrice (il les mettrait à jour sans
+  retour arrière) ; son mécanisme est celui d'installer et désinstaller, éprouvé.
+
+### Repéré au passage (hors lot)
+
+- Ce que le moteur ne sait pas faire, et que l'écran du lot 4 ne promettra pas : retirer un skill
+  créé ici ou fourni avec Hermes (`uninstall_skill` ne retire que les importés : ils se
+  désactivent) ; dire quand un skill a servi (un compte seulement) ; charger un skill de projet —
+  le service ne donne aucun dossier de travail à ses sessions, la maison « Par projet » n'a pas
+  de source dans l'application.
+- Trouvé dans la ligne de commande du moteur, pour le lot 4 : `hermes skills reset <nom>
+  --restore` remet un skill fourni à son texte d'origine (« Remettre d'origine ») ;
+  `hermes skills list-modified --json` dit quels fournis diffèrent (« modifié ») ; `hermes
+  skills diff <nom>` les montre.
+- L'entrée ouverte du rail perd sa teinte sous le pointeur (§31) : toujours là, rail commun.
+- Le quota GitHub anonyme (60 requêtes par heure) borne les lectures du catalogue : une recherche
+  et quelques fiches l'épuisent ; sans compte déclaré chez le moteur, l'écran devra le dire.
+
+### Suite
+
+Le lot 4 : Skills réel — l'écran. La grille (recherche, compte, « Upload », maisons repliables,
+filtre par sujet), la fiche (ce qu'il fait, origine, sujet, dossier, état, texte, gestes), « Créer
+un skill », « Upload », « Mises à jour », « Sources » ; « Maintenance » et « Avancé » lisent des
+réglages du moteur (`curator.*`, `skills.*`) dont la source reste à prouver. Les lectures lentes
+(fiche du catalogue, recherche, mises à jour) demandent à l'écran un délai d'acquittement plus
+long que ses 8 secondes.
