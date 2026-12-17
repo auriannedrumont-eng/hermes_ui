@@ -1584,3 +1584,122 @@ Le lot 2 : Providers réel — la grille, la fiche de l'objet, « Upload » et l
 branchés sur le service, avec leurs états. La coquille attend un contenu à côté du titre (les
 liens d'écrans) et un corps ; « ‹ Retour » devra remonter d'un cran dans la page avant de
 ramener au chat ; l'en-tête collant des grilles se vérifie dans la zone qui défile.
+
+## 32. Le panneau réel — lot 2, Providers branché sur le service (17/12)
+
+Demande : la suite du §31 — la vraie grille de Providers, branchée sur les données du service.
+
+### Ce qui change (commits 271 et 272, révision `25680d2`)
+
+- La page Providers n'héberge plus les deux panneaux d'avant : elle s'ouvre sur sa GRILLE, comme
+  l'aperçu (§22) — recherche, compte (« 8 affichés · 8 au total »), porte « Upload » en haut à droite,
+  pastilles « Afficher », les objets en tuiles par maison, chacune avec son état en mots. Tout vient
+  du service : `providers:list` pour les fournisseurs et leurs clés, `webchat:status` pour les chats
+  du web.
+- Les maisons sont celles de l'aperçu qui ont une source réelle : Fournisseurs, Services, Chats du
+  web, Modèles locaux (un fournisseur sans clé). « Comptes » n'y est pas : aucune source prouvée côté
+  moteur (RPC `connectors.*`, §22), rien de faux à l'écran. Les tuiles « Modèles sur cette machine »
+  (moteur llama.cpp et son catalogue) non plus.
+- L'état d'une tuile suit le vrai porte-clés : une clé acceptée suffit (« 2 clés · 13 modèles ») ;
+  zéro modèle se dit avec l'exception ; sinon « Sans clé », « À tester » / « À vérifier » en couleur
+  d'action, ou la cause en rouge (« Clé refusée », « Crédit épuisé », « À réparer »). Un site de chat
+  dit « Prêt » ou « Indisponible » (ses sélecteurs ont été constatés sur la page vivante, ou non) ;
+  le navigateur de pilotage « Arrêté » ou « Actif · port ».
+- Les états sont ceux des appels : en attente, huit tuiles grises et pas de compte ; liste refusée
+  (service muet au-delà des 8 s), une alerte et « Réessayer » au-dessus de la liste qui reste —
+  `providersError`, nouveau dans `use-providers` ; moteur éteint, une ligne au-dessus de la grille et
+  « Tester » / « Vérifier » inactifs sur les fiches ; sans un seul objet au premier démarrage, le
+  parcours guidé prend l'écran.
+- La fiche d'un fournisseur de modèles (760 px) : « Clés » — une ligne par clé (vue masquée du
+  service, étiquette, l'état en mots tel que le test le rend), « Tester », une croix ; le retrait se
+  demande sur sa ligne ; la ligne d'ajout toujours visible (« Ajouter » paraît avec une clé saisie,
+  sans effet sous huit caractères) ; « Adresse » (Enregistrer / Annuler, retour à l'adresse du
+  catalogue) ; « Ordre d'utilisation des clés » dès deux clés ; « Modèles » — ce que le moteur sert
+  vraiment, zéro avec sa cause ; « Retirer… » sur place, la fiche se referme sur la grille sans sa
+  tuile. Une clé du moteur : « Fournie au moteur », ni test ni croix ni adresse ni retrait, une
+  « Nouvelle clé » qui la remplace. La fiche d'un service : « Clés » avec « Vérifier », puis le retrait.
+- Les chats du web : la fiche du navigateur de pilotage (l'ouvrir, le fermer, ses cinq réglages
+  `fork.webchat.*` — la seule maison de ceux-ci) et une fiche par site (État, l'état du navigateur,
+  « Ouvrir {site} » — sans geste quand il est indisponible).
+- « Upload » : Fournisseur ou Service. Fournisseur : le catalogue du service ou « Autre — adresse
+  personnalisée », l'adresse pré-remplie et modifiable ; un doublon se dit en rouge et bloque le
+  geste. Service : le champ unique « nom ou adresse » (`registry:install`) ; ce qui se révèle dépôt
+  ou serveur est renvoyé vers « Outils & extensions ». Après le geste, la fiche de l'objet ajouté
+  s'ouvre en racine : le « ‹ » remonte à la grille.
+- Le parcours guidé : choisir un fournisseur du catalogue, coller sa clé (champ masqué), « Tester » —
+  le fournisseur entre dans la liste, sa clé lui est confiée, le test du service dit son verdict ;
+  « Terminer » rend la grille. Le parcours reste à l'écran jusqu'à « Terminer » : le fournisseur y
+  entre avant la fin.
+- La page a ses écrans à elle : « ‹ Providers » remonte d'un cran à la grille avant de ramener au
+  chat ; Échap fait pareil (`onEscapeKeyDown` du dialogue, un écran ouvert garde la touche) ; le
+  focus va au « ‹ » d'un écran ouvert et revient à sa porte en revenant ; ce qu'un geste vient de
+  faire se lit en une note au pied, qui s'efface seule et appartient à la vue (le retour l'efface).
+- L'entrée « Chats web » du volet part : ses réglages vivent dans Providers, une action un seul
+  endroit (arbre v4 : webchat → Ajouts › Providers). Le rail garde dix entrées. Les deux panneaux
+  d'avant (`providers-section.tsx`, `webchat-section.tsx`) sont supprimés ; le texte du sélecteur de
+  modèles dit « Paramètres → Providers → Chats du web ».
+- Vu à la mesure, corrigé dans le lot (272) : à 375 px, la ligne d'une clé coupait « Tester », la
+  croix et le troisième choix de l'ordre des clés. Étroit, l'état passe à la ligne avec ses gestes,
+  l'ordre des clés s'enroule, les champs d'« Upload » et des pilotes tiennent dans la colonne.
+
+### Mesuré (build `UJ5-PNxbM7wvwZIckVDjj`, révision `25680d2`, vrais clics, 1440 × 900 et 375 × 800)
+
+- Le volet par l'engrenage : 860 px, dix entrées — plus de « Chats web ». « Providers » : le dialogue
+  couvre 1440 × 900, h1 « Providers », « ‹ Retour », le focus sur l'entrée du rail.
+- La grille : « 8 affichés · 8 au total » ; pastilles Tout 8, Fournisseurs 4, Services 0, Chats du
+  web 4, Modèles locaux 0 ; deux maisons (Fournisseurs, Chats du web) ; tuiles de 267 px sur quatre
+  colonnes ; la zone ne défile pas (831 px pour 831). Les états lus sur les tuiles : « 2 clés · 13
+  modèles », « 1 clé · 58 modèles », deux fournisseurs fournis au moteur (« 1 clé · 46 modèles », « 1
+  clé · 15 modèles »), « Arrêté », « Prêt », « Prêt », « Indisponible » en orange.
+- La fiche d'un fournisseur : « ‹ Providers » porte le focus, h1 à son nom, l'accroche du catalogue ;
+  sections Clés (deux lignes : vue masquée, étiquette, l'état en mots — l'épuisée en rouge —,
+  « Tester », croix ; puis la ligne d'ajout et ses deux champs), Adresse (l'adresse réelle), Ordre
+  d'utilisation des clés (trois choix, le premier en cours), Modèles (« 13 modèles proposés par
+  Hermes »), « Retirer … ». Aucune clé en clair dans la page. « Tester » réel : « Test… » pendant
+  l'appel, puis la note au pied dit le verdict du service (« clé valide — solde insuffisant… »).
+- Échap depuis la fiche : la grille revient, le dialogue reste ouvert, le focus est sur la tuile
+  d'où l'on vient, la note s'est effacée.
+- « Upload » : h1 « Upload », « ‹ Providers », Fournisseur / Service ; le choix par défaut est le
+  premier fournisseur du catalogue absent de la liste, l'adresse pré-remplie, « Ajouter » actif.
+  Choisir un fournisseur déjà listé : « … est déjà dans la liste. » en rouge, « Ajouter » inactif.
+  Échap : la grille, le focus sur la porte « Upload ».
+- « Navigateur de pilotage » : « Ouvrir le navigateur » (arrêté), « Pilotes du navigateur » et ses
+  cinq réglages aux valeurs du service. « Google AI Studio » : État « Prêt », navigateur « Arrêté »,
+  « Ouvrir Google AI Studio ». « gemini.google.com » : « Indisponible » en orange, aucun geste. À
+  chaque retour, le focus sur la tuile.
+- « ‹ Retour » depuis la grille : le dialogue se referme, le compositeur est visible. « Outils &
+  extensions » → « Gérer les clés » : la page Providers.
+- 375 × 800 : carte 327 × 752, zone de 325 px qui défile, pied à 775 px ; grille, fiche, « Upload »
+  et pilotes sans rien de coupé (la ligne d'une clé fait 68 px sur deux lignes, 44 à 1440).
+- Aucune erreur console sur ces gestes (collecteur posé avant les scripts de la page).
+- Preuves de code : tsc ×3, eslint 0 message sur les fichiers du lot (deux avertissements antérieurs
+  dans `use-providers.ts`), crapper (nouvelles fonctions ≤ 20 : `valeursFormulaires` 20 — corps
+  verbatim de l'ancienne section —, `SettingsPanel` 17 inchangé, `PageProviders` 14 ; `BlocCles` 29 →
+  6, `ParcoursProviders` 28 → 10, `AdresseFournisseur` 23 → 13, `AjoutFournisseur` 31 → 13 par
+  découpage en feuilles), détecteur impeccable sans constat, gardes de source 0 échec, suite autonome
+  37/41 (2 ignorés, les 2 EBUSY de pile vivante).
+
+### Choix fait, non demandé
+
+- Le parcours guidé ne prend l'écran que si la liste est VIDE et le moteur allumé. Une liste vide
+  moteur éteint montre la grille et son bandeau : ce n'est pas un premier démarrage, c'est une panne.
+- La note d'un geste vit au pied de la page (une ligne, six secondes), pas dans un toast : c'est la
+  note de l'aperçu, et elle appartient à la vue.
+- Une clé du moteur ne porte pas de croix, contrairement au panneau d'avant : elle se remplace, elle
+  ne se retire pas (§22, et le service refuse de retirer un fournisseur intégré).
+- Les noms de modèles ne s'affichent pas : `ProviderView` ne porte que `modelCount` (§22, non prouvé
+  côté moteur). La fiche dit le nombre.
+- « Indisponible » en orange pour un site de chat non vérifié : l'état « Connexion à faire » de
+  l'aperçu supposait lu le cookie du profil dédié, que le service ne lit pas.
+
+### Repéré au passage (hors lot)
+
+- L'entrée ouverte du rail perd sa teinte sous le pointeur (§31) : toujours là, rail commun.
+- Un écran ouvert met le focus sur son « ‹ » : l'anneau de focus se voit autour du bouton à
+  l'ouverture. C'est celui de l'aperçu ; à rejuger si l'utilisatrice le trouve bruyant.
+
+### Suite
+
+Le lot 3 : Skills réel — la source (liste, dossier, provenance, activation, désinstallation,
+installation depuis le catalogue) côté service et contrat de la gateway. « Comptes » et « Modèles sur
+cette machine » attendent une source prouvée avant d'entrer dans la grille.
