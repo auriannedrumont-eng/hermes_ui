@@ -52,10 +52,17 @@ export interface EngineHandoff {
 function surFournisseurs(deps: {
   setProvidersIfChanged: (liste: ProviderView[]) => void;
   setProvidersLoaded: (valeur: boolean) => void;
+  setProvidersError: (valeur: boolean) => void;
 }) {
-  const { setProvidersIfChanged, setProvidersLoaded } = deps;
+  const { setProvidersIfChanged, setProvidersLoaded, setProvidersError } = deps;
   return (res: { providers?: ProviderView[] } | null): void => {
-    if (!Array.isArray(res?.providers)) return;
+    // Pas de liste (ack perdu ou réponse sans liste) : refus dit, l'état
+    // « chargé » ne suit pas — la liste déjà lue reste affichée.
+    if (!Array.isArray(res?.providers)) {
+      setProvidersError(true);
+      return;
+    }
+    setProvidersError(false);
     setProvidersIfChanged(res.providers);
     setProvidersLoaded(true);
   };
@@ -83,6 +90,11 @@ export function useProviders() {
   // vide s'affichait immédiatement à chaque ouverture lente (« Aucun
   // fournisseur configuré »), trompeur.
   const [providersLoaded, setProvidersLoaded] = useState(false);
+  // Panneau réel, lot 2 (DESIGN-EPURE §32) : la liste a-t-elle été REFUSÉE —
+  // le service n'a pas acquitté dans les 8 s. La grille le dit et propose
+  // « Réessayer » ; sans cet état, un service muet laissait l'écran sur
+  // « chargement » sans jamais le dire.
+  const [providersError, setProvidersError] = useState(false);
   // Correctif 2026-11-19 (6), suite M-1 : le service reconstruit ses vues à
   // CHAQUE réponse (nouvelles références, contenu identique — la désérialisation
   // JSON côté client ne peut pas faire autrement). Un `setProviders(res…)`
@@ -118,7 +130,7 @@ export function useProviders() {
     // perdu laissait la liste des fournisseurs, le catalogue et les
     // extensions sur l'état précédent, sans jamais le dire.
     void emitAck<{ providers?: ProviderView[] }>("providers:list").then(
-      surFournisseurs({ setProvidersIfChanged, setProvidersLoaded })
+      surFournisseurs({ setProvidersIfChanged, setProvidersLoaded, setProvidersError })
     );
     void emitAck<{ catalog?: ProviderCatalogEntry[] }>("providers:catalog").then(
       surCatalogue(setCatalogIfChanged)
@@ -222,6 +234,8 @@ export function useProviders() {
         ok?: boolean;
         key?: ProviderKeyView | null;
         provider?: ProviderView | null;
+        /** Le mot du test, quand la clé n'est plus là pour le porter. */
+        detail?: string | null;
         error?: string;
       }>("providers:test-key", { keyId }),
     [emit]
@@ -290,6 +304,7 @@ export function useProviders() {
       catalog,
       extensions,
       providersLoaded,
+      providersError,
       pendingEngineCount,
       refresh,
       addProvider,
@@ -312,6 +327,7 @@ export function useProviders() {
       catalog,
       extensions,
       providersLoaded,
+      providersError,
       pendingEngineCount,
       refresh,
       addProvider,

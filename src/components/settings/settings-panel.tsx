@@ -37,9 +37,12 @@
 // autres entrées restent dans le volet de 860 px. La liste des entrées vit dans
 // entrees.ts ; le rail (rail-sections.tsx) et le pied (pied-volet.tsx) sont
 // les mêmes des deux côtés. Décision « page entière » : DESIGN-EPURE §24.
+// ── Lot 2 (DESIGN-EPURE §32) ────────────────────────────────────────────────
+// La page a ses écrans à elle (fiche d'un objet, « Upload ») : leur navigation
+// vit dans useNavigationPage (page-entiere.tsx) — Échap y remonte d'un cran
+// avant de fermer le dialogue, et la note d'un geste se lit au pied.
 
 import { useEffect, useRef, useState } from "react";
-import { WebchatSection } from "@/components/settings/webchat-section";
 import { ModesSection } from "@/components/settings/modes-section";
 import type {
   GatewayMode,
@@ -60,7 +63,7 @@ import { enPageEntiere, estSection, type SectionId } from "@/components/settings
 import { ParametresDialogue } from "@/components/settings/parametres-dialogue";
 import { RailSections } from "@/components/settings/rail-sections";
 import { PiedVolet } from "@/components/settings/pied-volet";
-import { PageEntiere } from "@/components/settings/page-entiere";
+import { PageEntiere, useNavigationPage } from "@/components/settings/page-entiere";
 
 interface SettingsPanelProps {
   open: boolean;
@@ -128,6 +131,8 @@ export function SettingsPanel({
   // Les entrées en page entière prennent tout l'écran ; les autres tiennent
   // dans le volet de 860 px (DESIGN-EPURE §30–§31).
   const page = enPageEntiere(section);
+  // Les écrans d'une page entière (fiche, « Upload ») et la note de son pied.
+  const nav = useNavigationPage(section);
 
   // Chaque OUVERTURE repart de la première section — jamais un retour à
   // la fermeture : la page entière redeviendrait le volet le temps de son
@@ -180,8 +185,6 @@ export function SettingsPanel({
         return <ModelesPane models={models} selectedModel={selectedModel} />;
       case "modes":
         return <ModesSection models={models} connected={connected} />;
-      case "chatsweb":
-        return <WebchatSection />;
       case "outils":
         return (
           <ToolsExtensionsSection
@@ -229,7 +232,12 @@ export function SettingsPanel({
   };
 
   return (
-    <ParametresDialogue page={page} open={open} onOpenChange={onOpenChange}>
+    <ParametresDialogue
+      page={page}
+      open={open}
+      onOpenChange={onOpenChange}
+      onEscapeKeyDown={nav.surEscape}
+    >
       <RailSections
         section={section}
         choisir={setSection}
@@ -249,14 +257,21 @@ export function SettingsPanel({
           className="min-h-0 flex-1 animate-in fade-in overflow-y-auto overscroll-contain px-5 pt-2 pb-8 duration-150 min-[1100px]:px-[34px] min-[1100px]:pt-[26px] min-[1100px]:pb-[70px]"
         >
           {page ? (
-            <PageEntiere section={section} api={api} onRetour={() => onOpenChange(false)} />
+            <PageEntiere
+              section={section}
+              api={api}
+              engineOn={connected && mode === "gateway"}
+              nav={nav}
+              onRetour={() => onOpenChange(false)}
+            />
           ) : (
             pane()
           )}
         </div>
 
-        {/* Pied : état du moteur + modifications en attente (v4) */}
-        <PiedVolet isLocal={isLocal} pendingEngineCount={api.pendingEngineCount} />
+        {/* Pied : état du moteur + modifications en attente (v4) ; la note
+            d'un geste de la page entière (lot 2) */}
+        <PiedVolet isLocal={isLocal} pendingEngineCount={api.pendingEngineCount} note={nav.note} />
       </div>
     </ParametresDialogue>
   );

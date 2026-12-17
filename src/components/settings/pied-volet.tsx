@@ -8,11 +8,14 @@ import { InfoTip } from "@/components/shared/info-tip";
 export function PiedVolet({
   isLocal,
   pendingEngineCount,
+  note = null,
 }: {
   /** Connecté à un moteur local (pas la gateway). */
   isLocal: boolean;
   /** Modifications moteur pas encore appliquées (use-providers). */
   pendingEngineCount: number;
+  /** La note d'une page entière : ce qu'un geste vient de faire (elle s'efface seule). */
+  note?: string | null;
 }) {
   return (
     <div className="flex flex-none items-center gap-2.5 border-t border-border bg-background px-5 py-[9px] min-[1100px]:px-[34px]">
@@ -29,6 +32,11 @@ export function PiedVolet({
       ) : (
         <span className="min-w-0" />
       )}
+      {note ? (
+        <p role="status" className="min-w-0 flex-1 truncate text-right text-[12.5px] text-muted-foreground">
+          {note}
+        </p>
+      ) : null}
       {pendingEngineCount > 0 ? (
         <span className="ml-auto flex h-6 flex-none items-center gap-1 rounded-full bg-hermes/10 px-2 text-[11px] font-semibold text-hermes-text">
           {pendingEngineCount} en attente

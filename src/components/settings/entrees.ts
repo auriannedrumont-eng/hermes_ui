@@ -6,7 +6,6 @@ import {
   Archive,
   Cpu,
   FileText,
-  Globe,
   MessagesSquare,
   Monitor,
   Server,
@@ -23,10 +22,11 @@ export const SECTIONS = [
   { id: "modes", icon: MessagesSquare, label: "Modes de chat" },
   // Page entière (DESIGN-EPURE §30) : un navigateur de plusieurs centaines
   // d'objets prend l'écran. « Fournisseurs » et « Clés de services » n'y
-  // font qu'une entrée, « Providers », comme dans l'aperçu.
+  // font qu'une entrée, « Providers », comme dans l'aperçu. Les chats du web
+  // y vivent depuis le lot 2 (§32) : l'entrée « Chats web » du volet part —
+  // une action, un seul endroit.
   { id: "skills", icon: FileText, label: "Skills", page: true },
   { id: "providers", icon: Server, label: "Providers", page: true },
-  { id: "chatsweb", icon: Globe, label: "Chats web" },
   { id: "outils", icon: Wrench, label: "Outils & extensions" },
   { id: "hermes", icon: Sparkle, label: "Hermes" },
   { id: "profils", icon: UserRound, label: "Profils" },

@@ -29,12 +29,16 @@ export function ParametresDialogue({
   open,
   onOpenChange,
   page,
+  onEscapeKeyDown,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** True : la page entière ; false : le volet de 860 px. */
   page: boolean;
+  /** Échap, AVANT que Radix ne referme : un écran ouvert dans la page le garde
+   *  pour remonter d'un cran (preventDefault) ; sinon le dialogue se referme. */
+  onEscapeKeyDown?: (e: KeyboardEvent) => void;
   children: React.ReactNode;
 }) {
   return (
@@ -49,6 +53,7 @@ export function ParametresDialogue({
         />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          onEscapeKeyDown={onEscapeKeyDown}
           className={cn(
             "fixed z-50 flex flex-col transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out",
             page ? CLASSE_PAGE : CLASSE_VOLET

@@ -490,7 +490,7 @@ function BlocEffort({
                   jointes. Sans outils ni mémoire entre deux tours : chaque
                   tour repart d&apos;une page neuve, sans accès au dépôt.
                   Connexion du site : une fois, à la main
-                  (Paramètres → Chats web).
+                  (Paramètres → Providers → Chats du web).
                 </p>
               </div>
             ) : (
