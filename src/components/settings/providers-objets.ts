@@ -11,7 +11,11 @@ import type { SiteStatus } from "@/hooks/use-webchat";
 import { normaliser, type Exception } from "@/components/settings/grille-commun";
 
 export type { Exception };
-export type EtatVu = { mots: string; exception?: Exception };
+/** L'état en mots d'un objet, l'exception qui a une couleur, et s'il est
+ *  CONNECTÉ — une tuile qui ne l'est pas adopte une autre teinte (teinte
+ *  atténuée, 285) : « connecté » = prêt à servir (clé acceptée avec des
+ *  modèles, modèle local sans clé, chat vérifié, navigateur actif). */
+export type EtatVu = { mots: string; exception?: Exception; connecte: boolean };
 
 export const FAMILLES = [
   { cle: "fournisseur", nom: "Fournisseurs" },
@@ -62,11 +66,11 @@ const brefDe = (cle: ProviderKeyView): string => {
 
 /** Sans clé acceptée : à tester, ou en erreur — une seule clé dit sa cause. */
 function etatPorteCles(cles: ProviderKeyView[], aTester: string): EtatVu {
-  if (cles.length === 0) return { mots: "Sans clé" };
-  if (cles.some((cle) => cle.status === "untested")) return { mots: aTester, exception: "action" };
+  if (cles.length === 0) return { mots: "Sans clé", connecte: false };
+  if (cles.some((cle) => cle.status === "untested")) return { mots: aTester, exception: "action", connecte: false };
   return cles.length === 1
-    ? { mots: brefDe(cles[0]), exception: "erreur" }
-    : { mots: "À réparer", exception: "erreur" };
+    ? { mots: brefDe(cles[0]), exception: "erreur", connecte: false }
+    : { mots: "À réparer", exception: "erreur", connecte: false };
 }
 
 /** L'état d'un fournisseur en mots : une clé acceptée suffit (`providerCardStatus`
@@ -74,21 +78,27 @@ function etatPorteCles(cles: ProviderKeyView[], aTester: string): EtatVu {
 export function etatProvider(p: ProviderView): EtatVu {
   const modeles = p.modelCount ?? 0;
   if (p.keyless) {
-    return modeles > 0 ? { mots: `${pluriel(modeles, "modèle")} · sans clé` } : { mots: "Aucune clé nécessaire" };
+    return modeles > 0
+      ? { mots: `${pluriel(modeles, "modèle")} · sans clé`, connecte: true }
+      : { mots: "Aucune clé nécessaire", connecte: false };
   }
   if (p.keys.some((cle) => cle.status === "ok")) {
     return modeles > 0
-      ? { mots: `${pluriel(p.keys.length, "clé")} · ${pluriel(modeles, "modèle")}` }
-      : { mots: "Aucun modèle", exception: p.origin === "engine" ? "erreur" : "action" };
+      ? { mots: `${pluriel(p.keys.length, "clé")} · ${pluriel(modeles, "modèle")}`, connecte: true }
+      : { mots: "Aucun modèle", exception: p.origin === "engine" ? "erreur" : "action", connecte: false };
   }
   return etatPorteCles(p.keys, p.kind === "service" ? "À vérifier" : "À tester");
 }
 
 export const etatChat = (site: SiteStatus): EtatVu =>
-  site.verifie ? { mots: "Prêt" } : { mots: "Indisponible", exception: "action" };
+  site.verifie
+    ? { mots: "Prêt", connecte: true }
+    : { mots: "Indisponible", exception: "action", connecte: false };
 
 export const etatNavigateur = (webchat: { browserUp: boolean; port: number | null }): EtatVu =>
-  webchat.browserUp ? { mots: `Actif · ${webchat.port ?? "?"}` } : { mots: "Arrêté" };
+  webchat.browserUp
+    ? { mots: `Actif · ${webchat.port ?? "?"}`, connecte: true }
+    : { mots: "Arrêté", connecte: false };
 
 /** Ce que la grille montre : les fournisseurs du service, puis le navigateur
  *  de pilotage et un objet par chat du web — rangés par maison, dans l'ordre

@@ -133,20 +133,27 @@ function Section({ libelle, children }: { libelle: string; children: ReactNode }
 // ── La grille ────────────────────────────────────────────────────────────────────
 
 /** Une tuile : le nom, puis son état en mots — l'exception en couleur (DESIGN-EPURE §24 :
- *  « nom et état » ; ce que c'est se lit sur la fiche). C'est un BOUTON, pas une « option »
- *  (lot 4), qui porte l'id de sa porte : le « ‹ Retour » lui rend le focus. */
+ *  « nom et état » ; ce que c'est se lit sur la fiche). Une tuile non connectée prend une
+ *  autre teinte (285), comme dans l'application. C'est un BOUTON, pas une « option » (lot 4),
+ *  qui porte l'id de sa porte : le « ‹ Retour » lui rend le focus. */
 function Tuile({ id, objet, surOuverture }: { id: string; objet: ObjetVu; surOuverture: () => void }) {
+  const attenuee = !objet.connecte;
   return (
     <button
       type="button"
       id={id}
       data-tuile={objet.donnees.id}
+      data-connecte={objet.connecte ? "oui" : "non"}
       onClick={surOuverture}
-      className="cursor-pointer rounded-lg border border-border px-4 py-3 text-left transition-colors hover:border-foreground/25 hover:bg-foreground/[3%]"
+      className={`cursor-pointer rounded-lg border px-4 py-3 text-left transition-colors hover:border-foreground/25 ${
+        attenuee ? "border-border/70 bg-muted/40 hover:bg-muted/60" : "border-border hover:bg-foreground/[3%]"
+      }`}
     >
-      <span className="block truncate text-sm font-medium">{objet.donnees.nom}</span>
+      <span className={`block truncate text-sm font-medium ${attenuee ? "text-muted-foreground" : ""}`}>
+        {objet.donnees.nom}
+      </span>
       <span
-        className={`mt-1.5 block text-[12.5px] ${objet.exception ? COULEUR_EXCEPTION[objet.exception] : ""}`}
+        className={`mt-1.5 block text-[12.5px] ${objet.exception ? COULEUR_EXCEPTION[objet.exception] : attenuee ? "text-muted-foreground" : ""}`}
       >
         {objet.mots}
       </span>

@@ -359,33 +359,37 @@ export const navigateurOuvert = (etat: EtatPartage) => lueVrai(etat, K.navigateu
 export const pret = (objet: ChatDonnees, etat: EtatPartage) =>
   lueChaine(etat, K.chat(objet.id), objet.pret ? "pret" : "a-faire") === "pret";
 
-type EtatVu = { mots: string; exception?: Exception };
+/** L'état en mots, l'exception, et s'il est connecté — une tuile non connectée
+ *  prend une autre teinte (285), comme dans l'application. */
+type EtatVu = { mots: string; exception?: Exception; connecte: boolean };
 export type ObjetVu = EtatVu & { donnees: ObjetDonnees };
 
 /** Sans clé acceptée : à tester, ou en erreur — une seule clé dit sa cause. */
 function etatPorteCles(cles: CleFournisseur[], aTester: string, plusieurs: string): EtatVu {
-  if (cles.length === 0) return { mots: "Sans clé" };
-  if (cles.some((cle) => cle.etat === "a-tester")) return { mots: aTester, exception: "action" };
+  if (cles.length === 0) return { mots: "Sans clé", connecte: false };
+  if (cles.some((cle) => cle.etat === "a-tester")) return { mots: aTester, exception: "action", connecte: false };
   return cles.length === 1
-    ? { mots: cles[0].bref, exception: "erreur" }
-    : { mots: plusieurs, exception: "erreur" };
+    ? { mots: cles[0].bref, exception: "erreur", connecte: false }
+    : { mots: plusieurs, exception: "erreur", connecte: false };
 }
 
 function etatFournisseur(objet: FournisseurDonnees, etat: EtatPartage): EtatVu {
   const cles = clesDe(objet, etat);
-  if (objet.sansCle) return { mots: "Aucune clé nécessaire" };
+  if (objet.sansCle) return { mots: "Aucune clé nécessaire", connecte: false };
   if (cles.some((cle) => cle.etat === "ok")) {
     return objet.modeles.length > 0
-      ? { mots: `${pluriel(cles.length, "clé")} · ${pluriel(objet.modeles.length, "modèle")}` }
-      : { mots: "Aucun modèle", exception: "action" };
+      ? { mots: `${pluriel(cles.length, "clé")} · ${pluriel(objet.modeles.length, "modèle")}`, connecte: true }
+      : { mots: "Aucun modèle", exception: "action", connecte: false };
   }
   return etatPorteCles(cles, "À tester", "À réparer");
 }
 
 function etatModelesLocaux(etat: EtatPartage): EtatVu {
-  if (lueChaine(etat, K.moteurLocal, "absent") !== "installe") return { mots: "Aucun" };
+  if (lueChaine(etat, K.moteurLocal, "absent") !== "installe") return { mots: "Aucun", connecte: false };
   const telecharges = MODELES_LOCAUX.filter((nom) => lueVrai(etat, K.modeleTelecharge(nom)));
-  return telecharges.length === 0 ? { mots: "Moteur installé" } : { mots: `${pluriel(telecharges.length, "modèle")} sur cette machine` };
+  return telecharges.length === 0
+    ? { mots: "Moteur installé", connecte: false }
+    : { mots: `${pluriel(telecharges.length, "modèle")} sur cette machine`, connecte: true };
 }
 
 /** L'état d'un objet en mots — et sa couleur quand c'est une exception. */
@@ -395,18 +399,22 @@ export function etatDe(objet: ObjetDonnees, etat: EtatPartage): EtatVu {
       return etatFournisseur(objet, etat);
     case "service": {
       const cles = clesDe(objet, etat);
-      if (cles.some((cle) => cle.etat === "ok")) return { mots: "Clé active" };
+      if (cles.some((cle) => cle.etat === "ok")) return { mots: "Clé active", connecte: true };
       return etatPorteCles(cles, "À vérifier", "À réparer");
     }
     case "chat":
       if (objet.navigateur) {
-        return navigateurOuvert(etat) ? { mots: `Actif · ${lirePilotes(etat).port}` } : { mots: "Arrêté" };
+        return navigateurOuvert(etat)
+          ? { mots: `Actif · ${lirePilotes(etat).port}`, connecte: true }
+          : { mots: "Arrêté", connecte: false };
       }
-      return pret(objet, etat) ? { mots: "Prêt" } : { mots: "Connexion à faire", exception: "action" };
+      return pret(objet, etat)
+        ? { mots: "Prêt", connecte: true }
+        : { mots: "Connexion à faire", exception: "action", connecte: false };
     default:
       if (objet.famille === "compte") {
         const n = lueListe(etat, K.comptes).length;
-        return n === 0 ? { mots: "Aucun compte" } : { mots: pluriel(n, "compte") };
+        return n === 0 ? { mots: "Aucun compte", connecte: false } : { mots: pluriel(n, "compte"), connecte: true };
       }
       return etatModelesLocaux(etat);
   }
