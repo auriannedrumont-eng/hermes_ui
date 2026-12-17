@@ -1359,3 +1359,87 @@ provenances. changer le nom boutique pour "uploaded" "importé" ».
 ### Suite
 
 La passe des états, puis le panneau réel, en page entière pour ces deux entrées.
+
+## 29. La passe des états — six états sur les deux grilles, et le parcours guidé (16/12)
+
+Demande : la suite du §24 — la passe des états, avant le panneau réel (matrice de
+DESIGN-SECTIONS-v2 : moteur éteint, liste vide, erreur, premier démarrage ; l'attente est un
+squelette dans la liste ; l'erreur d'une liste ne la vide jamais ; un vide porte une action ;
+l'action de reprise du moteur est une seule, dans Hermes › Engine).
+
+### Ce qui change (commits 262 à 265, révision `d0e7b2a`)
+
+- Un sélecteur « État » au pied de l'aperçu — sur Skills et Providers seulement — choisit ce
+  que la grille montre : Normal, Chargement, Vide, Erreur, Moteur éteint, Premier démarrage.
+  C'est un outil de maquette : le vrai panneau lira l'état de ses appels.
+- Chargement : un squelette dans la liste (huit tuiles grises, `Skeleton`), le compte se tait ;
+  la recherche et « Upload » restent.
+- Vide : Skills montre « Aucun skill installé. » avec « Upload » seul dans l'en-tête (ni
+  recherche ni pastilles : chercher dans rien n'avance à rien). Providers montre le parcours
+  guidé en trois pas : « 1 Choisir un fournisseur · 2 Coller la clé · 3 Tester ». Une ligne par
+  fournisseur connu (OpenRouter, Z.AI, NVIDIA, Ollama) ; la clé se colle en champ masqué
+  (jamais dans l'état de la page), l'indice « 8 caractères au moins. » tombe, « Tester » dit
+  « Test… » puis le verdict « Clé testée — 12 modèles — compte actif. » ; « Terminer » ajoute le
+  fournisseur avec sa clé testée (sa vue masquée seule) et rend la grille. Ollama n'a pas de
+  clé : le pas 2 s'appelle « Sur votre machine », « Continuer » mène au même verdict.
+- Erreur : une alerte au-dessus de la liste, qui reste lisible (Skills : « la recherche du
+  moteur est en panne (5024). Le filtre local marche encore. » ; Providers : « le service n'a
+  pas répondu. Les clés restent lisibles. »), et « Réessayer » qui rend la liste et le dit en
+  note (« Liste relue — 236 skills. »).
+- Moteur éteint : une ligne, sans action — « Moteur éteint — dernier relevé. Le démarrer dans
+  Hermes › Engine. » — et la liste ; sur la fiche d'un fournisseur, « Tester » et « Vérifier »
+  sont inactifs (la clé reste lisible, son test attend le moteur).
+- Premier démarrage : le parcours chez Providers, la grille chez Skills (53 installés chez
+  elle).
+- Deux correctifs vus au contrôle : « Terminer » sur OpenRouter ne double plus sa tuile de
+  l'échantillon (l'objet du même nom s'efface, commit 263) ; le pas 2 s'appelle « Sur votre
+  machine » pour Ollama (264, découpage en 265).
+
+### Mesuré (build `pgFXbHbbyDz28Q3NI1T3h`, révision `d0e7b2a`, vrais clics, 1440 × 900)
+
+- Skills : Normal 11 tuiles, « 19 affichés · 236 installés » ; Chargement 8 tuiles grises,
+  aucune tuile, compte tu ; Vide « Aucun skill installé. », ni recherche ni pastille, « Upload »
+  seul ; Erreur l'alerte 5024, « Réessayer » et les 11 tuiles ; « Réessayer » rend Normal et la
+  note « Liste relue — 236 skills. » ; Moteur éteint la ligne et les 11 tuiles ; Premier
+  démarrage la grille (11 tuiles).
+- Providers : Normal 11 tuiles ; Premier démarrage le bandeau des trois pas et les quatre
+  fournisseurs en lignes ; OpenRouter → pas 2, champ `password` vide, indice « 8 caractères au
+  moins. », « Tester » inactif ; 20 caractères tapés → indice éteint, « Tester » actif, clé
+  jamais en clair dans la page ; « Tester » → « Test… » → « Clé testée — 12 modèles — compte
+  actif. » ; « Terminer » → Normal, 11 tuiles, une seule tuile OpenRouter « 1 clé · 12
+  modèles », note « OpenRouter ajouté — clé testée : 12 modèles — compte actif. ». Ollama :
+  pas 2 « Sur votre machine » sans champ, « Continuer » → « Aucune clé nécessaire — prêt. »,
+  « Terminer » → 12 tuiles, tuile « Ollama / Aucune clé nécessaire », note « Ollama ajouté —
+  aucune clé nécessaire. ».
+- Moteur éteint sur Providers : la ligne et 11 tuiles ; fiche OpenRouter : « Tester » inactif,
+  clé masquée `sk-••••••••5678`. Erreur : l'alerte du service, « Réessayer » → Normal, note
+  « Liste relue — 11 objets. ».
+- Les six états traversés sur Providers avec collecteur posé avant les scripts : aucune erreur
+  console. Aucune sur les gestes de Skills.
+- Preuves de code : tsc ×3, eslint 0 message, crapper (aucune fonction grossie :
+  `ParametresApercu` 42, `GrilleSkills` 6, `GrilleProviders` 4 → 2, `LigneCle` 5 → 3,
+  `BlocCles` 9, `SectionGrille` 10 ; nouveaux `ParcoursProviders` 8, `ajouterDuParcours` 6,
+  `CleParcours` 5, `CorpsSkills` 5, `CorpsProviders` 4, `BoutonTest` 4, `filtrerObjets` 4,
+  `PasParcours` 4, `titresParcours` 3, `sansCleDe` 2, `PiedApercu` 2), détecteur impeccable
+  sans constat, gardes de source 0 échec, suite autonome 37/41 (2 ignorés, les 2 EBUSY de pile
+  vivante), sonde de rendu des états 21/21 (`db/sonde-rendu-etats.tsx`), lot 1 18/18, lot 2
+  17/17, lot 3 29/29, lot 4 19/19, lot 5 15/15, Providers 78/78.
+
+### Choix fait, non demandé
+
+- Le parcours ne propose pas « Autre — adresse personnalisée » : les quatre fournisseurs du
+  catalogue suffisent au premier ; l'adresse libre reste sur l'écran « Upload ».
+- « Réessayer » rend la liste de l'aperçu (état normal) au lieu de rejouer une lecture : c'est
+  la maquette, l'état est simulé.
+- Erreur de Providers : le bandeau du service au-dessus de la liste (la clé refusée de NVIDIA,
+  l'exception rouge de la tuile et de la fiche, reste le cas d'un objet).
+
+### Repéré au passage (hors lot)
+
+- Les six états ne sont dessinés que pour les deux grilles ; les huit autres entrées n'ont que
+  leurs valeurs locales (la matrice des états de DESIGN-SECTIONS-v2 reste à faire pour elles).
+- Le sélecteur « État » est un outil d'aperçu : il n'existera pas dans le panneau réel.
+
+### Suite
+
+Le panneau réel, en page entière pour ces deux entrées (Skills, Providers).
