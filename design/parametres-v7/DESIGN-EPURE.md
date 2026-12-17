@@ -1947,3 +1947,24 @@ lot du plan du §30 : le panneau réel est complet.
 Le plan du §30 est terminé : le panneau réel (Skills, Providers) est complet. Restent, au
 choix : l'entrée active du rail sous le pointeur ; mettre `docs/ETAT.md` à jour ; la preuve
 d'`archive` pour les skills créés ici, si on la veut.
+
+## 35. Providers — les cartes non connectées prennent une autre teinte (17/12, 285)
+
+Demande de l'utilisatrice, après la règle posée pour les « Comptes » : « fait pareil pour les providers » — toute carte qui n'est pas connectée adopte une autre teinte.
+
+### Ce qui change (commit 285)
+
+- Chaque objet de la grille de Providers dit s'il est CONNECTÉ (prêt à servir) : fournisseur avec une clé acceptée et des modèles, modèle local sans clé avec des modèles, chat du web vérifié, navigateur de pilotage actif. Les autres états ne le sont pas : Sans clé, À tester, À vérifier, Aucun modèle, Clé refusée, Crédit épuisé, À réparer, Aucune clé nécessaire, Indisponible, Arrêté, Connexion à faire.
+- Carte non connectée : teinte atténuée — bordure `border-border/70`, fond `bg-muted/40` (survol `bg-muted/60`), nom en gris (`text-muted-foreground`) ; la carte connectée garde la teinte normale (bordure `border-border`, survol `bg-foreground/[3%]`). L'état en mots garde sa couleur d'exception.
+- L'aperçu (`/parametres-apercu`) reçoit la même règle : `connecte` dans `EtatVu` (`donnees-providers.ts`), tuile teintée (`explorateur-providers.tsx`). Aperçu et application disent la même chose.
+- Cette teinte est aussi celle que prendront les cartes non connectées de la future maison « Comptes » dans Providers (§34, Repéré).
+
+### Mesuré sur le rendu servi (build `d0e8470`, 1440 × 900)
+
+- Application, grille Providers : 8 cartes — 6 connectées (z.ai Coding Plan « 2 clés · 13 modèles », opencode, OpenRouter, Z.AI (GLM), z.ai « Prêt », Google AI Studio « Prêt ») ; 2 atténuées (Navigateur de pilotage « Arrêté », gemini.google.com « Indisponible »). Fond des connectées transparent, bordure `lab(100 0 0 / 0.1)` ; fond des atténuées `oklab(0.26 … / 0.4)`, bordure `oklab(1 … / 0.07)`. 0 erreur console.
+- Aperçu, même grille : 11 cartes — 5 connectées / 6 atténuées, mêmes valeurs calculées.
+- Preuves de code : tsc front, eslint 0 message ; crapper : `Tuile` 2 → 5 (aperçu 2 → 6), `etatProvider` 8, `etatDe` 11, `GrilleProviders` 8 inchangés. Capture : `lot5-providers-teintes-1440.png` (éphémère).
+
+### Reste
+
+« Comptes » (maison à venir dans Providers) : plan exposé, en attente du go ; sa règle de teinte est acquise (ce § et §34).
