@@ -239,7 +239,10 @@ export function SettingsPanel({
       />
 
       {/* ── Contenu ──────────────────────────────────────────────── */}
-      <div className="flex min-w-0 flex-1 flex-col pt-4 min-[1100px]:pt-0">
+      {/* min-h-0 : sous 1100 px le rail passe en haut et la colonne devient un enfant
+          de flex-col — sans elle, sa hauteur minimale est celle de son contenu :
+          la zone ne défile plus et le pied sort de l'écran (mesuré à 900 et 375 px). */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col pt-4 min-[1100px]:pt-0">
 
         <div
           key={section}
