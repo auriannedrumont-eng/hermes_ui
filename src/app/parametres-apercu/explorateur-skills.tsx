@@ -462,6 +462,9 @@ function sectionSkill(
     nom: maison.nom,
     tuiles: groupes ? [] : tuilesDe(deLaMaison, etat, porteVers),
     groupes,
+    // Le compte à côté de l'étiquette : ce qu'une maison repliée cache se sait sans
+    // l'ouvrir, comme un pli de l'onglet Hermes dit sa valeur (298).
+    compte: deLaMaison.length,
     plie,
     // Repliée, le clic la déplie ; dépliée, le clic la replie.
     surPliage: () => etat.changer(cleDepliee(maison.cle), plie),
