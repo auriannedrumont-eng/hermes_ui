@@ -1806,3 +1806,137 @@ un skill », « Upload », « Mises à jour », « Sources » ; « Maintenance �
 réglages du moteur (`curator.*`, `skills.*`) dont la source reste à prouver. Les lectures lentes
 (fiche du catalogue, recherche, mises à jour) demandent à l'écran un délai d'acquittement plus
 long que ses 8 secondes.
+
+## 34. Le panneau réel — lot 4, Skills réel : l'écran (17/12)
+
+Demande : la suite du §33 — l'écran des skills, branché sur la source du lot 3. C'est le dernier
+lot du plan du §30 : le panneau réel est complet.
+
+### Ce qui change (commits 276 et 277, révision `bfc87cf` puis `853cd30`)
+
+- La page Skills s'ouvre sur sa GRILLE (§25 à §29) : recherche, compte « N affichés · M
+  installés », porte « Upload », pastilles « Afficher » (Tout, Mes skills, Externes, Importé,
+  Intégrés), menu « Sujet » (sujets en français, « Tous les sujets », « Sans sujet »), tuiles par
+  maison. « Importé » et « Intégrés » partent repliées ; sous « Importé », un sous-groupe par
+  provenance (Officiel / Communauté, lus dans l'identifiant du catalogue) ; 50 tuiles par maison
+  puis « Afficher plus (N) ». Filtres, plis et limites vivent dans la page : ouvrir une fiche
+  puis revenir rend la grille telle quelle. Une recherche ou un sujet en cours déplie tout.
+- La ligne du titre porte les portes : « Créer un skill · Mises à jour · Maintenance · Sources ·
+  Avancé » (id `porte-skills:<écran>` — le retour leur rend le focus). La pastille « à venir » et
+  le compte à droite du titre partent : le compte vit dans l'en-tête de la grille, comme sur
+  Providers. La ligne « Skills » d'Outils & extensions, qui disait « à venir », devient une porte
+  vers la page.
+- La FICHE d'un skill (760 px, §21 et §24) : ce qu'il fait, Source (« Importé — Officiel » pour
+  un importé que le catalogue nomme), Sujet, Dossier (lu avec le texte : le moteur ne le rend
+  qu'avec `GET /api/skills/content`), Utilisations (le compte — aucune date n'existe chez le
+  moteur), verrou s'il est posé, interrupteur « Activé », et le texte SKILL.md éditable sur
+  place (brouillon gardé hors de la fiche, lignes et caractères, « non enregistré »,
+  Enregistrer / Annuler, note sous la zone). « Remettre d'origine » se montre au repos pour un
+  fourni dont la copie diffère de l'origine (`hermes skills list-modified --json` nomme les
+  fournis modifiés) et se demande sur place ; « Désinstaller… » se demande sur place et n'est
+  offert qu'aux importés. Un fourni ou un skill créé ici disent qu'ils se désactivent.
+- Les écrans : « Upload » (recherche dans le catalogue — délai de 40 s —, à la une, fiche du
+  catalogue — source, provenance, sujet officiel lu dans l'identifiant, fichiers, texte — et
+  « Installer » par la commande du moteur) ; « Créer un skill » (nom, sujet existant ou nouveau,
+  phrase d'index bornée par `skills.index_desc_limit`, corps ; le geste écrit le SKILL.md et
+  ouvre la fiche du nouveau-né) ; « Mises à jour » (ce que le moteur trouve chez les sources,
+  « Vérifier », « Mettre à jour » par skill, « Tout mettre à jour », la ligne des fournis
+  modifiés) ; « Maintenance » (l'état EFFECTIF du curator : activée, en pause, jours entre deux
+  passages, jours avant d'être périmé, jours avant archivage, sauvegarde, dernier passage —
+  `GET /api/curator` — plus « Suspendre » / « Reprendre » par `PUT /api/curator/paused`,
+  « Exécuter maintenant » par `hermes curator run`, et les `curator.*` éditables) ; « Sources »
+  (les sources du catalogue et leur état : Disponible, Par l'index, Injoignable, Limite de
+  requêtes atteinte) ; « Avancé » (les cinq réglages `skills.*`).
+- Service : `skills:modifies`, `skills:curateur`, `skills:reglages` (GET /api/config — le moteur
+  rend TOUTE sa configuration : seuls les blocs `skills` et `curator` en sortent),
+  `skills:curateur-pause`, `skills:reglages-set` (PUT /api/config, la porte du tableau de bord
+  du moteur : fusion profonde, seules les clés envoyées ; table blanche et bornes côté service :
+  60..1024, 1..120, 24..720 h, 7..180, 30..365), `skills:reset`, `skills:update-one`,
+  `skills:maintenance-run`. `lancerCommande` est généralisé aux commandes hors « skills ». La
+  note de `skills:changed` se lit au pied de la page ; l'action en cours sous l'en-tête de la
+  grille. 277 : la note d'une mise à jour joint les derniers mots du moteur — `skills update`
+  sort en code 0 en disant « No updates available. » quand il n'y a rien à faire.
+
+### Mesuré (build du 276 `bfc87cf`, 1440 × 900 et 375 × 800, vrais gestes)
+
+- Sur le moteur de l'application (53 skills : 1 créé ici, 5 importés, 47 fournis), tout remis en
+  état, config.yaml restauré octet pour octet (empreinte `6a72e8f46815cbf9`) :
+  - service, `db/sonde-skills-lot4.mjs` 13/13 : `modifies` (`["p5js"]`, 1,7 s), `curateur`,
+    `reglages` (les deux blocs seuls), pause puis reprise (état lu chaque fois), clé inconnue
+    et nombre hors bornes refusés, écriture `curator.stale_after_days` 14 -> 15 relue puis
+    remise à 14, `update-one` d'un inconnu (la note porte « No updates available. ») ;
+  - grille : pastilles Tout 53, Mes skills 1, Externes 0, Importé 5, Intégrés 47 ; une tuile au
+    repos (`browser-games`), « 53 affichés · 53 installés » ; « Importé » dépliée : sous-groupe
+    « Officiel », 5 tuiles ; recherche « p5js » : 1 tuile, « 1 affichés · 53 installés » ;
+    effacée à quatre Retours arrière réels : 6 tuiles, les plis gardés ;
+  - fiche `design-md` : Source « Importé — Officiel », Sujet « Créatif », Dossier
+    `…\data\skills\creative\design-md`, Utilisations « jamais », 221 lignes · 8 435
+    caractères, « Désinstaller… » seul ; retour : focus `porte-skills:fiche:design-md` ;
+  - fiche `p5js` (fourni modifié) : « Intégré à Hermes », « 5 utilisations », « Remettre
+    d'origine » au repos ; le geste s'ouvre en confirmation sur place (« Remettre p5js à son
+    texte d'origine ? »), « Annuler » le rend au repos ; une frappe dans le texte fait paraître
+    « Annuler » et « Enregistrer » seuls, « 561 lignes · 27 648 caractères · non enregistré » ;
+    « Annuler » rend le repos (rien n'a été écrit) ;
+  - fiche `browser-games` (créé ici) : Source « Mes skills », Sujet « Sans sujet », 86
+    utilisations, aucun geste de retrait, la ligne « Créé ici : il se désactive — le moteur
+    n'offre pas à le supprimer. » ;
+  - « Créer un skill » : bouton inactif tant que les champs manquent ; `sonde-lot4` créé (54
+    skills), sa fiche s'ouvre, texte relu, « Enregistrer » -> note « Enregistré — pris en compte
+    à la prochaine conversation. » ; dossier retiré du disque, liste relue : 53 ;
+  - « Mises à jour » : « Vérification… » puis `llm-wiki · official · Mettre à jour` et « Skills
+    modifiés par vous : p5js » (17 s ; non joué : mettre à jour) ;
+  - « Maintenance » : 7 jours, 14, 30, sauvegarde oui, « Dernier passage il y a 6 h » ;
+    « Suspendre » -> « suspendue », note « Maintenance suspendue. » ; « Reprendre » -> « en
+    marche », note « Maintenance reprise. » ;
+  - « Sources » : 9 sources — 4 « Disponible », 5 « Par l'index » — et « 5 skills » importés ;
+  - « Avancé » : true, 60, true, false, 10 ; basculer « Registre des modifications » puis
+    « Enregistrer » -> note « Réglages enregistrés chez le moteur. », le moteur écrit deux lignes
+    (`skills:` / `ledger: true`) ; valeur remise, fichier restauré ;
+  - « Upload » : « 9 sources au catalogue », 12 skills à la une ; recherche « pdf » : 30
+    résultats (sources mêlées) ; fiche `1password` : « Official catalog », « Officiel », Sujet
+    « security », 3 fichiers, texte de 5 644 caractères, « Installer » ; le geste rend la grille
+    (« Installation de « 1password » en cours… »), puis 54 skills, Importé 6 ; sa fiche :
+    « Désinstaller… » -> confirmation sur place -> grille, 53 skills, Importé 5 ;
+  - 375 × 800 : zone de 325 px, aucun débordement horizontal (grille et fiche), la fiche
+    défile (874 px) ; 1440 × 900 : zone de 1 182 px, aucun débordement ;
+  - le focus revient à chaque porte : lien du titre, tuile, ligne du catalogue ; 0 erreur
+    console sur tous les gestes.
+- Preuves de code : tsc ×3, eslint 0 message sur les fichiers du lot, crapper (nouvelles
+  fonctions ≤ 17 : Maintenance 17, FicheCatalogue 16, MisesAJour 14, Avance 13,
+  LignesMaintenance 13, LignesAvance 6 ; `useSkills` 7 -> 4, `SettingsPanel` 18 inchangé,
+  `registerSkillsGestes` 17 inchangé, `actionDeFond` 6), détecteur impeccable sans constat,
+  gardes de source 0 échec, suite autonome 37/41 (2 ignorés, les 2 EBUSY de pile vivante).
+
+### Choix fait, non demandé
+
+- Aucune source, rien à l'écran : pas de maison « Par projet » (le service ne donne aucun
+  dossier de travail à ses sessions), pas de date d'utilisation, pas de bouton « Ouvrir le
+  dossier » (aucune porte dans le service), pas de retrait d'un skill créé ici, pas de
+  « Revenir à la version d'avant », pas d'ajout de source (`hermes skills tap` non éprouvé).
+- Sous « Importé », les sous-groupes par provenance n'apparaissent que lorsque le catalogue est
+  lu (l'identifiant y donne Officiel / Communauté) ; un importé que le catalogue ne nomme pas
+  va sous « Importé », sans affirmation. Après une installation, le catalogue lu à l'ouverture
+  peut être en retard d'un skill : sa fiche dit alors « Importé » sans la provenance.
+- « Remettre d'origine » n'est offert qu'aux fournis : le moteur ne rend le texte d'origine que
+  d'eux (`skills reset --restore`, `list-modified`).
+- Le réglage « Commandes d'un skill exécutées à son chargement » (`skills.inline_shell`) se
+  règle comme les autres : l'ouvrir autorise les `!\`cmd\`` des skills dans le moteur — le
+  défaut est fermé.
+- « Exécuter maintenant » attend la commande du moteur (180 s au plus) ; la note dit son issue.
+- Un réglage remis à sa valeur par défaut par PUT /api/config reste écrit dans config.yaml (le
+  moteur garde un réglage qu'on a explicitement posé) : même effet, deux lignes de plus.
+
+### Repéré au passage (hors lot)
+
+- `hermes skills update <nom>` sort en code 0 sans rien dire d'utile quand le nom est inconnu
+  (« No updates available. ») — la note le rend tel quel depuis 277.
+- L'entrée active du rail perd sa teinte sous le pointeur (§31) : toujours là, rail commun.
+- `docs/ETAT.md` (synthèse du 16/12) dit encore « Skills à venir » dans sa ligne Paramètres.
+- `hermes curator archive <nom>` existe (archivage récupérable, `curator restore`) : ce serait
+  la porte pour retirer un skill créé ici — non éprouvée, non dessinée.
+
+### Suite
+
+Le plan du §30 est terminé : le panneau réel (Skills, Providers) est complet. Restent, au
+choix : l'entrée active du rail sous le pointeur ; mettre `docs/ETAT.md` à jour ; la preuve
+d'`archive` pour les skills créés ici, si on la veut.
