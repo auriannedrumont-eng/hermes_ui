@@ -1443,3 +1443,48 @@ l'action de reprise du moteur est une seule, dans Hermes › Engine).
 ### Suite
 
 Le panneau réel, en page entière pour ces deux entrées (Skills, Providers).
+
+## 30. Le panneau réel — état des lieux et plan (16/12, sans code)
+
+Le chantier de design (lots 1 à 4, « Par projet »/« Importé », la passe des états) est fini : les
+deux aperçus sont la référence. Reste à porter ces deux écrans dans l'application.
+
+### Ce qui existe aujourd'hui dans l'application
+
+- `SettingsPanel` (`src/components/settings/settings-panel.tsx`, ouvert par `src/app/page.tsx` à
+  la ligne 705) est un volet latéral `Sheet` de 860 px, avec onze entrées : Interface, Modèles,
+  Modes de chat, Fournisseurs, Clés de services, Chats web, Outils & extensions, Hermes, Profils,
+  Système, Stockage.
+- Providers dans le vrai panneau, ce sont deux entrées : « Fournisseurs » (`ProvidersSection
+  kind="llm"`) et « Clés de services » (`kind="service"`), toutes deux sur `use-providers` (`api` :
+  providers:list, clés, tests, ajout par `registry:install`… — par socket.io).
+- Il n'y a AUCUN écran Skills dans l'application réelle : ni section, ni handler dans
+  `mini-services/hermes-chat/handlers/` (aucun `skills:*`), ni route. Le design dit qu'il lira
+  `GET /api/skills` (ou `skills.manage` côté gateway — `search` rendait 5024 le 07/12, cf.
+  parametres-chantier.md).
+
+### Le plan proposé (quatre lots, un par session)
+
+1. **La page entière** : un conteneur plein écran pour deux entrées (« Skills » et « Providers »)
+   dans l'application — le chat quitte l'écran, « ‹ » ou Échap ramène —, les autres entrées
+   restent dans le volet de 860 px. Sans données encore : la coquille et la navigation.
+2. **Providers réel** : la grille, la fiche de l'objet, « Upload » et le parcours guidé branchés
+   sur `use-providers` (providers:list, add-key, test-key, remove, registry:install…), avec les
+   états réels du service (moteur éteint, erreur, chargement, vide, premier démarrage). Les deux
+   entrées « Fournisseurs » et « Clés de services » du volet cèdent la place à « Providers » en
+   page entière.
+3. **Skills réel — la source** : trouver ou écrire la lecture des skills du moteur (liste, dossier,
+   source, provenance, dernière utilisation, contenu, activer/désactiver, désinstaller, installer
+   depuis le catalogue, mises à jour) ; côté service et contrat de la gateway.
+4. **Skills réel — l'écran** : la grille, la fiche, « Créer un skill », « Mises à jour »,
+   « Maintenance », « Sources », « Avancé », « Upload », les états et le compte, branchés sur la
+   source du lot 3.
+
+### Points à vérifier d'abord (lot 1)
+
+- Où vit la décision « page entière » dans le code : overlay dans `page.tsx` (comme SettingsPanel)
+  ou route dédiée ? L'aperçu, lui, est une route (`/parametres-apercu`).
+- Le volet reste un `Sheet` pour les autres entrées ; comment les deux entrées « page entière » y
+  sont listées (entrées du rail qui ouvrent l'écran plein) ?
+- Ce que devient la paire « Fournisseurs » + « Clés de services » : une seule entrée « Providers »,
+  comme dans l'aperçu.
