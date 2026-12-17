@@ -1984,12 +1984,28 @@ Demande de l'utilisatrice : « les comptes, comptes de quoi ? » — la sonde du
 
 ### Mesuré sur le rendu servi (build `f448dda`, 1440 × 900 et 375 × 812)
 
+(État d'avant le repli : le bloc était ouvert sous « Tout » ; voir « Replié sous « Tout » » ci-dessous.)
+
 - 1440 × 900 : `Providers` — pastilles Tout 69 / Fournisseurs 4 / Services 0 / Chats du web 4 / Modèles locaux 0 / Comptes 61 ; sections `Fournisseurs`, `Chats du web`, `Comptes` ; dans `Comptes` 61 tuiles, toutes `data-connecte="non"` (aucun compte connecté), 6 connectées sur les 69 (fournisseurs et chats d'avant). Teinte calculée : non connectée, fond `oklab(0.26 … / 0.4)`, bordure `oklab(1 … / 0.07)`, nom grisé ; connectée, fond transparent, bordure `lab(100 0 0 / 0.1)`. Débordement horizontal 0.
 - Recherche « gmail » : 1 tuile (`gmail`), « 1 affichés · 69 au total ». Pastille `Comptes` : 61 affichés, seuls les groupes (pas de titre de page).
 - Fiche `gmail` : titre Gmail, description « Read, search, draft, and send email », `Catégorie` Communication, `État` Non connecté, section `Connexion` — « Ce connecteur n'est pas connecté. » et bouton « Connecter ».
 - 375 × 812 : grille 69 tuiles en une colonne, recherche 285 px, « Upload » passé dessous (y 247), débord 0 ; fiche : « Connecter » 89 × 32, débord 0.
 - Sonde service `db/sonde-comptes-lot1.mjs` : 7/7 (catalogue 61, relecture, liste `available: true` vide, comptes `[]`, slug invalide refusé, opération inconnue dite, sans `opId` refusé). Moteur : `connectors.connect {connectors: []}` → 4000 INVALID_PARAMS sans effet ; `connectors.operation.status {op_id: "x"}` → 4004 UNKNOWN_OPERATION.
 - Preuves de code : tsc front et service exit 0 ; eslint 0 message ; crapper : `useComptes` 10, `motifRefus` 13, `useSuiviOperation` 10, `BlocConnexion` 13, `FicheCompte` 11, `LigneCompte` 8, `TuileCompte` 6, `sectionComptes` 5, `etatDuCompte` 16, `EcranProviders` 16, `GrilleProviders` 12, `PageProviders` 14, `rpcGateway` 16 ; gardes de source 0 échec ; suite 37/41 (2 ignorés, 2 EBUSY connus : `test-agent-resolution`, `test-pool-ghost-streams`, pile vivante).
+
+
+### Replié sous « Tout » (293)
+
+Choix de l'utilisatrice : « replier le bloc » — les 61 cartes grises ne doivent pas noyer la grille.
+
+- Sous « Tout », la section « Comptes » est repliée sur son étiquette : une ligne « Comptes 61 » à chevron, qui s'ouvre d'un clic et se referme d'un second (le mécanisme des maisons repliables de Skills : `plie`, `surPliage`).
+- L'état du pli vit dans la page (`PageProviders` : `comptesDeplies`) : une fiche ouverte puis refermée rend le bloc tel quel ; il se replie en quittant la page.
+- Une recherche ouvre le bloc d'elle-même (`blocComptesPlie`) : un résultat caché ne servirait à rien ; il se replie quand la recherche se vide.
+- Derrière la pastille « Comptes », pas de pli : la pastille demande ces cartes (61, groupes par catégorie, sans étiquette).
+- Le compte de l'en-tête ne compte plus les cachées : « 8 affichés · 69 au total » plié, « 69 affichés » ouvert (avant 293 : « 69 affichés » alors que 61 cartes étaient invisibles).
+- `SectionTuiles` gagne `compte` (facultatif) : le nombre de tuiles dit à côté de l'étiquette repliable. Aucune section de Skills ne le passe : ses étiquettes sont inchangées.
+
+Mesuré sur le rendu servi (build `671d24b`, 1440 × 900) : plié — 8 tuiles, « Comptes 61 » `aria-expanded="false"`, aucun sous-titre, « 8 affichés · 69 au total » ; clic — 69 tuiles, 8 groupes, `aria-expanded="true"`, « 69 affichés » ; fiche `gmail` puis « ‹ » — le bloc reste ouvert et le focus revient à sa tuile ; second clic — replié ; recherche « gmail » — ouvert, 1 tuile, « 1 affichés · 69 au total » ; recherche vidée — replié ; pastille « Comptes » — 61 tuiles, pas d'étiquette, 8 groupes ; retour à « Tout » — plié. À 375 × 812 : la ligne « Comptes 61 » mesure 96 × 19 dans l'écran, clic → 69 tuiles, débord 0. Skills : « Mes skills », « Importé », « Intégrés » inchangés, « 53 affichés · 53 installés ». Crapper : `GrilleProviders` 13, `SectionGrille` 11, `PageProviders` 14, `sectionComptes` 5, `blocComptesPlie` 3.
 
 ### Reste
 
