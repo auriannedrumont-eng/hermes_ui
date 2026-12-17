@@ -461,6 +461,11 @@ function ajouterDuParcours(
   confirmer: (message: string) => void
 ) {
   const id = idNeuf();
+  // L'échantillon garde ses onze objets derrière l'état « vide » : celui du même nom
+  // s'efface, sinon la grille montrerait deux fois le fournisseur qu'on vient de régler.
+  for (const existant of objetsProviders(etat)) {
+    if (existant.donnees.nom === entree.nom) etat.changer(K.retire(existant.donnees.id), true);
+  }
   const cleTestee: CleFournisseur[] = entree.sansCle
     ? []
     : [{ id: `${id}-cle`, masquee: masquer(cle), etiquette: "Clé", etat: "ok", mots: entree.testOk, bref: "Acceptée" }];
