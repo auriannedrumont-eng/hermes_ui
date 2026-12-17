@@ -1812,7 +1812,7 @@ long que ses 8 secondes.
 Demande : la suite du §33 — l'écran des skills, branché sur la source du lot 3. C'est le dernier
 lot du plan du §30 : le panneau réel est complet.
 
-### Ce qui change (commits 276 et 277, révision `bfc87cf` puis `853cd30`)
+### Ce qui change (commits 276, 277 et 279, révision `bfc87cf`, `853cd30` puis `975204e`)
 
 - La page Skills s'ouvre sur sa GRILLE (§25 à §29) : recherche, compte « N affichés · M
   installés », porte « Upload », pastilles « Afficher » (Tout, Mes skills, Externes, Importé,
@@ -1899,6 +1899,12 @@ lot du plan du §30 : le panneau réel est complet.
     « Désinstaller… » -> confirmation sur place -> grille, 53 skills, Importé 5 ;
   - 375 × 800 : zone de 325 px, aucun débordement horizontal (grille et fiche), la fiche
     défile (874 px) ; 1440 × 900 : zone de 1 182 px, aucun débordement ;
+- 279, vu à la capture de 375 px : l'en-tête des deux grilles tenait recherche, compte et
+  « Upload » sur une ligne — la recherche tombait à 50 px (un carré, saisie impossible) — et
+  les « · » de la ligne de liens restaient orphelins après un retour à la ligne. En-tête en
+  flex-wrap, recherche à 200 px au moins (étroit, compte et « Upload » dessous ; à 1440 rien
+  ne change) ; séparateurs masqués sous 640 px. Mesuré après relance : 285 px de recherche à
+  375 (Skills et Providers), 865 px et « Upload » sur la même ligne à 1440 ;
   - le focus revient à chaque porte : lien du titre, tuile, ligne du catalogue ; 0 erreur
     console sur tous les gestes.
 - Preuves de code : tsc ×3, eslint 0 message sur les fichiers du lot, crapper (nouvelles
