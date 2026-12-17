@@ -157,8 +157,10 @@ function EnTeteSkills({
   const choisir = (afficher: Affichage) => surVue({ afficher });
   return (
     <EnTeteGrille>
-      <div className="flex items-center gap-4">
-        <div className="relative min-w-0 flex-1">
+      {/* Étroit (téléphone), le compte et « Upload » passent sous la recherche :
+          sans retour à la ligne, la recherche tombait à 50 px — un carré. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="relative min-w-[200px] flex-1">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"

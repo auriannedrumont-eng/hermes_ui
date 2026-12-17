@@ -44,7 +44,7 @@ function LiensEcrans({ nav }: { nav: NavigationPage }) {
       {LIENS_ECRANS.map((lien, i) => (
         <Fragment key={lien.id}>
           {i > 0 && (
-            <span aria-hidden="true" className="text-muted-foreground">
+            <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">
               ·
             </span>
           )}
