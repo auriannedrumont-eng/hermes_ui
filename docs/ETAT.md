@@ -1,4 +1,4 @@
-# ETAT.md — Synthèse de l'état du projet (2026-12-16)
+# ETAT.md — Synthèse de l'état du projet (2026-12-17)
 
 > Une page, à jour. Sources : `docs/ROADMAP_FRONT.md` (F-xx), `docs/ROADMAP-LOTS.md`
 > (chantiers), `docs/AUDIT-CONSOLIDE.md` (constats), FORK.md §9 (journal). Remplace
@@ -12,7 +12,7 @@
 | Chat cœur | Streaming + Stop propre, régénération, erreurs persistantes (F-01/F-04) ✓ · Markdown + shiki (F-02) ✓ · Actions message (F-03) ✓ · Historique, recherche, épingle (F-05) ✓ · Composer v2 avec jauge de contexte (F-06) ✓ · Uploads + dictée/TTS (F-07/F-16) ✓ · Sélecteur de modèles cmdk (F-08) ✓ · Slash commands (F-10) ✓ · Raccourcis clavier (F-23) ✓ |
 | Artefacts | Panneau split view multi-rendus (F-15) ✓ · Cartes inline + versioning + diff ✓ · Journal de versions restaurable (F-26) ✓ · Onglet dédié `/view` bac à sable CSP (F-28) ✓ · Terminal du tour dans le panneau (F-29) ✓ |
 | Organisation | Retrait du bouton « Nouvelle conversation » (F-62) ✓ · Sidebar : Archives, masquage, densité (F-61) ✓ · Archives — archivage des dossiers (F-60) ✓ · Dossiers imbriqués + liaison disque (F-59) ✓ · Projets/dossiers (F-20) ✓ · Édition avec branchement (F-14) ✓ · Partage public lecture seule + export image (F-13) ✓ |
-| Paramètres | Volet 860 px à rail, 11 entrées — depuis le 17/12, Skills et Providers vivent en PAGE ENTIÈRE (DESIGN-EPURE §30–§31) : « Fournisseurs » + « Clés de services » = « Providers » (les panneaux actuels y sont hébergés en attendant la grille), « Skills » porte « à venir » en attendant sa source ; Interface, Modèles, Modes de chat, Chats web, Outils & extensions (imports GitHub), Hermes (mémoire F-18 + instructions F-19 + prompts F-11), Profils, Système, Stockage |
+| Paramètres | Volet 860 px à rail, dix entrées — depuis le 17/12, Skills et Providers vivent en PAGE ENTIÈRE (DESIGN-EPURE §30–§36) : « Providers » (grille branchée sur le service : Fournisseurs, Services, Chats du web, Comptes — les connecteurs hébergés du moteur, 61 au catalogue), « Skills » (réel : grille, fiche, Upload, Créer, Mises à jour, Maintenance, Sources, Avancé) ; Interface, Modèles, Modes de chat, Chats web, Outils & extensions (imports GitHub), Hermes (mémoire F-18 + instructions F-19 + prompts F-11), Profils, Système, Stockage |
 | Modèles & coûts | Comparaison 2 modèles (F-17) ✓ · Compteur tokens/coût (F-21) ✓ · Mode expert (F-22) ✓ |
 | Modes (F-30/F-30b) | 7 modes livrés : chat · plan · code · comparer · débat · conseil · auto — orchestrateur, consignes éditables, « qui travaille », modèle ou **chat IA web** par voix (F-27 : pilotage navigateur z.ai / AI Studio / gemini-app) ✓ |
 | Retiré | Feedback 👍/👎 (F-24) — retiré le 2026-11-16 à la demande de l'utilisatrice |
