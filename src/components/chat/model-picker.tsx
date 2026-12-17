@@ -708,8 +708,8 @@ export function ModelPicker({
               — ni compteur ni redite dans les cas normaux (épuration). */}
           {source === "catalogue" ? (
             <p className="border-t border-border/60 px-3.5 py-2 text-[11px] leading-snug text-muted-foreground">
-              Catalogue statique — ajoutez une clé (Paramètres → Fournisseurs
-              &amp; clés) pour des modèles vivants.
+              Catalogue statique — ajoutez une clé (Paramètres → Providers)
+              pour des modèles vivants.
             </p>
           ) : null}
 

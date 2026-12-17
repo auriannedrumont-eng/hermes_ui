@@ -789,8 +789,8 @@ socket.on(
           repondre(cb, {
             error:
               known.kind === "service"
-                ? `${known.name} est déjà configuré — sa clé s'ajoute sur sa fiche dans « Clés de services ».`
-                : `${known.name} figure déjà dans « Fournisseurs ».`,
+                ? `${known.name} est déjà configuré — sa clé s'ajoute sur sa fiche dans « Providers ».`
+                : `${known.name} figure déjà dans « Providers ».`,
           });
         return;
       }

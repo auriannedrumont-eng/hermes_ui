@@ -99,7 +99,7 @@ export function ToolsExtensionsSection({
       desc: "Cherche sur le web (Tavily, Exa) et cite ses sources — bascule « Web » de la barre de saisie.",
       tone: webSearchAvailable ? "ok" : "warn",
       status: webSearchAvailable ? "prête" : "sans clé",
-      action: { label: "Gérer les clés", section: "cles" },
+      action: { label: "Gérer les clés", section: "providers" },
     },
     {
       name: "Analyse d'images",
@@ -126,7 +126,7 @@ export function ToolsExtensionsSection({
       {/* ── Ajout : un seul champ, le service résout tout seul ───────── */}
       <AddAnything
         api={api}
-        hint="Un nom (tavily…) ou une adresse (dépôt GitHub, https) : Hermes trouve et installe. La clé, si le service en demande une, se règle ensuite sur sa fiche dans « Clés de services »."
+        hint="Un nom (tavily…) ou une adresse (dépôt GitHub, https) : Hermes trouve et installe. La clé, si le service en demande une, se règle ensuite sur sa fiche dans « Providers »."
       />
 
       {/* ── Ajoutés : dépôts et serveurs ─────────────────────────────── */}

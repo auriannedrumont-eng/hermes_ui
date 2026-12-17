@@ -23,8 +23,8 @@ async function main() {
   check("toggle Web présent", (await web.count()) === 1);
   check("toggle Web désactivé sans clé (moteur local)", await web.isDisabled());
   check(
-    "infobulle oriente vers les clés de services",
-    (await web.getAttribute("title"))?.includes("Clés de services") === true,
+    "infobulle oriente vers Providers",
+    (await web.getAttribute("title"))?.includes("Paramètres → Providers") === true,
     String(await web.getAttribute("title")),
   );
   check(

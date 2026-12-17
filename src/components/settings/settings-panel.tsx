@@ -31,23 +31,14 @@
 // getSocket) sont retirés ; les props ignorées (engineProviders,
 // chromeHeadless, gatewayUrl, gatewayConfigured, gatewayTokenSet) aussi —
 // les sections qui en ont besoin les relisent du hello elles-mêmes.
+// ── Deux contenances (2026-12, panneau réel lot 1 — DESIGN-EPURE §31) ──────
+// Skills et Providers vivent en PAGE ENTIÈRE : parametres-dialogue.tsx passe
+// le même dialogue à tout l'écran, page-entiere.tsx porte leur contenu ; les
+// autres entrées restent dans le volet de 860 px. La liste des entrées vit dans
+// entrees.ts ; le rail (rail-sections.tsx) et le pied (pied-volet.tsx) sont
+// les mêmes des deux côtés. Décision « page entière » : DESIGN-EPURE §24.
+
 import { useEffect, useRef, useState } from "react";
-import {
-  Archive,
-  Cpu,
-  Globe,
-  KeyRound,
-  Layers,
-  MessagesSquare,
-  Monitor,
-  Settings2,
-  Sparkle,
-  UserRound,
-  Wrench,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { InfoTip } from "@/components/shared/info-tip";
 import { WebchatSection } from "@/components/settings/webchat-section";
 import { ModesSection } from "@/components/settings/modes-section";
 import type {
@@ -58,7 +49,6 @@ import type {
   SystemPromptPreset,
 } from "@/lib/chat-types";
 import type { ProvidersApi } from "@/hooks/use-providers";
-import { ProvidersSection } from "@/components/settings/providers-section";
 import { HermesSection } from "@/components/settings/hermes-section";
 import { ToolsExtensionsSection } from "@/components/settings/outils-extensions-section";
 import { ProfilesSection } from "@/components/settings/profiles-section";
@@ -66,30 +56,11 @@ import { SystemSection } from "@/components/settings/system-section";
 import { StorageSection } from "@/components/settings/storage-section";
 import { InterfacePane } from "@/components/settings/interface-section";
 import { ModelesPane } from "@/components/settings/models-section";
-import { cn } from "@/lib/utils";
-
-// ── Rail v2.7 (F-30) : « Modes de chat » rejoint le rail entre Modèles
-// et Fournisseurs (ordre du maquette-parametres-modes.html) ; v0.3.0 a
-// ajouté « Stockage » — le rail compte désormais 11 entrées.
-const SECTIONS = [
-  { id: "interface", icon: Monitor, label: "Interface" },
-  { id: "modeles", icon: Cpu, label: "Modèles" },
-  // Lot 5 (audit) : l'icône Layers était dupliquée (Modes / Fournisseurs) —
-  // deux entrées visuellement identiques dans le sommaire du volet.
-  { id: "modes", icon: MessagesSquare, label: "Modes de chat" },
-  { id: "fournisseurs", icon: Layers, label: "Fournisseurs" },
-  { id: "cles", icon: KeyRound, label: "Clés de services" },
-  { id: "chatsweb", icon: Globe, label: "Chats web" },
-  { id: "outils", icon: Wrench, label: "Outils & extensions" },
-  { id: "hermes", icon: Sparkle, label: "Hermes" },
-  { id: "profils", icon: UserRound, label: "Profils" },
-  { id: "systeme", icon: Settings2, label: "Système" },
-  // v0.3.0 : la gestion de l'espace disque déménage des Paramètres vers
-  // une page dédiée « Stockage » — entrée au MÊME niveau que Système
-  // (spec §2.1 : une page dédiée appelle une entrée dédiée, pas un sous-onglet).
-  { id: "stockage", icon: Archive, label: "Stockage" },
-] as const;
-type SectionId = (typeof SECTIONS)[number]["id"];
+import { enPageEntiere, estSection, type SectionId } from "@/components/settings/entrees";
+import { ParametresDialogue } from "@/components/settings/parametres-dialogue";
+import { RailSections } from "@/components/settings/rail-sections";
+import { PiedVolet } from "@/components/settings/pied-volet";
+import { PageEntiere } from "@/components/settings/page-entiere";
 
 interface SettingsPanelProps {
   open: boolean;
@@ -136,10 +107,6 @@ interface SettingsPanelProps {
   webSearchAvailable?: boolean;
 }
 
-// ── Une ligne de réglage : la référence est SettingRow dans
-// interface-section.tsx (partagée avec Modèles) — la copie locale,
-// jamais rendue, a été retirée (lot audit 2026-11-21).
-// ── Le volet ─────────────────────────────────────────────────────────
 export function SettingsPanel({
   open,
   onOpenChange,
@@ -158,12 +125,18 @@ export function SettingsPanel({
   webSearchAvailable = false,
 }: SettingsPanelProps) {
   const [section, setSection] = useState<SectionId>("interface");
+  // Les entrées en page entière prennent tout l'écran ; les autres tiennent
+  // dans le volet de 860 px (DESIGN-EPURE §30–§31).
+  const page = enPageEntiere(section);
 
-  // Fermeture : la prochaine ouverture repart de la première section.
-  const handleOpenChange = (next: boolean) => {
-    if (!next) setSection("interface");
-    onOpenChange(next);
-  };
+  // Chaque OUVERTURE repart de la première section — jamais un retour à
+  // la fermeture : la page entière redeviendrait le volet le temps de son
+  // animation de sortie (motif « adjust state on prop change »).
+  const [dejaOuvert, setDejaOuvert] = useState(open);
+  if (open !== dejaOuvert) {
+    setDejaOuvert(open);
+    if (open) setSection("interface");
+  }
 
   // À l'ouverture : rafraîchit fournisseurs & extensions (données serveur).
   // Correctif 2026-11-19 (6), suite M-1 : la dépendance `api` re-déclenchait
@@ -192,9 +165,11 @@ export function SettingsPanel({
   // plus d'état « vos clés répondent » (les clés ne parlent plus dans le chat).
   const extUpdate = api.extensions.some((e) => e.updateAvailable);
 
-  // Navigation interne du volet (liens croisés des sections v2.4).
+  // Navigation interne des Paramètres (liens croisés des sections v2.4) : une
+  // entrée en page entière fait prendre à la page tout l'écran, une entrée du
+  // volet ramène le volet — liens et rail suivent la même règle.
   const goto = (id: string) => {
-    if (SECTIONS.some((s) => s.id === id)) setSection(id as SectionId);
+    if (estSection(id)) setSection(id);
   };
 
   const pane = () => {
@@ -205,10 +180,6 @@ export function SettingsPanel({
         return <ModelesPane models={models} selectedModel={selectedModel} />;
       case "modes":
         return <ModesSection models={models} connected={connected} />;
-      case "fournisseurs":
-        return <ProvidersSection kind="llm" api={api} />;
-      case "cles":
-        return <ProvidersSection kind="service" api={api} />;
       case "chatsweb":
         return <WebchatSection />;
       case "outils":
@@ -258,117 +229,32 @@ export function SettingsPanel({
   };
 
   return (
-    <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent
-        side="left"
-        aria-describedby={undefined}
-        className="w-full gap-0 overflow-hidden bg-card p-0 shadow-2xl sm:max-w-none min-[1100px]:w-[860px] min-[1100px]:max-w-none min-[1100px]:flex-row min-[1100px]:rounded-r-[22px] min-[1100px]:border-r min-[1100px]:border-border data-[state=open]:duration-300"
-      >
-        <SheetTitle className="sr-only">Paramètres</SheetTitle>
+    <ParametresDialogue page={page} open={open} onOpenChange={onOpenChange}>
+      <RailSections
+        section={section}
+        choisir={setSection}
+        extUpdate={extUpdate}
+        updateAvailable={updateAvailable}
+        serverVersion={serverVersion}
+      />
 
-          {/* ── Rail de sections ─────────────────────────────────────── */}
-          <nav
-            aria-label="Sections des paramètres"
-            className="flex flex-none flex-col gap-2 border-border bg-background p-3 max-[1100px]:flex-row max-[1100px]:overflow-x-auto max-[1100px]:border-b max-[1100px]:pr-12 min-[1100px]:w-[208px] min-[1100px]:border-r"
-          >
-            <div className="flex items-center gap-2 px-1 pb-1 max-[1100px]:hidden">
-              {/* Maquette : logo 26 px PLEIN --hermes, icône --hermes-foreground,
-                  titre 14 px/700 (audit design §2.3 — la pastille pâle 22 px
-                  affaiblissait le pavage de marque). */}
-              <span className="flex size-[26px] items-center justify-center rounded-sm bg-hermes text-hermes-foreground">
-                <Sparkle className="size-[14px]" strokeWidth={2} />
-              </span>
-              <b className="text-[14px] font-bold tracking-tight">Paramètres</b>
-            </div>
-            <div className="flex flex-col gap-0.5 max-[1100px]:flex-row max-[1100px]:gap-1">
-              {SECTIONS.map(({ id, icon: Icon, label }) => {
-                const active = id === section;
-                return (
-                  <Button
-                    key={id}
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setSection(id)}
-                    aria-current={active ? "true" : undefined}
-                    className={cn(
-                      // justify-start : le socle Button shadcn centre son
-                      // contenu (justify-center) — sans override, le rail
-                      // finissait avec des entrées centrées (et les libellés
-                      // courts, type « Hermes » / « Profils », paraissaient
-                      // indentés). La maquette .rn aligne à gauche.
-                      "flex flex-none cursor-pointer items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                      "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hermes",
-                      // Maquette .rn.on : l'entrée active est TEINTÉE hermès
-                      // (--hermes-soft + hermes-text, 4,50/4,91:1 mesurés) —
-                      // la signature du rail (audit design §2.2).
-                      active && "bg-hermes-soft font-semibold text-hermes-text"
-                    )}
-                  >
-                    <Icon className="size-[14px] flex-none" strokeWidth={2} />
-                    <span className="whitespace-nowrap">{label}</span>
-                {id === "outils" && extUpdate ? (
-                  <i
-                    className="ml-auto size-[7px] flex-none rounded-full bg-warning max-[1100px]:ml-1"
-                    aria-label="Mise à jour disponible"
-                  />
-                ) : null}
-                {/* v0.3.3 : une mise à jour de l'application elle-même est
-                    disponible (vérifiée par le service, même volet fermé)
-                    — badge orange sur « Système ». */}
-                {id === "systeme" && updateAvailable ? (
-                  <i
-                    className="ml-auto size-[7px] flex-none rounded-full bg-warning max-[1100px]:ml-1"
-                    aria-label="Mise à jour de l'application disponible"
-                  />
-                ) : null}
-                  </Button>
-                );
-              })}
-            </div>
-            {/* Version du service — l'état du moteur est en pied de volet,
-                une seule fois (v2.6 : doublon retiré). Maquette .rail-foot :
-                isolée par un filet haut (audit design §2.4). */}
-            <div className="mt-auto border-t border-border px-2 pt-3 text-[11px] whitespace-nowrap text-muted-foreground max-[1100px]:hidden">
-              {serverVersion ? <span>service v{serverVersion}</span> : null}
-            </div>
-          </nav>
+      {/* ── Contenu ──────────────────────────────────────────────── */}
+      <div className="flex min-w-0 flex-1 flex-col pt-4 min-[1100px]:pt-0">
 
-          {/* ── Contenu ──────────────────────────────────────────────── */}
-          <div className="flex min-w-0 flex-1 flex-col pt-4 min-[1100px]:pt-0">
+        <div
+          key={section}
+          className="min-h-0 flex-1 animate-in fade-in overflow-y-auto overscroll-contain px-5 pt-2 pb-8 duration-150 min-[1100px]:px-[34px] min-[1100px]:pt-[26px] min-[1100px]:pb-[70px]"
+        >
+          {page ? (
+            <PageEntiere section={section} api={api} onRetour={() => onOpenChange(false)} />
+          ) : (
+            pane()
+          )}
+        </div>
 
-            <div
-              key={section}
-              className="min-h-0 flex-1 animate-in fade-in overflow-y-auto overscroll-contain px-5 pt-2 pb-8 duration-150 min-[1100px]:px-[34px] min-[1100px]:pt-[26px] min-[1100px]:pb-[70px]"
-            >
-              {pane()}
-            </div>
-
-            {/* Pied : état du moteur + modifications en attente (v4) */}
-            <div className="flex flex-none items-center gap-2.5 border-t border-border bg-background px-5 py-[9px] min-[1100px]:px-[34px]">
-              {isLocal ? (
-                <div className="group relative flex min-w-0 cursor-help items-center gap-2 text-[11px] text-muted-foreground">
-                  <span className="size-[7px] flex-none rounded-full bg-muted-foreground/50" />
-                  <span className="truncate">Hermes est éteint</span>
-                  <span className="pointer-events-none absolute bottom-full left-0 mb-2 w-max max-w-[260px] rounded-md bg-foreground px-[11px] py-2 text-left text-[11px] leading-relaxed text-background opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-                    L&apos;application l&apos;allume toute seule si Hermes est installé ;
-                    sinon lancez-le comme d&apos;habitude — la connexion est automatique.
-                    Sans lui, aucune réponse n&apos;est envoyée.
-                  </span>
-                </div>
-              ) : (
-                <span className="min-w-0" />
-              )}
-              {api.pendingEngineCount > 0 ? (
-                <span
-                  className="ml-auto flex h-6 flex-none items-center gap-1 rounded-full bg-hermes/10 px-2 text-[11px] font-semibold text-hermes-text"
-                >
-                  {api.pendingEngineCount} en attente
-                  <InfoTip>Modifications moteur pas encore appliquées — pris en compte au prochain redémarrage du moteur.</InfoTip>
-                </span>
-              ) : null}
-            </div>
-          </div>
-      </SheetContent>
-    </Sheet>
+        {/* Pied : état du moteur + modifications en attente (v4) */}
+        <PiedVolet isLocal={isLocal} pendingEngineCount={api.pendingEngineCount} />
+      </div>
+    </ParametresDialogue>
   );
 }

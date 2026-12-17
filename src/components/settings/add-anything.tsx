@@ -60,14 +60,12 @@ export function AddAnything({
         description: "Activé au prochain redémarrage — les sessions en cours seront prévenues.",
       });
     } else if (res.what === "provider" && res.provider) {
-      const where =
-        res.provider.kind === "service" ? "Clés de services" : "Fournisseurs";
       toast({
         title: `${res.provider.name} ajouté`,
         description:
           res.provider.kind === "service"
-            ? `Sa fiche vous attend dans « ${where} » — sa clé d'API s'ajoute là, si le service en demande une.`
-            : `Sa fiche vous attend dans « ${where} » — sa clé s'ajoute là.`,
+            ? "Sa fiche vous attend dans « Providers » — sa clé d'API s'ajoute là, si le service en demande une."
+            : "Sa fiche vous attend dans « Providers » — sa clé s'ajoute là.",
       });
     }
   };

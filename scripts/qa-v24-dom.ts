@@ -188,7 +188,7 @@ async function verifierOutils(ctx: Contexte): Promise<void> {
   await manageBtn.click();
   await page.waitForTimeout(300);
   pane = await page.locator("section").last().innerText();
-  check("Outils → navigation vers Clés de services", /Tavily|service d'API|Clés/i.test(pane));
+  check("Outils → navigation vers Providers", /Fournisseurs|Clés de services|Tavily/i.test(pane));
 }
 
 async function verifierSkills(ctx: Contexte): Promise<string> {
