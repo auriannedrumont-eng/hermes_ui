@@ -56,12 +56,16 @@ export function RailSections({
                 // finissait avec des entrées centrées (et les libellés
                 // courts, type « Hermes » / « Profils », paraissaient
                 // indentés). La maquette .rn aligne à gauche.
-                "flex flex-none cursor-pointer items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                "flex flex-none cursor-pointer items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-[12.5px] font-medium text-muted-foreground transition-colors",
                 "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hermes",
                 // Maquette .rn.on : l'entrée active est TEINTÉE hermès
                 // (--hermes-soft + hermes-text, 4,50/4,91:1 mesurés) —
-                // la signature du rail (audit design §2.2).
-                active && "bg-hermes-soft font-semibold text-hermes-text"
+                // la signature du rail (audit design §2.2). Le survol
+                // gris ne s'applique qu'aux entrées au repos : survolée,
+                // l'entrée active garde sa teinte (290).
+                active
+                  ? "bg-hermes-soft font-semibold text-hermes-text"
+                  : "hover:bg-muted hover:text-foreground"
               )}
             >
               <Icon className="size-[14px] flex-none" strokeWidth={2} />
