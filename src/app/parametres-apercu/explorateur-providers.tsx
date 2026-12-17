@@ -1431,6 +1431,20 @@ function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFic
     });
   }
 
+  // La question se demande SEULE sur sa ligne, comme le retrait d'une clé : à côté du
+  // libellé, elle se serrait à un mot par ligne en étroit (375 px).
+  if (demande) {
+    return (
+      <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+        <Confirmation
+          message={`Retirer le compte « ${compte.libelle} » ?`}
+          libelle="Retirer"
+          surAnnulation={() => setDemande(false)}
+          surConfirmation={retirer}
+        />
+      </li>
+    );
+  }
   return (
     <Ligne nom={compte.libelle}>
       <span
@@ -1438,23 +1452,12 @@ function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFic
       >
         {vue.mots}
       </span>
-      {demande ? (
-        <Confirmation
-          message={`Retirer le compte « ${compte.libelle} » ?`}
-          libelle="Retirer"
-          surAnnulation={() => setDemande(false)}
-          surConfirmation={retirer}
-        />
-      ) : (
-        <>
-          <Button variant="outline" size="sm" disabled={geste.enCours} onClick={reconnecter}>
-            Reconnecter
-          </Button>
-          <Button variant="outline" size="sm" disabled={geste.enCours} onClick={() => setDemande(true)}>
-            Retirer
-          </Button>
-        </>
-      )}
+      <Button variant="outline" size="sm" disabled={geste.enCours} onClick={reconnecter}>
+        Reconnecter
+      </Button>
+      <Button variant="outline" size="sm" disabled={geste.enCours} onClick={() => setDemande(true)}>
+        Retirer
+      </Button>
     </Ligne>
   );
 }
