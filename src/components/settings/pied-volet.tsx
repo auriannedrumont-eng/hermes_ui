@@ -22,11 +22,10 @@ export function PiedVolet({
       {isLocal ? (
         <div className="group relative flex min-w-0 cursor-help items-center gap-2 text-[11px] text-muted-foreground">
           <span className="size-[7px] flex-none rounded-full bg-muted-foreground/50" />
-          <span className="truncate">Hermes est éteint</span>
+          <span className="truncate">Hermes is off</span>
           <span className="pointer-events-none absolute bottom-full left-0 mb-2 w-max max-w-[260px] rounded-md bg-foreground px-[11px] py-2 text-left text-[11px] leading-relaxed text-background opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-            L&apos;application l&apos;allume toute seule si Hermes est installé ;
-            sinon lancez-le comme d&apos;habitude — la connexion est automatique.
-            Sans lui, aucune réponse n&apos;est envoyée.
+            The app starts it on its own if Hermes is installed; otherwise start it
+            as usual — the connection is automatic. Without it, no response is sent.
           </span>
         </div>
       ) : (
@@ -39,8 +38,8 @@ export function PiedVolet({
       ) : null}
       {pendingEngineCount > 0 ? (
         <span className="ml-auto flex h-6 flex-none items-center gap-1 rounded-full bg-hermes/10 px-2 text-[11px] font-semibold text-hermes-text">
-          {pendingEngineCount} en attente
-          <InfoTip>Modifications moteur pas encore appliquées — pris en compte au prochain redémarrage du moteur.</InfoTip>
+          {pendingEngineCount} pending
+          <InfoTip>Engine changes not applied yet — they take effect on the next engine restart.</InfoTip>
         </span>
       ) : null}
     </div>

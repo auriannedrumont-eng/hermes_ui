@@ -13,10 +13,10 @@ export type Maison = SkillView["provenance"];
 /** Les quatre maisons, dans l'ordre de la grille : leur nom À L'ÉCRAN, ce que dit
  *  la fiche (« Source »), et leur pli de départ sous « Tout ». */
 export const MAISONS = [
-  { cle: "agent", nom: "Mes skills", source: "Mes skills", replie: false },
-  { cle: "external", nom: "Externes", source: "Dossier externe", replie: true },
-  { cle: "hub", nom: "Importé", source: "Importé", replie: true },
-  { cle: "bundled", nom: "Intégrés", source: "Intégré à Hermes", replie: true },
+  { cle: "agent", nom: "My skills", source: "My skills", replie: false },
+  { cle: "external", nom: "External", source: "External folder", replie: true },
+  { cle: "hub", nom: "Imported", source: "Imported", replie: true },
+  { cle: "bundled", nom: "Built-in", source: "Built into Hermes", replie: true },
 ] as const;
 
 export type Affichage = "Toutes" | Maison;
@@ -34,11 +34,11 @@ export const idFicheCatalogue = (identifiant: string) => `skills:catalogue:${ide
 
 /** La ligne du titre : les écrans autour de la grille, chacun une porte. */
 export const LIENS_ECRANS = [
-  { id: ID_CREER, nom: "Créer un skill" },
-  { id: ID_MISES_A_JOUR, nom: "Mises à jour" },
+  { id: ID_CREER, nom: "Create a skill" },
+  { id: ID_MISES_A_JOUR, nom: "Updates" },
   { id: ID_MAINTENANCE, nom: "Maintenance" },
   { id: ID_SOURCES, nom: "Sources" },
-  { id: ID_AVANCE, nom: "Avancé" },
+  { id: ID_AVANCE, nom: "Advanced" },
 ] as const;
 
 /** Une grille de plusieurs dizaines d'objets se parcourt par 50 tuiles : la suite
@@ -48,20 +48,20 @@ export const PAR_PAGE = 50;
 /** Les sujets à l'écran (la table du lot 4 de l'aperçu, §27) — la clé du dossier
  *  ne s'écrit jamais ; une clé inconnue se dit telle quelle. */
 export const NOMS_SUJETS: Record<string, string> = {
-  "software-development": "Développement logiciel",
-  productivity: "Productivité",
-  creative: "Créatif",
-  research: "Recherche",
-  mlops: "IA et modèles",
-  meta: "Agent et skills",
+  "software-development": "Software development",
+  productivity: "Productivity",
+  creative: "Creative",
+  research: "Research",
+  mlops: "AI & models",
+  meta: "Agent & skills",
   github: "GitHub",
-  media: "Médias",
+  media: "Media",
   web: "Web",
-  "note-taking": "Prise de notes",
+  "note-taking": "Note-taking",
 };
 
 /** Le nom d'un sujet ; « Sans sujet » pour un skill qui n'en porte pas. */
-export const nomSujet = (cle: string) => (cle === "" ? "Sans sujet" : (NOMS_SUJETS[cle] ?? cle));
+export const nomSujet = (cle: string) => (cle === "" ? "No topic" : (NOMS_SUJETS[cle] ?? cle));
 
 /** La clé du filtre « Sujet » d'un skill : sa catégorie, vide = sans sujet. */
 export const sujetDe = (skill: SkillView) => skill.category;
@@ -146,7 +146,7 @@ export const compteMaison = (objets: ObjetSkill[], maison: Maison) =>
 /** La provenance d'un skill importé, lue dans son identifiant du catalogue :
  *  « official/<sujet>/<nom> » est officiel, le reste vient de la communauté. */
 export const provenanceDe = (identifiant: string) =>
-  identifiant.startsWith("official/") ? "Officiel" : "Communauté";
+  identifiant.startsWith("official/") ? "Official" : "Community";
 
 export type GroupeObjets = { nom: string; objets: ObjetSkill[] };
 
@@ -161,15 +161,15 @@ export function groupesImportes(
   if (!importes) return undefined;
   const identifiantDe = new Map(importes.map((i) => [i.name, i.identifier]));
   const groupes: GroupeObjets[] = [
-    { nom: "Officiel", objets: [] },
-    { nom: "Communauté", objets: [] },
-    { nom: "Importé", objets: [] },
+    { nom: "Official", objets: [] },
+    { nom: "Community", objets: [] },
+    { nom: "Imported", objets: [] },
   ];
   for (const objet of objets) {
     const identifiant = identifiantDe.get(objet.nom);
     if (!identifiant) {
       groupes[2].objets.push(objet);
-    } else if (provenanceDe(identifiant) === "Officiel") {
+    } else if (provenanceDe(identifiant) === "Official") {
       groupes[0].objets.push(objet);
     } else {
       groupes[1].objets.push(objet);
@@ -184,7 +184,7 @@ export function sourceDe(skill: SkillView, importes: SkillHubInstalled[] | null)
   const maison = MAISONS.find((m) => m.cle === skill.provenance);
   if (skill.provenance !== "hub") return maison?.source ?? skill.provenance;
   const importe = importes?.find((i) => i.name === skill.name);
-  return importe ? `Importé — ${provenanceDe(importe.identifier)}` : "Importé";
+  return importe ? `Imported — ${provenanceDe(importe.identifier)}` : "Imported";
 }
 
 /** Le titre d'un écran ouvert ; null pour un écran que la grille ne connaît plus
@@ -211,11 +211,11 @@ export type SkillOverviewLite = { name: string };
 
 const TITRES: Record<string, string> = {
   [ID_UPLOAD]: "Upload",
-  [ID_CREER]: "Créer un skill",
-  [ID_MISES_A_JOUR]: "Mises à jour",
+  [ID_CREER]: "Create a skill",
+  [ID_MISES_A_JOUR]: "Updates",
   [ID_MAINTENANCE]: "Maintenance",
   [ID_SOURCES]: "Sources",
-  [ID_AVANCE]: "Avancé",
+  [ID_AVANCE]: "Advanced",
 };
 
 /** Le texte de départ d'un skill créé ici : son frontmatter (nom, description) puis
@@ -223,7 +223,7 @@ const TITRES: Record<string, string> = {
  *  mise entre guillemets JSON (une chaîne JSON est un scalaire YAML valide) :
  *  une phrase qui porte « : » ou « # » ne casse pas le frontmatter. */
 export function brouillonDeSkill(nom: string, description: string, corps: string): string {
-  const texte = corps.trim() || description || "À décrire.";
+  const texte = corps.trim() || description || "To be described.";
   return [
     "---",
     `name: ${nom}`,
@@ -244,12 +244,12 @@ export const NOM_VALIDE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 /** Le compte d'une date de dernier passage en mots simples (« il y a 3 jours »),
  *  null = jamais. */
 export function depuisDate(iso: string | null): string {
-  if (!iso) return "jamais";
+  if (!iso) return "never";
   const quand = new Date(iso);
-  if (Number.isNaN(quand.getTime())) return "jamais";
+  if (Number.isNaN(quand.getTime())) return "never";
   const heures = Math.max(0, Math.floor((Date.now() - quand.getTime()) / 3_600_000));
-  if (heures < 1) return "à l'instant";
-  if (heures < 24) return `il y a ${heures} h`;
+  if (heures < 1) return "just now";
+  if (heures < 24) return `${heures} hour${heures > 1 ? "s" : ""} ago`;
   const jours = Math.round(heures / 24);
-  return `il y a ${jours} jour${jours > 1 ? "s" : ""}`;
+  return `${jours} day${jours > 1 ? "s" : ""} ago`;
 }

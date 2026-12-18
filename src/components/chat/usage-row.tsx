@@ -85,7 +85,7 @@ export const UsageRow = memo(function UsageRow({ message }: { message: ChatMessa
                 ? `${formatUsd(cost!)} (facturé par le fournisseur)`
                 : costBasis === "estimé"
                   ? `≈ ${formatUsd(cost!)} (selon vos tarifs)`
-                  : "tarifs non renseignés — Paramètres → Modèles"}
+                  : "tarifs non renseignés — Settings → Models"}
             </span>
           </div>
         </div>

@@ -64,7 +64,7 @@ export function ModelChoiceList({
   value,
   provider,
   onPick,
-  noneLabel = "Modèle de la conversation",
+  noneLabel = "Main model",
 }: {
   models: ModelOption[];
   /** Modèle actuellement choisi (null = l'option « sans choix »). */
@@ -79,7 +79,7 @@ export function ModelChoiceList({
   const engines = engineModels(models);
   const webs = webchatModels(models);
   return (
-    <div role="listbox" aria-label="Choix du modèle">
+    <div role="listbox" aria-label="Model choice">
       <Option selected={!value} onClick={() => onPick(null)}>
         <span className="font-semibold">{noneLabel}</span>
       </Option>
@@ -95,7 +95,7 @@ export function ModelChoiceList({
       {webs.length ? (
         <>
           <div className="px-2 pb-0.5 pt-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Chats IA web — pilotage navigateur
+            Web AI chats — browser automation
           </div>
           {webs.map((m) => (
             <Option key={m.id} selected={value === m.id} onClick={() => onPick(m.id)}>
@@ -103,10 +103,10 @@ export function ModelChoiceList({
             </Option>
           ))}
           <p className="px-2 pb-1 pt-1 text-[11px] leading-snug text-muted-foreground">
-            Hermes ouvre le site dans son navigateur de pilotage et y pose le
-            message — texte ou fichiers, le site répond selon la demande et
-            Hermes ramène le résultat d&apos;un bloc, les tours s&apos;enchaînent
-            l&apos;un après l&apos;autre.
+            Hermes opens the site in its automation browser and posts the
+            message there — text or files; the site answers the request and
+            Hermes brings back the result in one block, turns following one
+            another.
           </p>
         </>
       ) : null}

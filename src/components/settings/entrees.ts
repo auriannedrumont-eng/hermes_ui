@@ -16,10 +16,10 @@ import {
 } from "lucide-react";
 
 export const SECTIONS = [
-  { id: "interface", icon: Monitor, label: "Interface" },
-  { id: "modeles", icon: Cpu, label: "Modèles" },
+  { id: "interface", icon: Monitor, label: "General" },
+  { id: "modeles", icon: Cpu, label: "Models" },
   // Lot 5 (audit) : deux entrées ne portent jamais la même icône.
-  { id: "modes", icon: MessagesSquare, label: "Modes de chat" },
+  { id: "modes", icon: MessagesSquare, label: "Chat modes" },
   // Page entière (DESIGN-EPURE §30) : un navigateur de plusieurs centaines
   // d'objets prend l'écran. « Fournisseurs » et « Clés de services » n'y
   // font qu'une entrée, « Providers », comme dans l'aperçu. Les chats du web
@@ -27,14 +27,14 @@ export const SECTIONS = [
   // une action, un seul endroit.
   { id: "skills", icon: FileText, label: "Skills", page: true },
   { id: "providers", icon: Server, label: "Providers", page: true },
-  { id: "outils", icon: Wrench, label: "Outils & extensions" },
+  { id: "outils", icon: Wrench, label: "Tools & extensions" },
   { id: "hermes", icon: Sparkle, label: "Hermes" },
-  { id: "profils", icon: UserRound, label: "Profils" },
-  { id: "systeme", icon: Settings2, label: "Système" },
+  { id: "profils", icon: UserRound, label: "Profiles" },
+  { id: "systeme", icon: Settings2, label: "System" },
   // v0.3.0 : la gestion de l'espace disque déménage des Paramètres vers
   // une page dédiée « Stockage » — entrée au MÊME niveau que Système
   // (spec §2.1 : une page dédiée appelle une entrée dédiée, pas un sous-onglet).
-  { id: "stockage", icon: Archive, label: "Stockage" },
+  { id: "stockage", icon: Archive, label: "Storage" },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];

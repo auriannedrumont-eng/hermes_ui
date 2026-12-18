@@ -26,17 +26,17 @@ export type ObjetCompte = Extract<ObjetGrille, { sorte: "compte" }>;
 
 /** L'état d'une cible d'opération en mots (le vocabulaire du moteur). */
 const MOTS_CIBLE: Record<string, string> = {
-  pending: "En préparation",
-  initiated: "En attente d'autorisation",
-  connected: "Connecté",
-  skipped: "Ignoré",
-  failed: "Échec",
-  expired: "Autorisation expirée",
-  not_connected: "Non connecté",
+  pending: "Preparing",
+  initiated: "Waiting for authorization",
+  connected: "Connected",
+  skipped: "Skipped",
+  failed: "Failed",
+  expired: "Authorization expired",
+  not_connected: "Not connected",
 };
 
 const motsCible = (cible: CompteCible) =>
-  cible.resolved ? "Connecté" : (MOTS_CIBLE[cible.state] ?? (cible.state || "…"));
+  cible.resolved ? "Connected" : (MOTS_CIBLE[cible.state] ?? (cible.state || "…"));
 
 /** Ouvre le lien d'autorisation rendu par le moteur (lien du portail, jamais
  *  un secret) dans un onglet ; sans lien, ne fait rien. */
@@ -97,7 +97,7 @@ function LienAutorisation({ cible }: { cible: CompteCible | null }) {
       rel="noopener noreferrer"
       className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
     >
-      Ouvrir l'autorisation
+      Open the authorization window
       <ExternalLink aria-hidden="true" className="size-3.5" />
     </a>
   );
@@ -131,7 +131,7 @@ function LigneCompte({
     const res = await api.reconnecter(compte.connector, compte.connectionId);
     setEnCours(false);
     if ("error" in res) {
-      dire(`Reconnexion refusée — ${res.error}`);
+      dire(`Reconnection refused — ${res.error}`);
       return;
     }
     ouvrirLien(res.connexion.targets.find((cible) => cible.name === compte.connector)?.connectUrl);
@@ -142,7 +142,7 @@ function LigneCompte({
     const res = await api.retirer(compte.connectionId);
     setEnCours(false);
     setDemande(false);
-    dire("ok" in res ? `Compte « ${nom} » retiré.` : `Retrait refusé — ${res.error}`);
+    dire("ok" in res ? `Account "${nom}" removed.` : `Remove refused — ${res.error}`);
   }
 
   return (
@@ -150,18 +150,18 @@ function LigneCompte({
       <span className={`shrink-0 text-[12.5px] ${teinteEtat(compte)}`}>{etat}</span>
       {demande ? (
         <Confirmation
-          message={`Retirer le compte « ${nom} » ?`}
-          libelle="Retirer"
+          message={`Remove account "${nom}"?`}
+          libelle="Remove"
           surAnnulation={() => setDemande(false)}
           surConfirmation={() => void retirer()}
         />
       ) : (
         <>
           <Button variant="outline" size="sm" disabled={enCours} onClick={() => void reconnecter()}>
-            Reconnecter
+            Reconnect
           </Button>
           <Button variant="outline" size="sm" disabled={enCours} onClick={() => setDemande(true)}>
-            Retirer
+            Remove
           </Button>
         </>
       )}
@@ -187,7 +187,7 @@ function BlocConnexion({
   surConnecter: () => void;
 }) {
   if (cible?.resolved) {
-    return <p className="text-sm text-muted-foreground">Connecté — le moteur voit ce compte.</p>;
+    return <p className="text-sm text-muted-foreground">Connected — the engine sees this account.</p>;
   }
   if (cible) {
     const echec = cible.state === "failed" || cible.state === "expired";
@@ -204,7 +204,7 @@ function BlocConnexion({
         {(regle || echec) && (
           <div>
             <Button variant="outline" size="sm" disabled={enCours} onClick={surConnecter}>
-              Réessayer
+              Try again
             </Button>
           </div>
         )}
@@ -214,9 +214,9 @@ function BlocConnexion({
   }
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Ce connecteur n'est pas connecté.</p>
+      <p className="text-sm text-muted-foreground">This connector isn't connected.</p>
       <Button variant="default" size="sm" disabled={enCours} onClick={surConnecter}>
-        {enCours ? "Ouverture…" : "Connecter"}
+        {enCours ? "Opening…" : "Connect"}
       </Button>
       {refus && <p className="text-[12.5px] text-destructive">{refus}</p>}
     </div>
@@ -253,22 +253,22 @@ export function FicheCompte({
   return (
     <div className="max-w-[760px]">
       <p className="text-sm leading-relaxed text-muted-foreground">
-        {objet.connecteur.description || "Aucune description au catalogue."}
+        {objet.connecteur.description || "No description in the catalog."}
       </p>
-      <Section libelle="Connecteur">
+      <Section libelle="Connector">
         <ul>
-          <Ligne nom="Catégorie">
-            <span className="text-muted-foreground">{objet.connecteur.category || "Sans catégorie"}</span>
+          <Ligne nom="Category">
+            <span className="text-muted-foreground">{objet.connecteur.category || "Other"}</span>
           </Ligne>
-          <Ligne nom="État">
+          <Ligne nom="Status">
             <span className={objet.exception ? COULEUR_EXCEPTION[objet.exception] : "text-muted-foreground"}>
-              {objet.mots || "Non connecté"}
+              {objet.mots || "Not connected"}
             </span>
           </Ligne>
         </ul>
       </Section>
       {objet.comptes.length > 0 && (
-        <Section libelle={`Comptes connectés (${objet.comptes.length})`}>
+        <Section libelle={`Connected accounts (${objet.comptes.length})`}>
           <ul>
             {objet.comptes.map((compte) => (
               <LigneCompte key={compte.connectionId} compte={compte} api={api} dire={dire} />
@@ -276,7 +276,7 @@ export function FicheCompte({
           </ul>
         </Section>
       )}
-      <Section libelle="Connexion">
+      <Section libelle="Connection">
         <BlocConnexion cible={cible} regle={regle} enCours={enCours} refus={refus} surConnecter={() => void connecter()} />
       </Section>
     </div>

@@ -138,7 +138,7 @@ async function enregistrerTout(
 ): Promise<string> {
   const { settingsLoaded, setSaving, setDrafts, setStatus } = deps;
   if (!settingsLoaded) {
-    return "La configuration n'a pas pu être lue côté service — enregistrement bloqué pour ne pas écraser les vraies valeurs par des défauts.";
+    return "The configuration couldn't be read from the service — saving is blocked so defaults don't overwrite the real values.";
   }
   setSaving(true);
   const portClamp = Math.min(65535, Math.max(1024, Math.round(Number(valeurs.port) || 0)));
@@ -163,8 +163,8 @@ async function enregistrerTout(
   setSaving(false);
   relireStatutWebchat(setStatus);
   return failed.length === 0
-    ? "Pilotes du navigateur enregistrés — pris en compte au prochain tour."
-    : `Échec de l'enregistrement pour ${failed.length} réglage(s) sur ${targets.length} — les autres sont enregistrés.`;
+    ? "Browser settings saved — takes effect in the next turn."
+    : `Couldn't save ${failed.length} of ${targets.length} settings — the others are saved.`;
 }
 
 /** Ouvre le navigateur de pilotage, sur un site donné ou seul. Le chien de
@@ -177,13 +177,13 @@ async function ouvrirNavigateur(
     site: site ?? undefined,
   });
   relireStatutWebchat(setStatus);
-  if (res === null) return "Le service n'a pas répondu (8 s) — navigateur non lancé.";
+  if (res === null) return "The service didn't respond (8 s) — browser not started.";
   if (res.ok) {
     return res.pid
-      ? "Navigateur de pilotage lancé — connectez-vous aux sites à la main, une seule fois."
-      : "Navigateur de pilotage déjà lancé — connectez-vous aux sites à la main.";
+      ? "Automation browser started — sign in to the sites by hand, once."
+      : "Automation browser already running — sign in to the sites by hand.";
   }
-  return res.error ?? "Ouverture impossible.";
+  return res.error ?? "Couldn't open the browser.";
 }
 
 async function fermerNavigateur(
@@ -191,8 +191,8 @@ async function fermerNavigateur(
 ): Promise<string> {
   const res = await emitAck<{ ok?: boolean; closed?: boolean }>("webchat:close", undefined);
   relireStatutWebchat(setStatus);
-  if (res === null) return "Le service n'a pas répondu — l'état du navigateur est incertain.";
-  return res.closed ? "Navigateur de pilotage fermé." : "Le navigateur de pilotage n'était pas lancé.";
+  if (res === null) return "The service didn't respond — the browser state is unknown.";
+  return res.closed ? "Automation browser closed." : "The automation browser wasn't running.";
 }
 
 export function useWebchat() {

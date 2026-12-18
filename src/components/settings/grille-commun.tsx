@@ -66,7 +66,7 @@ export function Confirmation({
     <>
       <span className="min-w-0 flex-1 text-[12.5px]">{message}</span>
       <Button variant="outline" size="sm" onClick={surAnnulation}>
-        Annuler
+        Cancel
       </Button>
       <Button
         variant="outline"
@@ -142,7 +142,7 @@ export function GrilleSquelette({ nombre = 8 }: { nombre?: number }) {
 
 /** Le bandeau du moteur éteint : une ligne, sans action — l'application
  *  relance le moteur elle-même, et son état se lit au pied. */
-export const BANDEAU_MOTEUR = "Hermes est éteint — le test des clés attend son retour.";
+export const BANDEAU_MOTEUR = "Hermes is off — key testing waits for it to come back.";
 
 export function BandeauEtat({ children }: { children: ReactNode }) {
   return (
@@ -160,7 +160,7 @@ export function ErreurListe({ message, surReessai }: { message: string; surReess
       <AlertDescription>
         <p>{message}</p>
         <Button variant="outline" size="sm" className="mt-1" onClick={surReessai}>
-          Réessayer
+          Try again
         </Button>
       </AlertDescription>
     </Alert>
@@ -267,7 +267,7 @@ function SectionGrille({ section, titres }: { section: SectionTuiles; titres: bo
       {!plie && <CorpsSection section={section} />}
       {!plie && reste > 0 && (
         <Button variant="outline" size="sm" className="mt-4" onClick={section.surPlus}>
-          Afficher plus
+          Show more
           <span className="tabular-nums text-muted-foreground">({reste})</span>
         </Button>
       )}

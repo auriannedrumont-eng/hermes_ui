@@ -23,7 +23,7 @@ const OUVERTURE = 60_000;
 const PAS_SUIVI_MS = 2_000;
 /** Au-delà, l'opération du moteur a expiré (échéance 600 s) : on arrête de lire. */
 const SUIVI_MAX_MS = 12 * 60_000;
-const SILENCE_SERVICE = "Le service n'a pas répondu.";
+const SILENCE_SERVICE = "The service didn't respond.";
 
 /** Le retour de « Connecter » / « Reconnecter » : l'opération ouverte, ou le refus. */
 export type RetourConnexion = { connexion: CompteConnexion } | { error: string };

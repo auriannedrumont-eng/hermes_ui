@@ -37,35 +37,35 @@ export function AddAnything({
     // ou restait « Recherche… » pour toujours si la socket était coupée.
     if (res === null) {
       toast({
-        title: "Ajout impossible",
+        title: "Add failed",
         description:
-          "Le service n'a pas répondu (8 s) — l'installation n'a peut-être pas abouti, réessayez une fois la connexion rétablie.",
+          "The service didn't respond (8 s) — the install may not have finished, try again once the connection is back.",
         variant: "destructive",
       });
       return;
     }
     if (res.error) {
-      toast({ title: "Ajout impossible", description: res.error, variant: "destructive" });
+      toast({ title: "Add failed", description: res.error, variant: "destructive" });
       return;
     }
     setValue("");
     if (res.what === "repo" && res.extension) {
       toast({
-        title: `${res.extension.name} installé`,
-        description: `Dépôt ${res.extension.source} — pris en compte au prochain redémarrage.`,
+        title: `${res.extension.name} installed`,
+        description: `Repository ${res.extension.source} — takes effect on the next restart.`,
       });
     } else if (res.what === "mcp") {
       toast({
-        title: "Serveur ajouté",
-        description: "Activé au prochain redémarrage — les sessions en cours seront prévenues.",
+        title: "Server added",
+        description: "Enabled on the next restart — current sessions will be notified.",
       });
     } else if (res.what === "provider" && res.provider) {
       toast({
-        title: `${res.provider.name} ajouté`,
+        title: `${res.provider.name} added`,
         description:
           res.provider.kind === "service"
-            ? "Sa fiche vous attend dans « Providers » — sa clé d'API s'ajoute là, si le service en demande une."
-            : "Sa fiche vous attend dans « Providers » — sa clé s'ajoute là.",
+            ? "Its screen is waiting in \"Providers\" — add its API key there, if the service asks for one."
+            : "Its screen is waiting in \"Providers\" — add its key there.",
       });
     }
   };
@@ -82,8 +82,8 @@ export function AddAnything({
               void install();
             }
           }}
-          placeholder="Nom (ex. tavily) ou adresse (github.com/…, https://…)"
-          aria-label="Nom ou adresse du service, du serveur ou du dépôt à ajouter"
+          placeholder="Name (e.g. tavily) or address (github.com/…, https://…)"
+          aria-label="Name or address of the service, server or repository to add"
           autoFocus={autoFocus}
           spellCheck={false}
           className="h-9 min-w-[200px] flex-1 rounded-md border border-border bg-background px-3 text-[12.5px] outline-none placeholder:text-muted-foreground/60 focus-visible:border-hermes"
@@ -96,7 +96,7 @@ export function AddAnything({
           className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-hermes-strong px-3.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-hermes disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? <Loader2 className="size-[12px] animate-spin" strokeWidth={2} /> : null}
-          {busy ? "Recherche…" : "Ajouter"}
+          {busy ? "Searching…" : "Add"}
         </Button>
       </div>
       {hint ? (

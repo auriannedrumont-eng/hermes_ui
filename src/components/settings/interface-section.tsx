@@ -38,9 +38,9 @@ import type { Project } from "@/lib/chat-types";
 
 // ── Libellés FR des valeurs brutes du registre (présentation seule) ──
 const SORT_LABELS: Record<string, string> = {
-  updated: "Récents",
-  created: "Création",
-  title: "Nom",
+  updated: "Recent",
+  created: "Created",
+  title: "Name",
 };
 
 // Clé serveur du verrou « première conversation rangée » (2026-11-25) :
@@ -116,11 +116,11 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
       );
       if (res?.ok) {
         setDefaultProjectId(value);
-        toast({ title: "Dossier par défaut enregistré" });
+        toast({ title: "Default folder saved" });
       } else {
         toast({
-          title: "Réglage non enregistré",
-          description: res?.error ?? "Le service a refusé la valeur.",
+          title: "Setting not saved",
+          description: res?.error ?? "The service rejected the value.",
           variant: "destructive",
         });
       }
@@ -133,8 +133,8 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
   const write = (key: string, value: unknown) => {
     if (!writeClientSetting(key, value)) {
       toast({
-        title: "Réglage non enregistré",
-        description: "Le stockage local est indisponible (navigation privée, quota atteint).",
+        title: "Setting not saved",
+        description: "Local storage is unavailable (private browsing, quota reached).",
         variant: "destructive",
       });
     }
@@ -151,21 +151,21 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
 
   return (
     <section>
-      <h1 className="text-[19px] font-bold tracking-tight">Interface</h1>
+      <h1 className="text-[19px] font-bold tracking-tight">General</h1>
       <p className="mt-1 mb-5 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
-        Le confort de cette interface — appliqué dès le clic.
+        How this interface feels — applied as soon as you click.
       </p>
 
       <SettingRow
-        label="Thème"
-        description="L'apparence de l'interface, claire ou sombre."
+        label="Theme"
+        description="The look of the interface, light or dark."
       >
         <Segmented
-          ariaLabel="Thème"
+          ariaLabel="Theme"
           options={[
-            { value: "system", label: "Système" },
-            { value: "light", label: "Clair" },
-            { value: "dark", label: "Sombre" },
+            { value: "system", label: "System" },
+            { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
           ]}
           value={theme ?? "system"}
           onChange={setTheme}
@@ -174,11 +174,11 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
 
       <SettingRow
         label={getSettingDef("fork.ui.sidebar.width")!.label}
-        description="La colonne des conversations, à gauche de l'écran."
+        description="The conversations column, on the left of the screen."
       >
         <div className="flex w-[196px] flex-none items-center gap-2.5">
           <Slider
-            aria-label="Largeur de la colonne"
+            aria-label="Column width"
             // Bornes ALIGNÉES sur page.tsx (revue 95) : le curseur s'arrêtait
             // à 30 % pendant que l'application autorisait 34 % — l'étiquette
             // affichait une valeur hors bornes que le curseur ne pouvait
@@ -192,24 +192,24 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
             className="flex-1"
           />
           <span className="w-[38px] flex-none text-right text-[11px] font-semibold tabular-nums text-hermes-text">
-            {Math.round(Math.min(34, Math.max(12, values.width ?? 19)))} %
+            {Math.round(Math.min(34, Math.max(12, values.width ?? 19)))}%
           </span>
         </div>
       </SettingRow>
 
       <SettingRow
-        label="Ordre des conversations"
-        description="À l'intérieur de chaque projet — les plus récentes d'abord, par création ou par nom."
+        label="Conversation order"
+        description="Within each project — most recent first, by creation date or by name."
       >
         <Select
           value={values.sort}
           onValueChange={(v) => write("fork.projects.sort", v)}
         >
           <SelectTrigger
-            aria-label="Ordre des conversations dans un projet"
+            aria-label="Conversation order within a project"
             className="h-8 w-[150px] max-w-full rounded-md bg-background px-[11px] text-[12.5px] font-medium hover:border-hermes focus-visible:ring-hermes/50"
           >
-            <SelectValue placeholder="Récents" />
+            <SelectValue placeholder="Recent" />
           </SelectTrigger>
           <SelectContent>
             {(getSettingDef("fork.projects.sort")!.options ?? []).map((v) => (
@@ -222,11 +222,11 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
       </SettingRow>
 
       <SettingRow
-        label="Dossier des premières conversations"
+        label="Folder for first conversations"
         description={
           projects.length === 0
-            ? "Aucun dossier n'existe — créez-en un dans la sidebar (📁↓) pour pouvoir démarrer une première conversation."
-            : "La toute première conversation naît dans ce dossier ; les suivantes restent libres. Tant qu'aucun dossier n'est choisi, la première conversation est bloquée."
+            ? "No folder exists yet — create one in the sidebar (📁↓) to start a first conversation."
+            : "The very first conversation starts in this folder; the ones after it stay free. Until a folder is chosen, the first conversation is blocked."
         }
       >
         <Select
@@ -235,12 +235,12 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
           disabled={projects.length === 0}
         >
           <SelectTrigger
-            aria-label="Dossier des premières conversations"
+            aria-label="Folder for first conversations"
             className="h-8 w-[190px] max-w-full rounded-md bg-background px-[11px] text-[12.5px] font-medium hover:border-hermes focus-visible:ring-hermes/50"
           >
             <SelectValue
               placeholder={
-                defaultProjectId === null ? "…" : "À définir (obligatoire)"
+                defaultProjectId === null ? "…" : "To set (required)"
               }
             />
           </SelectTrigger>
@@ -256,10 +256,10 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
 
       <SettingRow
         label={getSettingDef("fork.context.gauge")!.label}
-        description="Affiche, autour du bouton d'envoi, la place restante dans la conversation."
+        description="Shows the remaining space in the conversation around the send button."
       >
         <Switch
-          aria-label="Jauge de contexte"
+          aria-label="Context gauge"
           checked={values.gauge !== false}
           onCheckedChange={(on) => write("fork.context.gauge", on)}
         />
@@ -267,10 +267,10 @@ export function InterfacePane({ projects }: { projects: Project[] }) {
 
       <SettingRow
         label={getSettingDef("fork.ui.showReasoning")!.label}
-        description="Montre le cheminement du modèle avant chaque réponse."
+        description="Shows the model's reasoning before each response."
       >
         <Switch
-          aria-label="Afficher le raisonnement"
+          aria-label="Show reasoning"
           checked={values.showReasoning !== false}
           onCheckedChange={(on) => write("fork.ui.showReasoning", on)}
         />

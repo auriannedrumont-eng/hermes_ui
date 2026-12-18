@@ -76,11 +76,11 @@ export interface AgentMotorCardProps {
   ) => Promise<{ ok: boolean; error?: string }>;
 }
 
-const hf = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
-const df = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const hf = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit" });
+const df = new Intl.DateTimeFormat("en-US", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-const JALONS_MAJ = ["Demande envoyée", "Sauvegarde", "Mise à jour", "Contrôle"];
-const JALONS_RETOUR = ["Demande envoyée", "Arrêt", "Retour aux fichiers", "Contrôle"];
+const JALONS_MAJ = ["Request sent", "Backup", "Update", "Check"];
+const JALONS_RETOUR = ["Request sent", "Stop", "Restore files", "Check"];
 
 // ── Découpage en sous-cartes feuilles (chantier UI 2026-11-25) ─────────
 // La carte (CC 179 au crapper) est démontée en trois feuilles appelées
@@ -203,12 +203,12 @@ function messageDiagnostic(pbDetecte: boolean, control: MotorControl | null, pre
   /** Message à transmettre (copier-coller) si le contrôle échoue. */
   const messageATransmettre = pbDetecte
     ? [
-        "Message préparé pour la personne qui adapte l'interface :",
-        `— moteur Hermes : ${control?.versionLue ?? "?"} (mise à jour récente vue par l'interface)`,
-        `— liaison gateway : ${control?.liaison === "ok" ? "fonctionne" : "en échec"}`,
-        `— liste des modèles : ${control?.modeles === "ok" ? "fonctionne" : "en échec"}`,
-        `— détail : ${control?.detail ?? "-"}`,
-        previous ? `— retour arrière vers ${previous} : disponible` : "-",
+        "Message drafted for the person who maintains the interface:",
+        `— Hermes engine: ${control?.versionLue ?? "?"} (recent update seen by the interface)`,
+        `— gateway link: ${control?.liaison === "ok" ? "working" : "failing"}`,
+        `— model list: ${control?.modeles === "ok" ? "working" : "failing"}`,
+        `— detail: ${control?.detail ?? "-"}`,
+        previous ? `— rollback to ${previous}: available` : "-",
       ].join("\n")
     : "";
 
@@ -230,8 +230,8 @@ function useCopieMessage(messageATransmettre: string) {
       // Lot audit : échec de copie = retour visible, plus un clic mort.
       setCopied(false);
       toast({
-        title: "Copie impossible",
-        description: "Sélectionnez le texte du message et copiez-le à la main.",
+        title: "Couldn't copy",
+        description: "Select the message text and copy it by hand.",
         variant: "destructive",
       });
     }
@@ -257,8 +257,8 @@ function useFilOperation(op: MotorOp, log: string | null) {
     if (!l.heure) return null;
     const age = Math.max(1, Math.round((tick - heureVersMs(l.heure)) / 1000));
     // Lot audit : format FR — plus de « il y a 600 s » au bout d'une minute.
-    if (age < 60) return `il y a ${age} s`;
-    return `il y a ${Math.floor(age / 60)} min`;
+    if (age < 60) return `${age} s ago`;
+    return `${Math.floor(age / 60)} min ago`;
   };
 
   return { verdict, fil, jalonCourant, ageLigne };
@@ -287,7 +287,7 @@ function ApercuNotes(props: { release: AgentRelease | null; op: MotorOp }) {
                 role="alert"
               >
                 <span aria-hidden>⚠</span>
-                <span>Cette version touche la liaison avec l&apos;application — un contrôle automatique suivra la mise à jour.</span>
+                <span>This version touches the link with the app — an automatic check will follow the update.</span>
               </p>
             ) : null}
             {notesApercu.length > 0 ? (
@@ -296,7 +296,7 @@ function ApercuNotes(props: { release: AgentRelease | null; op: MotorOp }) {
               // liste complète (notesOpen) : texte déplié invisible.
               <div className={`rounded-lg border border-border px-3 py-2.5 text-[12.5px] text-muted-foreground ${notesOpen ? "" : "max-h-[132px] overflow-hidden"}`}>
                 <p className="mb-1.5 text-[12.5px] font-semibold text-foreground">
-                  Ce qui change dans {release.name ?? release.tag}
+                  What's new in {release.name ?? release.tag}
                 </p>
                 {notesApercu.map((l, i) => (
                   <p key={i} className="mb-1 truncate">· {l}</p>
@@ -310,7 +310,7 @@ function ApercuNotes(props: { release: AgentRelease | null; op: MotorOp }) {
                         onClick={() => setNotesOpen((v) => !v)}
                         className="h-auto px-0 py-0 text-[12.5px] font-semibold text-hermes-text hover:underline"
                       >
-                        {notesOpen ? "Réduire la liste" : `Toute la liste (+${notesReste})`}
+                        {notesOpen ? "Collapse the list" : `Full list (+${notesReste})`}
                       </Button>
                     ) : null}
                     {release.url ? (
@@ -320,7 +320,7 @@ function ApercuNotes(props: { release: AgentRelease | null; op: MotorOp }) {
                         rel="noreferrer"
                         className="h-auto px-0 py-0 text-[12.5px] font-semibold text-hermes-text hover:underline"
                       >
-                        Voir sur GitHub →
+                        View on GitHub →
                       </a>
                     ) : null}
                   </div>
@@ -334,7 +334,7 @@ function ApercuNotes(props: { release: AgentRelease | null; op: MotorOp }) {
                 ) : null}
               </div>
             ) : (
-              <p className="text-[11px] text-muted-foreground">(pas de liste publiée)</p>
+              <p className="text-[11px] text-muted-foreground">(no published list)</p>
             )}
           </div>
         ) : null}
@@ -360,27 +360,27 @@ function ScenarioProbleme(props: {
     <>
         {pbDetecte && !op ? (
           <div className="mt-3 rounded-lg border border-border px-3.5 py-3">
-            <p className="text-[12.5px] font-bold">Deux façons de s&apos;en sortir</p>
+            <p className="text-[12.5px] font-bold">Two ways out</p>
             <p className="mt-0.5 mb-2 text-[12.5px] leading-relaxed text-muted-foreground">
-              La plus simple d&apos;abord — le retour arrière utilise la procédure
-              officielle de Hermes et ne touche à rien d&apos;autre.
+              The simplest first — the rollback uses the
+              official procedure of Hermes and touches nothing else.
             </p>
             {!previous ? (
               <p className="text-[12.5px] text-muted-foreground">
-                (La version d&apos;avant n&apos;est plus en réserve — «&nbsp;Revérifier&nbsp;»
-                pour retenter la liaison.)
+                (The previous version is no longer in reserve — "&nbsp;Check again&nbsp;"
+                to try the connection again.)
               </p>
             ) : null}
             <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-              Si vous préférez décrire le problème à la personne qui maintient
-              l&apos;application&nbsp;:{" "}
+              If you'd rather describe the problem to the person who maintains
+              the app&nbsp;:{" "}
               <Button
                 type="button"
                 variant="link"
                 onClick={() => setDiagOpen((v) => !v)}
                 className="h-auto cursor-pointer px-0 py-0 font-semibold text-hermes-text hover:underline"
               >
-                préparer un message prêt à copier
+                draft a ready-to-copy message
               </Button>.
             </p>
             {diagOpen ? (
@@ -395,7 +395,7 @@ function ScenarioProbleme(props: {
                   className="mt-1.5 inline-flex h-auto cursor-pointer items-center gap-1.5 px-0 py-0 text-[11px] font-semibold text-hermes-text hover:underline"
                 >
                   {copied ? <Check className="size-[13px]" strokeWidth={2.5} /> : <Copy className="size-[13px]" strokeWidth={2.5} />}
-                  {copied ? "Copié" : "Copier le message"}
+                  {copied ? "Copied" : "Copy the message"}
                 </Button>
               </div>
             ) : null}
@@ -469,7 +469,7 @@ function FilLive(props: { op: MotorOp; log: string | null }) {
               </div>
               {!op && verdict === "ok" ? (
                 <p className="mt-2 text-[11px] text-muted-foreground">
-                  Terminé — l&apos;historique ci-dessous garde la trace complète.
+                  Done — the history below keeps the full record.
                 </p>
               ) : null}
             </div>
@@ -578,21 +578,21 @@ async function relierGateway(deps: RepliGatewayDeps) {
                         advToken.trim() || undefined,
                       );
                       if (res.ok) {
-                        toast({ title: "Gateway reliée", description: `Branché sur ${advUrl.trim()}.` });
+                        toast({ title: "Gateway connected", description: `Connected to ${advUrl.trim()}.` });
                         setAdvOpen(false);
                         setAdvUrl("");
                         setAdvToken("");
                       } else {
                         toast({
-                          title: "Branchement refusé",
-                          description: res.error ?? "La gateway n'a pas répondu.",
+                          title: "Connection refused",
+                          description: res.error ?? "The gateway didn't respond.",
                           variant: "destructive",
                         });
                       }
                     } catch (err) {
                       toast({
-                        title: "Branchement refusé",
-                        description: err instanceof Error ? err.message : "Erreur inconnue",
+                        title: "Connection refused",
+                        description: err instanceof Error ? err.message : "Unknown error",
                         variant: "destructive",
                       });
                     } finally {
@@ -615,14 +615,14 @@ async function debrancherGateway(deps: RepliGatewayDeps) {
                       try {
                         const res = await onConnectGateway("");
                         if (res.ok) {
-                          toast({ title: "Gateway débranchée", description: "Retour au défaut automatique (agent local)." });
+                          toast({ title: "Gateway disconnected", description: "Back to the automatic default (local agent)." });
                           setAdvOpen(false);
                           setAdvUrl("");
                           setAdvToken("");
                         } else {
                           toast({
-                            title: "Débranchement refusé",
-                            description: res.error ?? "La gateway n'a pas répondu.",
+                            title: "Disconnect refused",
+                            description: res.error ?? "The gateway didn't respond.",
                             variant: "destructive",
                           });
                         }
@@ -663,12 +663,12 @@ function HistoriqueEtapes({ journal }: { journal: JournalWire[] }) {
         <details className="mt-2 group">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 py-1 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
             <ChevronDown className="size-[11px] transition-transform group-open:rotate-180" strokeWidth={3} />
-            Historique · {journal.length} étape{journal.length > 1 ? "s" : ""}
+            History · {journal.length} step{journal.length > 1 ? "s" : ""}
           </summary>
           <div className="mt-1.5 rounded-[10px] border border-dashed border-border px-4 py-2">
             {journal.length === 0 ? (
               <p className="py-1 text-[12.5px] text-muted-foreground">
-                Rien pour l&apos;instant — l&apos;historique se remplit à la première vérification.
+                Nothing yet — history fills in on the first check.
               </p>
             ) : (
               <>
@@ -679,7 +679,7 @@ function HistoriqueEtapes({ journal }: { journal: JournalWire[] }) {
                     que 8 — le compte est maintenant honnête. */}
                 {journal.length > 8 ? (
                   <p className="pt-1.5 text-[11px] text-muted-foreground">
-                    Les 8 plus récentes sont affichées sur {journal.length}.
+                    Showing the 8 most recent out of {journal.length}.
                   </p>
                 ) : null}
               </>
@@ -743,28 +743,28 @@ function AgentMotorReplis({
                 className={"size-[11px] transition-transform " + (advOpen ? "rotate-180" : "")}
                 strokeWidth={3}
               />
-              Hermes est installé sur un autre poste
+              Hermes is installed on another machine
             </Button>
             {advOpen ? (
               <div className="mt-1.5 rounded-[10px] border border-dashed border-border px-4 py-3.5">
-                <p className="text-[12.5px] font-bold">Le relier à cette application</p>
+                <p className="text-[12.5px] font-bold">Connect it to this app</p>
                 <p className="mb-3 mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">
-                  Si Hermes tourne sur un autre ordinateur que celui-ci, indiquez
-                  ici son adresse et son code d&apos;accès. Rien ne change avant que
-                  vous validiez.
+                  If Hermes runs on a computer other than this one, enter
+                  its address and access code here. Nothing changes until
+                  you confirm.
                 </p>
                 <label className="mt-2.5 block">
-                  <span className="mb-1 block text-[11px] font-semibold text-muted-foreground">Adresse du moteur</span>
+                  <span className="mb-1 block text-[11px] font-semibold text-muted-foreground">Engine address</span>
                   <Input
                     type="text"
                     value={advUrl}
                     onChange={(e) => setAdvUrl(e.target.value)}
-                    placeholder="https://adresse-du-poste"
+                    placeholder="https://machine-address"
                     className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-[12.5px] text-foreground outline-none focus-visible:border-hermes/60"
                   />
                 </label>
                 <label className="mt-2.5 block">
-                  <span className="mb-1 block text-[11px] font-semibold text-muted-foreground">Code d&apos;accès</span>
+                  <span className="mb-1 block text-[11px] font-semibold text-muted-foreground">Access code</span>
                   <Input
                     type="password"
                     value={advToken}
@@ -792,7 +792,7 @@ function AgentMotorReplis({
                   }
                   className="mt-3 h-8 w-full rounded-lg bg-hermes text-[12.5px] font-semibold text-hermes-foreground hover:bg-hermes/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {advBusy ? "Branchement…" : "Relier cette gateway"}
+                  {advBusy ? "Connecting…" : "Connect this gateway"}
                 </Button>
                 {/* Revue P1-P7 : DÉBRANCHEMENT — l'ancien formulaire n'offrait
                     aucun moyen de quitter une gateway distante une fois
@@ -817,7 +817,7 @@ function AgentMotorReplis({
                     }
                     className="mt-2 h-8 w-full rounded-lg border-border text-[12.5px] font-semibold text-muted-foreground hover:text-foreground"
                   >
-                    Débrancher cette gateway
+                    Disconnect this gateway
                   </Button>
                 ) : null}
               </div>
@@ -839,7 +839,7 @@ function AgentMotorReplis({
             onClick={onNavigateStorage}
             className="mt-1 h-auto px-0 py-0 text-[12.5px] font-semibold text-hermes-text hover:underline"
           >
-            Documents générés par Hermes →
+            Documents generated by Hermes →
           </Button>
         ) : null}
     </>
@@ -972,8 +972,8 @@ function useVerifieLabel(state: MotorState | null) {
     const heure = hf.format(d);
     const memeJour = new Date().toDateString() === d.toDateString();
     return memeJour
-      ? `vérifiée aujourd'hui à ${heure}`
-      : `vérifiée le ${df.format(d)}`;
+      ? `checked today at ${heure}`
+      : `checked on ${df.format(d)}`;
   }, [checkedAt]);
   return verifieLabel;
 }
@@ -1008,10 +1008,10 @@ function demanderMiseAJour(deps: {
     demander("agent:update-request", undefined, (res) => {
       setRequesting(false);
       if (res === null) {
-        toast({ title: "Demande non transmise", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
+        toast({ title: "Request not sent", description: "The service didn't respond (8 s).", variant: "destructive" });
       } else if (!res.ok && res.error) {
         // window.alert remplacé par le système de toasts (cohérence volet).
-        toast({ title: "Mise à jour impossible", description: res.error, variant: "destructive" });
+        toast({ title: "Update failed", description: res.error, variant: "destructive" });
       }
       // L'opération vient d'être demandée : son journal est vivant.
       void emitAck<{ exists?: boolean; text?: string; mtimeMs?: number }>(
@@ -1036,9 +1036,9 @@ function demanderRetourArriere(deps: {
     demander("agent:rollback-request", undefined, (res) => {
       setRequesting(false);
       if (res === null) {
-        toast({ title: "Demande non transmise", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
+        toast({ title: "Request not sent", description: "The service didn't respond (8 s).", variant: "destructive" });
       } else if (!res.ok && res.error) {
-        toast({ title: "Retour arrière impossible", description: res.error, variant: "destructive" });
+        toast({ title: "Rollback failed", description: res.error, variant: "destructive" });
       }
       void emitAck<{ exists?: boolean; text?: string; mtimeMs?: number }>(
         "agent:update-log"
@@ -1059,11 +1059,11 @@ function demanderVerification(deps: {
     demander("agent:check-request", undefined, (res) => {
       setChecking(false);
       if (res === null) {
-        toast({ title: "Vérification impossible", description: "Le service n'a pas répondu (8 s).", variant: "destructive" });
+        toast({ title: "Couldn't check for updates", description: "The service didn't respond (8 s).", variant: "destructive" });
       } else if (res.ok) {
-        toast({ title: "Vérification lancée", duration: 2500 });
+        toast({ title: "Check started", duration: 2500 });
       } else if (res.error) {
-        toast({ title: "Vérification impossible", description: res.error, variant: "destructive" });
+        toast({ title: "Couldn't check for updates", description: res.error, variant: "destructive" });
       }
     });
 }
@@ -1111,18 +1111,18 @@ function libelleEtat(deps: LibelleEtatDeps): string {
   const { connected, op, pbDetecte, release, installed } = deps;
   return (
     !connected
-      ? "Reconnexion en cours"
+      ? "Reconnecting"
       : op?.kind === "update"
-        ? "Mise à jour en cours…"
+        ? "Updating…"
         : op?.kind === "rollback"
-          ? "Retour en cours…"
+          ? "Rolling back…"
           : pbDetecte
-            ? "Hermes ne répond plus"
+            ? "Hermes isn't responding"
             : release
-              ? "Mise à jour disponible"
+              ? "Update available"
               : installed
-                ? "À jour"
-                : "Hermes non détecté"
+                ? "Up to date"
+                : "Hermes not detected"
   );
 }
 
@@ -1153,49 +1153,49 @@ function FilEntete({
   return (
             <p className="fil mt-1 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground">
               {!connected ? (
-                <>Le programme Hermes n&apos;est plus joignable. Rien n&apos;est perdu — la reconnexion est automatique.</>
+                <>The Hermes program can't be reached anymore. Nothing is lost — reconnection is automatic.</>
               ) : op?.kind === "update" ? (
-                <>Hermes s&apos;occupe de sa propre mise à jour — le déroulé vit ci-dessous, rien à faire.</>
+                <>Hermes is handling its own update — the steps are below, nothing for you to do.</>
               ) : op?.kind === "rollback" ? (
-                <>Retour vers la version d&apos;avant — procédure officielle de Hermes, déroulé ci-dessous.</>
+                <>Rolling back to the previous version — Hermes's official procedure, steps below.</>
               ) : pbDetecte ? (
                 <>
-                  Depuis la mise à jour, l&apos;application n&apos;arrive plus à joindre Hermes.
-                  <b>Vos conversations et vos documents sont intacts.</b>
+                  Since the update, the app can no longer reach Hermes.
+                  <b>Your conversations and documents are intact.</b>
                 </>
               ) : release ? (
                 <>
-                  Hermes <b>{release.tag}</b> est disponible (vous avez la <b>{installed ?? "version actuelle"}</b>).
-                  La version actuelle est mise de côté avant tout changement&nbsp;: le retour
-                  arrière restera possible.
+                  Hermes <b>{release.tag}</b> is available (you have <b>{installed ?? "current version"}</b>).
+                  The current version is set aside before any change&nbsp;: the rollback
+                  will stay possible.
                 </>
               ) : installed ? (
                 <>
                   Version <b>{installed}</b>{verifieLabel ? `, ${verifieLabel}` : ""}.
                   {previous ? (
                     <>
-                      {" "}La version d&apos;avant (<b>{previous}</b>) reste en réserve&nbsp;:{" "}
+                      {" "}The previous version (<b>{previous}</b>) stays in reserve&nbsp;:{" "}
                       <Button
                         type="button"
                         variant="link"
                         onClick={() => setConfirmOpen(true)}
                         className="h-auto px-0 py-0 font-semibold text-hermes-text underline-offset-2 hover:underline"
                       >
-                        revenir en arrière
-                      </Button> si besoin.
+                        roll back
+                      </Button> if needed.
                     </>
                   ) : null}
                 </>
               ) : (
                 <>
-                  Hermes n&apos;est pas encore installé dans le dossier de l&apos;application —
-                  relancez l&apos;interface : sa copie s&apos;installera toute seule (réseau requis
-                  une fois), puis «&nbsp;Revérifier&nbsp;». Ou <Button
+                  Hermes isn&apos;t installed in the app folder yet —
+                  restart the interface: its copy will install itself (network needed
+                  once), then "&nbsp;Check again&nbsp;". Or <Button
                     type="button"
                     variant="link"
                     onClick={() => setAdvOpen(true)}
                     className="h-auto px-0 py-0 font-semibold text-hermes-text underline-offset-2 hover:underline"
-                  >il est installé sur un autre poste</Button>.
+                  >it's installed on another machine</Button>.
                 </>
               )}
             </p>
@@ -1215,14 +1215,14 @@ function CauseConnue({ connected, op, state }: CauseConnueProps) {
             {connected && !op && state?.gatewayCause ? (
               <>
                 <p className="fil mt-1 text-[12.5px] leading-relaxed text-warning [&_b]:font-semibold">
-                  Cause connue, lue dans le journal d&apos;Hermes&nbsp;: <b>{state.gatewayCause}</b>
+                  Known cause, read in the Hermes log&nbsp;: <b>{state.gatewayCause}</b>
                 </p>
                 {/modulenotfounderror|importerror/i.test(state.gatewayCause) ? (
                   <p className="fil mt-1 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground">
-                    C&apos;est un défaut de dépendances de la copie du dossier&nbsp;: <b>relancez simplement l&apos;application</b> —
-                    son lanceur extrait et installe les dépendances depuis le dépôt du projet (une fois, 10&nbsp;min max, réseau requis),
-                    puis l&apos;agent démarre. La mise à jour proposée ici concerne la CLI installée sur le poste&nbsp;:
-                    elle est sûre (sauvegarde + retour arrière) mais <b>n&apos;y répond pas</b>.
+                    This is a dependency defect in the folder's copy&nbsp;: <b>just restart the app</b> —
+                    its launcher extracts and installs the dependencies from the project repository (once, 10&nbsp;min max, network needed),
+                    then the agent starts. The update offered here concerns the CLI installed on this machine&nbsp;:
+                    it's safe (backup + rollback) but <b>won't fix it</b>.
                   </p>
                 ) : null}
               </>
@@ -1270,7 +1270,7 @@ function ActionsEntete({
                 onClick={() => setConfirmOpen(true)}
                 className="h-8 cursor-pointer rounded-lg bg-hermes-strong px-3.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:opacity-90"
               >
-                Revenir à la version d&apos;avant
+                Roll back to the previous version
               </Button>
             ) : release && !op ? (
               <Button
@@ -1280,7 +1280,7 @@ function ActionsEntete({
                 disabled={requesting}
                 className="h-8 cursor-pointer rounded-lg bg-hermes-strong px-3.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {requesting ? "Demande…" : "Mettre Hermes à jour"}
+                {requesting ? "Requesting…" : "Update Hermes"}
               </Button>
             ) : null}
             {/* v0.5.1 : « Revérifier » de retour quand Hermes n'est pas
@@ -1294,7 +1294,7 @@ function ActionsEntete({
                 disabled={!!op || checking}
                 className="h-8 cursor-pointer rounded-lg border border-border bg-card px-3.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-hermes/60 hover:text-hermes-text disabled:cursor-wait disabled:opacity-40"
               >
-                {checking ? "Vérification…" : "Revérifier"}
+                {checking ? "Checking…" : "Check again"}
               </Button>
             ) : null}
           </div>
@@ -1431,21 +1431,21 @@ export function AgentMotorCard({ connected = true, onNavigateStorage, onConnectG
       <ConfirmDestructiveDialog
         open={confirmOpen && !!previous}
         onOpenChange={setConfirmOpen}
-        title={`Revenir à Hermes ${previous ?? ""} ?`}
+        title={`Roll back to Hermes ${previous ?? ""}?`}
         description={
           <span className="block space-y-2">
             <span className="block">
-              Hermes revient à la version <b>{previous}</b>, celle d&apos;avant la mise à jour. Le problème disparaît.
+              Hermes goes back to version <b>{previous}</b>, the one before the update. The problem goes away.
             </span>
             <span className="block">
-              Vos fichiers, vos conversations et vos réglages <b>ne sont pas touchés</b>.
+              Your files, your conversations and your settings <b>are not touched</b>.
             </span>
             <span className="block">
-              L&apos;interface se re-teste toute seule à la fin (jusqu&apos;à 2&nbsp;minutes). Vous pourrez re-tenter la mise à jour plus tard.
+              The interface re-tests itself at the end (up to 2&nbsp;minutes). You can retry the update later.
             </span>
           </span>
         }
-        confirmLabel={previous ? `Oui, revenir à Hermes ${previous}` : "Confirmer"}
+        confirmLabel={previous ? `Yes, roll back to Hermes ${previous}` : "Confirm"}
         onConfirm={requestRollback}
       />
 

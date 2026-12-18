@@ -101,7 +101,7 @@ async function fetchRemoteRevision(): Promise<string> {
   // renvoyer null. L'ancien null était indistinguable d'un succès sans
   // mise à jour : le catch de refreshUpdateState était mort (jamais
   // atteint) et l'écran affichait « À jour » hors ligne.
-  throw new Error("Dépôt GitHub injoignable (aucune source n'a répondu).");
+  throw new Error("GitHub repository unreachable (no source responded).");
 }
 
 /** Le SHA de la pointe du dépôt est-il DÉJÀ DANS l'historique local ?
@@ -170,7 +170,7 @@ async function refreshUpdateState(): Promise<void> {
     };
   } catch {
     // Hors ligne / dépôt injoignable : erreur honnête, jamais un état figé.
-    updateState = { installed, available: null, checkedAt: null, error: "Dépôt GitHub injoignable." };
+    updateState = { installed, available: null, checkedAt: null, error: "GitHub repository unreachable." };
   }
   try {
     ctx.io.emit("system:update-state", { ...updateState });
@@ -302,26 +302,26 @@ socket.on(
           ? String(payload.value)
           : "";
     if (!key) {
-      repondre(cb, { error: "key requise" });
+      repondre(cb, { error: "Missing key" });
       return;
     }
     // (audit 2026-11-21) Le jeton gateway ne s'écrit QUE via gateway:set
     // (qui valide et notifie le connecteur) — pas en écrivant direct la clé.
     if (key === ctx.GATEWAY_TOKEN_KEY) {
-        repondre(cb, { error: "clé réservée — passer par gateway:set" });
+        repondre(cb, { error: "Reserved key — use gateway:set instead" });
       return;
     }
     // Revue P1-P7 (B7) : l'URL gateway non plus — elle contournerait la
     // validation SSRF de gateway:set (http:// intranet accepté en silence).
     if (key === ctx.GATEWAY_URL_KEY) {
-        repondre(cb, { error: "clé réservée — passer par gateway:set" });
+        repondre(cb, { error: "Reserved key — use gateway:set instead" });
       return;
     }
     // Revue P1-P7 (B7) : liste blanche stricte — settings:set n'est plus
     // une écriture libre de la base (elle permettait d'exécuter un binaire
     // arbitraire via fork.webchat.browserPath puis webchat:open).
     if (!SETTINGS_ALLOWED_KEYS.has(key)) {
-        repondre(cb, { error: "clé non autorisée via settings:set" });
+        repondre(cb, { error: "Key not allowed through settings:set" });
       return;
     }
     // Revue P1-P7 (B7) : bornes des chemins webchat — outDir/profileDir
@@ -329,12 +329,12 @@ socket.on(
     // utilisateur ; browserPath doit être un binaire navigateur connu.
     if (key === "fork.webchat.outDir" || key === "fork.webchat.profileDir") {
       if (!dirSousRacines(value)) {
-          repondre(cb, { error: "chemin refusé — hors du dossier de données ou du dossier utilisateur" });
+          repondre(cb, { error: "Path rejected — outside the data folder or the user folder" });
         return;
       }
     }
     if (key === "fork.webchat.browserPath" && !binaireNavigateur(value)) {
-        repondre(cb, { error: "binaire refusé — chrome, chromium, edge ou brave attendu" });
+        repondre(cb, { error: "Binary rejected — chrome, chromium, edge or brave expected" });
       return;
     }
     ctx.store.setSetting(key, value);
@@ -371,7 +371,7 @@ socket.on(
     };
     const url = typeof payload?.url === "string" ? payload.url.trim() : "";
     if (url && !/^(ws|wss|http|https):\/\//i.test(url)) {
-      done({ ok: false, error: "URL invalide — attendu ws://… ou http(s)://…" });
+      done({ ok: false, error: "Invalid URL — expected ws://… or http(s)://…" });
       return;
     }
     // S-02 (SSRF) : la gateway n'est branchable que sur le poste local ou
@@ -395,12 +395,12 @@ socket.on(
           done({
             ok: false,
             error:
-              "URL refusée : la gateway distante doit être en https:// ou wss:// (http:// et ws:// ne sont permis que sur ce poste)",
+              "URL rejected: a remote gateway must use https:// or wss:// (http:// and ws:// are only allowed on this machine)",
           });
           return;
         }
       } catch {
-        done({ ok: false, error: "URL illisible" });
+        done({ ok: false, error: "Unreadable URL" });
         return;
       }
     }
@@ -422,7 +422,7 @@ socket.on(
       if (token !== undefined) ctx.store.setSetting(ctx.GATEWAY_TOKEN_KEY, token.trim());
       else if (urlChanged || !url) ctx.store.setSetting(ctx.GATEWAY_TOKEN_KEY, "");
       console.log(
-        `[hermes-chat] gateway ${url ? `"${url}"` : "débranchée"} → mode : ${mode}`
+        `[hermes-chat] gateway ${url ? `"${url}"` : "disconnected"} → mode : ${mode}`
       );
       // Statut + modèles suivent en direct (même idiome que le porte-clés)
       ctx.io.emit("hello", ctx.helloPayload());
@@ -436,7 +436,7 @@ socket.on(
     } catch (err) {
       done({
         ok: false,
-        error: err instanceof Error ? err.message : "Échec de la sonde gateway",
+        error: err instanceof Error ? err.message : "Gateway probe failed",
       });
     }
   }
@@ -477,14 +477,14 @@ socket.on("system:update-request", (cb?: (data: unknown) => void) => {
     // Le journal démarre ICI : une demande neuve repart d'une page blanche,
     // et l'interface a aussitôt quelque chose à afficher (ligne d'attente).
     const stamp = new Date().toLocaleTimeString("fr-FR", { hour12: false });
-    writeFileSync(ctx.majLog, `[${stamp}] Demande déposée depuis l'interface — attente du lanceur (cycle de surveillance ≤ 15 s)…\n`, "utf-8");
+    writeFileSync(ctx.majLog, `[${stamp}] Update requested from the interface — waiting for the launcher (watch cycle ≤ 15 s)…\n`, "utf-8");
     ctx.majLogSig = "";
-    console.log("[hermes-chat] mise à jour demandée depuis l'interface (drapeau posé, journal démarré)");
+    console.log("[hermes-chat] update requested from the interface (flag set, log started)");
     done({ ok: true });
   } catch (err) {
     done({
       ok: false,
-      error: err instanceof Error ? err.message : "drapeau de mise à jour non posé",
+      error: err instanceof Error ? err.message : "Update flag not set",
     });
   }
 });
@@ -537,7 +537,7 @@ socket.on(
         browserPath: config.browserPath || undefined,
       });
       if (!ensured.up) {
-        repondre(cb, { error: ensured.error ?? "navigateur indisponible" });
+        repondre(cb, { error: ensured.error ?? "Browser unavailable" });
         return;
       }
       // Onglet du site demandé (ou simple onglet vide pour se connecter).
@@ -554,7 +554,7 @@ socket.on(
           port: config.port,
         });
     } catch (err) {
-        repondre(cb, { error: err instanceof Error ? err.message : "ouverture impossible" });
+        repondre(cb, { error: err instanceof Error ? err.message : "Browser could not be opened" });
     }
   }
 );
@@ -607,7 +607,7 @@ socket.on("system-prompts:delete", (payload, cb) => supprimerPresetPrompt(payloa
 function lirePromptConversation(payload: { conversationId?: string }, cb?: (data: unknown) => void) {
     const id = payload?.conversationId;
     if (!id) {
-      repondre(cb, { error: "conversationId requis" });
+      repondre(cb, { error: "conversationId required" });
       return;
     }
     repondre(cb, { prompt: ctx.conversationPromptWire(id) });
@@ -619,13 +619,13 @@ function definirPromptConversation(payload: { conversationId?: string; content?:
     const id = payload?.conversationId;
     const content = (payload?.content ?? "").trim();
     if (!id) {
-      repondre(cb, { error: "conversationId requis" });
+      repondre(cb, { error: "conversationId required" });
       return;
     }
     // Revue P1-P7 : conversation inexistante → refus (l'ancien code créait
     // une ligne de prompt pour un id fantôme).
     if (!ctx.store.getConversation(id)) {
-      repondre(cb, { error: "Conversation introuvable" });
+      repondre(cb, { error: "Conversation not found" });
       return;
     }
     const invalid = ctx.validatePromptText(content, ctx.MAX_PROMPT_CHARS);
@@ -646,7 +646,7 @@ function definirPromptConversation(payload: { conversationId?: string; content?:
 function retirerPromptConversation(payload: { conversationId?: string }, cb?: (data: unknown) => void) {
     const id = payload?.conversationId;
     if (!id) {
-      repondre(cb, { error: "conversationId requis" });
+      repondre(cb, { error: "conversationId required" });
       return;
     }
     ctx.store.clearConversationPrompt(id);
@@ -664,7 +664,7 @@ function creerPresetPrompt(payload: { title?: string; content?: string }, cb?: (
     const title = (payload?.title ?? "").trim();
     const content = (payload?.content ?? "").trim();
     if (!title) {
-      repondre(cb, { error: "Titre requis" });
+      repondre(cb, { error: "Title required" });
       return;
     }
     const invalid = ctx.validatePromptText(content, ctx.MAX_PROMPT_CHARS);
@@ -684,7 +684,7 @@ function modifierPresetPrompt(payload: { id?: string; title?: string; content?: 
     const title = (payload?.title ?? "").trim();
     const content = (payload?.content ?? "").trim();
     if (!id || !title) {
-      repondre(cb, { error: "id et titre requis" });
+      repondre(cb, { error: "id and title required" });
       return;
     }
     const invalid = ctx.validatePromptText(content, ctx.MAX_PROMPT_CHARS);
@@ -694,7 +694,7 @@ function modifierPresetPrompt(payload: { id?: string; title?: string; content?: 
     }
     const row = ctx.store.updatePromptPreset(id, title.slice(0, 80), content);
     if (!row) {
-      repondre(cb, { error: "Preset introuvable" });
+      repondre(cb, { error: "Preset not found" });
       return;
     }
     repondre(cb, { preset: ctx.rowToPreset(row) });
@@ -705,12 +705,12 @@ function modifierPresetPrompt(payload: { id?: string; title?: string; content?: 
 function supprimerPresetPrompt(payload: { id?: string }, cb?: (data: unknown) => void) {
     const id = payload?.id;
     if (!id) {
-      repondre(cb, { error: "id requis" });
+      repondre(cb, { error: "id required" });
       return;
     }
     const ok = ctx.store.deletePromptPreset(id);
     if (!ok) {
-      repondre(cb, { error: "Preset introuvable" });
+      repondre(cb, { error: "Preset not found" });
       return;
     }
     repondre(cb, { ok: true });
@@ -738,7 +738,7 @@ socket.on(
     const value = (payload?.value ?? "").trim();
     if (value.length > ctx.MAX_CUSTOM_INSTRUCTIONS_CHARS) {
         repondre(cb, {
-          error: `Trop long (max ${ctx.MAX_CUSTOM_INSTRUCTIONS_CHARS.toLocaleString("fr-FR")} caractères)`,
+          error: `Too long (max ${ctx.MAX_CUSTOM_INSTRUCTIONS_CHARS.toLocaleString("en-US")} characters)`,
         });
       return;
     }
@@ -813,7 +813,7 @@ socket.on(
     const value = (payload?.value ?? "").trim();
     if (value.length > ctx.MAX_MEMORY_CHARS) {
         repondre(cb, {
-          error: `Trop long (max ${ctx.MAX_MEMORY_CHARS.toLocaleString("fr-FR")} caractères)`,
+          error: `Too long (max ${ctx.MAX_MEMORY_CHARS.toLocaleString("en-US")} characters)`,
         });
       return;
     }

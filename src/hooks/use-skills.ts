@@ -140,8 +140,8 @@ function majBrouillons(m: Record<string, string>, nom: string, texte: string | n
 
 function lancerMiseAJour(nom: string | undefined, setAction: (valeur: string | null) => void) {
   return nom
-    ? lancerAction(`Mise à jour de « ${nom} »…`, setAction, appel("skills:update-one", { name: nom }))
-    : lancerAction("Mise à jour des skills…", setAction, appel("skills:update"));
+    ? lancerAction(`Updating "${nom}"…`, setAction, appel("skills:update-one", { name: nom }))
+    : lancerAction("Updating skills…", setAction, appel("skills:update"));
 }
 
 export function useSkills(visible: boolean, dire: (message: string) => void) {
@@ -250,7 +250,7 @@ export function useSkills(visible: boolean, dire: (message: string) => void) {
   const installer = useCallback(
     (identifier: string) =>
       lancerAction(
-        `Installation de « ${nomCourt(identifier)} »…`,
+        `Installing "${nomCourt(identifier)}"…`,
         setAction,
         appel("skills:install", { identifier })
       ),
@@ -258,7 +258,7 @@ export function useSkills(visible: boolean, dire: (message: string) => void) {
   );
   const desinstaller = useCallback(
     (nom: string) =>
-      lancerAction(`Désinstallation de « ${nom} »…`, setAction, appel("skills:uninstall", { name: nom })),
+      lancerAction(`Uninstalling "${nom}"…`, setAction, appel("skills:uninstall", { name: nom })),
     []
   );
   const mettreAJour = useCallback(
@@ -268,14 +268,14 @@ export function useSkills(visible: boolean, dire: (message: string) => void) {
   const remettre = useCallback(
     (nom: string) =>
       lancerAction(
-        `Remise de « ${nom} » à son texte d'origine…`,
+        `Restoring "${nom}" to its original text…`,
         setAction,
         appel("skills:reset", { name: nom })
       ),
     []
   );
   const lancerMaintenance = useCallback(
-    () => lancerAction("Maintenance en cours…", setAction, appel("skills:maintenance-run")),
+    () => lancerAction("Running maintenance…", setAction, appel("skills:maintenance-run")),
     []
   );
   const pauserMaintenance = useCallback(

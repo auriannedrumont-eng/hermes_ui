@@ -238,7 +238,7 @@ function Stepper({
         variant="ghost"
         onClick={() => onChange(clampStep(value - step))}
         disabled={value <= min}
-        aria-label={`Moins — ${ariaLabel}`}
+        aria-label={`Decrease — ${ariaLabel}`}
         className="flex h-7 w-7 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-35"
       >
         −
@@ -252,7 +252,7 @@ function Stepper({
         variant="ghost"
         onClick={() => onChange(clampStep(value + step))}
         disabled={value >= max}
-        aria-label={`Plus — ${ariaLabel}`}
+        aria-label={`Increase — ${ariaLabel}`}
         className="flex h-7 w-7 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-35"
       >
         +
@@ -295,7 +295,7 @@ function VoiceRow({
               : "border-border bg-card text-foreground hover:bg-muted"
           )}
         >
-          <span className="truncate">{model ? label : "Modèle de la conversation"}</span>
+          <span className="truncate">{model ? label : "Main model"}</span>
           <ChevronDown className="h-2.5 w-2.5 flex-none" />
         </Button>
       </div>
@@ -342,7 +342,7 @@ function ModeModelRow({
         )}
       >
         <span className="truncate">
-          {model ? modelLabelOf(model, models) : "Modèle de la conversation"}
+          {model ? modelLabelOf(model, models) : "Main model"}
         </span>
         <ChevronDown className="h-2.5 w-2.5 flex-none" />
       </Button>
@@ -364,17 +364,17 @@ function ModeModelRow({
 
 const PLACEHOLDER_HINTS: Record<string, { key: string; title: string }[]> = {
   "debate.conseiller": [
-    { key: "{angle}", title: "Insère {angle} — remplacé par la posture du conseiller (Sceptique, Pragmatique, Innovateur)" },
-    { key: "{tours}", title: "Insère {tours} — remplacé par le nombre de tours du débat" },
+    { key: "{angle}", title: "Inserts {angle} — replaced by the advisor's stance (Skeptic, Pragmatist, Innovator)" },
+    { key: "{tours}", title: "Inserts {tours} — replaced by the number of debate turns" },
   ],
   "debate.juge": [
-    { key: "{tours}", title: "Insère {tours} — remplacé par le nombre de tours du débat" },
+    { key: "{tours}", title: "Inserts {tours} — replaced by the number of debate turns" },
   ],
   "council.president": [
-    { key: "{membres}", title: "Insère {membres} — remplacé par le nombre de membres du conseil" },
+    { key: "{membres}", title: "Inserts {membres} — replaced by the number of council members" },
   ],
   "auto.reprise": [
-    { key: "{reprises}", title: "Insère {reprises} — remplacé par le nombre de reprises restantes" },
+    { key: "{reprises}", title: "Inserts {reprises} — replaced by the number of retries left" },
   ],
 };
 
@@ -417,7 +417,7 @@ function PromptCard({
         onChange={(e) => onChange(e.target.value.slice(0, MAX_MODE_PROMPT_CHARS))}
         placeholder={
           promptKey === "chat.main" || promptKey === "compare.main"
-            ? "Laisser vide — rien n'est ajouté. Écrire ici une consigne courte si besoin."
+            ? "Leave empty — nothing is added. Write a short instruction here if needed."
             : undefined
         }
         aria-label={meta.title}
@@ -448,7 +448,7 @@ function PromptCard({
           </Button>
         ))}
         <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
-          {value.length.toLocaleString("fr-FR")} / {MAX_MODE_PROMPT_CHARS.toLocaleString("fr-FR")}
+          {value.length.toLocaleString("en-US")} / {MAX_MODE_PROMPT_CHARS.toLocaleString("en-US")}
         </span>
         {dirty ? (
           <Button
@@ -457,7 +457,7 @@ function PromptCard({
             onClick={onReset}
             className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground hover:bg-muted"
           >
-            Réinitialiser
+            Reset
           </Button>
         ) : null}
       </div>
@@ -469,19 +469,19 @@ function PromptCard({
 }
 
 const MODE_PROMPT_META: Record<string, { title: string; used: string }> = {
-  "chat.main": { title: "Consigne du mode Chat", used: "ajoutée à chaque message, telle quelle — optionnelle" },
-  "plan.main": { title: "Consigne du mode Plan", used: "appliquée à chaque message d'une conversation en mode Plan" },
-  "code.main": { title: "Consigne du mode Code", used: "appliquée à chaque message d'une conversation en mode Code" },
-  "debate.conseiller": { title: "Conseiller", used: "utilisée par chaque conseiller — Sceptique · Pragmatique · Innovateur" },
-  "debate.juge": { title: "Juge", used: "utilisée au tour du verdict — une seule fois par débat" },
-  "council.membre": { title: "Membre", used: "utilisée par chaque membre, en parallèle et sans se connaître" },
-  "council.president": { title: "Président", used: "utilisée après la collecte anonymisée A, B, C…" },
-  "auto.debat": { title: "Débat", used: "étape de cadrage — si Débat préalable est activé" },
-  "auto.plan": { title: "Plan", used: "étape de planification" },
-  "auto.code": { title: "Code", used: "étape de modification" },
-  "auto.test": { title: "Test", used: "étape de preuve" },
-  "auto.reprise": { title: "Reprise", used: "après un échec prouvé — 0 à 3 fois, selon le réglage de la conversation" },
-  "compare.main": { title: "Consigne commune", used: "ajoutée aux deux colonnes si renseignée — sinon le message part tel quel" },
+  "chat.main": { title: "Chat mode instructions", used: "added to every message as is — optional" },
+  "plan.main": { title: "Plan mode instructions", used: "applied to every message in a conversation in Plan mode" },
+  "code.main": { title: "Code mode instructions", used: "applied to every message in a conversation in Code mode" },
+  "debate.conseiller": { title: "Advisor", used: "used by each advisor — Skeptic · Pragmatist · Innovator" },
+  "debate.juge": { title: "Judge", used: "used on the verdict turn — once per debate" },
+  "council.membre": { title: "Member", used: "used by each member, in parallel and without seeing each other" },
+  "council.president": { title: "Chair", used: "used after the anonymized collection A, B, C…" },
+  "auto.debat": { title: "Debate", used: "framing step — if Preliminary debate is on" },
+  "auto.plan": { title: "Plan", used: "planning step" },
+  "auto.code": { title: "Code", used: "editing step" },
+  "auto.test": { title: "Test", used: "proof step" },
+  "auto.reprise": { title: "Retry", used: "after a proven failure — 0 to 3 times, depending on the conversation's setting" },
+  "compare.main": { title: "Shared instructions", used: "added to both columns if set — otherwise the message is sent as is" },
 };
 
 const PROMPTS_BY_MODE: Record<ConversationMode, string[]> = {
@@ -498,13 +498,13 @@ const MODE_META: Record<
   ConversationMode,
   { icon: typeof Code2; title: string; sub: string }
 > = {
-  chat: { icon: MessagesSquare, title: "Chat", sub: "la conversation simple — rien d'ajouté par défaut" },
-  plan: { icon: ScrollText, title: "Plan", sub: "un plan d'étapes d'abord — rien n'est modifié avant votre accord" },
-  code: { icon: Code2, title: "Code", sub: "lire avant de changer — chaque changement est prouvé" },
-  compare: { icon: Columns2, title: "Comparer", sub: "le même message à deux modèles, côte à côte" },
-  debate: { icon: MessagesSquare, title: "Débat", sub: "3 conseillers dialoguent, un juge tranche" },
-  council: { icon: Users, title: "Conseil", sub: "membres en parallèle · lecture seule · président fusionne" },
-  auto: { icon: Workflow, title: "Auto", sub: "débat → plan → code → test · sans confirmation" },
+  chat: { icon: MessagesSquare, title: "Chat", sub: "plain conversation — nothing added by default" },
+  plan: { icon: ScrollText, title: "Plan", sub: "a step plan first — nothing changes before you approve" },
+  code: { icon: Code2, title: "Code", sub: "read before changing — every change is proven" },
+  compare: { icon: Columns2, title: "Compare", sub: "the same message to two models, side by side" },
+  debate: { icon: MessagesSquare, title: "Debate", sub: "3 advisors talk it over, a judge decides" },
+  council: { icon: Users, title: "Council", sub: "members in parallel · read-only · chair merges" },
+  auto: { icon: Workflow, title: "Auto", sub: "debate → plan → code → test · no confirmation" },
 };
 
 // ── La section ─────────────────────────────────────────────────────────
@@ -588,7 +588,7 @@ function useEnvoiConsignes(reportSaveFailure: (title: string) => void) {
     pendingSaveRef.current = null;
     if (pending) {
       void saveServerPrompts(pending).then((ok) => {
-        if (!ok) reportSaveFailure("Consignes non enregistrées");
+        if (!ok) reportSaveFailure("Instructions not saved");
       });
     }
   }, [reportSaveFailure]);
@@ -601,7 +601,7 @@ function useEnvoiConsignes(reportSaveFailure: (title: string) => void) {
         saveDebounceRef.current = null;
         pendingSaveRef.current = null;
         void saveServerPrompts(next).then((ok) => {
-          if (!ok) reportSaveFailure("Consignes non enregistrées");
+          if (!ok) reportSaveFailure("Instructions not saved");
         });
       }, 300);
     },
@@ -671,7 +671,7 @@ function useConsignesModes() {
       toast({
         title,
         description:
-          "Le service n'a pas répondu — réessayez une fois la connexion rétablie.",
+          "The service didn't respond — try again once the connection is back.",
         variant: "destructive",
       });
     },
@@ -717,7 +717,7 @@ function useConsignesModes() {
     annulerEnvoi();
     const ok = await saveServerPrompts(next);
     if (!ok) {
-      reportSaveFailure("Consignes non enregistrées");
+      reportSaveFailure("Instructions not saved");
       return;
     }
   };
@@ -782,9 +782,9 @@ function BandeauConsignes({
           className="mt-1 mb-3 flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/8 px-3 py-2 text-[12.5px] font-medium text-warning"
         >
           <span className="min-w-0 flex-1">
-            Le service n&apos;est pas joignable — les consignes enregistrées ne
-            sont pas chargées. Les zones d&apos;édition restent fermées pour ne
-            rien écraser ; elles s&apos;ouvriront dès le chargement.
+            The service can't be reached — the saved instructions are not
+            loaded. The editing areas stay closed so nothing is
+            overwritten; they will open as soon as loading succeeds.
           </span>
           <Button
             type="button"
@@ -792,7 +792,7 @@ function BandeauConsignes({
             onClick={onRetry}
             className="h-7 flex-none cursor-pointer rounded-md border border-warning/50 px-3 text-[11px] font-semibold text-warning hover:bg-warning/10"
           >
-            Réessayer
+            Try again
           </Button>
         </div>
       ) : null}
@@ -804,17 +804,17 @@ function BandeauConsignes({
 function CarteGeneral(ctx: ContexteModes) {
   const { defaults } = ctx;
   return (
-      <ModeCard icon={Layers} title="Général" sub="ce que toute nouvelle conversation utilise">
+      <ModeCard icon={Layers} title="General" sub="what every new conversation uses">
         <Row
-          label="Mode des nouvelles conversations"
-          desc="Le mode de démarrage d'une nouvelle conversation — Chat pour parler simplement."
+          label="Mode for new conversations"
+          desc="The starting mode for a new conversation — Chat to simply talk."
         >
           <Select
             value={defaults.defaultMode}
             onValueChange={(v) => writeClientSetting("hermes.modes.defaultMode", v)}
           >
             <SelectTrigger
-              aria-label="Mode des nouvelles conversations"
+              aria-label="Mode for new conversations"
               className="h-8 w-[190px] rounded-lg bg-card px-3 text-[12.5px] font-medium hover:border-hermes"
             >
               <SelectValue />
@@ -829,21 +829,21 @@ function CarteGeneral(ctx: ContexteModes) {
           </Select>
         </Row>
         <Row
-          label="Déroulé dans la conversation"
-          desc="Tours du débat, membres du conseil, étapes de l'auto s'affichent dans la conversation, au-dessus de la réponse."
+          label="Steps in the conversation"
+          desc="Debate turns, council members and Auto steps appear in the conversation, above the response."
         >
           <Switch
-            aria-label="Déroulé dans la conversation"
+            aria-label="Steps in the conversation"
             checked={defaults.showFlow}
             onCheckedChange={(on) => writeClientSetting("hermes.modes.showFlow", on)}
           />
         </Row>
         <Row
-          label="Modèles dans le déroulé"
-          desc="Chaque voix affiche son modèle ; désactivé, les modèles ne restent visibles que dans « qui travaille »."
+          label="Models in the steps"
+          desc="Each voice shows its model; when off, models are only visible in &quot;who's working&quot;."
         >
           <Switch
-            aria-label="Modèles dans le déroulé"
+            aria-label="Models in the steps"
             checked={defaults.showModels}
             onCheckedChange={(on) => writeClientSetting("hermes.modes.showModels", on)}
           />
@@ -858,8 +858,8 @@ function CarteChat(ctx: ContexteModes) {
   return (
       <ModeCard {...MODE_META.chat}>
         <Row
-          label="Modèle du mode"
-          desc="Ce que Chat utilise par défaut — modèle du moteur ou chat IA web ; sans choix, celui de la conversation."
+          label="Mode model"
+          desc="What Chat uses by default — engine model or web AI chat; if none, the conversation's."
         >
           <ModeModelRow
             model={defaults.modeModels.chat ?? null}
@@ -885,8 +885,8 @@ function CartePlan(ctx: ContexteModes) {
   return (
       <ModeCard {...MODE_META.plan}>
         <Row
-          label="Modèle du mode"
-          desc="Ce que Plan utilise par défaut — modèle du moteur ou chat IA web ; sans choix, celui de la conversation."
+          label="Mode model"
+          desc="What Plan uses by default — engine model or web AI chat; if none, the conversation's."
         >
           <ModeModelRow
             model={defaults.modeModels.plan ?? null}
@@ -901,7 +901,7 @@ promptKey="plan.main"
           dirty={promptDirty("plan.main")}
           onChange={(t) => void editPrompt("plan.main", t)}
           onReset={() => void resetPrompt("plan.main")}
-          hint="Au premier message, le moteur est aussi prié de se mettre en mode plan — s'il ne sait pas, le message part quand même : cette consigne reste la garantie."
+          hint="On the first message, the engine is also asked to switch to plan mode — if it doesn't know how, the message is sent anyway: these instructions remain the guarantee."
         />
       </ModeCard>
   );
@@ -913,8 +913,8 @@ function CarteCode(ctx: ContexteModes) {
   return (
       <ModeCard {...MODE_META.code}>
         <Row
-          label="Modèle du mode"
-          desc="Ce que Code utilise par défaut — modèle du moteur ou chat IA web ; sans choix, celui de la conversation."
+          label="Mode model"
+          desc="What Code uses by default — engine model or web AI chat; if none, the conversation's."
         >
           <ModeModelRow
             model={defaults.modeModels.code ?? null}
@@ -940,13 +940,13 @@ function CarteComparer(ctx: ContexteModes) {
   return (
       <ModeCard {...MODE_META.compare}>
         <Row
-          label="Modèles A et B"
-          desc="Le défaut des nouvelles conversations — chacune ajuste ensuite ses deux colonnes dans « qui travaille »."
+          label="Models A and B"
+          desc="The default for new conversations — each one then adjusts its two columns in &quot;who's working&quot;."
         />
         <div className="mb-2 rounded-xl border border-border bg-background px-3 py-1">
           {[
-            { id: "a", name: "Voix A", role: "première colonne" },
-            { id: "b", name: "Voix B", role: "seconde colonne" },
+            { id: "a", name: "Voice A", role: "first column" },
+            { id: "b", name: "Voice B", role: "second column" },
           ].map((v) => (
             <VoiceRow
               key={v.id}
@@ -959,7 +959,7 @@ function CarteComparer(ctx: ContexteModes) {
           ))}
         </div>
         <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          Consigne
+          Instructions
         </div>
         <PromptCard
           ready={promptsLoaded}
@@ -968,7 +968,7 @@ promptKey="compare.main"
           dirty={promptDirty("compare.main")}
           onChange={(t) => void editPrompt("compare.main", t)}
           onReset={() => void resetPrompt("compare.main")}
-          hint="Contrairement au débat et au conseil, Comparer n'a qu'une consigne — les deux colonnes reçoivent exactement le même texte : la différence doit venir des modèles (A/B), pas des instructions."
+          hint="Unlike debate and council, Compare has only one set of instructions — both columns receive exactly the same text: the difference must come from the models (A/B), not the instructions."
         />
       </ModeCard>
   );
@@ -978,31 +978,31 @@ promptKey="compare.main"
 function CarteDebat(ctx: ContexteModes) {
   const { defaults, voices, models, setVoices, voiceChars, saveVoiceChars, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
   const debateVoices = [
-    { id: "sceptique", name: "Sceptique", role: "cherche ce qui casse" },
-    { id: "pragmatique", name: "Pragmatique", role: "pèse le coût réel" },
-    { id: "innovateur", name: "Innovateur", role: "cherche l'angle neuf" },
-    { id: "juge", name: "Juge", role: "compare les tours, rend le verdict" },
+    { id: "sceptique", name: "Skeptic", role: "looks for what breaks" },
+    { id: "pragmatique", name: "Pragmatist", role: "weighs the real cost" },
+    { id: "innovateur", name: "Innovator", role: "looks for the fresh angle" },
+    { id: "juge", name: "Judge", role: "compares the turns, gives the verdict" },
   ];
 
   return (
       <ModeCard {...MODE_META.debate}>
         <Row
-          label="Tours par défaut"
-          desc="3 à 10 — le compteur s'arrête ici comme dans le menu du sélecteur."
+          label="Default turns"
+          desc="3 to 10 — the counter stops here, as in the picker menu."
         >
           <Stepper
             value={defaults.rounds}
             min={DEBATE_ROUNDS_MIN}
             max={DEBATE_ROUNDS_MAX}
             maxLabel={`${DEBATE_ROUNDS_MAX} max`}
-            ariaLabel="tours du débat"
+            ariaLabel="debate turns"
             onChange={(v) => writeClientSetting("hermes.modes.debateRounds", v)}
           />
         </Row>
         <Row
-          label="Longueur des interventions"
-          desc="500 à 8000 caractères par voix — relu à chaque tour : effet immédiat, même en plein débat. Plus court = débat plus rapide et plus lisible."
-          tip="La consigne part dans la note de chaque voix (« Votre intervention tient en N caractères maximum ») ; le juge n'est pas borné. 2000 est un bon équilibre — au-delà de 4000, les tours redeviennent très longs."
+          label="Statement length"
+          desc="500 to 8000 characters per voice — read on every turn: immediate effect, even mid-debate. Shorter = faster, more readable debate."
+          tip="The instruction goes into each voice's brief (&quot;Your statement fits in N characters maximum&quot;); the judge is not limited. 2000 is a good balance — beyond 4000, turns become very long again."
         >
           <Stepper
             value={voiceChars}
@@ -1010,19 +1010,19 @@ function CarteDebat(ctx: ContexteModes) {
             max={VOICE_CHARS_MAX}
             step={VOICE_CHARS_STEP}
             maxLabel={String(VOICE_CHARS_MAX)}
-            ariaLabel="longueur des interventions"
+            ariaLabel="statement length"
             onChange={(v) => void saveVoiceChars(v)}
           />
         </Row>
         <Row
-          label="Angles des conseillers"
-          desc="Trois postures fixes — le débat n'invente pas ses conseillers."
-          tip="Sceptique cherche ce qui casse, pragmatique pèse le coût réel, innovateur cherche l'angle neuf — trois postures pour contredire sur des faits."
-          fixed="Sceptique · Pragmatique · Innovateur"
+          label="Advisor angles"
+          desc="Three fixed stances — the debate doesn't invent its advisors."
+          tip="Skeptic looks for what breaks, pragmatist weighs the real cost, innovator looks for the fresh angle — three stances to contradict on facts."
+          fixed="Skeptic · Pragmatist · Innovator"
         />
         <Row
-          label="Modèles des voix — débat"
-          desc="Un modèle par conseiller et pour le juge ; sans choix, celui de la conversation."
+          label="Voice models — debate"
+          desc="One model per advisor and for the judge; if none, the conversation's."
         />
         <div className="mb-2 rounded-xl border border-border bg-background px-3 py-1">
           {debateVoices.map((v) => (
@@ -1037,7 +1037,7 @@ function CarteDebat(ctx: ContexteModes) {
           ))}
         </div>
         <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          Consignes — une par voix
+          Instructions — one per voice
         </div>
         <PromptCard
           ready={promptsLoaded}
@@ -1066,36 +1066,36 @@ function CarteConseil(ctx: ContexteModes) {
   const councilVoices = [
     ...memberLetters.map((L) => ({
       id: `membre-${L.toLowerCase()}`,
-      name: `Membre ${L}`,
-      role: "lecture seule — ne voit pas les autres",
+      name: `Member ${L}`,
+      role: "read-only — doesn't see the others",
     })),
-    { id: "president", name: "Président", role: "compare les avis anonymisés, fusionne" },
+    { id: "president", name: "Chair", role: "compares the anonymized opinions, merges" },
   ];
 
   return (
       <ModeCard {...MODE_META.council}>
         <Row
-          label="Membres par défaut"
-          desc="2 à 5 — anonymisés A, B, C… dans la conversation."
+          label="Default members"
+          desc="2 to 5 — anonymized A, B, C… in the conversation."
         >
           <Stepper
             value={defaults.members}
             min={COUNCIL_MEMBERS_MIN}
             max={COUNCIL_MEMBERS_MAX}
             maxLabel={`${COUNCIL_MEMBERS_MAX} max`}
-            ariaLabel="membres du conseil"
+            ariaLabel="council members"
             onChange={(v) => writeClientSetting("hermes.modes.councilMembers", v)}
           />
         </Row>
         <Row
-          label="Lecture seule"
-          desc="Les membres répondent sans pouvoir rien modifier."
-          tip="Ce n'est pas un réglage : c'est la règle du conseil. Les membres ne peuvent rien écrire ni exécuter — seul le président rédige la réponse finale."
-          fixed="toujours en place"
+          label="Read-only"
+          desc="Members answer without being able to change anything."
+          tip="This is not a setting: it's the council rule. Members can't write or run anything — only the chair writes the final response."
+          fixed="Always on"
         />
         <Row
-          label="Modèles des voix — conseil"
-          desc="Un modèle par membre et pour le président ; sans choix, celui de la conversation."
+          label="Voice models — council"
+          desc="One model per member and for the chair; if none, the conversation's."
         />
         <div className="mb-2 rounded-xl border border-border bg-background px-3 py-1">
           {councilVoices.map((v) => (
@@ -1110,7 +1110,7 @@ function CarteConseil(ctx: ContexteModes) {
           ))}
         </div>
         <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          Consignes — une par rôle
+          Instructions — one per role
         </div>
         <PromptCard
           ready={promptsLoaded}
@@ -1137,41 +1137,41 @@ function CarteAuto(ctx: ContexteModes) {
   const { defaults, voices, models, setVoices, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
   const autoVoices = [
     ...(defaults.autoDebate
-      ? [{ id: "debat", name: "Débat", role: "cadrage préalable — 3 tours" }]
+      ? [{ id: "debat", name: "Debate", role: "preliminary framing — 3 turns" }]
       : []),
-    { id: "plan", name: "Plan", role: "chef de projet — étapes" },
-    { id: "code", name: "Code", role: "constructeur — applique" },
-    { id: "test", name: "Test", role: "testeur — prouve" },
+    { id: "plan", name: "Plan", role: "project manager — steps" },
+    { id: "code", name: "Code", role: "builder — applies" },
+    { id: "test", name: "Test", role: "tester — proves" },
   ];
 
   return (
       <ModeCard {...MODE_META.auto}>
         <Row
-          label="Débat préalable"
-          desc="Cadrage avant d'agir — désactivable pour les tâches évidentes."
+          label="Preliminary debate"
+          desc="Framing before acting — can be turned off for obvious tasks."
         >
           <Switch
-            aria-label="Débat préalable"
+            aria-label="Preliminary debate"
             checked={defaults.autoDebate}
             onCheckedChange={(on) => writeClientSetting("hermes.modes.autoDebate", on)}
           />
         </Row>
         <Row
-          label="Reprises après échec"
-          desc="0 à 3 — on corrige la vraie cause, jamais une rustine."
+          label="Retries after failure"
+          desc="0 to 3 — the real cause gets fixed, never a patch."
         >
           <Stepper
             value={defaults.retries}
             min={AUTO_RETRIES_MIN}
             max={AUTO_RETRIES_MAX}
             maxLabel={`${AUTO_RETRIES_MAX} max`}
-            ariaLabel="reprises après échec"
+            ariaLabel="retries after failure"
             onChange={(v) => writeClientSetting("hermes.modes.autoRetries", v)}
           />
         </Row>
         <Row
-          label="Modèles des étapes"
-          desc="Un modèle par étape ; sans choix, celui de la conversation."
+          label="Step models"
+          desc="One model per step; if none, the conversation's."
         />
         <div className="mb-2 rounded-xl border border-border bg-background px-3 py-1">
           {autoVoices.map((v) => (
@@ -1186,7 +1186,7 @@ function CarteAuto(ctx: ContexteModes) {
           ))}
         </div>
         <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          Consignes — une par étape
+          Instructions — one per step
         </div>
         {PROMPTS_BY_MODE.auto.map((key) => (
           <PromptCard
@@ -1199,7 +1199,7 @@ function CarteAuto(ctx: ContexteModes) {
             onReset={() => void resetPrompt(key)}
             hint={
               key === "auto.reprise"
-                ? "La vraie cause est obligatoire — jamais de rustine posée au hasard : c'est la règle du mode, pas un réglage. Cette consigne encadre chaque reprise, pas la chaîne entière."
+                ? "The real cause is mandatory — never a random patch: it's the mode's rule, not a setting. These instructions frame each retry, not the whole chain."
                 : undefined
             }
           />
@@ -1263,7 +1263,7 @@ export function ModesSection({
   const saveVoiceChars = async (v: number) => {
     setVoiceChars(v);
     const ok = await saveServerVoiceChars(v);
-    if (!ok) reportSaveFailure("Longueur des interventions non enregistrée");
+    if (!ok) reportSaveFailure("Statement length not saved");
   };
 
   const voices = {
@@ -1291,12 +1291,12 @@ export function ModesSection({
 
   return (
     <section>
-      <h1 className="text-[19px] font-bold tracking-tight">Modes de chat</h1>
+      <h1 className="text-[19px] font-bold tracking-tight">Chat modes</h1>
       <p className="mt-1 mb-3 max-w-[560px] text-[12.5px] leading-relaxed text-muted-foreground">
-        Une carte par mode, dans l&apos;ordre du sélecteur : réglages, voix et
-        modèles, puis les consignes — ce que le mode ajoute à chaque message.
-        Une conversation peut toujours changer ces réglages depuis la zone de
-        message : c&apos;est elle qui décide du traitement du prochain message.
+        One card per mode, in picker order: settings, voices and
+        models, then the instructions — what the mode adds to each message.
+        A conversation can always change these settings from the send box:
+        it decides how the next message is handled.
       </p>
 
       {/* Lot audit : service muet = explication visible + réessai — avant,
@@ -1334,12 +1334,12 @@ export function ModesSection({
 
       <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
         <Check className="mt-0.5 h-3 w-3 flex-none" />
-        Les consignes sont enregistrées côté service et relues à chaque envoi :
-        une modification s&apos;applique au prochain message de toutes les
-        conversations — sans redémarrage. Les mots-clés {"{angle}"} {"{tours}"}{" "}
-        {"{membres}"} {"{reprises}"} sont remplacés au moment de l&apos;envoi,
-        jamais enregistrés déjà remplacés. Les limites affichées (3–10 tours,
-        2–5 membres, 0–3 reprises, 4 000 caractères) sont revalidées par le
+        Instructions are saved on the service side and read on every send:
+        a change applies to the next message in all conversations — without a
+        restart. The keywords {"{angle}"} {"{tours}"}{" "}
+        {"{membres}"} {"{reprises}"} are replaced at send time,
+        never stored already replaced. The displayed limits (3–10 turns,
+        2–5 members, 0–3 retries, 4,000 characters) are rechecked by the
         service.
       </p>
     </section>

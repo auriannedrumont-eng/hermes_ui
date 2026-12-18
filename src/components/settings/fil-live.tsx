@@ -92,60 +92,60 @@ export function traduireLigneApp(brute: string): FilLigne {
 
   // — Verdicts et incidents (avant tout : ils portent la couleur) —
   if (texte.includes("MAJ OK")) {
-    return { heure, texte: "C'est terminé — la nouvelle version est installée. Rechargez la page pour la découvrir.", jalon: 3, classe: "ok" };
+    return { heure, texte: "All done — the new version is installed. Reload the page to see it.", jalon: 3, classe: "ok" };
   }
   if (texte.includes("MAJ ERREUR")) {
-    return { heure, texte: "La mise à jour n'a pas abouti. Rien n'a changé — l'application actuelle continue de fonctionner. Le détail est dans la fenêtre « Hermes Web ».", jalon: -1, classe: "ko" };
+    return { heure, texte: "The update did not complete. Nothing changed — the current app keeps working. Details are in the \"Hermes Web\" window.", jalon: -1, classe: "ko" };
   }
   // v0.5.1 : AVANT la règle « attention » (la ligne réelle commence par
   // « ATTENTION - … ») — sinon jamais atteinte.
   if (t.includes("non appliquee") && t.includes("version locale conservee")) {
-    return { heure, texte: "La nouvelle version n'a pas pu être appliquée (des fichiers locaux étaient modifiés) — la version locale est conservée, rien n'a changé.", jalon: -1, classe: "ko" };
+    return { heure, texte: "The new version couldn't be applied (local files were modified) — the local version is kept, nothing changed.", jalon: -1, classe: "ko" };
   }
   if (t.includes("reconstruction echouee") || t.includes("build de production echoue")) {
     // Incident non terminal : le lanceur continue et termine en MAJ OK —
     // l'application démarre en mode développement (dégradé, pas cassé).
-    return { heure, texte: "La reconstruction n'a pas abouti — l'application démarrera en mode développement (tout fonctionne, un peu moins vite).", jalon: 2, classe: "" };
+    return { heure, texte: "The rebuild did not complete — the app will start in development mode (everything works, just a bit slower).", jalon: 2, classe: "" };
   }
   if (t.startsWith("attention")) {
     return { heure, texte, jalon: -1, classe: "ko" };
   }
   if (t.includes("deja a jour")) {
-    return { heure, texte: "Finalement, tout était déjà à jour — quelqu'un a mis à jour entre-temps. Rien à faire.", jalon: 3, classe: "ok" };
+    return { heure, texte: "Turns out everything was already up to date — someone updated in the meantime. Nothing to do.", jalon: 3, classe: "ok" };
   }
   if (t.includes("github injoignable")) {
-    return { heure, texte: "GitHub est injoignable (connexion ?). La version actuelle est conservée — vous pourrez réessayer.", jalon: -1, classe: "ko" };
+    return { heure, texte: "GitHub can't be reached (connection?). The current version is kept — you can try again later.", jalon: -1, classe: "ko" };
   }
   if (t.startsWith("remarque")) {
     // Le lanceur lui-même a été mis à jour : conseil de relance, une fois.
-    return { heure, texte: "Une dernière chose : le petit programme qui installe les mises à jour a lui-même changé. Fermez sa fenêtre puis relancez « Hermes Web » une seule fois — les prochaines mises à jour s'afficheront en direct.", jalon: -1, classe: "" };
+    return { heure, texte: "One last thing: the little program that installs updates has changed itself. Close its window then relaunch \"Hermes Web\" once — the next updates will show live.", jalon: -1, classe: "" };
   }
 
   // — Jalon 0 : Demande envoyée —
   if (t.includes("demande deposee") || t.includes("maj debut") || t.includes("arret des services")) {
-    return { heure, texte: "Demande envoyée — arrêt en douceur de l'application (une dizaine de secondes)…", jalon: 0, classe: "" };
+    return { heure, texte: "Request sent — shutting the app down gracefully (about ten seconds)…", jalon: 0, classe: "" };
   }
 
   // — Jalon 1 : Téléchargement —
   if (t.includes("consultation de github")) {
-    return { heure, texte: "Recherche de la nouvelle version…", jalon: 1, classe: "" };
+    return { heure, texte: "Looking for the new version…", jalon: 1, classe: "" };
   }
   if (t.includes("fusion directe impossible")) {
-    return { heure, texte: "Vos modifications locales sont mises de côté (sauvegardées, pas perdues), puis la nouvelle version est récupérée…", jalon: 1, classe: "" };
+    return { heure, texte: "Your local changes are set aside (saved, not lost), then the new version is downloaded…", jalon: 1, classe: "" };
   }
   if (t.includes("version github appliquee") || t.includes("mise a jour appliquee")) {
-    return { heure, texte: "Nouvelle version récupérée.", jalon: 1, classe: "" };
+    return { heure, texte: "New version downloaded.", jalon: 1, classe: "" };
   }
   if (t.includes("pas de branche distante")) {
-    return { heure, texte: "Pas de dépôt distant configuré — la version locale est conservée.", jalon: -1, classe: "ko" };
+    return { heure, texte: "No remote repository configured — the local version is kept.", jalon: -1, classe: "ko" };
   }
 
   // — Jalon 2 : Installation —
   if (t.includes("reconstruction") || t.includes("construction de l'interface") || t.includes("code de l'interface modifie")) {
-    return { heure, texte: "Le code de l'application a changé — reconstruction (1 à 3 minutes, c'est le plus long)…", jalon: 2, classe: "" };
+    return { heure, texte: "The app code changed — rebuilding (1 to 3 minutes, the longest part)…", jalon: 2, classe: "" };
   }
   if (t.includes("services arretes") || t.includes("relance des services")) {
-    return { heure, texte: "Redémarrage de l'application (la connexion coupe une dizaine de secondes, c'est normal)…", jalon: 2, classe: "" };
+    return { heure, texte: "Restarting the app (the connection drops for about ten seconds, that's normal)…", jalon: 2, classe: "" };
   }
 
   // Ligne technique non traduite : on la garde brute — honnêteté d'abord.
@@ -163,52 +163,52 @@ export function traduireLigneMotor(brute: string): FilLigne {
   // (« .pyd locked — close the Hermes desktop app… ») — règles SPÉCIFIQUES
   // placées avant les génériques, en mots simples.
   if (t.includes("hermes est en marche : le programme officiel refuse")) {
-    return { heure, texte: "Hermes est en marche : le programme officiel refuse de se mettre à jour tant qu'il tourne. Fermez-le (application de bureau, autres terminaux), puis refaites la mise à jour ici — rien n'a été modifié.", jalon: -1, classe: "ko" };
+    return { heure, texte: "Hermes is running: the official program refuses to update while it runs. Close it (desktop app, other terminals), then run the update here again — nothing was changed.", jalon: -1, classe: "ko" };
   }
   if (t.includes(".pyd") || t.includes("native extension files")) {
-    return { heure, texte: "Hermes tourne déjà ailleurs : ses fichiers techniques sont verrouillés tant qu'il fonctionne.", jalon: -1, classe: "" };
+    return { heure, texte: "Hermes is already running elsewhere: its technical files are locked while it runs.", jalon: -1, classe: "" };
   }
   if (t.includes("close the hermes desktop app") || t.includes("other hermes terminals")) {
-    return { heure, texte: "Fermez l'application Hermes (et les autres terminaux Hermes), puis refaites la mise à jour ici.", jalon: -1, classe: "" };
+    return { heure, texte: "Close the Hermes app (and the other Hermes terminals), then run the update here again.", jalon: -1, classe: "" };
   }
   if (t.includes("force-venv")) {
-    return { heure, texte: "Forcer la mise à jour malgré tout risque d'abîmer l'installation — préférez fermer Hermes d'abord.", jalon: -1, classe: "" };
+    return { heure, texte: "Forcing the update anyway may damage the installation — close Hermes first instead.", jalon: -1, classe: "" };
   }
   if (t.includes("dependency update would fail") || t.includes("leave a broken install")) {
-    return { heure, texte: "Une mise à jour forcée maintenant casserait l'installation à moitié.", jalon: -1, classe: "" };
+    return { heure, texte: "A forced update now would leave the installation half broken.", jalon: -1, classe: "" };
   }
   if (texte.includes("MOTEUR MAJ OK")) {
-    return { heure, texte: "Hermes a installé la nouvelle version — contrôle de la liaison en cours (jusqu'à 2 minutes)…", jalon: 3, classe: "" };
+    return { heure, texte: "Hermes installed the new version — checking the link now (up to 2 minutes)…", jalon: 3, classe: "" };
   }
   if (texte.includes("MOTEUR MAJ ERREUR")) {
-    return { heure, texte: "La mise à jour de Hermes n'a pas abouti. Rien n'a changé — la version installée continue de tourner.", jalon: -1, classe: "ko" };
+    return { heure, texte: "The Hermes update did not complete. Nothing changed — the installed version keeps running.", jalon: -1, classe: "ko" };
   }
   if (/RETOUR OK|RETOUR EFFECTU/.test(texte)) {
-    return { heure, texte: "Le retour arrière est terminé — Hermes est revenu à la version d'avant.", jalon: 3, classe: "ok" };
+    return { heure, texte: "The rollback is done — Hermes is back on the previous version.", jalon: 3, classe: "ok" };
   }
   if (texte.includes("RETOUR ERREUR")) {
-    return { heure, texte: "Le retour arrière n'a pas abouti — rien n'a été cassé, l'état actuel est conservé.", jalon: -1, classe: "ko" };
+    return { heure, texte: "The rollback did not complete — nothing was broken, the current state is kept.", jalon: -1, classe: "ko" };
   }
   if (texte.includes("CONTRÔLE OK")) {
-    return { heure, texte: "Contrôle réussi — l'application parle bien à Hermes.", jalon: 3, classe: "ok" };
+    return { heure, texte: "Check passed — the app is talking to Hermes.", jalon: 3, classe: "ok" };
   }
   if (texte.includes("CONTRÔLE ÉCHOUÉ") || t.includes("controle echoue")) {
-    return { heure, texte: "Le contrôle a échoué — un retour arrière est proposé dans la carte.", jalon: 3, classe: "ko" };
+    return { heure, texte: "The check failed — a rollback is offered in the card.", jalon: 3, classe: "ko" };
   }
   if (t.includes("mise a jour du moteur hermes demandee")) {
-    return { heure, texte: "Mise à jour demandée — la version actuelle est d'abord mise de côté (sauvegarde complète).", jalon: 0, classe: "" };
+    return { heure, texte: "Update requested — the current version is set aside first (full backup).", jalon: 0, classe: "" };
   }
   if (t.includes("retour arriere demande")) {
-    return { heure, texte: "Retour arrière demandé — procédure officielle de Hermes, étape par étape.", jalon: 0, classe: "" };
+    return { heure, texte: "Rollback requested — Hermes's official procedure, step by step.", jalon: 0, classe: "" };
   }
   if (t.includes("etape 1/3")) {
-    return { heure, texte: "Arrêt en douceur de Hermes (ses travaux sont sauvegardés)…", jalon: 1, classe: "" };
+    return { heure, texte: "Shutting Hermes down gracefully (its work is saved)…", jalon: 1, classe: "" };
   }
   if (t.includes("etape 2/3")) {
-    return { heure, texte: "Retour aux fichiers de la version précédente…", jalon: 2, classe: "" };
+    return { heure, texte: "Restoring the previous version's files…", jalon: 2, classe: "" };
   }
   if (t.includes("etape 3/3")) {
-    return { heure, texte: "Relancez Hermes comme d'habitude — le contrôle suivra tout seul (jusqu'à 2 minutes).", jalon: 3, classe: "" };
+    return { heure, texte: "Relaunch Hermes as usual — the check will follow on its own (up to 2 minutes).", jalon: 3, classe: "" };
   }
   if (t.startsWith("$ ")) {
     // Ligne de commande : le détail technique, discret mais présent.

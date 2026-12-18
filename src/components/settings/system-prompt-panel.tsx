@@ -66,7 +66,7 @@ export function SystemPromptPanel({
         className="w-full gap-0 overflow-hidden bg-card p-0 shadow-2xl sm:max-w-none min-[640px]:w-[460px] min-[640px]:max-w-[460px] min-[640px]:rounded-l-[22px] min-[640px]:border-l min-[640px]:border-border data-[state=open]:duration-300"
       >
         <SheetTitle className="sr-only">
-          Prompt système de la conversation
+          Conversation system prompt
         </SheetTitle>
         <PromptPanelBody
           key={cleCorps}
@@ -221,10 +221,10 @@ function EntetePanneau({ conversationTitle }: { conversationTitle: string | null
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[15px] font-bold tracking-tight">
-            Prompt de la conversation
+            Conversation prompt
           </h2>
           <p className="truncate text-[11px] text-muted-foreground">
-            {conversationTitle ?? "Nouvelle conversation"}
+            {conversationTitle ?? "New conversation"}
           </p>
         </div>
       </div>
@@ -254,7 +254,7 @@ function PresetsBibliotheque({ presets, activePresetId, onAppliquer }: PresetsBi
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Presets de la bibliothèque
+                    Library presets
                   </span>
                   <span className="text-[11px] text-muted-foreground">
                     {presets.length}
@@ -301,8 +301,8 @@ function ZoneEdition({ draft, presetTitle, remaining, textareaRef, onDraft }: Zo
                 ref={textareaRef}
                 value={draft}
                 onChange={(e) => onDraft(e.target.value)}
-                aria-label="Prompt système de la conversation"
-                placeholder="Ex. : Tu réponds en une phrase, toujours en français, sans liste…"
+                aria-label="Conversation system prompt"
+                placeholder="E.g.: you reply in one sentence, always in English, no lists…"
                 spellCheck={false}
                 className="min-h-[220px] flex-1 resize-none rounded-lg border border-border bg-background px-3.5 py-3 font-mono text-[12.5px] leading-relaxed outline-none placeholder:text-muted-foreground/70 focus-visible:border-hermes/60 focus-visible:ring-2 focus-visible:ring-hermes/30"
               />
@@ -310,10 +310,10 @@ function ZoneEdition({ draft, presetTitle, remaining, textareaRef, onDraft }: Zo
                 <span>
                   {presetTitle ? (
                     <>
-                      Basé sur le preset «&nbsp;{presetTitle}&nbsp;»
+                      Based on the preset "{presetTitle}"
                     </>
                   ) : (
-                    "Édition libre"
+                    "Free editing"
                   )}
                 </span>
                 <span
@@ -322,8 +322,8 @@ function ZoneEdition({ draft, presetTitle, remaining, textareaRef, onDraft }: Zo
                     classeCompteur(remaining)
                   )}
                 >
-                  {draft.length.toLocaleString("fr-FR")} /{" "}
-                  {MAX_PROMPT_CHARS.toLocaleString("fr-FR")}
+                  {draft.length.toLocaleString("en-US")} /{" "}
+                  {MAX_PROMPT_CHARS.toLocaleString("en-US")}
                 </span>
               </div>
             </div>
@@ -359,8 +359,8 @@ function BlocNouveauPreset({
                 <Input
                   value={newPresetName}
                   onChange={(e) => onNom(e.target.value)}
-                  placeholder="Nom du preset"
-                  aria-label="Nom du nouveau preset"
+                  placeholder="Preset name"
+                  aria-label="New preset name"
                   className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 text-[12.5px] outline-none focus-visible:border-hermes/60"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") void saveAsPreset();
@@ -375,14 +375,14 @@ function BlocNouveauPreset({
                   className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-hermes-strong px-3 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:bg-hermes-strong/90 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Check className="size-3.5" strokeWidth={2.5} />
-                  {presetSaving ? "Création…" : "Créer"}
+                  {presetSaving ? "Creating…" : "Create"}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={onFermer}
                   className="size-8 cursor-pointer rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Annuler la création"
+                  aria-label="Cancel creation"
                 >
                   <X className="size-3.5 mx-auto" strokeWidth={2} />
                 </Button>
@@ -396,7 +396,7 @@ function BlocNouveauPreset({
                 className="inline-flex w-fit cursor-pointer items-center gap-2 text-[12.5px] font-semibold text-hermes-text transition-opacity hover:opacity-75 disabled:opacity-40"
               >
                 <FileText className="size-[13px]" strokeWidth={2} />
-                Enregistrer dans la bibliothèque…
+                Save to the library…
               </Button>
             )}
     </>
@@ -426,17 +426,17 @@ function PiedPanneau({ prompt, dirty, canSave, saving, clearing, save, onRetirer
                 className="inline-flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-destructive dark:hover:text-destructive"
               >
                 <Trash2 className="size-[13px]" strokeWidth={2} />
-                {clearing ? "Retrait…" : "Retirer"}
+                {clearing ? "Removing…" : "Remove"}
               </Button>
             ) : (
               <span className="text-[11px] text-muted-foreground">
-                {prompt === null ? "Aucun prompt actif" : ""}
+                {prompt === null ? "No active prompt" : ""}
               </span>
             )}
             <div className="flex items-center gap-2.5">
               {dirty ? (
                 <span className="text-[11px] text-warning">
-                  Non enregistré
+                  Not saved
                 </span>
               ) : null}
               <Button
@@ -447,7 +447,7 @@ function PiedPanneau({ prompt, dirty, canSave, saving, clearing, save, onRetirer
                 className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-hermes-strong px-4 text-[12.5px] font-semibold text-hermes-foreground shadow-sm transition-opacity hover:bg-hermes-strong/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Check className="size-[14px]" strokeWidth={2.5} />
-                {saving ? "Enregistrement…" : "Enregistrer · prochain tour"}
+                {saving ? "Saving…" : "Save · next turn"}
               </Button>
             </div>
           </div>
@@ -504,10 +504,10 @@ function PromptPanelBody({
           {/* ── Corps ──────────────────────────────────────────────── */}
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-4 pt-4 min-[640px]:px-6">
             <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-              Ces instructions s&apos;ajoutent à celles d&apos;Hermes pour{" "}
-              <b className="font-semibold text-foreground">cette conversation</b>{" "}
-              — elles prennent effet au prochain message. Les instructions
-              personnalisées globales restent actives (section Hermes du volet).
+              These instructions are added to Hermes&apos;s for{" "}
+              <b className="font-semibold text-foreground">this conversation</b>{" "}
+              — they take effect on the next message. The global custom
+              instructions stay active (Hermes section of the panel).
             </p>
 
             {/* Presets applicables */}

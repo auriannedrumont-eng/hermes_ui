@@ -40,7 +40,7 @@ import type { NavigationPage } from "@/components/settings/page-entiere";
 /** L'erreur de la liste des fournisseurs : le service n'a pas répondu ; les
  *  clés restent lisibles. */
 const SILENT_LISTE =
-  "La liste des fournisseurs n'a pas pu être lue : le service n'a pas répondu. Les clés restent lisibles.";
+  "The provider list couldn't be read: the service didn't respond. Keys are still readable.";
 
 /** Une tuile : le nom, puis son état en mots — l'exception en couleur
  *  (DESIGN-EPURE §24 : « nom et état » ; ce que c'est se lit sur la fiche).
@@ -95,8 +95,8 @@ function sectionComptes(
     ));
   const groupes: { nom: string; tuiles: ReactNode[] }[] = [];
   const connectes = comptes.filter((objet) => objet.connecte);
-  if (connectes.length > 0) groupes.push({ nom: "Connectés", tuiles: tuiles(connectes) });
-  const categorie = (objet: ObjetCompte) => objet.connecteur.category || "Sans catégorie";
+  if (connectes.length > 0) groupes.push({ nom: "Connected", tuiles: tuiles(connectes) });
+  const categorie = (objet: ObjetCompte) => objet.connecteur.category || "Other";
   const categories = [...new Set(comptes.filter((objet) => !objet.connecte).map(categorie))].sort((a, b) =>
     a.localeCompare(b, "fr")
   );
@@ -107,7 +107,7 @@ function sectionComptes(
     });
   }
   return {
-    nom: "Comptes",
+    nom: "Accounts",
     tuiles: [] as ReactNode[],
     groupes,
     compte: comptes.length,
@@ -168,14 +168,14 @@ export function GrilleProviders({
             <Input
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Nom d'un fournisseur, d'un service…"
-              aria-label="Rechercher dans Providers"
+              placeholder="Provider or service name…"
+              aria-label="Search in Providers"
               className="h-10 border-border bg-background pl-9 text-sm"
             />
           </div>
           {!attente && (
             <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-              {visibles.length - cachees} affichés · {objets.length} au total
+              {visibles.length - cachees} shown · {objets.length} in total
             </span>
           )}
           <Button
@@ -190,9 +190,9 @@ export function GrilleProviders({
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
+          <span className={`${ETIQUETTE} mr-1`}>Show</span>
           <Filtre
-            nom="Tout"
+            nom="All"
             compte={objets.length}
             enCours={afficher === "Toutes"}
             surChoix={() => surAfficher("Toutes")}
@@ -218,7 +218,7 @@ export function GrilleProviders({
                 message={SILENT_LISTE}
                 surReessai={() => {
                   api.refresh();
-                  nav.dire("Liste relue.");
+                  nav.dire("List reloaded.");
                 }}
               />
             )}
@@ -227,8 +227,8 @@ export function GrilleProviders({
               titres={afficher === "Toutes"}
               vide={
                 objets.length === 0
-                  ? "Aucun fournisseur pour l'instant — « Upload » en ajoute un."
-                  : "Aucun résultat."
+                  ? "No providers yet — \"Upload\" adds one."
+                  : "No results."
               }
               sections={FAMILLES.map((famille) => {
                 const deLaFamille = visibles.filter((objet) => objet.famille === famille.cle);
@@ -249,15 +249,15 @@ export function GrilleProviders({
             {/* Les chats du web arrivent avec leur statut : une ligne le temps
                 qu'il vienne, rien d'imaginaire à leur place. */}
             {!webchatCharge && (
-              <p className="mt-4 text-[12.5px] text-muted-foreground">Chats du web — chargement…</p>
+              <p className="mt-4 text-[12.5px] text-muted-foreground">Web chats — loading…</p>
             )}
             {/* Le catalogue des comptes vient du portail Nous : une ligne le
                 temps de sa lecture (~600 ms), ou la cause de son refus. */}
             {!comptes.charge && !comptes.erreur && (
-              <p className="mt-4 text-[12.5px] text-muted-foreground">Comptes — lecture du catalogue…</p>
+              <p className="mt-4 text-[12.5px] text-muted-foreground">Accounts — reading the catalog…</p>
             )}
             {comptes.erreur && (
-              <p className="mt-4 text-[12.5px] text-destructive">Comptes — {comptes.erreur}</p>
+              <p className="mt-4 text-[12.5px] text-destructive">Accounts — {comptes.erreur}</p>
             )}
           </>
         )}

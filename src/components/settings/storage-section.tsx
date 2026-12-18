@@ -47,7 +47,7 @@ function norm(t: string): string {
   return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-const df = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+const df = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric" });
 
 /** Chien de garde de l'inventaire — un seul endroit pour le texte FR. */
 const STORAGE_WATCHDOG_MS = 8_000;
@@ -97,7 +97,7 @@ function groupByProject(entries: StorageEntry[]): ProjectGroup[] {
   let hors: ProjectGroup | null = null;
   for (const e of entries) {
     if (e.projectId === null) {
-      if (!hors) hors = { id: null, name: "Hors projet", hors: true, entries: [], bytes: 0, cleanableBytes: 0 };
+      if (!hors) hors = { id: null, name: "No project", hors: true, entries: [], bytes: 0, cleanableBytes: 0 };
       push(hors, e);
       continue;
     }
@@ -214,23 +214,23 @@ function StorageCompteurs({ loading, error, totaux, freedTotal }: StorageCompteu
       <div className="mt-4 rounded-xl border border-border px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
-            <div className="text-[12.5px] font-semibold">Documents générés</div>
+            <div className="text-[12.5px] font-semibold">Generated documents</div>
             <div className="mt-px text-[11px] leading-snug text-muted-foreground">
               {loading
-                ? "Chargement de l'inventaire…"
+                ? "Loading the inventory…"
                 : error
-                  ? "Inventaire indisponible."
-                  : `${totaux.docs} versions · ${formatArtifactBytes(totaux.bytes)} au total · dont ${formatArtifactBytes(totaux.cleanable)} récupérables par nettoyage`}
+                  ? "Inventory unavailable."
+                  : `${totaux.docs} versions · ${formatArtifactBytes(totaux.bytes)} in total · ${formatArtifactBytes(totaux.cleanable)} recoverable by cleaning up`}
             </div>
           </div>
           {freedTotal.n > 0 ? (
             <span className="flex-none text-[11px] font-semibold text-success" role="status">
-              ✓ {freedTotal.n} fichiers supprimés · {formatArtifactBytes(freedTotal.bytes)} libérés (mesuré)
+              ✓ {freedTotal.n} files deleted · {formatArtifactBytes(freedTotal.bytes)} freed (measured)
             </span>
           ) : (
             <span className="max-w-[300px] flex-none text-[11px] leading-snug text-muted-foreground">
-              Le nettoyage s&apos;applique projet par projet ; chaque suppression est annulable
-              pendant {STORAGE_UNDO_MS / 1000} secondes.
+              Clean up runs project by project; every deletion can be undone
+              for {STORAGE_UNDO_MS / 1000} seconds.
             </span>
           )}
         </div>
@@ -279,10 +279,10 @@ function StorageBarreFiltres({
               onChange={(e) => {
                 setRecherche(e.target.value);
                 // Fin de filtrage par champ vidé (§4.2 : retour au repli).
-                if (e.target.value.trim() === "" && type === "Tous") setProjetOuvert(null);
+                if (e.target.value.trim() === "" && type === "All") setProjetOuvert(null);
               }}
-              placeholder="Rechercher un fichier…"
-              aria-label="Rechercher un fichier par nom"
+              placeholder="Search files…"
+              aria-label="Search by file name"
               className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0 text-[12.5px] text-foreground shadow-none outline-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 md:text-[12.5px]"
             />
             {recherche !== "" ? (
@@ -291,26 +291,26 @@ function StorageBarreFiltres({
                 variant="link"
                 onClick={() => {
                   setRecherche("");
-                  if (type === "Tous") setProjetOuvert(null);
+                  if (type === "All") setProjetOuvert(null);
                   inputRef.current?.focus();
                 }}
                 className="h-auto flex-none px-0 py-0 text-[11px] font-semibold text-hermes-text hover:underline"
               >
-                effacer
+                Clear
               </Button>
             ) : null}
           </div>
           <select
             value={tri}
             onChange={(e) => setTri(e.target.value as SortKey)}
-            aria-label="Trier les versions"
+            aria-label="Sort versions"
             className="h-[34px] flex-none cursor-pointer rounded-md border border-border bg-card px-2 text-[12.5px] font-semibold text-foreground outline-none focus-visible:border-hermes/60"
           >
-            <option value="taille">Tri : taille</option>
-            <option value="date">Tri : date</option>
-            <option value="nom">Tri : nom</option>
+            <option value="taille">Sort: size</option>
+            <option value="date">Sort: date</option>
+            <option value="nom">Sort: name</option>
           </select>
-          <div role="group" aria-label="Filtrer par type" className="flex w-full flex-wrap gap-1 pb-2.5 pt-1">
+          <div role="group" aria-label="Filter by type" className="flex w-full flex-wrap gap-1 pb-2.5 pt-1">
             {types.map((t) => (
               <Button
                 key={t}
@@ -319,7 +319,7 @@ function StorageBarreFiltres({
                 onClick={() => {
                   setType(t);
                   // Fin de filtrage par retour au type « Tous » (§4.2).
-                  if (t === "Tous" && recherche.trim() === "") setProjetOuvert(null);
+                  if (t === "All" && recherche.trim() === "") setProjetOuvert(null);
                 }}
                 aria-pressed={type === t}
                 className={cn(
@@ -372,16 +372,16 @@ function StorageBandeau({
             const nb = (entries ?? []).filter(
               (e) =>
                 (qNorm === "" || norm(e.name).includes(qNorm)) &&
-                (type === "Tous" || e.kind.toUpperCase() === type)
+                (type === "All" || e.kind.toUpperCase() === type)
             ).length;
             return (
               <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3.5 py-2 text-[11px] text-muted-foreground">
                 {nb > 0 ? (
                   <span>
-                    <b className="text-foreground">{nb}</b> fichiers correspondent
+                    <b className="text-foreground">{nb}</b> files match
                   </span>
                 ) : (
-                  <span>Aucun fichier ne correspond</span>
+                  <span>No files match</span>
                 )}
                 <Button
                   type="button"
@@ -393,7 +393,7 @@ function StorageBandeau({
                   onClick={() => finFiltrage(inputRef.current)}
                   className="h-auto px-0 py-0 font-semibold text-hermes-text hover:underline"
                 >
-                  effacer les filtres
+                  Clear filters
                 </Button>
               </div>
             );
@@ -448,7 +448,7 @@ function StorageGroupe({
                   <section
                     key={g.id ?? "__hors"}
                     className={cn("border-t border-border first:border-t-0", masque && "hidden")}
-                    aria-label={"Projet " + g.name}
+                    aria-label={"Project " + g.name}
                   >
                     {/* En-tête : compteurs + Nettoyer en place, fonctionne
                         replié (§2.2 « nettoyer sans déplier »).
@@ -500,7 +500,7 @@ function StorageGroupe({
                         disabled={busy === groupKey(g)}
                         className="flex-none rounded-sm border border-border bg-card px-2.5 py-[5px] text-[11px] font-semibold text-foreground transition-colors hover:border-hermes/60 hover:text-hermes-text disabled:cursor-wait disabled:opacity-40"
                       >
-                        {busy === groupKey(g) ? "Nettoyage…" : "Nettoyer"}
+                        {busy === groupKey(g) ? "Cleaning up…" : "Clean up"}
                       </Button>
                     </div>
 
@@ -530,7 +530,7 @@ function StorageGroupe({
                                   <span className="truncate font-medium">{e.name}</span>
                                   <VersionTag entry={e} isLast={!!estDerniere} />
                                   {bloquee ? (
-                                    <span className="flex flex-none text-warning" title="Version épinglée — non supprimable">
+                                    <span className="flex flex-none text-warning" title="Pinned version — can't be deleted">
                                       <Pin className="size-[11px]" strokeWidth={2} />
                                     </span>
                                   ) : null}
@@ -545,13 +545,13 @@ function StorageGroupe({
                                   disabled={bloquee || busy === e.id}
                                   title={
                                     bloquee
-                                      ? "Version épinglée — non supprimable"
-                                      : `Supprimer ${e.name} v${e.version}`
+                                      ? "Pinned version — can't be deleted"
+                                      : `Delete ${e.name} v${e.version}`
                                   }
                                   aria-label={
                                     bloquee
-                                      ? `${e.name} v${e.version} — version épinglée, non supprimable`
-                                      : `Supprimer ${e.name} v${e.version}`
+                                      ? `${e.name} v${e.version} — pinned version, can't be deleted`
+                                      : `Delete ${e.name} v${e.version}`
                                   }
                                   className="grid size-6 flex-none place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                                 >
@@ -563,7 +563,7 @@ function StorageGroupe({
                           {/* Projet vidé : en-tête conservé (§2.2), message honnête */}
                           {visibles.length === 0 && !filtrageActif ? (
                             <div className="px-1.5 py-2 text-center text-[12.5px] text-muted-foreground">
-                              Aucune version — ce projet a été entièrement nettoyé.
+                              No versions — this project was fully cleaned up.
                             </div>
                           ) : null}
                         </div>
@@ -614,10 +614,10 @@ function StorageToasts({ toasts, undo }: StorageToastsProps) {
                 variant="outline"
                 onClick={() => void undo(t.undo!.token, t.undo!.bytes, t.undo!.n)}
                 disabled={Date.now() >= t.expireAt}
-                title={Date.now() >= t.expireAt ? "Fenêtre d'annulation expirée" : undefined}
+                title={Date.now() >= t.expireAt ? "Undo window expired" : undefined}
                 className="flex-none rounded-md border border-border bg-background px-3 py-1.5 text-[12.5px] font-semibold text-foreground transition-colors hover:border-hermes/60 hover:text-hermes-text disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Annuler
+                Cancel
               </Button>
             ) : null}
           </div>
@@ -663,7 +663,7 @@ function chargerInventaire(
       if (!mountedRef.current || seq !== reqSeqRef.current) return;
       setLoading(false);
       setError(
-        `Le service n'a pas répondu (${STORAGE_WATCHDOG_MS / 1000} s).`
+        `The service didn't respond (${STORAGE_WATCHDOG_MS / 1000} s).`
       );
     }, STORAGE_WATCHDOG_MS);
     getSocket().emit(
@@ -676,7 +676,7 @@ function chargerInventaire(
           setEntries(res.entries);
           setError(null);
         } else {
-          setError("L'inventaire n'a pas pu être lu — un outil de nettoyage n'affiche jamais de données périmées.");
+          setError("The inventory couldn't be read — a cleanup tool never shows stale data.");
           if (!silencieux) setEntries(null);
         }
       }
@@ -687,7 +687,7 @@ function chargerInventaire(
 function resultatsDuGroupe(qNorm: string, type: string, g: ProjectGroup) {
   return (
       g.entries.filter(
-        (e) => (qNorm === "" || norm(e.name).includes(qNorm)) && (type === "Tous" || e.kind.toUpperCase() === type)
+        (e) => (qNorm === "" || norm(e.name).includes(qNorm)) && (type === "All" || e.kind.toUpperCase() === type)
     )
   );
 }
@@ -728,8 +728,8 @@ function surAnnulation(deps: DepsAnnulation, bytes: number, n: number) {
         if (!mountedRef.current) return;
         if (!res) {
           pushToast({
-            title: "Annulation non confirmée",
-            description: "Le service n'a pas répondu (8 s) — vérifiez la liste avant de conclure.",
+            title: "Undo not confirmed",
+            description: "The service didn't respond (8 s) — check the list before concluding.",
             tone: "warn",
           });
           return;
@@ -737,8 +737,8 @@ function surAnnulation(deps: DepsAnnulation, bytes: number, n: number) {
         if ("ok" in res && res.ok) {
           setFreedTotal((t) => ({ n: t.n - n, bytes: t.bytes - bytes }));
           pushToast({
-            title: "Annulation faite",
-            description: n + " version" + (n > 1 ? "s" : "") + " restaurée" + (n > 1 ? "s" : "") + ".",
+            title: "Undo done",
+            description: n + " version" + (n > 1 ? "s" : "") + " restored.",
             tone: "ok",
           });
         } else {
@@ -748,13 +748,13 @@ function surAnnulation(deps: DepsAnnulation, bytes: number, n: number) {
             "error" in res && /expir/i.test(res.error ?? "");
           pushToast({
             title: expired
-              ? "Fenêtre d'annulation expirée"
-              : "Annulation impossible",
+              ? "Undo window expired"
+              : "Couldn't undo",
             description: expired
-              ? `Les ${STORAGE_UNDO_MS / 1000} secondes sont passées — la suppression est définitive.`
+              ? `The ${STORAGE_UNDO_MS / 1000} seconds are up — the deletion is permanent.`
               : "error" in res && res.error
                 ? res.error
-                : "La suppression reste en place.",
+                : "The deletion stays in place.",
             tone: "warn",
           });
         }
@@ -790,8 +790,8 @@ function supprimerVersion({ busy, setBusy, setFreedTotal, pushToast, mountedRef 
       if (!mountedRef.current) return;
       setBusy(null);
       pushToast({
-        title: "Le service n'a pas répondu",
-        description: `Suppression non confirmée (${STORAGE_WATCHDOG_MS / 1000} s) — réessayez.`,
+        title: "The service didn't respond",
+        description: `Deletion not confirmed (${STORAGE_WATCHDOG_MS / 1000} s) — try again.`,
         tone: "warn",
       });
     }, STORAGE_WATCHDOG_MS);
@@ -805,10 +805,10 @@ function supprimerVersion({ busy, setBusy, setFreedTotal, pushToast, mountedRef 
         if ("ok" in res && res.ok) {
           setFreedTotal((t) => ({ n: t.n + res.removed, bytes: t.bytes + res.bytesFreed }));
           pushToast({
-            title: "« " + e.name + " » (v" + e.version + ") supprimée",
+            title: "\"" + e.name + "\" (v" + e.version + ") deleted",
             description:
               formatArtifactBytes(res.bytesFreed) +
-              " libérés — annulable pendant " + STORAGE_UNDO_MS / 1000 + " secondes.",
+              " freed — undo is available for " + STORAGE_UNDO_MS / 1000 + " seconds.",
             tone: "ok",
             undo: res.undoToken ? { token: res.undoToken, bytes: res.bytesFreed, n: res.removed } : undefined,
           });
@@ -820,10 +820,10 @@ function supprimerVersion({ busy, setBusy, setFreedTotal, pushToast, mountedRef 
           pushToast({
             title:
               "code" in res && res.code === "pinned"
-                ? "Version épinglée — la suppression est refusée."
-                : "Échec de la suppression",
+                ? "Pinned version — deletion is refused."
+                : "Deletion failed",
             description:
-              "error" in res && res.error ? res.error : "La ligne est conservée, rien n'a été décompté.",
+              "error" in res && res.error ? res.error : "The row is kept and nothing was counted.",
             tone: "err",
           });
         }
@@ -844,8 +844,8 @@ function nettoyerProjet({ busy, setBusy, setFreedTotal, pushToast, mountedRef }:
       if (!mountedRef.current) return;
       setBusy(null);
       pushToast({
-        title: "Le service n'a pas répondu",
-        description: `Nettoyage non confirmé (${STORAGE_WATCHDOG_MS / 1000} s) — réessayez.`,
+        title: "The service didn't respond",
+        description: `Cleanup not confirmed (${STORAGE_WATCHDOG_MS / 1000} s) — try again.`,
         tone: "warn",
       });
     }, STORAGE_WATCHDOG_MS);
@@ -859,25 +859,25 @@ function nettoyerProjet({ busy, setBusy, setFreedTotal, pushToast, mountedRef }:
         if ("ok" in res && res.ok) {
           if (res.removed === 0) {
             pushToast({
-              title: "Rien à nettoyer dans « " + g.name + " »",
-              description: "Les dernières versions de chaque document sont conservées — seules les versions dépassées partent.",
+              title: "Nothing to clean up in \"" + g.name + "\"",
+              description: "The latest version of each document is kept — only outdated versions go.",
               tone: "ok",
             });
             return;
           }
           setFreedTotal((t) => ({ n: t.n + res.removed, bytes: t.bytes + res.bytesFreed }));
           pushToast({
-            title: res.removed + " versions supprimées dans « " + g.name + " »",
+            title: res.removed + " versions deleted in \"" + g.name + "\"",
             description:
               formatArtifactBytes(res.bytesFreed) +
-              " libérés (mesuré) — annulable pendant " + STORAGE_UNDO_MS / 1000 + " secondes.",
+              " freed (measured) — undo is available for " + STORAGE_UNDO_MS / 1000 + " seconds.",
             tone: "ok",
             undo: res.undoToken ? { token: res.undoToken, bytes: res.bytesFreed, n: res.removed } : undefined,
           });
         } else {
           pushToast({
-            title: "Le nettoyage de « " + g.name + " » a échoué.",
-            description: "error" in res && res.error ? res.error : "Aucune ligne n'a été touchée.",
+            title: "Couldn't clean up \"" + g.name + "\"",
+            description: "error" in res && res.error ? res.error : "No rows were touched.",
             tone: "err",
           });
         }
@@ -890,7 +890,7 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [recherche, setRecherche] = useState("");
-  const [type, setType] = useState("Tous");
+  const [type, setType] = useState("All");
   const [tri, setTri] = useState<SortKey>("taille");
   const [projetOuvert, setProjetOuvert] = useState<string | null>(initialProject ?? null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -968,7 +968,7 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
   }, [demandeInventaire]);
 
   // ── Déballage des filtres (§4.2 : les trois déclencheurs confondus) ────
-  const filtrageActif = recherche.trim() !== "" || type !== "Tous";
+  const filtrageActif = recherche.trim() !== "" || type !== "All";
   const qNorm = norm(recherche.trim());
   // F4 — les chips reflètent les types PRÉSENTS à l'inventaire (Tous
   // toujours) : un filtre pressé reste affiché même si sa dernière ligne
@@ -976,7 +976,7 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
   // puce qui disparaît sous son doigt).
   const types = useMemo(() => {
     const kinds = new Set<string>((entries ?? []).map((e) => e.kind.toUpperCase()));
-    return ["Tous", ...Array.from(kinds).sort()];
+    return ["All", ...Array.from(kinds).sort()];
   }, [entries]);
 
   const groupes = useMemo(() => groupByProject(entries ?? []), [entries]);
@@ -994,7 +994,7 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
   /** Fin de filtrage : retour au repli + focus au déclencheur (§4.4). */
   const finFiltrage = (focus: HTMLElement | null) => {
     setRecherche("");
-    setType("Tous");
+    setType("All");
     setProjetOuvert(null);
     if (focus) focus.focus();
   };
@@ -1017,12 +1017,11 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
 
   // ── Rendu ────────────────────────────────────────────────────────────────
   return (
-    <section aria-label="Stockage des documents générés" className="mx-auto w-full max-w-[880px]">
-      <h1 className="text-[19px] font-bold tracking-tight">Stockage</h1>
+    <section aria-label="Generated documents storage" className="mx-auto w-full max-w-[880px]">
+      <h1 className="text-[19px] font-bold tracking-tight">Storage</h1>
       <p className="mt-1 mb-2 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
-        Tous les documents générés par vos conversations, groupés par projet.
-        Les versions dépassées peuvent être nettoyées ; les documents épinglés
-        sont toujours conservés.
+        All documents generated by your conversations, grouped by project.
+        Outdated versions can be cleaned up; pinned documents are always kept.
       </p>
 
       <StorageCompteurs
@@ -1060,16 +1059,16 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
         {/* Corps : squelette (§4.3), erreur avec Réessayer, ou groupes */}
         <div>
           {loading ? (
-            <div className="px-3 pb-3.5 pt-1" aria-label="Chargement en cours" role="status">
+            <div className="px-3 pb-3.5 pt-1" aria-label="Loading" role="status">
               {[0, 1, 2, 3, 4].map((i) => (
                 <div key={i} className="mt-2 h-[34px] animate-pulse rounded-md bg-muted" />
               ))}
             </div>
           ) : error ? (
             <div className="px-5 py-8 text-center" role="alert">
-              <div className="text-[14px] font-semibold">Impossible de charger le stockage</div>
+              <div className="text-[14px] font-semibold">Couldn't load storage</div>
               <div className="mx-auto mt-1.5 max-w-[420px] text-[12.5px] leading-relaxed text-muted-foreground">
-                {error} Rien n&apos;est mis en cache : réessayez quand le service répond.
+                {error} Nothing is cached: try again when the service responds.
               </div>
               <Button
                 type="button"
@@ -1077,7 +1076,7 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
                 onClick={() => fetchEntries()}
                 className="mt-4 inline-flex h-8 cursor-pointer items-center justify-center rounded-md bg-hermes-strong px-3 text-[12.5px] font-medium text-hermes-foreground transition-opacity hover:opacity-90"
               >
-                Réessayer
+                Try again
               </Button>
             </div>
           ) : (
@@ -1100,8 +1099,8 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
               {/* Inventaire vide (aucun document du tout) */}
               {groupes.length === 0 ? (
                 <div className="px-5 py-8 text-center text-[12.5px] text-muted-foreground">
-                  Aucun document généré pour l&apos;instant — les fichiers produits par vos
-                  conversations apparaîtront ici, groupés par projet.
+                  No generated documents yet — the files produced by your
+                  conversations will appear here, grouped by project.
                 </div>
               ) : null}
             </div>

@@ -149,7 +149,7 @@ export async function runWebchatTurn(opts: WebchatTurnOptions): Promise<WebchatT
   if (!fiche.verifie) {
     throw new Error(
       `${fiche.label} est indisponible : ses sélecteurs n'ont pas encore été relevés ` +
-        `(fiche verifie=false — voir Paramètres → Chats web).`
+        `(fiche verifie=false — voir Settings → Providers → Web chats).`
     );
   }
 

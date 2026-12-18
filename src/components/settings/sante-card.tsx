@@ -52,11 +52,11 @@ export function SanteCard() {
   const echec = manifeste.pret === "echec";
   const pret = manifeste.pret === "pret";
   const tone = echec ? "err" : pret ? "ok" : "busy";
-  const label = echec ? "interrompu" : pret ? "tout est allumé" : "en cours";
+  const label = echec ? "Interrupted" : pret ? "All on" : "In progress";
   const heure = (() => {
     const d = new Date(manifeste.horodatage);
     if (Number.isNaN(d.getTime())) return null;
-    return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
   })();
   const maillonsActifs = Object.values(manifeste.maillons).filter((m) =>
     m.startsWith("répond")
@@ -65,20 +65,20 @@ export function SanteCard() {
     <section aria-labelledby="t-sante" className="rounded-xl border border-border bg-card px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2">
         <h2 id="t-sante" className="flex flex-wrap items-center gap-2.5 text-[14px] font-bold">
-          Dernier démarrage <Pastille tone={tone} label={label} />
+          Last startup <Pastille tone={tone} label={label} />
         </h2>
         {heure ? (
-          <p className="text-[11px] text-muted-foreground">aujourd&apos;hui à {heure}</p>
+          <p className="text-[11px] text-muted-foreground">today at {heure}</p>
         ) : null}
       </div>
       {echec && manifeste.cause ? (
         <p className="mt-1.5 max-w-[540px] text-[12.5px] font-semibold leading-relaxed text-destructive">
-          Le démarrage s&apos;est arrêté ici : {manifeste.cause}
+          Startup stopped here: {manifeste.cause}
         </p>
       ) : (
         <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-          Ce que le lanceur a vérifié avant d&apos;allumer quoi que ce soit —
-          la même liste que dans sa fenêtre.
+          What the launcher checked before turning anything on —
+          the same list as in its window.
         </p>
       )}
       {manifeste.prerequis?.length ? (
@@ -103,7 +103,7 @@ export function SanteCard() {
       ) : null}
       <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px]">
         <span className="text-muted-foreground">
-          Agent Hermes&nbsp;:{" "}
+          Hermes agent&nbsp;:{" "}
           <span className={manifeste.agent.cause ? "text-warning" : "font-semibold text-foreground"}>
             {manifeste.agent.etat}
           </span>
@@ -112,7 +112,7 @@ export function SanteCard() {
           ) : null}
         </span>
         <span className="text-muted-foreground">
-          Maillons répondu&nbsp;: {maillonsActifs}/4
+          Checks responding&nbsp;: {maillonsActifs}/4
         </span>
       </div>
     </section>

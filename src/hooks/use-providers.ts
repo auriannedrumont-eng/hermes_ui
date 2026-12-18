@@ -361,13 +361,13 @@ export function providerCardStatus(p: ProviderView): {
   if (p.keyless) return { tone: "off" };
   if (p.keys.length === 0) return { tone: "off" };
   if (p.keys.some((k) => k.status === "ok")) return { tone: "ok" };
-  if (p.keys.some((k) => k.status === "exhausted")) return { tone: "err", label: "à réparer" };
-  if (p.keys.some((k) => k.status === "error")) return { tone: "err", label: "à réparer" };
-  return { tone: "warn", label: "à tester" };
+  if (p.keys.some((k) => k.status === "exhausted")) return { tone: "err", label: "Fix needed" };
+  if (p.keys.some((k) => k.status === "error")) return { tone: "err", label: "Fix needed" };
+  return { tone: "warn", label: "Untested" };
 }
 
-/** Libellé FR du statut d'une clé. */
+/** Libellé du statut d'une clé. */
 export function keyStatusLabel(status: KeyStatus, statusLabel?: string | null): string | null {
-  if (status === "untested") return "à tester";
+  if (status === "untested") return "Untested";
   return statusLabel ?? null;
 }

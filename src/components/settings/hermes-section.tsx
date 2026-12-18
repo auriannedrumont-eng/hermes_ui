@@ -72,15 +72,15 @@ function PresetEditor({
       <Input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Nom du preset"
-        aria-label="Nom du preset"
+        placeholder="Preset name"
+        aria-label="Preset name"
         className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-[12.5px] font-semibold outline-none focus-visible:border-hermes/60"
       />
       <Textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        placeholder="Instructions du preset…"
-        aria-label="Instructions du preset"
+        placeholder="Preset instructions…"
+        aria-label="Preset instructions"
         spellCheck={false}
         className="mt-2 min-h-[120px] w-full resize-y rounded-md border border-border bg-background px-3 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus-visible:border-hermes/60"
       />
@@ -91,7 +91,7 @@ function PresetEditor({
           onClick={onCancel}
           className="inline-flex h-8 cursor-pointer items-center rounded-md px-3 text-[12.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
         >
-          Annuler
+          Cancel
         </Button>
         <Button
           type="button"
@@ -101,7 +101,7 @@ function PresetEditor({
           className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-hermes-strong px-3 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:bg-hermes-strong/90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Check className="size-3.5" strokeWidth={2.5} />
-          {busy ? "Enregistrement…" : initial ? "Enregistrer" : "Créer"}
+          {busy ? "Saving…" : initial ? "Save" : "Create"}
         </Button>
       </div>
     </div>
@@ -146,11 +146,11 @@ function ConversationsLonguesCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[14px] font-semibold">
             <MessagesSquare className="size-[14px] text-hermes-text" strokeWidth={2} />
-            Conversations longues
+            Long conversations
           </div>
           <div className="mt-px text-[12.5px] leading-snug text-muted-foreground">
-            Quand la conversation approche de la limite, Hermes la résume et
-            poursuit — rien n&apos;est coupé.
+            When the conversation nears the limit, Hermes summarizes it and
+            keeps going — nothing is cut off.
           </div>
         </div>
         {/* Interrupteur résumé automatique — le Switch Radix unique du repo */}
@@ -159,22 +159,22 @@ function ConversationsLonguesCard({
           onCheckedChange={(v) =>
             void writeClientSetting("hermes.compaction.auto", v)
           }
-          aria-label={auto ? "Couper le résumé automatique" : "Activer le résumé automatique"}
+          aria-label={auto ? "Turn off automatic compression" : "Turn on automatic compression"}
         />
       </div>
 
       {/* Fenêtre du modèle : information suivie (jamais réglée à la main) */}
       <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-border/70 bg-muted/30 px-3 py-2">
         <span className="min-w-0">
-          <span className="block text-[12.5px] font-medium">Fenêtre du modèle</span>
+          <span className="block text-[12.5px] font-medium">Context window</span>
           <span className="mt-px block text-[11px] leading-snug text-muted-foreground">
-            Elle suit le modèle choisi (section Modèles) — détectée automatiquement,
-            aucune valeur à régler à la main.
+            It follows the chosen model (Models section) — detected automatically,
+            nothing to set by hand.
           </span>
         </span>
         <span className="flex-none text-[12.5px] font-semibold tabular-nums text-muted-foreground">
-          {formatK(windowTokens)} jetons
-          {estimated ? " (estimée)" : ""}
+          {formatK(windowTokens)} tokens
+          {estimated ? " (estimated)" : ""}
         </span>
       </div>
 
@@ -182,9 +182,9 @@ function ConversationsLonguesCard({
       {auto ? (
         <div className="mt-2 rounded-md border border-border/70 bg-muted/30 px-3 py-2">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[12.5px] font-medium">Seuil du résumé</span>
+            <span className="text-[12.5px] font-medium">Compression threshold</span>
             <span className="text-[12.5px] font-semibold tabular-nums text-hermes-text">
-              {threshold} %
+              {threshold}%
             </span>
           </div>
           <Slider
@@ -198,20 +198,20 @@ function ConversationsLonguesCard({
                 clampCompactThreshold(v)
               )
             }
-            aria-label="Seuil du résumé automatique"
+            aria-label="Automatic compression threshold"
             className="mt-3 w-full"
           />
           <div className="mt-1 text-[11px] leading-snug text-muted-foreground">
-            Déclenche le résumé à ce niveau de remplissage de la fenêtre. Plus
-            haut : des conversations plus longues avant le résumé, au prix d&apos;un
-            coût par message plus élevé.
+            Triggers compression at this fill level of the context window. Higher:
+            longer conversations before compression, at the cost of a higher cost
+            per message.
           </div>
         </div>
       ) : null}
 
       <div className="mt-2 text-[11px] leading-snug text-muted-foreground">
-        Vous pouvez aussi lancer le résumé à la main : jauge de contexte (anneau
-        de la barre de saisie) → « Compacter ».
+        You can also compress by hand: context gauge (the ring in the composer) →
+        "Compacter".
       </div>
     </div>
   );
@@ -301,7 +301,7 @@ export function HermesSection({
     <section>
       <h1 className="text-[19px] font-bold tracking-tight">Hermes</h1>
       <p className="mt-1 mb-5 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
-        Le comportement de l&apos;agent — instructions qui s&apos;ajoutent aux siennes.
+        The agent&apos;s behavior — instructions that add to its own.
       </p>
 
       {/* ── Instructions personnalisées (F-19) ───────────────────────── */}
@@ -309,29 +309,29 @@ export function HermesSection({
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[14px] font-semibold">
-              Instructions personnalisées
+              Custom instructions
             </div>
             <div className="mt-px text-[12.5px] leading-snug text-muted-foreground">
-              Vos préférences durables, appliquées à toutes les conversations.
+              Your lasting preferences, applied to every conversation.
             </div>
             {engineGateway && (
               <div className="mt-1 text-[11.5px] leading-snug text-warning">
-                Sans effet sur l'agent Hermes branché — voir la configuration
-                du profil de l'agent (C6).
+                Has no effect on the connected Hermes agent — see the agent
+                profile configuration (C6).
               </div>
             )}
           </div>
           <Pastille
             tone={instructionsValue.trim() ? "ok" : "off"}
-            label={instructionsValue.trim() ? "actives" : "inactives"}
+            label={instructionsValue.trim() ? "active" : "inactive"}
             className="flex-none"
           />
         </div>
         <Textarea
           value={instructionsValue}
           onChange={(e) => setDraft(e.target.value)}
-          aria-label="Instructions personnalisées"
-          placeholder="Ex. : Je préfère les réponses courtes et techniques. Je code en TypeScript. Utilise le vouvoiement…"
+          aria-label="Custom instructions"
+          placeholder="E.g.: I prefer short, technical answers. I code in TypeScript. Keep it brief…"
           spellCheck={false}
           className="mt-2.5 min-h-[104px] w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-[12.5px] leading-relaxed outline-none placeholder:text-muted-foreground/70 focus-visible:border-hermes/60 focus-visible:ring-2 focus-visible:ring-hermes/30"
         />
@@ -343,8 +343,8 @@ export function HermesSection({
                 "font-semibold text-destructive"
             )}
           >
-            {instructionsValue.length.toLocaleString("fr-FR")} /{" "}
-            {customMaxChars.toLocaleString("fr-FR")}
+            {instructionsValue.length.toLocaleString("en-US")} /{" "}
+            {customMaxChars.toLocaleString("en-US")}
           </span>
           <Button
             type="button"
@@ -354,7 +354,7 @@ export function HermesSection({
             className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-hermes-strong px-3 text-[12.5px] font-semibold text-hermes-foreground shadow-sm transition-opacity hover:bg-hermes-strong/90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Check className="size-[13px]" strokeWidth={2.5} />
-            Enregistrer · prochain tour
+            Save · next turn
           </Button>
         </div>
       </div>
@@ -363,9 +363,9 @@ export function HermesSection({
       <div className="mt-4">
         {engineGateway && (
           <div className="mb-1.5 text-[11.5px] leading-snug text-muted-foreground">
-            Transmise à l&apos;agent Hermes branché à chaque tour — bloc
-            d&apos;instructions en tête du message (contrat gateway sans
-            champ prompt système).
+            Sent to the connected Hermes agent on each turn — an instructions
+            block at the top of the message (the gateway contract has no system
+            prompt field).
           </div>
         )}
         <MemoryCard
@@ -389,15 +389,15 @@ export function HermesSection({
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-[14px] font-semibold tracking-tight">
-              Bibliothèque de prompts
+              Prompt library
             </h2>
             <p className="mt-px text-[12.5px] leading-snug text-muted-foreground">
-              Des prompts prêts à appliquer à une conversation — bouton «&nbsp;prompt&nbsp;»
-              de l&apos;en-tête.
+              Prompts ready to apply to a conversation — the "prompt" button in
+              the header.
             </p>
           </div>
           <AddLine onClick={openCreate} className="flex-none">
-            Nouveau preset
+            New preset
           </AddLine>
         </div>
 
@@ -413,7 +413,7 @@ export function HermesSection({
         <div className="mt-2.5 rounded-xl border border-border px-4 py-1">
           {presets.length === 0 && !creating ? (
             <div className="py-4 text-center text-[12.5px] text-muted-foreground">
-              La bibliothèque est vide — créez un premier preset.
+              The library is empty — create a first preset.
             </div>
           ) : null}
           {presets.map((p, idx) => {
@@ -439,8 +439,8 @@ export function HermesSection({
                     <Button
                       type="button"
                       variant="ghost"
-                      title="Modifier ce preset"
-                      aria-label={`Modifier ${p.title}`}
+                      title="Edit this preset"
+                      aria-label={`Edit ${p.title}`}
                       onClick={() => (isOpen ? closeEditor() : openEditor(p))}
                       className={cn(
                         "flex size-[28px] cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
@@ -452,8 +452,8 @@ export function HermesSection({
                     <Button
                       type="button"
                       variant="ghost"
-                      title="Supprimer ce preset"
-                      aria-label={`Supprimer ${p.title}`}
+                      title="Delete this preset"
+                      aria-label={`Delete ${p.title}`}
                       onClick={() => setPendingDelete(p)}
                       className="flex size-[28px] cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive dark:hover:text-destructive"
                     >
@@ -481,9 +481,9 @@ export function HermesSection({
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title={`Supprimer le preset « ${pendingDelete?.title ?? ""} » ?`}
-        description="Le preset est retiré de la bibliothèque. Cette action est irréversible — les conversations déjà enregistrées avec ce prompt ne sont pas modifiées."
-        confirmLabel="Supprimer le preset"
+        title={`Delete the preset "${pendingDelete?.title ?? ""}"?`}
+        description="The preset is removed from the library. This can't be undone — conversations already saved with this prompt are not changed."
+        confirmLabel="Delete the preset"
         onConfirm={() => {
           const p = pendingDelete;
           setPendingDelete(null);

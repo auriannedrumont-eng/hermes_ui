@@ -49,14 +49,14 @@ async function persisterProfils(list: ChatProfile[], deps: { toast: ProfilToast 
     });
     if (res === null) {
       toast({
-        title: "Profils non enregistrés",
-        description: "Le service n'a pas répondu (8 s). Réessayez une fois la connexion rétablie.",
+        title: "Profiles not saved",
+        description: "The service didn't respond (8 s). Try again once the connection is back.",
         variant: "destructive",
       });
       return false;
     }
     if (res.error) {
-      toast({ title: "Profils non enregistrés", description: res.error, variant: "destructive" });
+      toast({ title: "Profiles not saved", description: res.error, variant: "destructive" });
       return false;
     }
     return true;
@@ -91,7 +91,7 @@ async function creerProfil(deps: CreationDeps): Promise<void> {
     if (!ok) return;
     setName("");
     setCreating(false);
-    setFlash(`Profil « ${profile.name} » créé à partir des réglages actuels.`);
+    setFlash(`Profile "${profile.name}" created from the current settings.`);
 }
 
 interface DuplicationDeps {
@@ -111,13 +111,13 @@ async function dupliquerProfil(deps: DuplicationDeps): Promise<void> {
     const copy: ChatProfile = {
       ...p,
       id: `profile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-      name: `${p.name} (copie)`.slice(0, 60),
+      name: `${p.name} (copy)`.slice(0, 60),
       createdAt: new Date().toISOString(),
     };
     setSaving(true);
     const ok = await persist([...profiles, copy]);
     setSaving(false);
-    if (ok) setFlash(`Profil dupliqué : « ${copy.name} ».`);
+    if (ok) setFlash(`Profile duplicated: "${copy.name}".`);
 }
 
 interface SuppressionDeps {
@@ -140,7 +140,7 @@ async function supprimerProfil(deps: SuppressionDeps): Promise<void> {
     setSaving(false);
     if (!ok) return;
     if (appliedId === p.id) deleteClientSetting(APPLIED_KEY);
-    setFlash(`Profil « ${p.name} » supprimé.`);
+    setFlash(`Profile "${p.name}" deleted.`);
 }
 
 /** Applique un profil : le bus de réglages client fait l'effet, sans le moteur. */
@@ -148,7 +148,7 @@ function appliquerProfil(p: ChatProfile, deps: { setFlash: Dispatch<SetStateActi
   const { setFlash } = deps;
     applyProfile(p);
     writeClientSetting(APPLIED_KEY, p.id);
-    setFlash(`Profil « ${p.name} » appliqué — effet au prochain tour.`);
+    setFlash(`Profile "${p.name}" applied — takes effect on the next turn.`);
 }
 
 /** En-tête de la liste : titre, rappel et bouton « Créer un profil ». */
@@ -156,17 +156,17 @@ function EnTeteListe({ onCreer }: { onCreer: () => void }) {
   return (
       <div className="flex items-center justify-between">
         <div className="min-w-0">
-          <h2 className="text-[14px] font-semibold tracking-tight">Vos profils</h2>
+          <h2 className="text-[14px] font-semibold tracking-tight">Your profiles</h2>
           <p className="mt-px text-[12.5px] leading-snug text-muted-foreground">
-            «&nbsp;Créer&nbsp;» capture les réglages actuels ; «&nbsp;Appliquer&nbsp;» les
-            remet en place instantanément.
+            "Create" captures the current settings; "Apply" puts them back
+            instantly.
           </p>
         </div>
         <AddLine
           onClick={onCreer}
           className="flex-none"
         >
-          Créer un profil
+          Create a profile
         </AddLine>
       </div>
   );
@@ -198,9 +198,9 @@ function AlerteService({ error }: { error: unknown }) {
           role="alert"
           className="mt-2.5 rounded-md border border-warning/40 bg-warning/8 px-3 py-2 text-[12.5px] font-medium text-warning"
         >
-          Le service n&apos;a pas répondu — la liste des profils n&apos;est pas
-          chargée. Les modifications sont bloquées pour ne rien écraser ;
-          elles se débloquent dès la reconnexion.
+          The service didn&apos;t respond — the profile list isn&apos;t loaded. Changes
+          are blocked so nothing gets overwritten; they unlock as soon as the
+          connection is back.
         </div>
       ) : null}
     </>
@@ -246,8 +246,8 @@ function FormulaireCreation({
                 }
               }}
               maxLength={60}
-              placeholder="Nom du profil (ex. « Rédaction rapide », « Analyse approfondie »)"
-              aria-label="Nom du profil"
+              placeholder="Profile name (e.g. 'Quick writing', 'Deep analysis')"
+              aria-label="Profile name"
               autoFocus
               className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 text-[12.5px] font-semibold outline-none focus-visible:border-hermes/60"
             />
@@ -257,7 +257,7 @@ function FormulaireCreation({
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="min-w-0 text-[11px] leading-snug text-muted-foreground">
-              Sera capturé : {profileSummary({ id: "", name: "", createdAt: "", values: captureCurrentValues() })}
+              Will be captured: {profileSummary({ id: "", name: "", createdAt: "", values: captureCurrentValues() })}
             </span>
             <div className="flex flex-none items-center gap-2">
               <Button
@@ -269,7 +269,7 @@ function FormulaireCreation({
                 }}
                 className="inline-flex h-8 cursor-pointer items-center rounded-md px-3 text-[12.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                Annuler
+                Cancel
               </Button>
               <Button
                 type="button"
@@ -279,7 +279,7 @@ function FormulaireCreation({
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-hermes-strong px-3 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:bg-hermes-strong/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <PlusCircle className="size-3.5" strokeWidth={2.5} />
-                {saving ? "Création…" : "Créer"}
+                {saving ? "Creating…" : "Create"}
               </Button>
             </div>
           </div>
@@ -317,13 +317,13 @@ function ListeProfils({
       <div className="mt-2.5 rounded-xl border border-border px-4 py-1">
         {!loaded && !error ? (
           <div className="py-4 text-center text-[12.5px] text-muted-foreground">
-            Chargement des profils…
+            Loading profiles…
           </div>
         ) : null}
         {loaded && profiles.length === 0 && !creating ? (
           <div className="py-4 text-center text-[12.5px] text-muted-foreground">
-            Aucun profil — réglez le chat comme vous l&apos;aimez, puis «&nbsp;Créer un
-            profil&nbsp;» pour le garder sous la main.
+            No profiles — set up the chat the way you like, then "Create a
+            profile" to keep it at hand.
           </div>
         ) : null}
         {profiles.map((p, i) => {
@@ -371,7 +371,7 @@ function LigneProfil({ p, applied, premier, saving, onApply, onDuplicate, onSupp
                   <div className="flex items-center gap-2">
                     <span className="text-[12.5px] font-semibold">{p.name}</span>
                     {applied ? (
-                      <Pastille tone="ok" label="appliqué" />
+                      <Pastille tone="ok" label="Applied" />
                     ) : null}
                   </div>
                   <div className="mt-px line-clamp-1 text-[11px] leading-snug text-muted-foreground">
@@ -383,16 +383,16 @@ function LigneProfil({ p, applied, premier, saving, onApply, onDuplicate, onSupp
                     type="button"
                     variant="primary"
                     onClick={onApply}
-                    title="Appliquer ce profil maintenant"
+                    title="Apply this profile now"
                     className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm bg-hermes-strong px-2.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:bg-hermes-strong/90"
                   >
-                    Appliquer
+                    Apply
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
-                    title="Dupliquer"
-                    aria-label={`Dupliquer ${p.name}`}
+                    title="Duplicate"
+                    aria-label={`Duplicate ${p.name}`}
                     onClick={onDuplicate}
                     disabled={saving}
                     className="flex size-[28px] cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -402,8 +402,8 @@ function LigneProfil({ p, applied, premier, saving, onApply, onDuplicate, onSupp
                   <Button
                     type="button"
                     variant="ghost"
-                    title="Supprimer"
-                    aria-label={`Supprimer ${p.name}`}
+                    title="Delete"
+                    aria-label={`Delete ${p.name}`}
                     onClick={onSupprimer}
                     className="flex size-[28px] cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive dark:hover:text-destructive"
                   >
@@ -451,10 +451,10 @@ export function ProfilesSection() {
 
   return (
     <section>
-      <h1 className="text-[19px] font-bold tracking-tight">Profils</h1>
+      <h1 className="text-[19px] font-bold tracking-tight">Profiles</h1>
       <p className="mt-1 mb-5 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
-        Des préréglages complets — modèle, effort, permissions, recherche web —
-        applicables en un clic.
+        Complete presets — model, effort, permissions, web search — applied in
+        one click.
       </p>
 
       <EnTeteListe
@@ -495,9 +495,9 @@ export function ProfilesSection() {
         onOpenChange={(open) => {
           if (!open) setPendingRemove(null);
         }}
-        title={`Supprimer « ${pendingRemove?.name ?? ""} » ?`}
-        description="Le profil est retiré de la liste enregistrée. Cette action est irréversible — les réglages du chat ne sont pas modifiés."
-        confirmLabel="Supprimer le profil"
+        title={`Delete "${pendingRemove?.name ?? ""}"?`}
+        description="The profile is removed from the saved list. This can't be undone — the chat settings are not changed."
+        confirmLabel="Delete the profile"
         onConfirm={() => {
           const p = pendingRemove;
           setPendingRemove(null);

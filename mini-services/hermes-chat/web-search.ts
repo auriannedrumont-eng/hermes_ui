@@ -103,7 +103,7 @@ export async function runWebSearch(store: Store, query: string): Promise<WebSear
   if (!provider) {
     return {
       error:
-        "aucune clé Tavily/Exa disponible — ajoutez-en une dans Paramètres → Providers",
+        "aucune clé Tavily/Exa disponible — ajoutez-en une dans Settings → Providers",
     };
   }
   const q = query.trim().slice(0, 400);

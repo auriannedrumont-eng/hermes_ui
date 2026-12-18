@@ -28,7 +28,7 @@ export function RailSections({
 }) {
   return (
     <nav
-      aria-label="Sections des paramètres"
+      aria-label="Settings sections"
       className="flex flex-none flex-col gap-2 border-border bg-background p-3 max-[1100px]:flex-row max-[1100px]:overflow-x-auto max-[1100px]:border-b max-[1100px]:pr-12 min-[1100px]:w-[208px] min-[1100px]:border-r"
     >
       <div className="flex items-center gap-2 px-1 pb-1 max-[1100px]:hidden">
@@ -38,7 +38,7 @@ export function RailSections({
         <span className="flex size-[26px] items-center justify-center rounded-sm bg-hermes text-hermes-foreground">
           <Sparkle className="size-[14px]" strokeWidth={2} />
         </span>
-        <b className="text-[14px] font-bold tracking-tight">Paramètres</b>
+        <b className="text-[14px] font-bold tracking-tight">Settings</b>
       </div>
       <div className="flex flex-col gap-0.5 max-[1100px]:flex-row max-[1100px]:gap-1">
         {SECTIONS.map(({ id, icon: Icon, label }) => {
@@ -73,7 +73,7 @@ export function RailSections({
               {id === "outils" && extUpdate ? (
                 <i
                   className="ml-auto size-[7px] flex-none rounded-full bg-warning max-[1100px]:ml-1"
-                  aria-label="Mise à jour disponible"
+                  aria-label="Update available"
                 />
               ) : null}
               {/* v0.3.3 : une mise à jour de l'application elle-même est
@@ -82,7 +82,7 @@ export function RailSections({
               {id === "systeme" && updateAvailable ? (
                 <i
                   className="ml-auto size-[7px] flex-none rounded-full bg-warning max-[1100px]:ml-1"
-                  aria-label="Mise à jour de l'application disponible"
+                  aria-label="Application update available"
                 />
               ) : null}
             </Button>

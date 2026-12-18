@@ -13,11 +13,11 @@ import { Ligne, Section } from "@/components/settings/grille-commun";
 import { WEBCHAT_DEFAUT, type SiteStatus, type WebchatApi, type WebchatSettings } from "@/hooks/use-webchat";
 
 const LIGNES_PILOTES = [
-  { cle: "port", nom: "Port de débogage", placement: "" },
-  { cle: "plafond", nom: "Plafond de génération (s)", placement: "" },
-  { cle: "veilleur", nom: "Veilleur (min d'inactivité)", placement: "" },
-  { cle: "dossier", nom: "Dossier de sortie du mode Fichiers", placement: "défaut : db/webchat-out du service" },
-  { cle: "chemin", nom: "Chemin du navigateur", placement: "défaut : détection automatique" },
+  { cle: "port", nom: "Debug port", placement: "" },
+  { cle: "plafond", nom: "Generation cap (s)", placement: "" },
+  { cle: "veilleur", nom: "Watchdog (minutes of inactivity)", placement: "" },
+  { cle: "dossier", nom: "Files mode output folder", placement: "default: the service's db/webchat-out" },
+  { cle: "chemin", nom: "Browser path", placement: "default: auto-detected" },
 ] as const;
 type ClePilote = (typeof LIGNES_PILOTES)[number]["cle"];
 
@@ -56,7 +56,7 @@ function valeurPilote(webchat: WebchatApi, cle: ClePilote): string {
  *  l'enregistrement, par le service. */
 function PilotesDuNavigateur({ webchat, dire }: { webchat: WebchatApi; dire: (m: string) => void }) {
   return (
-    <Section libelle="Pilotes du navigateur">
+    <Section libelle="Browser controls">
       <ul>
         {LIGNES_PILOTES.map(({ cle, nom, placement }) => (
           <Ligne key={cle} nom={nom}>
@@ -78,14 +78,14 @@ function PilotesDuNavigateur({ webchat, dire }: { webchat: WebchatApi; dire: (m:
       {!webchat.settingsLoaded && (
         <p className="mt-2 text-[12.5px] text-muted-foreground" role="alert">
           {webchat.loadError
-            ? "Le service n'a pas répondu — la configuration enregistrée n'est pas chargée ; l'enregistrement est bloqué pour ne pas écraser les vraies valeurs par des défauts."
-            : "Lecture de la configuration en cours…"}
+            ? "The service didn't respond — the saved configuration isn't loaded; saving is blocked so the defaults don't overwrite the real values."
+            : "Reading the configuration…"}
         </p>
       )}
       {webchat.valeurs.modifie && webchat.settingsLoaded && (
         <div className="mt-2 flex justify-end gap-2.5">
           <Button variant="outline" size="sm" onClick={webchat.annulerBrouillon}>
-            Annuler
+            Cancel
           </Button>
           <Button
             variant="primary"
@@ -93,7 +93,7 @@ function PilotesDuNavigateur({ webchat, dire }: { webchat: WebchatApi; dire: (m:
             disabled={webchat.saving}
             onClick={() => void webchat.enregistrer().then(dire)}
           >
-            {webchat.saving ? "Enregistrement…" : "Enregistrer"}
+            {webchat.saving ? "Saving…" : "Save"}
           </Button>
         </div>
       )}
@@ -126,21 +126,21 @@ export function FicheNavigateur({
       <div className="mt-5 flex min-h-8 flex-wrap items-center gap-2.5">
         {webchat.browserUp ? (
           <>
-            <span className="text-[12.5px]">Actif · {webchat.cfg?.port ?? "?"}</span>
+            <span className="text-[12.5px]">Active · {webchat.cfg?.port ?? "?"}</span>
             <Button variant="outline" size="sm" disabled={geste} onClick={() => void fermer()}>
-              Fermer
+              Close
             </Button>
           </>
         ) : (
           <Button variant="primary" size="sm" disabled={geste} onClick={() => void ouvrir()}>
-            {geste ? "Ouverture…" : "Ouvrir le navigateur"}
+            {geste ? "Opening…" : "Open the browser"}
           </Button>
         )}
       </div>
       <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
-        Profil dédié à l&apos;application — votre navigateur personnel n&apos;est jamais touché.
+        Profile dedicated to the app — your personal browser is never touched.
         {webchat.cfg && !webchat.cfg.browserFound
-          ? " Navigateur introuvable : installez Chromium ou Brave, ou renseignez son chemin ci-dessous."
+          ? " Browser not found: install Chromium or Brave, or set its path below."
           : ""}
       </p>
       <PilotesDuNavigateur webchat={webchat} dire={dire} />
@@ -169,24 +169,24 @@ export function FicheChat({
   return (
     <div className="max-w-[760px]">
       <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
-        <dt className="text-muted-foreground">État</dt>
+        <dt className="text-muted-foreground">Status</dt>
         <dd className={site.verifie ? "" : "text-hermes-strong"}>
-          {site.verifie ? "Prêt" : "Indisponible"}
+          {site.verifie ? "Ready" : "Connection needed"}
         </dd>
-        <dt className="text-muted-foreground">Navigateur de pilotage</dt>
+        <dt className="text-muted-foreground">Automation browser</dt>
         <dd className="text-muted-foreground">
-          {webchat.browserUp ? `Actif · ${webchat.cfg?.port ?? "?"}` : "Arrêté"}
+          {webchat.browserUp ? `Active · ${webchat.cfg?.port ?? "?"}` : "Stopped"}
         </dd>
       </dl>
       {site.verifie ? (
         <div className="mt-5">
           <Button variant="outline" size="sm" disabled={geste || webchat.opening !== null} onClick={() => void ouvrir()}>
-            {geste ? "Ouverture…" : `Ouvrir ${site.label}`}
+            {geste ? "Opening…" : `Open ${site.label}`}
           </Button>
         </div>
       ) : null}
       <p className="mt-6 border-t border-border pt-5 text-[12.5px] leading-relaxed text-muted-foreground">
-        Vous vous connectez une fois, à la main — rien n&apos;est saisi ni stocké par l&apos;interface.
+        You sign in once, by hand — nothing is typed or stored by the interface.
       </p>
     </div>
   );

@@ -56,98 +56,98 @@ export const HERMES_SETTINGS: SettingDef[] = [
     key: "hermes.model",
     type: "string",
     default: null,
-    label: "Modèle du chat",
-    description: "Modèle utilisé pour les nouveaux tours de chat.",
+    label: "Chat model",
+    description: "Model used for new chat turns.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
     legacyKeys: ["hermes.selectedModel"],
   },
   {
     key: "hermes.models.favorites",
     type: "string",
     default: "[]",
-    label: "Modèles favoris",
-    description: "Ids des modèles épinglés en tête du sélecteur (JSON).",
+    label: "Favorite models",
+    description: "Model IDs pinned at the top of the picker (JSON).",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.reasoning.effort",
     type: "string",
     default: "medium",
-    label: "Effort de raisonnement",
+    label: "Reasoning effort",
     description:
-      "Valeur brute de l'échelle du fournisseur (ignorée sans dommage si non supportée).",
+      "Raw value from the provider's scale (safely ignored if unsupported).",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   // ── Mode expert (F-22) — température, plafond de sortie, graine ────
   {
     key: "hermes.expert.temperature",
     type: "number",
     default: null,
-    label: "Température",
+    label: "Temperature",
     description:
-      "Réglage du tour entre 0 (déterministe) et 1 (créatif) — le fournisseur " +
-      "rejette au-delà. Absente = valeur par défaut du fournisseur.",
+      "Per-turn setting between 0 (deterministic) and 1 (creative) — the provider " +
+      "rejects values beyond that. Empty = the provider's default.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.expert.maxTokens",
     type: "number",
     default: null,
-    label: "Plafond de jetons de réponse",
+    label: "Max response tokens",
     description:
-      "Coupe la réponse au-delà du plafond (1 à 8192 jetons). Absent = pas de plafond.",
+      "Cuts the response above this cap (1 to 8192 tokens). Empty = no cap.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.expert.seed",
     type: "number",
     default: null,
-    label: "Graine",
+    label: "Seed",
     description:
-      "Reproductibilité des tirages (entier 32 bits). Absente = tirage libre.",
+      "Reproducibility of sampling (32-bit integer). Empty = random.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.permissions.mode",
     type: "enum",
     options: ["ask", "auto"],
     default: "ask",
-    label: "Permissions d'actions",
+    label: "Action permissions",
     description:
-      "Demander : chaque commande sensible demande confirmation. " +
-      "Auto : approbation automatique — remis sur « Demander » à chaque session.",
+      "Ask: every sensitive command asks for confirmation. " +
+      "Auto: automatic approval — reset to \"Ask\" each session.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   // ── Conversations longues (v2.4) : résumé automatique avant le tour ──
   {
     key: "hermes.compaction.auto",
     type: "boolean",
     default: false,
-    label: "Résumé automatique",
+    label: "Automatic compression",
     description:
-      "Quand la conversation approche de la limite de la fenêtre, Hermes la " +
-      "résume et poursuit — rien n'est coupé.",
+      "When the conversation nears the context window limit, Hermes " +
+      "compresses it and continues — nothing gets cut off.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.compaction.threshold",
     type: "number",
     default: 80,
-    label: "Seuil du résumé",
+    label: "Compression threshold",
     description:
-      "Déclenche le résumé à ce niveau de remplissage de la fenêtre (50 à 95 %). " +
-      "Plus haut : des conversations plus longues avant le résumé, au prix d'un " +
-      "coût par message plus élevé.",
+      "Triggers compression at this context window usage level (50 to 95%). " +
+      "Higher values let conversations run longer before compression, at a " +
+      "higher cost per message.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   // ── Clés internes du hook — au registre pour être réellement persistées ──
   // Correctif v2.4 : ces clés étaient écrites via writeClientSetting, qui
@@ -161,21 +161,21 @@ export const HERMES_SETTINGS: SettingDef[] = [
     key: "hermes.tools.web",
     type: "boolean",
     default: false,
-    label: "Recherche web du tour",
+    label: "Per-turn web search",
     description:
-      "Bascule « Web » du composer — les résultats Tavily/Exa sont injectés " +
-      "dans le contexte du tour (interne, F-09/F-12).",
+      "The Composer's \"Web\" toggle — Tavily/Exa results are injected " +
+      "into the turn's context (internal, F-09/F-12).",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.profiles.applied",
     type: "string",
     default: null,
-    label: "Profil appliqué",
-    description: "Id du dernier profil appliqué en un clic (interne, v2.4).",
+    label: "Applied profile",
+    description: "ID of the last profile applied in one click (internal, v2.4).",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   // ── Modes du compositeur (F-30) — réglages PAR DÉFAUT, applicables aux
   // nouvelles conversations ; chaque conversation garde son propre mode et
@@ -187,87 +187,87 @@ export const HERMES_SETTINGS: SettingDef[] = [
     type: "enum",
     options: ["chat", "plan", "code", "compare", "debate", "council", "auto"],
     default: "chat",
-    label: "Mode des nouvelles conversations",
+    label: "Mode for new conversations",
     description:
-      "Le mode de démarrage d'une nouvelle conversation — Chat pour parler simplement.",
+      "The mode a new conversation starts in — Chat for a plain conversation.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.modes.debateRounds",
     type: "number",
     default: 3,
-    label: "Tours du débat",
-    description: "3 à 10 — le compteur s'arrête ici comme dans le menu du sélecteur.",
+    label: "Debate rounds",
+    description: "3 to 10 — the counter stops here, as in the picker menu.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.modes.councilMembers",
     type: "number",
     default: 3,
-    label: "Membres du conseil",
-    description: "2 à 5 — anonymisés A, B, C… dans la conversation.",
+    label: "Council members",
+    description: "2 to 5 — anonymized A, B, C… in the conversation.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.modes.autoRetries",
     type: "number",
     default: 2,
-    label: "Reprises de l'auto",
-    description: "0 à 3 — en cas d'échec, on corrige la vraie cause, jamais une rustine.",
+    label: "Auto retries",
+    description: "0 to 3 — on failure, fix the real cause, never a workaround.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.modes.autoDebate",
     type: "boolean",
     default: true,
-    label: "Débat préalable de l'auto",
-    description: "Cadrage avant d'agir — désactivable pour les tâches évidentes.",
+    label: "Preliminary debate",
+    description: "Framing before acting — can be turned off for obvious tasks.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.modes.showFlow",
     type: "boolean",
     default: true,
-    label: "Déroulé dans la conversation",
+    label: "Steps in the conversation",
     description:
-      "Tours du débat, membres du conseil, étapes de l'auto s'affichent dans la conversation, au-dessus de la réponse.",
+      "Debate rounds, council members and auto steps show in the conversation, above the response.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.modes.showModels",
     type: "boolean",
     default: true,
-    label: "Modèles dans le déroulé",
+    label: "Models in the steps",
     description:
-      "Chaque voix affiche son modèle ; désactivé, les modèles ne restent visibles que dans « qui travaille ».",
+      "Each voice shows its model; when off, models are only visible in \"Who's working\".",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.modes.voices",
     type: "string",
     default: "{}",
-    label: "Modèles par défaut des voix",
+    label: "Default voice models",
     description:
-      "Un modèle par voix (conseillers, membres, étapes, colonnes A/B) — JSON ; interne, édité dans la section Modes de chat.",
+      "One model per voice (advisors, members, steps, columns A/B) — JSON; internal, edited in the Chat modes section.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
   {
     key: "hermes.modes.models",
     type: "string",
     default: "{}",
-    label: "Modèles par défaut des modes",
+    label: "Default mode models",
     description:
-      "Un modèle par mode (Chat, Plan, Code) — JSON ; interne, édité dans la section Modes de chat.",
+      "One model per mode (Chat, Plan, Code) — JSON; internal, edited in the Chat modes section.",
     scope: "client",
-    category: "Agent Hermes",
+    category: "Hermes agent",
   },
 ];
 
@@ -277,76 +277,76 @@ export const FORK_SETTINGS: SettingDef[] = [
     key: "fork.ui.sidebar.width",
     type: "number",
     default: 19,
-    label: "Largeur de la sidebar",
-    description: "Pourcentage de la largeur d'écran (12 à 34).",
+    label: "Sidebar width",
+    description: "Percentage of the screen width (12 to 34).",
     scope: "client",
-    category: "Interface",
+    category: "General",
     legacyKeys: ["hermes.sidebarSize"],
   },
   {
     key: "fork.sidebar.hidden",
     type: "boolean",
     default: false,
-    label: "Sidebar masquée (bureau)",
+    label: "Sidebar hidden (desktop)",
     description:
-      "F-61 : la sidebar est masquée — l'icône de panneau dans l'en-tête " +
-      "la réaffiche. Ne concerne pas la sidebar mobile.",
+      "F-61: the sidebar is hidden — the panel icon in the header " +
+      "brings it back. Does not apply to the mobile sidebar.",
     scope: "client",
-    category: "Interface",
+    category: "General",
   },
   {
     key: "fork.projects.sort",
     type: "enum",
     options: ["updated", "created", "title"],
     default: "updated",
-    label: "Tri des projets",
-    description: "Ordre des conversations à l'intérieur d'un projet.",
+    label: "Project sort order",
+    description: "Order of conversations inside a project.",
     scope: "client",
-    category: "Projets",
+    category: "Projects",
   },
   {
     key: "fork.context.gauge",
     type: "boolean",
     default: true,
-    label: "Jauge de contexte",
-    description: "L'anneau dans le composer — usage de la fenêtre (k et %).",
+    label: "Context gauge",
+    description: "The ring in the Composer — context window usage (k and %).",
     scope: "client",
-    category: "Interface",
+    category: "General",
   },
   {
     key: "fork.ui.showReasoning",
     type: "boolean",
     default: true,
-    label: "Afficher le raisonnement",
+    label: "Show reasoning",
     description:
-      "Montre le cheminement du modèle au-dessus de chaque réponse " +
-      "(les tours déjà affichés suivent le réglage).",
+      "Shows the model's reasoning above each response " +
+      "(turns already shown follow the setting).",
     scope: "client",
-    category: "Interface",
+    category: "General",
   },
   {
     key: "fork.agent.update.autoCheck",
     type: "boolean",
     default: true,
-    label: "Vérifier les mises à jour du moteur Hermes",
+    label: "Check for Hermes engine updates",
     description:
-      "Sonde la version du moteur Hermes (hermes --version) et la dernière " +
-      "release publiée au démarrage puis toutes les 6 h — l'onglet Système " +
-      "informe sans qu'on l'ouvre.",
+      "Probes the Hermes engine version (hermes --version) and the latest " +
+      "published release at startup, then every 6 hours — the System tab " +
+      "reports it without having to open it.",
     scope: "server",
-    category: "Système",
+    category: "System",
   },
   {
     key: "hermes.conversations.defaultProject",
     type: "string",
     default: "",
-    label: "Dossier des premières conversations",
+    label: "Folder for first conversations",
     description:
-      "Identifiant du dossier où est rangée la première conversation — " +
-      "côté service (settings:get/set) ; tant qu'aucun dossier n'est choisi, " +
-      "la toute première conversation ne peut pas être créée. Vide = à définir.",
+      "ID of the folder where the first conversation is filed — " +
+      "server side (settings:get/set); until a folder is chosen, " +
+      "the very first conversation can't be created. Empty = to be set.",
     scope: "server",
-    category: "Projets",
+    category: "Projects",
   },
 ];
 

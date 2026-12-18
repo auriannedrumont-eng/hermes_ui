@@ -130,7 +130,7 @@ function surEtatMiseAJour(state: unknown, deps: ChatSocketEventsDeps) {
         toast({
           title: "Mise à jour disponible",
           description:
-            "Une nouvelle version de Hermes est prête. Ouvrez Paramètres → Système pour l'installer.",
+            "Une nouvelle version de Hermes est prête. Ouvrez Settings → System pour l'installer.",
         });
       }
 }

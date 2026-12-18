@@ -774,7 +774,7 @@ function ComposerBarre({
                       ? webSearch
                         ? "Couper la recherche web (Tavily/Exa)"
                         : "Recherche web (Tavily/Exa) : les résultats sont injectés dans le contexte du tour, sources citées sous la réponse"
-                      : "Recherche web : ajoutez une clé Tavily ou Exa dans Paramètres → Providers"}
+                      : "Recherche web : ajoutez une clé Tavily ou Exa dans Settings → Providers"}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

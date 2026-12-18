@@ -45,9 +45,9 @@ import type { NavigationPage } from "@/components/settings/page-entiere";
 
 /** L'ordre d'utilisation des clés d'un fournisseur (ProviderStrategy). */
 const STRATEGIES: { cle: ProviderStrategy; nom: string }[] = [
-  { cle: "fill_first", nom: "Première disponible" },
-  { cle: "round_robin", nom: "Tournante" },
-  { cle: "least_used", nom: "La moins utilisée" },
+  { cle: "fill_first", nom: "First available" },
+  { cle: "round_robin", nom: "Round robin" },
+  { cle: "least_used", nom: "Least used" },
 ];
 
 /** L'état d'une clé : acceptée en gris, à tester en couleur d'action, refusée
@@ -59,7 +59,7 @@ const COULEUR_CLE: Record<KeyStatus, string> = {
   exhausted: "text-destructive",
 };
 
-const ADRESSE_REFUS = "https requis (http sur cette machine seulement).";
+const ADRESSE_REFUS = "https required (http on this machine only).";
 
 type OutilsFiche = { api: ProvidersApi; dire: (message: string) => void };
 
@@ -78,7 +78,7 @@ function BoutonTest({
 }) {
   return (
     <Button variant="outline" size="sm" disabled={enCours || desactive === true} onClick={surTest}>
-      {enCours ? (verbe === "Tester" ? "Test…" : "Vérification…") : verbe}
+      {enCours ? (verbe === "Test" ? "Test…" : "Checking…") : verbe}
     </Button>
   );
 }
@@ -118,7 +118,7 @@ function LigneCle({
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Retirer la clé « ${cle.label} »`}
+          aria-label={`Remove key "${cle.label}"`}
           onClick={surRetrait}
         >
           <X />
@@ -153,7 +153,7 @@ function LigneAjoutCle({
 
   function ajouter() {
     if (!valide || enCours) return;
-    surAjout(etiquette.trim() || "Clé", secret.trim());
+    surAjout(etiquette.trim() || "Key", secret.trim());
     setEtiquette("");
     setSecret("");
   }
@@ -162,11 +162,11 @@ function LigneAjoutCle({
     <>
       <li className={`${CORPS_LIGNE} ${FILET_LIGNE} flex-wrap gap-y-1`}>
         {remplace ? (
-          <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground max-sm:w-[120px]">Nouvelle clé</span>
+          <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground max-sm:w-[120px]">New key</span>
         ) : (
           <Input
-            aria-label="Étiquette de la clé"
-            placeholder="Étiquette (ex. Perso)"
+            aria-label="Key label"
+            placeholder="Label (e.g. Personal)"
             value={etiquette}
             onChange={(e) => setEtiquette(e.target.value)}
             className="h-8 w-[150px] flex-none max-sm:w-[120px]"
@@ -176,8 +176,8 @@ function LigneAjoutCle({
           type="password"
           autoComplete="new-password"
           spellCheck={false}
-          aria-label="Valeur de la clé"
-          placeholder="Clé (sk-…)"
+          aria-label="Key value"
+          placeholder="Key (sk-…)"
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
           onKeyDown={(e) => {
@@ -187,12 +187,12 @@ function LigneAjoutCle({
         />
         {secret.trim() !== "" && (
           <Button variant="primary" size="sm" disabled={!valide || enCours} onClick={ajouter}>
-            {enCours ? "Ajout…" : libelle}
+            {enCours ? "Adding…" : libelle}
           </Button>
         )}
       </li>
       {secret.trim() !== "" && !valide && (
-        <li className="-mx-2 px-2 text-[12.5px] text-muted-foreground">8 caractères au moins.</li>
+        <li className="-mx-2 px-2 text-[12.5px] text-muted-foreground">At least 8 characters.</li>
       )}
       {refus && <Refus texte={refus} />}
     </>
@@ -218,17 +218,17 @@ async function testerUneCle(
   const res = await api.testKey(cle.id);
   setEnCours(null);
   if (res === null) return dire(SILENT_SERVICE);
-  if (res.error) return dire(`Test impossible — ${res.error}`);
+  if (res.error) return dire(`Test failed — ${res.error}`);
   // z.ai : le test a basculé le fournisseur sur le portefeuille qui accepte
   // la clé (clé Coding Plan ajoutée côté API standard, p. ex.).
   if (res.provider?.baseUrl && res.provider.baseUrl !== (provider.baseUrl ?? "")) {
-    dire(`Adresse basculée — ${provider.name} répond sur l'autre portefeuille : ${res.provider.baseUrl}.`);
+    dire(`Address switched — ${provider.name} answers on the other wallet: ${res.provider.baseUrl}.`);
     return;
   }
   const verdict = res.key
     ? motsDeLaCle(res.key)
-    : (res.detail ?? (res.ok ? "clé acceptée" : "clé refusée"));
-  dire(`Clé « ${cle.label} » : ${verdict}.`);
+    : (res.detail ?? (res.ok ? "key accepted" : "key rejected"));
+  dire(`Key "${cle.label}": ${verdict}.`);
 }
 
 type ReponseAjout = Exclude<Awaited<ReturnType<ProvidersApi["addKey"]>>, null>;
@@ -237,15 +237,15 @@ type ReponseAjout = Exclude<Awaited<ReturnType<ProvidersApi["addKey"]>>, null>;
  *  modèle — le compte-rendu dit ce qu'il a réellement reçu, jamais « c'est
  *  fait » à tort. */
 function motDeLAjout(res: ReponseAjout, etiquette: string, verbe: string | null, remplace: boolean): string {
-  if (remplace) return "Clé remplacée dans le moteur.";
+  if (remplace) return "Key replaced in the engine.";
   const moteur = res.engine;
   if (moteur?.ok && moteur.models > 0) {
-    return `Clé ajoutée — ${pluriel(moteur.models, "modèle")} disponible${moteur.models > 1 ? "s" : ""} chez Hermes.`;
+    return `Key added — ${pluriel(moteur.models, "model")} available in Hermes.`;
   }
   if (moteur && !moteur.ok) {
-    return `Clé enregistrée, pas encore utilisable par Hermes — ${moteur.error ?? "le moteur ne l'a pas acceptée"}.`;
+    return `Key saved, not yet usable by Hermes — ${moteur.error ?? "the engine didn't accept it"}.`;
   }
-  return `Clé « ${res.key?.label ?? etiquette} » ajoutée — pensez à la ${verbe === "Vérifier" ? "vérifier" : "tester"}.`;
+  return `Key "${res.key?.label ?? etiquette}" added — remember to ${verbe === "Check" ? "check" : "test"} it.`;
 }
 
 async function ajouterUneCle(
@@ -284,8 +284,8 @@ async function retirerUneCle(
   const res = await api.removeKey(cle.id);
   setEnCours(null);
   if (res === null) return dire(SILENT_SERVICE);
-  if (res.error) return dire(`Suppression impossible — ${res.error}`);
-  dire(`Clé « ${cle.label} » supprimée.`);
+  if (res.error) return dire(`Delete failed — ${res.error}`);
+  dire(`Key "${cle.label}" deleted.`);
 }
 
 function BlocCles({
@@ -314,8 +314,8 @@ function BlocCles({
         aRetirer?.id === cle.id ? (
           <li key={cle.id} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
             <Confirmation
-              message={`Supprimer la clé « ${cle.label} » ? C'est irréversible.`}
-              libelle="Supprimer"
+              message={`Delete key "${cle.label}"? This can't be undone.`}
+              libelle="Delete"
               surAnnulation={() => setARetirer(null)}
               surConfirmation={() => {
                 setARetirer(null);
@@ -336,7 +336,7 @@ function BlocCles({
         )
       )}
       <LigneAjoutCle
-        libelle={remplace ? "Remplacer" : "Ajouter"}
+        libelle={remplace ? "Replace" : "Add"}
         remplace={remplace}
         enCours={ajoutEnCours}
         refus={refus}
@@ -377,9 +377,9 @@ async function enregistrerAdresse(valeur: string, deps: DepsAdresse) {
   const res = await api.setProviderBase(provider.id, v === defaut ? "" : v);
   setEnregistrement(false);
   if (res === null) return dire(SILENT_SERVICE);
-  if (res.error) return dire(`Adresse refusée — ${res.error}`);
+  if (res.error) return dire(`Address refused — ${res.error}`);
   setBrouillon(null);
-  dire(`Adresse enregistrée — ${(res.provider?.baseUrl ?? defaut) || "celle du catalogue"}.`);
+  dire(`Address saved — ${(res.provider?.baseUrl ?? defaut) || "the catalog default"}.`);
 }
 
 /** Le retour à l'adresse du catalogue. */
@@ -389,8 +389,8 @@ async function reprendreAdresseParDefaut(deps: DepsAdresse) {
   const res = await api.setProviderBase(provider.id, "");
   setEnregistrement(false);
   if (res === null) return dire(SILENT_SERVICE);
-  if (res.error) return dire(`Réinitialisation impossible — ${res.error}`);
-  dire(`Adresse par défaut rétablie — ${res.provider?.baseUrl ?? defaut}.`);
+  if (res.error) return dire(`Reset failed — ${res.error}`);
+  dire(`Default address restored — ${res.provider?.baseUrl ?? defaut}.`);
 }
 
 function AdresseFournisseur({
@@ -412,12 +412,12 @@ function AdresseFournisseur({
   const deps = { api, provider, defaut, dire, setBrouillon, setEnregistrement };
 
   return (
-    <Section libelle="Adresse">
+    <Section libelle="Address">
       <div className="flex min-h-9 flex-wrap items-center gap-2.5">
         <Input
           value={valeur}
           spellCheck={false}
-          aria-label="Adresse"
+          aria-label="Address"
           placeholder={defaut || "https://…"}
           onChange={(e) => setBrouillon(e.target.value)}
           onKeyDown={(e) => {
@@ -428,7 +428,7 @@ function AdresseFournisseur({
         {modifie ? (
           <>
             <Button variant="outline" size="sm" onClick={() => setBrouillon(null)}>
-              Annuler
+              Cancel
             </Button>
             <Button
               variant="primary"
@@ -436,7 +436,7 @@ function AdresseFournisseur({
               disabled={refusee || enregistrement}
               onClick={() => void enregistrerAdresse(valeur, deps)}
             >
-              Enregistrer
+              Save
             </Button>
           </>
         ) : (
@@ -447,7 +447,7 @@ function AdresseFournisseur({
               disabled={enregistrement}
               onClick={() => void reprendreAdresseParDefaut(deps)}
             >
-              Revenir à l'adresse par défaut
+              Restore default address
             </Button>
           )
         )}
@@ -462,23 +462,23 @@ function Modeles({ provider }: { provider: ProviderView }) {
   const n = provider.modelCount ?? 0;
   if (n > 0) {
     return (
-      <Section libelle="Modèles">
+      <Section libelle="Models">
         <p className="text-sm">
-          {pluriel(n, "modèle")} proposé{n > 1 ? "s" : ""} par Hermes
+          {pluriel(n, "model")} served by Hermes
         </p>
       </Section>
     );
   }
   const refusee = provider.keys.some((cle) => cle.status === "error" || cle.status === "exhausted");
   const mots = provider.keyless
-    ? "Aucun modèle pour l'instant."
+    ? "No models yet."
     : provider.origin === "engine"
-      ? "Aucun modèle — clé du moteur non reconnue."
+      ? "No models — engine key not recognized."
       : refusee
-        ? "Aucun modèle — clé refusée."
-        : "Aucun modèle pour l'instant — ajoutez une clé, puis testez-la.";
+        ? "No models — key rejected."
+        : "No models yet — add a key, then test it.";
   return (
-    <Section libelle="Modèles">
+    <Section libelle="Models">
       <p className={`text-[12.5px] leading-relaxed ${refusee ? "text-destructive" : "text-muted-foreground"}`}>
         {mots}
       </p>
@@ -502,14 +502,14 @@ function Retrait({
     <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-border pt-5">
       {demande ? (
         <Confirmation
-          message={`Retirer ${nom}${suite} ? C'est irréversible.`}
-          libelle="Retirer"
+          message={`Remove ${nom}${suite}? This can't be undone.`}
+          libelle="Remove"
           surAnnulation={() => setDemande(false)}
           surConfirmation={surConfirmation}
         />
       ) : (
         <Button variant="outline" onClick={() => setDemande(true)}>
-          Retirer {nom}…
+          Remove {nom}…
         </Button>
       )}
     </div>
@@ -521,11 +521,11 @@ function Retrait({
 async function retirerFournisseur(provider: ProviderView, outils: OutilsFiche & NavigationPage) {
   const res = await outils.api.removeProvider(provider.id);
   if (res === null) return outils.dire(SILENT_SERVICE);
-  if (res.error) return outils.dire(`Retrait impossible — ${res.error}`);
+  if (res.error) return outils.dire(`Remove failed — ${res.error}`);
   const n = provider.keys.length;
   outils.retour();
   outils.dire(
-    `${provider.name} retiré${n > 0 ? ` — ses ${pluriel(n, "clé")} ont été supprimées avec lui.` : "."}`
+    `${provider.name} removed${n > 0 ? ` — its ${pluriel(n, "key")} were deleted with it.` : "."}`
   );
 }
 
@@ -536,11 +536,11 @@ async function appliquerStrategie(
 ) {
   const res = await outils.api.setStrategy(provider.id, strategie);
   if (res === null) return outils.dire(SILENT_SERVICE);
-  if (res.error) outils.dire(`Réglage impossible — ${res.error}`);
+  if (res.error) outils.dire(`Setting failed — ${res.error}`);
 }
 
 /** « Clé » ou « Clés », selon le porte-clés. */
-const libelleCles = (n: number) => (n > 1 ? "Clés" : "Clé");
+const libelleCles = (n: number) => (n > 1 ? "Keys" : "Key");
 
 /** La fiche d'un fournisseur de modèles : ses clés, son adresse, l'ordre de
  *  ses clés, ses modèles — et son retrait. Une clé du moteur se remplace,
@@ -564,7 +564,7 @@ function FicheFournisseur({
         <Section libelle={libelleCles(cles.length)}>
           <BlocCles
             provider={provider}
-            verbe={moteur ? null : "Tester"}
+            verbe={moteur ? null : "Test"}
             remplace={moteur}
             engineOn={engineOn}
             {...outils}
@@ -573,7 +573,7 @@ function FicheFournisseur({
       )}
       {moteur ? null : <AdresseFournisseur provider={provider} defaut={defaut} {...outils} />}
       {!moteur && !provider.keyless && cles.length > 1 && (
-        <Section libelle="Ordre d'utilisation des clés">
+        <Section libelle="Key usage order">
           <ToggleGroup
             type="single"
             size="sm"
@@ -581,7 +581,7 @@ function FicheFournisseur({
             onValueChange={(valeur) => {
               if (valeur) void appliquerStrategie(provider, valeur as ProviderStrategy, outils);
             }}
-            aria-label="Ordre d'utilisation des clés"
+            aria-label="Key usage order"
             className="w-auto max-w-full flex-wrap"
           >
             {STRATEGIES.map((strategie) => (
@@ -595,12 +595,12 @@ function FicheFournisseur({
       <Modeles provider={provider} />
       {moteur ? (
         <p className="mt-6 border-t border-border pt-5 text-[12.5px] leading-relaxed text-muted-foreground">
-          Cette clé vit dans le moteur : elle se remplace ici, elle ne se retire pas.
+          This key lives in the engine: it can be replaced here, but not removed.
         </p>
       ) : (
         <Retrait
           nom={provider.name}
-          suite={cles.length > 0 ? ` et ses ${pluriel(cles.length, "clé")}` : ""}
+          suite={cles.length > 0 ? ` and its ${pluriel(cles.length, "key")}` : ""}
           surConfirmation={() => void retirerFournisseur(provider, outils)}
         />
       )}
@@ -625,12 +625,12 @@ function FicheService({
   return (
     <div>
       <Section libelle={libelleCles(cles.length)}>
-        <BlocCles provider={provider} verbe="Vérifier" engineOn={engineOn} {...outils} />
+        <BlocCles provider={provider} verbe="Check" engineOn={engineOn} {...outils} />
       </Section>
       {defaut || provider.baseUrl ? <AdresseFournisseur provider={provider} defaut={defaut} {...outils} /> : null}
       <Retrait
         nom={provider.name}
-        suite={cles.length > 0 ? ` et ses ${pluriel(cles.length, "clé")}` : ""}
+        suite={cles.length > 0 ? ` and its ${pluriel(cles.length, "key")}` : ""}
         surConfirmation={() => void retirerFournisseur(provider, outils)}
       />
     </div>
@@ -679,7 +679,7 @@ export function EcranProviders({
         <p className="text-sm leading-relaxed text-muted-foreground">{entree.tagline}</p>
       ) : provider.keyless ? (
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Sur votre machine — aucune clé nécessaire.
+          On your machine — no key needed.
         </p>
       ) : null}
       {provider.kind === "llm" ? (

@@ -37,13 +37,13 @@ export interface ChatProfile {
 export const PROFILES_STORAGE_KEY = "hermes.profiles";
 
 const KEY_LABELS: Record<ProfileKey, string> = {
-  "hermes.model": "modèle",
+  "hermes.model": "model",
   "hermes.reasoning.effort": "effort",
   "hermes.permissions.mode": "permissions",
   "hermes.tools.web": "web",
-  "hermes.expert.temperature": "température",
-  "hermes.expert.maxTokens": "plafond",
-  "hermes.expert.seed": "graine",
+  "hermes.expert.temperature": "temperature",
+  "hermes.expert.maxTokens": "max tokens",
+  "hermes.expert.seed": "seed",
 };
 
 /** Parse défensif (null si corrompu) — même discipline que parsePricing. */
@@ -118,13 +118,13 @@ export function profileSummary(p: ChatProfile): string {
   const effort = p.values["hermes.reasoning.effort"];
   if (typeof effort === "string" && effort) parts.push(`effort ${effort}`);
   const perms = p.values["hermes.permissions.mode"];
-  parts.push(perms === "auto" ? "approbation auto" : "approbation à la demande");
-  parts.push(p.values["hermes.tools.web"] ? "web activé" : "web coupé");
+  parts.push(perms === "auto" ? "auto approval" : "approval on request");
+  parts.push(p.values["hermes.tools.web"] ? "web on" : "web off");
   const expert = PROFILE_CAPTURE_KEYS.filter(
     (k) => k.startsWith("hermes.expert.") && p.values[k] != null
   ).length;
   if (expert > 0) parts.push(`expert ×${expert}`);
-  return parts.join(" · ") || "réglages par défaut";
+  return parts.join(" · ") || "default settings";
 }
 
 /** Libellé court d'une clé (édition d'un profil dupliqué, diagnostique). */

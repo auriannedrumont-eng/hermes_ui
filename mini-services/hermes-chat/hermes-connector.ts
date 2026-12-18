@@ -318,7 +318,7 @@ function ajouterModelesPlats(data: any, out: ModelOption[]): void {
 function noEngineError(): Error {
   return new Error(
     "[HERMES_OFFLINE] Hermes n'est pas connecté — lancez l'application " +
-      "(Hermes-Web.bat) ou vérifiez la connexion dans Paramètres → Système."
+      "(Hermes-Web.bat) ou vérifiez la connexion dans Settings → System."
   );
 }
 
@@ -780,7 +780,7 @@ export class HermesConnector {
     // résumé) au lieu du message hors-ligne générique.
     throw new Error(
       "[COMPACT_SANS_MOTEUR] Aucun fournisseur de résumé disponible — " +
-        "connectez la gateway ou ajoutez une clé fournisseur dans Paramètres."
+        "connectez la gateway ou ajoutez une clé fournisseur dans Settings."
     );
   }
 

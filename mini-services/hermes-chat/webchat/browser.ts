@@ -210,7 +210,7 @@ export async function ensureBrowser(opts: {
       pid: null,
       error:
         "Aucun navigateur Chromium/Brave trouvé — installez Chromium ou renseignez " +
-        "le chemin du navigateur dans Paramètres → Chats web.",
+        "le chemin du navigateur dans Settings → Providers → Web chats.",
     };
   }
 

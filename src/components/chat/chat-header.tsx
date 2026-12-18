@@ -419,11 +419,11 @@ function BoutonParametres(props: { updateAvailable?: string | null; onOpenSettin
         variant="ghost"
         size="icon"
         className="relative h-9 w-9 rounded-xl text-muted-foreground hover:text-foreground"
-        title={updateAvailable ? "Mise à jour disponible — ouvrir Paramètres → Système" : "Paramètres"}
+        title={updateAvailable ? "Update available — open Settings → System" : "Settings"}
         aria-label={
           updateAvailable
-            ? "Ouvrir les paramètres — mise à jour disponible"
-            : "Ouvrir les paramètres"
+            ? "Open Settings — update available"
+            : "Open Settings"
         }
         onClick={onOpenSettings}
       >

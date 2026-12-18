@@ -44,10 +44,10 @@ function tonaliteMemoire(enabled: boolean, notesValue: string): PastilleTone {
 function libelleMemoire(enabled: boolean, notesValue: string): string {
   return (
               !enabled
-                ? "désactivée"
+                ? "Off"
                 : notesValue.trim()
-                  ? "active"
-                  : "vide"
+                  ? "On"
+                  : "Empty"
   );
 }
 
@@ -128,10 +128,10 @@ function EnteteMemoire({ enabled, notesValue, toggling, toggleEnabled }: EnteteM
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[14px] font-semibold">
             <Brain className="size-[14px] text-hermes-text" strokeWidth={2} />
-            Mémoire
+            Memory
           </div>
           <div className="mt-px text-[12.5px] leading-snug text-muted-foreground">
-            Ce qu&apos;Hermes retient de vous, réutilisé à chaque conversation.
+            What Hermes remembers about you, reused in every conversation.
           </div>
         </div>
         <div className="flex flex-none items-center gap-2">
@@ -144,7 +144,7 @@ function EnteteMemoire({ enabled, notesValue, toggling, toggleEnabled }: EnteteM
             checked={enabled}
             onCheckedChange={(v) => void toggleEnabled(v)}
             disabled={toggling}
-            aria-label={enabled ? "Désactiver la mémoire" : "Activer la mémoire"}
+            aria-label={enabled ? "Disable memory" : "Enable memory"}
           />
         </div>
       </div>
@@ -167,12 +167,12 @@ function LigneApprentissage({ enabled, autoLearn, toggling, toggleAuto }: LigneA
       >
         <span className="min-w-0">
           <span className="block text-[12.5px] font-medium">
-            Apprentissage automatique
+            Automatic learning
           </span>
           <span className="mt-px block text-[11px] leading-snug text-muted-foreground">
-            Préférence enregistrée — l&apos;enrichissement automatique de la
-            mémoire est piloté par la configuration de l&apos;agent Hermes
-            (aucun réglage dans le contrat gateway).
+            Stored preference — automatic memory
+            enrichment is driven by the Hermes agent configuration
+            (no setting in the gateway contract).
           </span>
         </span>
         <Switch
@@ -180,7 +180,7 @@ function LigneApprentissage({ enabled, autoLearn, toggling, toggleAuto }: LigneA
           checked={autoLearn}
           disabled={!enabled || toggling}
           onCheckedChange={(v) => void toggleAuto(v)}
-          aria-label="Apprentissage automatique"
+          aria-label="Automatic learning"
         />
       </Label>
   );
@@ -220,12 +220,12 @@ function PiedMemoire({
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-destructive"
               >
                 <Trash2 className="size-[13px]" strokeWidth={2} />
-                Effacer
+                Erase
               </Button>
             }
-            title="Effacer tout le contenu de la mémoire ?"
-            description="Toutes les notes mémorisées seront supprimées définitivement."
-            confirmLabel="Effacer la mémoire"
+            title="Erase all memory content?"
+            description="All stored notes will be permanently deleted."
+            confirmLabel="Erase memory"
             onConfirm={() => void erase()}
           />
           <span
@@ -234,8 +234,8 @@ function PiedMemoire({
               remaining < 0 && "font-semibold text-destructive"
             )}
           >
-            {notesValue.length.toLocaleString("fr-FR")} /{" "}
-            {maxChars.toLocaleString("fr-FR")}
+            {notesValue.length.toLocaleString("en-US")} /{" "}
+            {maxChars.toLocaleString("en-US")}
           </span>
         </div>
         <Button
@@ -246,7 +246,7 @@ function PiedMemoire({
           className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-hermes-strong px-3 text-[12.5px] font-semibold text-hermes-foreground shadow-sm transition-opacity hover:bg-hermes-strong/90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Check className="size-[13px]" strokeWidth={2.5} />
-          Enregistrer · prochain tour
+          Save · next turn
         </Button>
       </div>
   );
@@ -300,8 +300,8 @@ export function MemoryCard({
       <Textarea
         value={notesValue}
         onChange={(e) => setDraft(e.target.value)}
-        aria-label="Contenu de la mémoire"
-        placeholder="Ex. : Je m'appelle… Je préfère… Mon projet actuel est…"
+        aria-label="Memory content"
+        placeholder="E.g.: My name is… I prefer… My current project is…"
         spellCheck={false}
         disabled={!enabled}
         className="mt-2.5 min-h-[96px] w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-[12.5px] leading-relaxed outline-none placeholder:text-muted-foreground/70 focus-visible:border-hermes/60 focus-visible:ring-2 focus-visible:ring-hermes/30 disabled:cursor-not-allowed disabled:opacity-40"

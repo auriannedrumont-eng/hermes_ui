@@ -44,7 +44,7 @@ function LigneCatalogue({
           <span className="ml-2 text-[12.5px] text-muted-foreground">{entree.source}</span>
         </span>
         {installe ? (
-          <span className="shrink-0 text-[12.5px] text-muted-foreground">Installé</span>
+          <span className="shrink-0 text-[12.5px] text-muted-foreground">Installed</span>
         ) : null}
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       </button>
@@ -104,13 +104,13 @@ function ChampRecherche({
           onKeyDown={(e) => {
             if (e.key === "Enter") surRecherche();
           }}
-          placeholder="Nom dans le catalogue"
-          aria-label="Nom dans le catalogue"
+          placeholder="Name in the catalog"
+          aria-label="Name in the catalog"
           className="h-9 border-border bg-background pl-9 text-sm"
         />
       </div>
       <Button variant="outline" size="sm" disabled={q.trim() === "" || enCours} onClick={surRecherche}>
-        {enCours ? "Recherche…" : "Chercher"}
+        {enCours ? "Searching…" : "Search"}
       </Button>
     </div>
   );
@@ -132,15 +132,15 @@ function CorpsCatalogue({
   const aLaUne = api.catalogue?.featured ?? [];
   if (resultat) {
     const muettes =
-      resultat.timedOut.length > 0 ? ` · sources muettes : ${resultat.timedOut.join(", ")}` : "";
+      resultat.timedOut.length > 0 ? ` · silent sources: ${resultat.timedOut.join(", ")}` : "";
     return (
       <>
         <p className="mt-4 text-[12.5px] text-muted-foreground tabular-nums">
-          {pluriel(resultat.results.length, "résultat")}
+          {pluriel(resultat.results.length, "result")}
           {muettes}
         </p>
         {resultat.results.length === 0 ? (
-          <p className="mt-1 text-[12.5px] text-muted-foreground">Aucun résultat.</p>
+          <p className="mt-1 text-[12.5px] text-muted-foreground">No results.</p>
         ) : (
           <ListeCatalogue entrees={resultat.results} installes={installes} nav={nav} />
         )}
@@ -150,14 +150,14 @@ function CorpsCatalogue({
   if (aLaUne.length > 0) {
     return (
       <>
-        <p className="mt-4 text-[12.5px] text-muted-foreground">À la une</p>
+        <p className="mt-4 text-[12.5px] text-muted-foreground">Featured</p>
         <ListeCatalogue entrees={aLaUne} installes={installes} nav={nav} />
       </>
     );
   }
   return (
     <p className="mt-4 text-[12.5px] text-muted-foreground">
-      {api.catalogue ? "Le catalogue ne propose rien à la une." : "Lecture du catalogue…"}
+      {api.catalogue ? "The catalog has nothing featured." : "Reading the catalog…"}
     </p>
   );
 }
@@ -214,7 +214,7 @@ export function UploadSkills({ api, nav }: { api: SkillsApi; nav: NavigationPage
       {erreur && <p className="mt-2 text-[12.5px] text-destructive">{erreur}</p>}
       {sources.length > 0 && (
         <p className="mt-2 text-[12.5px] text-muted-foreground">
-          {pluriel(sources.length, "source")} au catalogue
+          {pluriel(sources.length, "source")} in the catalog
         </p>
       )}
       <CorpsCatalogue
@@ -246,9 +246,9 @@ async function installerSkill(
   const res = await api.installer(identifiant);
   setEnCours(false);
   if (res === null) return dire(SILENT_SERVICE);
-  if (res.error) return dire(`Installation impossible — ${res.error}`);
+  if (res.error) return dire(`Install failed — ${res.error}`);
   nav.retour();
-  dire(`Installation de « ${nomCourt(identifiant)} » en cours…`);
+  dire(`Installing "${nomCourt(identifiant)}"…`);
 }
 
 /** La fiche d'un skill du catalogue (avant installation) : ce que le moteur en
@@ -281,7 +281,7 @@ export function FicheCatalogue({
     return (
       <div className="max-w-[760px]">
         <p className="text-[12.5px] text-muted-foreground">
-          {erreur ? <span className="text-destructive">{erreur}</span> : "Lecture de la fiche du catalogue…"}
+          {erreur ? <span className="text-destructive">{erreur}</span> : "Reading the catalog entry…"}
         </p>
       </div>
     );
@@ -290,15 +290,15 @@ export function FicheCatalogue({
   const sujet = sujetCatalogue(fiche.identifier);
   const source = api.catalogue?.sources.find((s) => s.id === fiche.source)?.label ?? fiche.source;
   const lignes: [string, string][] = [
-    ["Source", source || "inconnue"],
-    ["Provenance", provenanceDe(fiche.identifier)],
-    ["Fichiers", pluriel(fiche.files.length, "fichier")],
+    ["Source", source || "unknown"],
+    ["Origin", provenanceDe(fiche.identifier)],
+    ["Files", pluriel(fiche.files.length, "file")],
   ];
-  if (sujet) lignes.splice(2, 0, ["Sujet", sujet]);
+  if (sujet) lignes.splice(2, 0, ["Topic", sujet]);
   return (
     <div className="max-w-[760px]">
       <p className="text-sm leading-relaxed text-muted-foreground">
-        {fiche.description || "Aucune description."}
+        {fiche.description || "No description."}
       </p>
       <ul className="mt-5">
         {lignes.map(([nom, valeur]) => (
@@ -308,7 +308,7 @@ export function FicheCatalogue({
         ))}
       </ul>
       {fiche.skillMd && (
-        <Section libelle="Texte du skill">
+        <Section libelle="Skill text">
           <pre className="max-h-[320px] overflow-auto rounded-md border border-border bg-background p-4 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap">
             {fiche.skillMd}
           </pre>
@@ -316,14 +316,14 @@ export function FicheCatalogue({
       )}
       <div className="mt-5 flex flex-wrap items-center gap-2.5">
         {installe ? (
-          <span className="text-[12.5px] text-muted-foreground">Déjà installé — il est dans « Importé ».</span>
+          <span className="text-[12.5px] text-muted-foreground">Already installed — it is in &quot;Imported&quot;.</span>
         ) : (
           <Button
             variant="primary"
             disabled={enCours}
             onClick={() => void installerSkill(fiche.identifier, api, nav, dire, setEnCours)}
           >
-            {enCours ? "Envoi…" : "Installer"}
+            {enCours ? "Sending…" : "Install"}
           </Button>
         )}
       </div>

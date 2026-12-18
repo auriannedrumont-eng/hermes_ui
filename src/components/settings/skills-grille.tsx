@@ -49,10 +49,10 @@ import type { NavigationPage } from "@/components/settings/page-entiere";
 import type { SkillsApi } from "@/hooks/use-skills";
 
 /** Le bandeau du moteur éteint, pour les skills : sans lui, aucune liste. */
-export const BANDEAU_SKILLS = "Hermes est éteint — la liste des skills attend son retour.";
+export const BANDEAU_SKILLS = "Hermes is off — the skill list is waiting for it to come back.";
 
 const ERREUR_SKILLS =
-  "La liste des skills n'a pas pu être lue : le service n'a pas répondu ou Hermes n'a pas rendu la liste.";
+  "The skill list couldn't be read: the service didn't respond or Hermes didn't return the list.";
 
 /** Une tuile : le nom, « désactivé » en couleur d'exception, ce que le skill
  *  fait. C'est un BOUTON qui porte l'id de sa porte : le « ‹ » lui rend le focus. */
@@ -68,7 +68,7 @@ function Tuile({ objet, surOuverture }: { objet: ObjetSkill; surOuverture: () =>
     >
       <span className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{objet.nom}</span>
-        {desactive && <span className="shrink-0 text-[12.5px] text-hermes-strong">désactivé</span>}
+        {desactive && <span className="shrink-0 text-[12.5px] text-hermes-strong">Disabled</span>}
       </span>
       <span className="mt-1.5 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">
         {objet.resume}
@@ -104,11 +104,11 @@ function MenuSujet({
       value={enCours === "Toutes" ? SUJET_TOUS : sujetVersValeur(enCours)}
       onValueChange={(v) => surChoix(valeurVersSujet(v))}
     >
-      <SelectTrigger aria-label="Sujet" className="h-8 w-56">
+      <SelectTrigger aria-label="Topic" className="h-8 w-56">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={SUJET_TOUS}>Tous les sujets</SelectItem>
+        <SelectItem value={SUJET_TOUS}>All topics</SelectItem>
         {sujets.map((s) => (
           <SelectItem key={s.cle || SUJET_SANS} value={sujetVersValeur(s.cle)}>
             {s.nom}
@@ -168,23 +168,23 @@ function EnTeteSkills({
           <Input
             value={vue.recherche}
             onChange={(e) => surVue({ recherche: e.target.value })}
-            placeholder="Nom ou sujet d'un skill"
-            aria-label="Rechercher un skill"
+            placeholder="Skill name or topic"
+            aria-label="Search skills"
             className="h-10 border-border bg-background pl-9 text-sm"
           />
         </div>
         {!attente && (
           <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {affiches} affichés · {api.skills.length} installés
+            {affiches} shown · {api.skills.length} installed
           </span>
         )}
         {porteUpload}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
+          <span className={`${ETIQUETTE} mr-1`}>Show</span>
           <Filtre
-            nom="Tout"
+            nom="All"
             compte={objets.length}
             enCours={vue.afficher === "Toutes"}
             surChoix={() => choisir("Toutes")}
@@ -200,7 +200,7 @@ function EnTeteSkills({
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <span className={ETIQUETTE}>Sujet</span>
+          <span className={ETIQUETTE}>Topic</span>
           <MenuSujet valeur={vue.sujet} sujets={sujets} surChoix={(sujet) => surVue({ sujet })} />
         </div>
       </div>
@@ -278,7 +278,7 @@ export function GrilleSkills({
 
   function reessayer() {
     api.refresh();
-    nav.dire("Liste relue.");
+    nav.dire("List reloaded.");
   }
 
   return (
@@ -302,11 +302,11 @@ export function GrilleSkills({
             {api.error && <ErreurListe message={ERREUR_SKILLS} surReessai={reessayer} />}
             {!engineOn && <BandeauEtat>{BANDEAU_SKILLS}</BandeauEtat>}
             {api.loaded && api.skills.length === 0 && !api.error ? (
-              <p className="text-[12.5px] text-muted-foreground">Aucun skill installé.</p>
+              <p className="text-[12.5px] text-muted-foreground">No skills installed.</p>
             ) : (
               <SectionsTuiles
                 titres={vue.afficher === "Toutes"}
-                vide={objets.length === 0 ? "Aucun skill installé." : "Aucun résultat."}
+                vide={objets.length === 0 ? "No skills installed." : "No results."}
                 sections={sections}
               />
             )}

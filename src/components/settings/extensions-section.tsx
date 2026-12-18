@@ -24,14 +24,14 @@ import { cn } from "@/lib/utils";
 
 /** Message commun quand le service n'acquitte pas (chien de garde 8 s). */
 const SILENT_SERVICE =
-  "Le service n'a pas répondu (8 s) — réessayez une fois la connexion rétablie.";
+  "The service didn't respond (8 s) — try again once the connection is back.";
 
 function timeAgo(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "à l'instant";
-  if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
-  if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
-  return `il y a ${Math.floor(s / 86400)} j`;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} hour${Math.floor(s / 3600) > 1 ? "s" : ""} ago`;
+  return `${Math.floor(s / 86400)} day${Math.floor(s / 86400) > 1 ? "s" : ""} ago`;
 }
 
 // ── Feuilles d'ExtensionRow (audit CRAP 2026-11, P4-l) : corps VERBATIM
@@ -62,16 +62,16 @@ async function basculerExtension(
     const res = await api.toggleExtension(ext.id, enabled);
     setToggling(false);
     if (res === null) {
-      toast({ title: "Action impossible", description: SILENT_SERVICE, variant: "destructive" });
+      toast({ title: "Couldn't complete the action", description: SILENT_SERVICE, variant: "destructive" });
       return;
     }
     if (res.error) {
-      toast({ title: "Action impossible", description: res.error, variant: "destructive" });
+      toast({ title: "Couldn't complete the action", description: res.error, variant: "destructive" });
       return;
     }
     toast({
-      title: enabled ? `${ext.name} activée` : `${ext.name} désactivée`,
-      description: "Pris en compte au prochain redémarrage — les sessions en cours seront prévenues.",
+      title: enabled ? `${ext.name} enabled` : `${ext.name} disabled`,
+      description: "Takes effect on the next restart — running sessions will be notified.",
     });
 }
 
@@ -98,23 +98,23 @@ async function verifierExtension({
     const res = await api.checkExtension(ext.id);
     setBusy(null);
     if (res === null) {
-      toast({ title: "Vérification impossible", description: SILENT_SERVICE, variant: "destructive" });
+      toast({ title: "Couldn't check for updates", description: SILENT_SERVICE, variant: "destructive" });
       return;
     }
     if (res.error) {
-      toast({ title: "Vérification impossible", description: res.error, variant: "destructive" });
+      toast({ title: "Couldn't check for updates", description: res.error, variant: "destructive" });
       return;
     }
     if (res.commits) onCommits(ext.id, res.commits);
     if (res.skipped) {
-      toast({ title: "Version figée", description: "Épingle retirée pour vérifier les mises à jour." });
+      toast({ title: "Version pinned", description: "Unpinned to check for updates." });
     } else if (res.changed && res.extension?.updateAvailable) {
       toast({
-        title: "Mise à jour disponible",
-        description: `${res.extension.updateAvailable} est disponible au téléchargement.`,
+        title: "Update available",
+        description: `${res.extension.updateAvailable} is available for download.`,
       });
     } else {
-      toast({ title: "Vérification faite", description: "Rien à signaler." });
+      toast({ title: "Check done", description: "Nothing to report." });
     }
 }
 
@@ -132,17 +132,17 @@ async function mettreAJourExtension({
     const res = await api.updateExtension(ext.id);
     setBusy(null);
     if (res === null) {
-      toast({ title: "Mise à jour impossible", description: SILENT_SERVICE, variant: "destructive" });
+      toast({ title: "Couldn't update", description: SILENT_SERVICE, variant: "destructive" });
       return;
     }
     if (res.error) {
-      toast({ title: "Mise à jour impossible", description: res.error, variant: "destructive" });
+      toast({ title: "Couldn't update", description: res.error, variant: "destructive" });
       return;
     }
     if (res.commits) onCommits(ext.id, res.commits);
     toast({
-      title: "Mise à jour appliquée",
-      description: `${ext.name} suit désormais ${res.extension?.version ?? "la dernière version"}.`,
+      title: "Update applied",
+      description: `${ext.name} now follows ${res.extension?.version ?? "the latest version"}.`,
     });
 }
 
@@ -156,18 +156,18 @@ type DepsFiche = {
 async function epinglerExtension({ ext, api, toast }: DepsFiche): Promise<void> {
     const res = await api.pinExtension(ext.id, !ext.pinned);
     if (res === null) {
-      toast({ title: "Action impossible", description: SILENT_SERVICE, variant: "destructive" });
+      toast({ title: "Couldn't complete the action", description: SILENT_SERVICE, variant: "destructive" });
       return;
     }
     if (res.error) {
-      toast({ title: "Action impossible", description: res.error, variant: "destructive" });
+      toast({ title: "Couldn't complete the action", description: res.error, variant: "destructive" });
       return;
     }
     toast({
-      title: ext.pinned ? "Épingle retirée" : "Version figée",
+      title: ext.pinned ? "Unpinned" : "Version pinned",
       description: ext.pinned
-        ? "Les vérifications reprennent."
-        : "Plus de mises à jour automatiques.",
+        ? "Checks resume."
+        : "No more automatic updates.",
     });
 }
 
@@ -175,14 +175,14 @@ async function epinglerExtension({ ext, api, toast }: DepsFiche): Promise<void> 
 async function retirerExtension({ ext, api, toast }: DepsFiche): Promise<void> {
     const res = await api.removeExtension(ext.id);
     if (res === null) {
-      toast({ title: "Suppression impossible", description: SILENT_SERVICE, variant: "destructive" });
+      toast({ title: "Couldn't delete", description: SILENT_SERVICE, variant: "destructive" });
       return;
     }
     if (res.error) {
-      toast({ title: "Suppression impossible", description: res.error, variant: "destructive" });
+      toast({ title: "Couldn't delete", description: res.error, variant: "destructive" });
       return;
     }
-    toast({ title: "Extension retirée d'Hermes" });
+    toast({ title: "Extension removed from Hermes" });
 }
 
 /** Libellés de la carte : ton de pastille, statut et ligne secondaire. */
@@ -191,8 +191,8 @@ function libellesExtension(
   isRepo: boolean
 ): { tone: PastilleTone; statusLabel: string | undefined; sub: string } {
   const tone = !ext.enabled ? "off" : ext.updateAvailable ? "warn" : "ok";
-  const statusLabel = ext.updateAvailable ? `${ext.updateAvailable} disponible` : undefined;
-  const typeLabel = isRepo ? "dépôt importé" : "serveur ajouté";
+  const statusLabel = ext.updateAvailable ? `${ext.updateAvailable} available` : undefined;
+  const typeLabel = isRepo ? "imported repository" : "added server";
   const sub = [
     ext.description ?? typeLabel,
     ...(ext.description ? [typeLabel] : []),
@@ -240,7 +240,7 @@ function ExtensionEntete(props: {
             <b className="flex items-center gap-1.5 text-[14px] font-semibold tracking-tight">
               {ext.name}
               {ext.pinned ? (
-                <Pin className="size-[11px] text-warning" strokeWidth={2} aria-label="Version épinglée" />
+                <Pin className="size-[11px] text-warning" strokeWidth={2} aria-label="Pinned version" />
               ) : null}
             </b>
             <span className="block truncate text-[12.5px] text-muted-foreground">{sub}</span>
@@ -258,7 +258,7 @@ function ExtensionEntete(props: {
           checked={ext.enabled}
           onCheckedChange={(v) => void handleToggle(v)}
           disabled={toggling}
-          aria-label={ext.enabled ? `Désactiver ${ext.name}` : `Activer ${ext.name}`}
+          aria-label={ext.enabled ? `Disable ${ext.name}` : `Enable ${ext.name}`}
         />
       </div>
   );
@@ -288,7 +288,7 @@ function ActionsExtension(props: {
                 {busy === "update" ? (
                   <Loader2 className="size-[12px] animate-spin" strokeWidth={2} />
                 ) : null}
-                Mettre à jour
+                Update
               </Button>
             ) : null}
             {isRepo ? (
@@ -297,13 +297,13 @@ function ActionsExtension(props: {
                 variant="outline"
                 onClick={handleCheck}
                 disabled={busy !== null || ext.pinned}
-                title={ext.pinned ? "Version épinglée — détachez-la pour vérifier" : undefined}
+                title={ext.pinned ? "Pinned version — unpin it to check for updates" : undefined}
                 className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-border px-3 text-[12.5px] font-medium transition-colors hover:border-hermes hover:text-hermes-text focus-visible:outline-2 focus-visible:outline-hermes disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy === "check" ? (
                   <Loader2 className="size-[12px] animate-spin" strokeWidth={2} />
                 ) : null}
-                Vérifier
+                Check
               </Button>
             ) : null}
             {isRepo ? (
@@ -318,7 +318,7 @@ function ActionsExtension(props: {
                 ) : (
                   <Pin className="size-[12px]" strokeWidth={2} />
                 )}
-                {ext.pinned ? "Retirer l'épingle" : "Épingler"}
+                {ext.pinned ? "Unpin" : "Pin"}
               </Button>
             ) : null}
             <Button
@@ -328,7 +328,7 @@ function ActionsExtension(props: {
               className="ml-auto flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-destructive"
             >
               <Trash2 className="size-[12px]" strokeWidth={2} />
-              Retirer
+              Remove
             </Button>
           </div>
   );
@@ -344,7 +344,7 @@ function DernieresModifications(props: { isRepo: boolean; commits: ExtensionComm
             commits && commits.length > 0 ? (
               <div className="mt-3">
                 <div className="mb-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                  Dernières modifications
+                  Latest changes
                 </div>
                 {commits.slice(0, 5).map((c) => (
                   <div key={c.sha} className="flex items-baseline gap-2.5 py-[3px] text-[12.5px]">
@@ -357,7 +357,7 @@ function DernieresModifications(props: { isRepo: boolean; commits: ExtensionComm
               </div>
             ) : (
               <p className="mt-3 text-[11px] text-muted-foreground">
-                « Vérifier » rapatrie les dernières modifications du dépôt.
+                "Check" pulls the latest repository changes.
               </p>
             )
           ) : null}
@@ -445,13 +445,13 @@ export function ExtensionRow({
       <ConfirmDestructiveDialog
         open={pendingRemove}
         onOpenChange={setPendingRemove}
-        title={`Retirer ${ext.name} ?`}
+        title={`Remove ${ext.name}?`}
         description={
           isRepo
-            ? "Le dépôt n'est plus chargé par Hermes au prochain redémarrage. Cette action est irréversible."
-            : "Le serveur n'est plus chargé par Hermes au prochain redémarrage. Cette action est irréversible."
+            ? "The repository is no longer loaded by Hermes on the next restart. This can't be undone."
+            : "The server is no longer loaded by Hermes on the next restart. This can't be undone."
         }
-        confirmLabel={`Retirer ${ext.name}`}
+        confirmLabel={`Remove ${ext.name}`}
         onConfirm={() => {
           setPendingRemove(false);
           void handleRemove();

@@ -162,8 +162,8 @@ export const MODES: ModeDef[] = [
   {
     id: "chat",
     label: "Chat",
-    desc: "La conversation ordinaire — rien n'est ajouté.",
-    note: "Le modèle de la conversation répond directement. Rien d'autre.",
+    desc: "Plain conversation — nothing is added.",
+    note: "The main model answers directly. Nothing else.",
     icon: MessagesSquare,
     hasVoices: false,
     orchestrated: false,
@@ -171,8 +171,8 @@ export const MODES: ModeDef[] = [
   {
     id: "plan",
     label: "Plan",
-    desc: "Un plan d'étapes d'abord — rien n'est modifié.",
-    note: "Hermes agit en chef de projet : des étapes numérotées, sans estimation de durée, et rien n'est modifié tant que le plan n'est pas accepté.",
+    desc: "A step plan first — nothing is changed.",
+    note: "Hermes acts as project manager: numbered steps, no time estimates, and nothing changes until the plan is approved.",
     icon: ScrollText,
     hasVoices: false,
     orchestrated: false,
@@ -180,35 +180,35 @@ export const MODES: ModeDef[] = [
   {
     id: "code",
     label: "Code",
-    desc: "Lire avant de changer — chaque changement est prouvé.",
-    note: "Hermes lit les fichiers avant de changer quoi que ce soit, et prouve chaque modification par une commande et son résultat — jamais de « c'est fait » sans la preuve.",
+    desc: "Read before changing — every change is proven.",
+    note: "Hermes reads the files before changing anything, and proves each change with a command and its output — never \"done\" without the proof.",
     icon: Code2,
     hasVoices: false,
     orchestrated: false,
   },
   {
     id: "compare",
-    label: "Comparer",
-    desc: "Le même message à deux modèles, côte à côte.",
-    note: "Votre message part vers deux modèles — A et B — et les deux réponses s'affichent côte à côte ; chaque côté peut être régénéré seul. C'est l'ancienne bascule Comparer, devenue un mode.",
+    label: "Compare",
+    desc: "The same message to two models, side by side.",
+    note: "Your message goes to two models — A and B — and both responses appear side by side; each side can be regenerated on its own. It's the former Compare toggle, now a mode.",
     icon: Columns2,
     hasVoices: true,
     orchestrated: false,
   },
   {
     id: "debate",
-    label: "Débat",
-    desc: "3 conseillers débattent, un juge tranche.",
-    note: "Les conseillers se répondent tour après tour et contredisent sur des faits, pas sur des généralités. À la fin, un juge tranche — le verdict est la seule réponse conservée.",
+    label: "Debate",
+    desc: "3 advisors debate, a judge decides.",
+    note: "The advisors answer each other turn after turn and contradict on facts, not generalities. At the end, a judge decides — the verdict is the only response kept.",
     icon: MessagesSquare,
     hasVoices: true,
     orchestrated: true,
   },
   {
     id: "council",
-    label: "Conseil",
-    desc: "Des avis en parallèle, anonymisés — le président les réunit.",
-    note: "Les membres répondent en parallèle, sans se voir et sans rien modifier — anonymisés (A, B, C). Le président compare ensuite leurs avis, les réunit et dit ce qu'il écarte.",
+    label: "Council",
+    desc: "Anonymized opinions in parallel — the chair brings them together.",
+    note: "Members answer in parallel, without seeing each other and without changing anything — anonymized (A, B, C). The chair then compares their opinions, merges them and says what it sets aside.",
     icon: Users,
     hasVoices: true,
     orchestrated: true,
@@ -216,8 +216,8 @@ export const MODES: ModeDef[] = [
   {
     id: "auto",
     label: "Auto",
-    desc: "Débat, plan, code, test — et il retente en cas d'échec.",
-    note: "Hermes enchaîne tout seul : débat, plan, code, test — sans demander confirmation. En cas d'échec, il corrige la vraie cause puis retente (reprises réglables).",
+    desc: "Debate, plan, code, test — and it retries on failure.",
+    note: "Hermes runs the whole chain on its own: debate, plan, code, test — without asking for confirmation. On failure, it fixes the real cause then retries (retries are adjustable).",
     icon: Workflow,
     hasVoices: true,
     orchestrated: true,
@@ -235,13 +235,13 @@ export function modePillLabel(
 ): string {
   switch (mode) {
     case "debate":
-      return `Débat · ${clampInt(config?.rounds, DEBATE_ROUNDS_MIN, DEBATE_ROUNDS_MAX, DEBATE_ROUNDS_MIN)} tours`;
+      return `Debate · ${clampInt(config?.rounds, DEBATE_ROUNDS_MIN, DEBATE_ROUNDS_MAX, DEBATE_ROUNDS_MIN)} turns`;
     case "council":
-      return `Conseil · ${clampInt(config?.members, COUNCIL_MEMBERS_MIN, COUNCIL_MEMBERS_MAX, COUNCIL_MEMBERS_MIN)} membres`;
+      return `Council · ${clampInt(config?.members, COUNCIL_MEMBERS_MIN, COUNCIL_MEMBERS_MAX, COUNCIL_MEMBERS_MIN)} members`;
     case "auto":
-      return `Auto · ${clampInt(config?.retries, AUTO_RETRIES_MIN, AUTO_RETRIES_MAX, 2)} reprises`;
+      return `Auto · ${clampInt(config?.retries, AUTO_RETRIES_MIN, AUTO_RETRIES_MAX, 2)} retries`;
     case "compare":
-      return "Comparer · 2 modèles";
+      return "Compare · 2 models";
     default:
       return modeDef(mode).label;
   }
@@ -261,10 +261,10 @@ export function voicesFor(
 ): ModeVoiceView[] {
   if (mode === "debate") {
     return [
-      { id: "sceptique", name: "Sceptique", role: "conseiller — cherche ce qui casse" },
-      { id: "pragmatique", name: "Pragmatique", role: "conseiller — pèse le coût réel" },
-      { id: "innovateur", name: "Innovateur", role: "conseiller — cherche l'angle neuf" },
-      { id: "juge", name: "Juge", role: "compare les tours, rend le verdict" },
+      { id: "sceptique", name: "Skeptic", role: "advisor — looks for what breaks" },
+      { id: "pragmatique", name: "Pragmatist", role: "advisor — weighs the real cost" },
+      { id: "innovateur", name: "Innovator", role: "advisor — looks for the fresh angle" },
+      { id: "juge", name: "Judge", role: "compares the turns, gives the verdict" },
     ];
   }
   if (mode === "council") {
@@ -279,26 +279,26 @@ export function voicesFor(
     for (let i = 0; i < members; i++) {
       out.push({
         id: `membre-${letters[i].toLowerCase()}`,
-        name: `Membre ${letters[i]}`,
-        role: "lecture seule — ne voit pas les autres",
+        name: `Member ${letters[i]}`,
+        role: "read-only — doesn't see the others",
       });
     }
-    out.push({ id: "president", name: "Président", role: "compare les avis anonymisés, fusionne" });
+    out.push({ id: "president", name: "Chair", role: "compares the anonymized opinions, merges" });
     return out;
   }
   if (mode === "compare") {
     return [
-      { id: "a", name: "Voix A", role: "première colonne" },
-      { id: "b", name: "Voix B", role: "seconde colonne" },
+      { id: "a", name: "Voice A", role: "first column" },
+      { id: "b", name: "Voice B", role: "second column" },
     ];
   }
   if (mode === "auto") {
     const out: ModeVoiceView[] = [];
     if (config?.autoDebate !== false)
-      out.push({ id: "debat", name: "Débat", role: "cadrage préalable — 3 tours" });
-    out.push({ id: "plan", name: "Plan", role: "chef de projet — étapes" });
-    out.push({ id: "code", name: "Code", role: "constructeur — applique" });
-    out.push({ id: "test", name: "Test", role: "testeur — prouve" });
+      out.push({ id: "debat", name: "Debate", role: "preliminary framing — 3 turns" });
+    out.push({ id: "plan", name: "Plan", role: "project manager — steps" });
+    out.push({ id: "code", name: "Code", role: "builder — applies" });
+    out.push({ id: "test", name: "Test", role: "tester — proves" });
     return out;
   }
   return [];
@@ -309,11 +309,11 @@ export function whoTextFor(
   voices: ModeVoiceView[],
   modelByVoice: Record<string, string | null>,
 ): string {
-  if (!voices.length) return "Qui travaille — le modèle de la conversation décide";
+  if (!voices.length) return "Who's working — the main model decides";
   const custom = voices.filter((v) => modelByVoice[v.id]).length;
   if (custom === 0)
-    return `Qui travaille — ${voices.length} voix, toutes suivent la conversation`;
-  return `Qui travaille — ${custom} voix ont leur modèle, ${voices.length - custom} suivent la conversation`;
+    return `Who's working — ${voices.length} voice${voices.length > 1 ? "s" : ""}, all on the conversation`;
+  return `Who's working — ${custom} on their own model, ${voices.length - custom} on the conversation`;
 }
 
 // ── Les 13 consignes (miroir du service — l'édition vit dans Paramètres) ──
@@ -353,51 +353,51 @@ export const PROMPT_META: Record<
   { title: string; used: string; placeholders?: string[] }
 > = {
   "chat.main": {
-    title: "Consigne du mode Chat",
-    used: "ajoutée à chaque message, telle quelle — optionnelle",
+    title: "Chat mode instructions",
+    used: "added to every message as is — optional",
   },
   "plan.main": {
-    title: "Consigne du mode Plan",
-    used: "appliquée à chaque message d'une conversation en mode Plan",
+    title: "Plan mode instructions",
+    used: "applied to every message in a conversation in Plan mode",
   },
   "code.main": {
-    title: "Consigne du mode Code",
-    used: "appliquée à chaque message d'une conversation en mode Code",
+    title: "Code mode instructions",
+    used: "applied to every message in a conversation in Code mode",
   },
   "debate.conseiller": {
-    title: "Conseiller",
-    used: "utilisée par chaque conseiller — Sceptique · Pragmatique · Innovateur",
+    title: "Advisor",
+    used: "used by each advisor — Skeptic · Pragmatist · Innovator",
     placeholders: ["{angle}", "{tours}"],
   },
   "debate.juge": {
-    title: "Juge",
-    used: "utilisée au tour du verdict — une seule fois par débat",
+    title: "Judge",
+    used: "used on the verdict turn — once per debate",
     placeholders: ["{tours}"],
   },
   "council.membre": {
-    title: "Membre",
-    used: "utilisée par chaque membre, en parallèle et sans se connaître",
+    title: "Member",
+    used: "used by each member, in parallel and without seeing each other",
   },
   "council.president": {
-    title: "Président",
-    used: "utilisée après la collecte anonymisée A, B, C…",
+    title: "Chair",
+    used: "used after the anonymized collection A, B, C…",
     placeholders: ["{membres}"],
   },
   "auto.debat": {
-    title: "Débat",
-    used: "étape de cadrage — si Débat préalable est activé",
+    title: "Debate",
+    used: "framing step — if Preliminary debate is on",
   },
-  "auto.plan": { title: "Plan", used: "étape de planification" },
-  "auto.code": { title: "Code", used: "étape de modification" },
-  "auto.test": { title: "Test", used: "étape de preuve" },
+  "auto.plan": { title: "Plan", used: "planning step" },
+  "auto.code": { title: "Code", used: "editing step" },
+  "auto.test": { title: "Test", used: "proof step" },
   "auto.reprise": {
-    title: "Reprise",
-    used: "après un échec prouvé — 0 à 3 fois, selon le réglage de la conversation",
+    title: "Retry",
+    used: "after a proven failure — 0 to 3 times, depending on the conversation's setting",
     placeholders: ["{reprises}"],
   },
   "compare.main": {
-    title: "Consigne commune",
-    used: "ajoutée aux deux colonnes si renseignée — sinon le message part tel quel",
+    title: "Shared instructions",
+    used: "added to both columns if set — otherwise the message is sent as is",
   },
 };
 

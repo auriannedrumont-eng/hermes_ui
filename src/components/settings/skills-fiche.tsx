@@ -31,11 +31,11 @@ function lignesDe(
 ): [string, string][] {
   const lignes: [string, string][] = [
     ["Source", sourceDe(skill, importes)],
-    ["Sujet", nomSujet(skill.category)],
-    ["Utilisations", skill.usage === 0 ? "jamais" : pluriel(skill.usage, "utilisation")],
+    ["Topic", nomSujet(skill.category)],
+    ["Uses", skill.usage === 0 ? "never" : pluriel(skill.usage, "use")],
   ];
-  if (contenu?.path) lignes.splice(2, 0, ["Dossier", dossierDe(contenu.path)]);
-  if (skill.locked) lignes.push(["Modifiable par Hermes", "non — verrouillé"]);
+  if (contenu?.path) lignes.splice(2, 0, ["Folder", dossierDe(contenu.path)]);
+  if (skill.locked) lignes.push(["Editable by Hermes", "no — locked"]);
   return lignes;
 }
 
@@ -63,25 +63,25 @@ async function enregistrerLeTexte(
   const res = await api.enregistrerTexte(nom, brouillon);
   setEnCours(false);
   if (res === null) return surNote(SILENT_SERVICE);
-  if (res.error) return surNote(`Refus du moteur — ${res.error}`);
-  surNote("Enregistré — pris en compte à la prochaine conversation.");
+  if (res.error) return surNote(`Engine refused — ${res.error}`);
+  surNote("Saved — takes effect in the next conversation.");
 }
 
 async function basculerSkill(nom: string, actif: boolean, outils: OutilsFiche) {
   const res = await outils.api.basculer(nom, actif);
   if (res === null) return outils.dire(SILENT_SERVICE);
-  if (res.error) outils.dire(`Refus du moteur — ${res.error}`);
+  if (res.error) outils.dire(`Engine refused — ${res.error}`);
 }
 
 async function remettreLeTexte(
   nom: string,
   outils: OutilsFiche & { surNote: (note: string | null) => void }
 ) {
-  outils.surNote("Remise en cours…");
+  outils.surNote("Restoring…");
   outils.api.setBrouillon(nom, null);
   const res = await outils.api.remettre(nom);
   if (res === null) return outils.surNote(SILENT_SERVICE);
-  if (res.error) outils.surNote(`Refus du moteur — ${res.error}`);
+  if (res.error) outils.surNote(`Engine refused — ${res.error}`);
 }
 
 async function desinstallerSkill(
@@ -92,9 +92,9 @@ async function desinstallerSkill(
   const res = await outils.api.desinstaller(nom);
   outils.setEnCours(false);
   if (res === null) return outils.dire(SILENT_SERVICE);
-  if (res.error) return outils.dire(`Désinstallation impossible — ${res.error}`);
+  if (res.error) return outils.dire(`Uninstall failed — ${res.error}`);
   outils.retour();
-  outils.dire(`Désinstallation de « ${nom} » en cours…`);
+  outils.dire(`Uninstalling "${nom}"…`);
 }
 
 /** Les gestes du texte, sous la zone : le compte, la note du dernier geste, et
@@ -126,8 +126,8 @@ function GestesTexte({
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2.5">
         <Confirmation
-          message={`Remettre ${nom} à son texte d'origine ?`}
-          libelle="Remettre"
+          message={`Restore ${nom} to its original text?`}
+          libelle="Restore"
           surAnnulation={() => setDemande(false)}
           surConfirmation={() => {
             setDemande(false);
@@ -137,26 +137,26 @@ function GestesTexte({
       </div>
     );
   }
-  const compte = `${brouillon.split("\n").length} lignes · ${brouillon.length} caractères`;
+  const compte = `${brouillon.split("\n").length} lines · ${brouillon.length} characters`;
   return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
       <span className="text-[12.5px] text-muted-foreground tabular-nums">
-        {note ?? `${compte}${modifie ? " · non enregistré" : ""}`}
+        {note ?? `${compte}${modifie ? " · unsaved" : ""}`}
       </span>
       <div className="flex flex-wrap gap-2.5">
         {!modifie && remettrePossible && (
           <Button variant="outline" disabled={enCours} onClick={() => setDemande(true)}>
-            Remettre d&apos;origine
+            Restore original
           </Button>
         )}
         {modifie && (
           <Button variant="outline" disabled={enCours} onClick={surAnnuler}>
-            Annuler
+            Cancel
           </Button>
         )}
         {modifie && (
           <Button variant="primary" disabled={enCours} onClick={surEnregistrer}>
-            {enCours ? "Enregistrement…" : "Enregistrer"}
+            {enCours ? "Saving…" : "Save"}
           </Button>
         )}
       </div>
@@ -201,7 +201,7 @@ function TexteSkill({
     <div className="mt-6 border-t border-border pt-6">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor="texte-du-skill" className="text-sm font-medium">
-          Texte du skill
+          Skill text
         </label>
         <span className="font-mono text-[12px] text-muted-foreground">SKILL.md</span>
       </div>
@@ -217,7 +217,7 @@ function TexteSkill({
         className="mt-3 min-h-[320px] resize-y p-4 font-mono text-[12.5px] leading-relaxed"
       />
       {contenu === null ? (
-        <p className="mt-2 text-[12.5px] text-muted-foreground">Lecture du texte du skill…</p>
+        <p className="mt-2 text-[12.5px] text-muted-foreground">Reading the skill text…</p>
       ) : (
         <GestesTexte
           nom={skill.name}
@@ -261,8 +261,8 @@ function GestesSkill({
   if (skill.provenance !== "hub") {
     const mots =
       skill.provenance === "bundled"
-        ? "Fourni avec Hermes : il se désactive, ne se supprime pas."
-        : "Créé ici : il se désactive — le moteur n'offre pas à le supprimer.";
+        ? "Bundled with Hermes: it can be disabled but not removed."
+        : "Created here: it can be disabled — the engine doesn't offer to delete it.";
     return (
       <p className="mt-6 border-t border-border pt-5 text-[12.5px] leading-relaxed text-muted-foreground">
         {mots}
@@ -273,14 +273,14 @@ function GestesSkill({
     <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border pt-6">
       {demande ? (
         <Confirmation
-          message={`Désinstaller ${skill.name} ? Son dossier part à la corbeille.`}
-          libelle="Désinstaller"
+          message={`Uninstall ${skill.name}? Its folder goes to the Recycle Bin.`}
+          libelle="Uninstall"
           surAnnulation={() => setDemande(false)}
           surConfirmation={() => void desinstallerSkill(skill.name, { api, dire, retour, setEnCours: surEnCours })}
         />
       ) : (
         <Button variant="outline" disabled={enCours} onClick={() => setDemande(true)}>
-          Désinstaller…
+          Uninstall…
         </Button>
       )}
     </div>
@@ -316,7 +316,7 @@ export function FicheSkill({
         setContenu(res.contenu);
         setErreur(null);
       } else {
-        setErreur(res?.error ?? "Le texte du skill n'a pas pu être lu.");
+        setErreur(res?.error ?? "The skill text couldn't be read.");
       }
     });
     return () => {
@@ -329,7 +329,7 @@ export function FicheSkill({
   return (
     <div className="max-w-[760px]">
       <p className="text-sm leading-relaxed text-muted-foreground">
-        {skill.description || "Aucune description."}
+        {skill.description || "No description."}
       </p>
       <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
         {lignes.map(([nom, valeur]) => (
@@ -342,7 +342,7 @@ export function FicheSkill({
         ))}
       </dl>
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
-        <span>Activé</span>
+        <span>Enabled</span>
         <Switch
           checked={skill.enabled}
           disabled={!engineOn || enCours}
@@ -350,7 +350,7 @@ export function FicheSkill({
             setEnCours(true);
             void basculerSkill(skill.name, valeur, { api, dire }).finally(() => setEnCours(false));
           }}
-          aria-label={skill.enabled ? `Désactiver ${skill.name}` : `Activer ${skill.name}`}
+          aria-label={skill.enabled ? `Disable ${skill.name}` : `Enable ${skill.name}`}
         />
       </div>
       <TexteSkill

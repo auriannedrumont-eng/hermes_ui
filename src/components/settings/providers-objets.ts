@@ -31,11 +31,11 @@ export const COULEUR_EXCEPTION: Record<Exception, string> = {
 };
 
 export const FAMILLES = [
-  { cle: "fournisseur", nom: "Fournisseurs" },
+  { cle: "fournisseur", nom: "Providers" },
   { cle: "service", nom: "Services" },
-  { cle: "chat", nom: "Chats du web" },
-  { cle: "local", nom: "Modèles locaux" },
-  { cle: "compte", nom: "Comptes" },
+  { cle: "chat", nom: "Web chats" },
+  { cle: "local", nom: "Local models" },
+  { cle: "compte", nom: "Accounts" },
 ] as const;
 export type Famille = (typeof FAMILLES)[number]["cle"];
 export type Affichage = "Toutes" | Famille;
@@ -55,7 +55,7 @@ export const pluriel = (n: number, nom: string) => `${n} ${nom}${n > 1 ? "s" : "
 
 /** Message commun quand le service n'acquitte pas (chien de garde 8 s). */
 export const SILENT_SERVICE =
-  "Le service n'a pas répondu (8 s) — réessayez une fois la connexion rétablie.";
+  "The service didn't respond (8 s) — try again once the connection is back.";
 
 const ADRESSE_HTTP = /^https:\/\/\S/i;
 const ADRESSE_LOCALE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i;
@@ -78,18 +78,18 @@ const familleDe = (p: ProviderView): Famille => (p.keyless ? "local" : p.kind ==
 
 /** L'état d'une clé en deux mots, pour une tuile qui n'a qu'une clé en cause. */
 const brefDe = (cle: ProviderKeyView): string => {
-  if (cle.status === "error") return "Clé refusée";
-  if (cle.status === "exhausted") return "Crédit épuisé";
-  return "À tester";
+  if (cle.status === "error") return "Key rejected";
+  if (cle.status === "exhausted") return "Quota exhausted";
+  return "Untested";
 };
 
 /** Sans clé acceptée : à tester, ou en erreur — une seule clé dit sa cause. */
 function etatPorteCles(cles: ProviderKeyView[], aTester: string): EtatVu {
-  if (cles.length === 0) return { mots: "Sans clé", connecte: false };
+  if (cles.length === 0) return { mots: "No key", connecte: false };
   if (cles.some((cle) => cle.status === "untested")) return { mots: aTester, exception: "action", connecte: false };
   return cles.length === 1
     ? { mots: brefDe(cles[0]), exception: "erreur", connecte: false }
-    : { mots: "À réparer", exception: "erreur", connecte: false };
+    : { mots: "Fix needed", exception: "erreur", connecte: false };
 }
 
 /** L'état d'un fournisseur en mots : une clé acceptée suffit (`providerCardStatus`
@@ -98,26 +98,26 @@ export function etatProvider(p: ProviderView): EtatVu {
   const modeles = p.modelCount ?? 0;
   if (p.keyless) {
     return modeles > 0
-      ? { mots: `${pluriel(modeles, "modèle")} · sans clé`, connecte: true }
-      : { mots: "Aucune clé nécessaire", connecte: false };
+      ? { mots: `${pluriel(modeles, "model")} · no key`, connecte: true }
+      : { mots: "No key needed", connecte: false };
   }
   if (p.keys.some((cle) => cle.status === "ok")) {
     return modeles > 0
-      ? { mots: `${pluriel(p.keys.length, "clé")} · ${pluriel(modeles, "modèle")}`, connecte: true }
-      : { mots: "Aucun modèle", exception: p.origin === "engine" ? "erreur" : "action", connecte: false };
+      ? { mots: `${pluriel(p.keys.length, "key")} · ${pluriel(modeles, "model")}`, connecte: true }
+      : { mots: "No models", exception: p.origin === "engine" ? "erreur" : "action", connecte: false };
   }
-  return etatPorteCles(p.keys, p.kind === "service" ? "À vérifier" : "À tester");
+  return etatPorteCles(p.keys, p.kind === "service" ? "Check needed" : "Untested");
 }
 
 export const etatChat = (site: SiteStatus): EtatVu =>
   site.verifie
-    ? { mots: "Prêt", connecte: true }
-    : { mots: "Indisponible", exception: "action", connecte: false };
+    ? { mots: "Ready", connecte: true }
+    : { mots: "Connection needed", exception: "action", connecte: false };
 
 export const etatNavigateur = (webchat: { browserUp: boolean; port: number | null }): EtatVu =>
   webchat.browserUp
-    ? { mots: `Actif · ${webchat.port ?? "?"}`, connecte: true }
-    : { mots: "Arrêté", connecte: false };
+    ? { mots: `Active · ${webchat.port ?? "?"}`, connecte: true }
+    : { mots: "Stopped", connecte: false };
 
 /** Ce que la grille montre : les fournisseurs du service, puis le navigateur
  *  de pilotage et un objet par chat du web — rangés par maison, dans l'ordre
@@ -140,7 +140,7 @@ export function objetsProviders(
         {
           sorte: "navigateur",
           id: ID_NAVIGATEUR,
-          nom: "Navigateur de pilotage",
+          nom: "Automation browser",
           famille: "chat",
           ...etatNavigateur(webchat),
         },
@@ -160,12 +160,12 @@ export function objetsProviders(
 
 /** L'état d'un compte connecté en un mot. */
 export const MOTS_COMPTE: Record<EtatCompte, string> = {
-  pending: "En attente",
-  active: "Actif",
-  failed: "En échec",
-  expired: "Expiré",
-  revoked: "Révoqué",
-  inactive: "Inactif",
+  pending: "Pending",
+  active: "Active",
+  failed: "Failed",
+  expired: "Expired",
+  revoked: "Revoked",
+  inactive: "Inactive",
 };
 
 /** L'état d'un connecteur du catalogue : ses comptes connectés d'abord (un
@@ -177,24 +177,24 @@ export function etatDuCompte(
 ): EtatVu {
   if (siens.length === 0) {
     const statut = ligne?.status ?? null;
-    if (ligne?.connected === true && statut === "active") return { mots: "Actif", connecte: true };
-    if (statut === "pending") return { mots: "En attente", exception: "action", connecte: false };
+    if (ligne?.connected === true && statut === "active") return { mots: "Active", connecte: true };
+    if (statut === "pending") return { mots: "Pending", exception: "action", connecte: false };
     if (statut === "failed" || statut === "expired") {
-      return { mots: "À reconnecter", exception: "erreur", connecte: false };
+      return { mots: "Needs reconnecting", exception: "erreur", connecte: false };
     }
     return { mots: "", connecte: false };
   }
   const actifs = siens.filter((compte) => compte.status === "active");
   if (actifs.length > 0) {
     return {
-      mots: actifs.length > 1 ? `${actifs.length} comptes` : "Actif",
+      mots: actifs.length > 1 ? `${actifs.length} accounts` : "Active",
       connecte: true,
     };
   }
   const premier = siens[0].status;
-  if (premier === "pending") return { mots: "En attente", exception: "action", connecte: false };
+  if (premier === "pending") return { mots: "Pending", exception: "action", connecte: false };
   if (premier === "failed" || premier === "expired") {
-    return { mots: "À reconnecter", exception: "erreur", connecte: false };
+    return { mots: "Needs reconnecting", exception: "erreur", connecte: false };
   }
   return { mots: MOTS_COMPTE[premier] ?? premier, connecte: false };
 }

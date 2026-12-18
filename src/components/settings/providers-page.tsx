@@ -99,7 +99,7 @@ export function PageProviders({
         <EnTetePage
           boutonRetour={boutonRetour}
           surRetour={onRetour}
-          libelle="Retour"
+          libelle="Back"
           titre={LABEL}
         />
         <div className="mt-4">
@@ -113,7 +113,7 @@ export function PageProviders({
       <EnTetePage
         boutonRetour={boutonRetour}
         surRetour={onRetour}
-        libelle="Retour"
+        libelle="Back"
         titre={entreeDe("providers")?.label}
       />
       <div className="mt-4">

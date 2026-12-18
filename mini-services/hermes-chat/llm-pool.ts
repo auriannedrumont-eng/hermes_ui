@@ -558,7 +558,7 @@ async function executerTourDuPool(
         throw new Error(
           lastAuthLabel
             ? `${chosen.endpoint.providerLabel} : ${lastAuthLabel} — plus aucune clé disponible`
-            : `${chosen.endpoint.providerLabel} : aucune clé disponible (ajoutez ou testez une clé dans Paramètres)`
+            : `${chosen.endpoint.providerLabel} : aucune clé disponible (ajoutez ou testez une clé dans Settings)`
         );
       }
       const secret = key?.secret ?? null;

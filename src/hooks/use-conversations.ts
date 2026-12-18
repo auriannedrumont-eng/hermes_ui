@@ -47,7 +47,7 @@ async function verrouPremiereConversation({
     ? { projectId: impose }
     : {
         erreur:
-          "Choisissez d'abord un dossier par défaut dans Paramètres → Interface — la toute première conversation doit être rangée.",
+          "Choisissez d'abord un dossier par défaut dans Settings → General — la toute première conversation doit être rangée.",
       };
 }
 

@@ -74,7 +74,7 @@ function resoudreRangementDeCreation(
     } else if (store.listConversations().length === 0) {
       return {
         error:
-          "Choisissez d'abord un dossier par défaut dans Paramètres → Interface — la première conversation doit être rangée.",
+          "Choisissez d'abord un dossier par défaut dans Settings → General — la première conversation doit être rangée.",
       };
     }
   }
@@ -656,7 +656,7 @@ async function chatSend(
       ? payload!.attachments!.slice(0, ctx.MAX_ATTACHMENTS_PER_MESSAGE)
       : [];
     if (!conversationId || (!content && attachments.length === 0)) {
-      repondre(cb, { error: "Paramètres manquants" });
+      repondre(cb, { error: "Missing settings" });
       return;
     }
     // Revue P1-P7 : conversation inexistante → refus (l'ancien code insérait
@@ -999,7 +999,7 @@ async function messageEdit(
     const content = (payload?.content ?? "").trim();
     const compareIds = ctx.validCompareIds(payload?.compare);
     if (!conversationId || !messageId || !content) {
-      repondre(cb, { error: "Paramètres manquants" });
+      repondre(cb, { error: "Missing settings" });
       return;
     }
     // Garde (audit passe 3, F-02) : même refus que chat:send et
@@ -1084,7 +1084,7 @@ function messageDelete(socket: Socket, payload: { conversationId?: string; messa
     const conversationId = payload?.conversationId;
     const messageId = payload?.messageId;
     if (!conversationId || !messageId) {
-      repondre(cb, { error: "Paramètres manquants" });
+      repondre(cb, { error: "Missing settings" });
       return;
     }
     // F-14 (garde) : même refus propre que les autres mutations — la
@@ -1141,7 +1141,7 @@ function messageSetVersion(
     const group = payload?.group;
     const index = payload?.index;
     if (!conversationId || !group || typeof index !== "number") {
-      repondre(cb, { error: "Paramètres manquants" });
+      repondre(cb, { error: "Missing settings" });
       return;
     }
     if (ctx.isRunning(conversationId)) {
@@ -1199,7 +1199,7 @@ async function conversationCompact(
   ) {
     const conversationId = payload?.conversationId;
     if (!conversationId) {
-      repondre(cb, { error: "Paramètres manquants" });
+      repondre(cb, { error: "Missing settings" });
       return;
     }
     if (ctx.isRunning(conversationId)) {

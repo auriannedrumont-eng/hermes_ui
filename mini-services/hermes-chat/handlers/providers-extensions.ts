@@ -335,7 +335,7 @@ async function definirStrategieFournisseur(payload: { id?: string; strategy?: st
     const strategy = payload?.strategy;
     // Vague 4 : la liste des stratégies vit dans providers-validate.ts (testée).
     if (!id || !strategy || !isProviderStrategy(strategy)) {
-      repondre(cb, { error: "Paramètres invalides" });
+      repondre(cb, { error: "Invalid settings" });
       return;
     }
     const row = ctx.store.setProviderStrategy(id, strategy);

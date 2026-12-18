@@ -490,7 +490,7 @@ function BlocEffort({
                   jointes. Sans outils ni mémoire entre deux tours : chaque
                   tour repart d&apos;une page neuve, sans accès au dépôt.
                   Connexion du site : une fois, à la main
-                  (Paramètres → Providers → Chats du web).
+                  (Settings → Providers → Web chats).
                 </p>
               </div>
             ) : (
@@ -708,7 +708,7 @@ export function ModelPicker({
               — ni compteur ni redite dans les cas normaux (épuration). */}
           {source === "catalogue" ? (
             <p className="border-t border-border/60 px-3.5 py-2 text-[11px] leading-snug text-muted-foreground">
-              Catalogue statique — ajoutez une clé (Paramètres → Providers)
+              Catalogue statique — ajoutez une clé (Settings → Providers)
               pour des modèles vivants.
             </p>
           ) : null}

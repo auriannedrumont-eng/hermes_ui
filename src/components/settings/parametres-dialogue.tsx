@@ -59,7 +59,7 @@ export function ParametresDialogue({
             page ? CLASSE_PAGE : CLASSE_VOLET
           )}
         >
-          <DialogPrimitive.Title className="sr-only">Paramètres</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">Settings</DialogPrimitive.Title>
           <div
             className={cn(
               "flex h-full w-full flex-col min-[1100px]:flex-row",
@@ -73,7 +73,7 @@ export function ParametresDialogue({
           {page ? null : (
             <DialogPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
               <XIcon className="size-4" />
-              <span className="sr-only">Fermer</span>
+              <span className="sr-only">Close</span>
             </DialogPrimitive.Close>
           )}
         </DialogPrimitive.Content>

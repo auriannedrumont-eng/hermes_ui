@@ -46,7 +46,7 @@ const COULEUR_EXCEPTION: Record<Exception, string> = {
   action: "text-hermes-strong",
 };
 
-const ADRESSE_REFUS = "https requis (http sur cette machine seulement).";
+const ADRESSE_REFUS = "https required (http on this machine only).";
 
 type OutilsAjout = { api: ProvidersApi } & NavigationPage;
 
@@ -55,7 +55,7 @@ function PiedAjout({ bloque, surAjout }: { bloque: boolean; surAjout: () => void
   return (
     <div className="mt-4 flex justify-end">
       <Button variant="primary" size="sm" disabled={bloque} onClick={surAjout}>
-        Ajouter
+        Add
       </Button>
     </div>
   );
@@ -163,12 +163,12 @@ async function ajouterFournisseur(deps: {
   );
   setEnCours(false);
   if (res === null) return setRefus(SILENT_SERVICE);
-  if (res.error || !res.provider) return setRefus(res.error ?? "Ajout impossible");
+  if (res.error || !res.provider) return setRefus(res.error ?? "Add failed");
   ouvrir(idFiche(res.provider.id));
   dire(
     etat.entree?.keyless
-      ? `${res.provider.name} ajouté — aucune clé nécessaire.`
-      : `${res.provider.name} ajouté — ajoutez maintenant votre clé.`
+      ? `${res.provider.name} added — no key needed.`
+      : `${res.provider.name} added — now add your key.`
   );
 }
 
@@ -210,14 +210,14 @@ function AjoutFournisseur({ api, ouvrir, dire }: OutilsAjout) {
   return (
     <>
       <ul>
-        <Ligne nom="Fournisseur">
+        <Ligne nom="Provider">
           <Select value={valeur} onValueChange={choisir}>
-            <SelectTrigger aria-label="Fournisseur" className="h-8 w-[340px] max-w-full">
+            <SelectTrigger aria-label="Provider" className="h-8 w-[340px] max-w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectLabel>Fournisseurs connus</SelectLabel>
+                <SelectLabel>Known providers</SelectLabel>
                 {entrees.map((c) => (
                   <SelectItem key={c.name} value={c.name}>
                     {c.label}
@@ -225,7 +225,7 @@ function AjoutFournisseur({ api, ouvrir, dire }: OutilsAjout) {
                 ))}
               </SelectGroup>
               <SelectSeparator />
-              <SelectItem value="__autre__">Autre — adresse personnalisée</SelectItem>
+              <SelectItem value="__autre__">Other — custom address</SelectItem>
             </SelectContent>
           </Select>
         </Ligne>
@@ -235,7 +235,7 @@ function AjoutFournisseur({ api, ouvrir, dire }: OutilsAjout) {
           </li>
         )}
         <ChampAAjouter
-          nom={etat.autre ? "Adresse du fournisseur" : "Adresse"}
+          nom={etat.autre ? "Provider address" : "Address"}
           valeur={adresseCourante}
           placement="https://…"
           mono
@@ -243,7 +243,7 @@ function AjoutFournisseur({ api, ouvrir, dire }: OutilsAjout) {
           surChangement={setAdresse}
           surValidation={ajouter}
         />
-        {etat.dejaLa && <Refus texte={`${etat.nom} est déjà dans la liste.`} />}
+        {etat.dejaLa && <Refus texte={`${etat.nom} is already in the list.`} />}
         {refus && <Refus texte={refus} />}
       </ul>
       <PiedAjout bloque={etat.bloque} surAjout={ajouter} />
@@ -271,16 +271,16 @@ function AjoutService({ api, ouvrir, dire }: OutilsAjout) {
     if (res.error) return setRefus(res.error);
     if (res.what === "provider" && res.provider) {
       ouvrir(idFiche(res.provider.id));
-      dire(`${res.provider.name} ajouté — ajoutez sa clé.`);
+      dire(`${res.provider.name} added — add its key.`);
       return;
     }
     setSaisie("");
     setRefus(
       res.what === "mcp"
-        ? "C'est un serveur — il est dans « Outils & extensions »."
+        ? "It's a server — it's in \"Tools & extensions\"."
         : res.what === "repo"
-          ? "C'est un dépôt — il est dans « Outils & extensions »."
-          : "Le service n'a reconnu ni fournisseur ni service à ce nom."
+          ? "It's a repository — it's in \"Tools & extensions\"."
+          : "The service recognized no provider or service with that name."
     );
   }
 
@@ -288,14 +288,14 @@ function AjoutService({ api, ouvrir, dire }: OutilsAjout) {
     <>
       <ul>
         <ChampAAjouter
-          nom="Nom ou adresse"
+          nom="Name or address"
           valeur={saisie}
-          placement="ex. tavily"
+          placement="e.g. tavily"
           refuse={null}
           surChangement={setSaisie}
           surValidation={() => void ajouter()}
         />
-        {dejaLa && <Refus texte={`${nom} est déjà dans la liste.`} />}
+        {dejaLa && <Refus texte={`${nom} is already in the list.`} />}
         {refus && <Refus texte={refus} />}
       </ul>
       <PiedAjout bloque={nom === "" || dejaLa || enCours} surAjout={() => void ajouter()} />
@@ -322,9 +322,9 @@ export function UploadProviders({
         size="sm"
         value={sorte}
         onValueChange={(valeur) => valeur && setSorte(valeur as "fournisseur" | "service")}
-        aria-label="Qu'ajouter"
+        aria-label="What to add"
       >
-        <ToggleGroupItem value="fournisseur">Fournisseur</ToggleGroupItem>
+        <ToggleGroupItem value="fournisseur">Provider</ToggleGroupItem>
         <ToggleGroupItem value="service">Service</ToggleGroupItem>
       </ToggleGroup>
       <div className="mt-6">
@@ -340,17 +340,17 @@ export function UploadProviders({
 
 // ── Le parcours guidé (premier démarrage) ─────────────────────────────────────
 
-const PAS_PARCOURS = ["Choisir un fournisseur", "Coller la clé", "Tester"] as const;
+const PAS_PARCOURS = ["Choose a provider", "Paste the key", "Test"] as const;
 
 /** Les titres des trois pas : le pas 2 se nomme « Sur votre machine » quand le
  *  fournisseur choisi n'a pas de clé (Ollama) — « Coller la clé » mentirait. */
 const titresParcours = (sansCle: boolean) =>
-  PAS_PARCOURS.map((titre, i) => (i === 1 && sansCle ? "Sur votre machine" : titre));
+  PAS_PARCOURS.map((titre, i) => (i === 1 && sansCle ? "On your machine" : titre));
 
 function PasParcours({ pas, sansCle }: { pas: number; sansCle: boolean }) {
   return (
     <ol
-      aria-label="Parcours du premier fournisseur"
+      aria-label="First provider setup"
       className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted-foreground"
     >
       {titresParcours(sansCle).map((titre, i) => (
@@ -377,7 +377,7 @@ function ChoixParcours({
   surChoix: (nom: string) => void;
 }) {
   if (catalogue.length === 0) {
-    return <p className="mt-4 text-[12.5px] text-muted-foreground">Chargement des fournisseurs connus…</p>;
+    return <p className="mt-4 text-[12.5px] text-muted-foreground">Loading known providers…</p>;
   }
   return (
     <ul className="mt-4">
@@ -427,17 +427,17 @@ function CleParcours({
       </p>
       {entree.keyless ? (
         <>
-          <p className="mt-3 text-[12.5px] text-muted-foreground">Sur votre machine — aucune clé nécessaire.</p>
+          <p className="mt-3 text-[12.5px] text-muted-foreground">On your machine — no key needed.</p>
           <div className="mt-4 flex justify-end">
             <Button variant="primary" size="sm" disabled={enCours} onClick={surSuite}>
-              Continuer
+              Continue
             </Button>
           </div>
         </>
       ) : (
         <>
           <label htmlFor="cle-premier-fournisseur" className="mt-4 block text-sm font-medium">
-            Clé
+            Key
           </label>
           <Input
             id="cle-premier-fournisseur"
@@ -445,7 +445,7 @@ function CleParcours({
             value={cle}
             autoComplete="new-password"
             spellCheck={false}
-            aria-label="Clé du fournisseur"
+            aria-label="Provider key"
             onChange={(e) => surCle(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && assezLongue) surSuite();
@@ -453,15 +453,15 @@ function CleParcours({
             className="mt-1.5 h-9 font-mono text-[12.5px]"
           />
           {!assezLongue && cle !== "" && (
-            <p className="mt-1.5 text-[12.5px] text-muted-foreground">8 caractères au moins.</p>
+            <p className="mt-1.5 text-[12.5px] text-muted-foreground">At least 8 characters.</p>
           )}
           {refus && <p className="mt-1.5 text-[12.5px] text-destructive">{refus}</p>}
           <div className="mt-4 flex items-center justify-between gap-3">
             <Button variant="ghost" size="sm" onClick={surRetour}>
-              ‹ Changer de fournisseur
+              ‹ Change provider
             </Button>
             <Button variant="primary" size="sm" disabled={!assezLongue || enCours} onClick={surSuite}>
-              {enCours ? "Test…" : "Tester"}
+              {enCours ? "Test…" : "Test"}
             </Button>
           </div>
         </>
@@ -484,11 +484,11 @@ function TestParcours({
     <div className="mt-4 max-w-[560px]">
       <p className="text-sm">{entree.label}</p>
       <p className={`mt-2 text-[12.5px] ${verdict.exception ? COULEUR_EXCEPTION[verdict.exception] : "text-muted-foreground"}`}>
-        {entree.keyless ? "Aucune clé nécessaire — prêt." : `Clé testée — ${verdict.mots}.`}
+        {entree.keyless ? "No key needed — ready." : `Key tested — ${verdict.mots}.`}
       </p>
       <div className="mt-4 flex justify-end">
         <Button variant="primary" size="sm" onClick={surTerminer}>
-          Terminer
+          Finish
         </Button>
       </div>
     </div>
@@ -502,21 +502,21 @@ async function verdictDuTest(
   providerId: string,
   cle: string
 ): Promise<{ mots: string; exception?: Exception }> {
-  const res = await api.addKey(providerId, "Clé", cle);
+  const res = await api.addKey(providerId, "Key", cle);
   if (res === null) {
-    return { mots: "enregistrée — le service n'a pas répondu, testez-la sur la fiche", exception: "action" };
+    return { mots: "saved — the service didn't respond, test it on its screen", exception: "action" };
   }
   if (res.error) return { mots: res.error, exception: "erreur" };
   const test = res.key ? await api.testKey(res.key.id) : null;
   if (test === null || test.error) {
     return {
-      mots: test?.error ?? "enregistrée — le service n'a pas répondu au test, testez-la sur la fiche",
+      mots: test?.error ?? "saved — the service didn't respond to the test, test it on its screen",
       exception: "action",
     };
   }
   const acceptee = test.key?.status === "ok";
   return {
-    mots: test.key ? motsDeLaCle(test.key) : (test.detail ?? "clé acceptée"),
+    mots: test.key ? motsDeLaCle(test.key) : (test.detail ?? "key accepted"),
     exception: acceptee ? undefined : "erreur",
   };
 }
@@ -546,9 +546,9 @@ async function passerAuTest(deps: DepsParcours) {
   }
   if (ajoute.error || !ajoute.provider) {
     setEnCours(false);
-    return setRefus(ajoute.error ?? "Ajout impossible");
+    return setRefus(ajoute.error ?? "Add failed");
   }
-  let vu: { mots: string; exception?: Exception } = { mots: "prêt" };
+  let vu: { mots: string; exception?: Exception } = { mots: "ready" };
   if (!entree.keyless) {
     vu = await verdictDuTest(api, ajoute.provider.id, cle);
     setCle("");
@@ -616,11 +616,11 @@ export function ParcoursProviders({
       {pas === 3 && entree && (
         <TestParcours
           entree={entree}
-          verdict={verdict ?? { mots: "prêt" }}
+          verdict={verdict ?? { mots: "ready" }}
           surTerminer={() => {
             terminer();
             dire(
-              entree.keyless ? `${entree.label} ajouté — aucune clé nécessaire.` : `${entree.label} ajouté.`
+              entree.keyless ? `${entree.label} added — no key needed.` : `${entree.label} added.`
             );
           }}
         />

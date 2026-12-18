@@ -323,14 +323,14 @@ function BandeauHorsLigne(props: Pick<MessageListProps, "onOpenSettings">) {
           type="button"
           onClick={onOpenSettings}
           className="flex w-full items-center justify-center gap-2 border-b border-warning/40 bg-warning/10 px-3 py-2 text-left transition-colors hover:bg-warning/15"
-          title="Ouvrir Paramètres"
+          title="Open Settings"
         >
           <KeyRound className="h-3.5 w-3.5 shrink-0 text-warning" />
           <span className="truncate text-[12.5px] text-warning">
-            Hermes n'est pas encore connecté — lancez l'agent (Hermes-Web.bat) ou vérifiez la liaison dans Paramètres.
+            Hermes n'est pas encore connecté — lancez l'agent (Hermes-Web.bat) ou vérifiez la liaison dans Settings.
           </span>
           <span className="ml-auto shrink-0 text-[11px] font-medium text-warning underline decoration-warning/40 underline-offset-2">
-            Paramètres
+            Settings
           </span>
         </button>
   );
@@ -609,7 +609,7 @@ function CarteErreurTour(
                     <p className="mt-0.5 break-words text-[12.5px] text-muted-foreground">
                       Lancez l&apos;agent Hermes (l&apos;application le fait toute
                       seule si vous passez par Hermes-Web.bat). Tout se passe
-                      dans Paramètres.
+                      dans Settings.
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {onOpenSettings ? (
@@ -620,7 +620,7 @@ function CarteErreurTour(
                           className="h-7 rounded-lg px-2.5 text-[12.5px]"
                         >
                           <KeyRound className="h-3.5 w-3.5" />
-                          Configurer dans Paramètres
+                          Configurer dans Settings
                         </Button>
                       ) : null}
                       <Button

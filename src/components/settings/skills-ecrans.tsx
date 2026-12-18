@@ -74,12 +74,12 @@ function cleSujet(valeur: string, nouveau: string): string | null {
 function refusCreation(b: BrouillonCreation, pris: Set<string>): string | null {
   const nom = b.nom.trim();
   if (nom !== "" && !NOM_VALIDE.test(nom)) {
-    return "Minuscules, chiffres, tirets, points, tirets bas ; commence par une lettre ou un chiffre (64 au plus).";
+    return "Lowercase letters, digits, hyphens, periods, underscores; starts with a letter or digit (64 at most).";
   }
-  if (nom !== "" && pris.has(nom)) return `${nom} existe déjà.`;
+  if (nom !== "" && pris.has(nom)) return `${nom} already exists.`;
   if (b.sujet === SUJET_NOUVEAU) {
     const sujet = b.nouveauSujet.trim();
-    if (sujet !== "" && !NOM_VALIDE.test(sujet)) return "Le sujet suit la même règle que le nom.";
+    if (sujet !== "" && !NOM_VALIDE.test(sujet)) return "The topic follows the same rule as the name.";
   }
   return null;
 }
@@ -111,10 +111,10 @@ async function creerLeSkill(deps: {
   );
   setEnCours(false);
   if (res === null) return setRefus(SILENT_SERVICE);
-  if (res.error) return setRefus(`Refus du moteur — ${res.error}`);
+  if (res.error) return setRefus(`Engine refused — ${res.error}`);
   setB(CREATION_VIDE);
   nav.ouvrir(idFiche(nom));
-  dire("Brouillon écrit — relis-le avant de l'enregistrer.");
+  dire("Draft written — review it before saving.");
 }
 
 /** Les champs du formulaire de création : le nom, le sujet, la phrase que
@@ -137,11 +137,11 @@ function ChampsCreation({
   return (
     <>
       <ul>
-        <Ligne nom="Nom">
+        <Ligne nom="Name">
           <Input
             value={b.nom}
-            aria-label="Nom"
-            placeholder="ex. resume-de-reunion"
+            aria-label="Name"
+            placeholder="e.g. resume-de-reunion"
             spellCheck={false}
             maxLength={64}
             onChange={(e) => {
@@ -152,28 +152,28 @@ function ChampsCreation({
           />
         </Ligne>
         {refusNom && <Refus texte={refusNom} />}
-        <Ligne nom="Sujet">
+        <Ligne nom="Topic">
           <Select value={b.sujet} onValueChange={(valeur) => surB({ ...b, sujet: valeur })}>
-            <SelectTrigger aria-label="Sujet" className="h-8 w-[340px] max-w-full">
+            <SelectTrigger aria-label="Topic" className="h-8 w-[340px] max-w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={SUJET_AUCUN}>Sans sujet</SelectItem>
+              <SelectItem value={SUJET_AUCUN}>No topic</SelectItem>
               {sujets.map((s) => (
                 <SelectItem key={s.cle || "__sans__"} value={s.cle || SUJET_AUCUN}>
                   {s.nom}
                 </SelectItem>
               ))}
-              <SelectItem value={SUJET_NOUVEAU}>Nouveau sujet…</SelectItem>
+              <SelectItem value={SUJET_NOUVEAU}>New topic…</SelectItem>
             </SelectContent>
           </Select>
         </Ligne>
         {b.sujet === SUJET_NOUVEAU && (
-          <Ligne nom="Nouveau sujet">
+          <Ligne nom="New topic">
             <Input
               value={b.nouveauSujet}
-              aria-label="Nouveau sujet"
-              placeholder="ex. veille"
+              aria-label="New topic"
+              placeholder="e.g. monitoring"
               spellCheck={false}
               maxLength={64}
               onChange={(e) => surB({ ...b, nouveauSujet: e.target.value })}
@@ -181,22 +181,22 @@ function ChampsCreation({
             />
           </Ligne>
         )}
-        <Ligne nom="En une phrase">
+        <Ligne nom="In one sentence">
           <Input
             value={b.description}
-            aria-label="En une phrase"
-            placeholder={`L'index la montre — ${limite} caractères au plus`}
+            aria-label="In one sentence"
+            placeholder={`Shown in the index — ${limite} characters at most`}
             maxLength={limite}
             onChange={(e) => surB({ ...b, description: e.target.value })}
             className="h-8 w-[340px] max-w-full text-[12.5px]"
           />
         </Ligne>
       </ul>
-      <Section libelle="Ce qu'il fait">
+      <Section libelle="What it does">
         <Textarea
           value={b.corps}
-          aria-label="Ce qu'il fait"
-          placeholder="Quand l'utiliser, les étapes…"
+          aria-label="What it does"
+          placeholder="When to use it, the steps…"
           onChange={(e) => surB({ ...b, corps: e.target.value })}
           className="mt-2 min-h-[120px] text-[13px] leading-relaxed"
         />
@@ -255,7 +255,7 @@ export function CreerSkill({
           disabled={!pret}
           onClick={() => void creerLeSkill({ b, api, nav, dire, setB, setEnCours, setRefus })}
         >
-          {enCours ? "Création…" : "Créer le skill"}
+          {enCours ? "Creating…" : "Create the skill"}
         </Button>
       </div>
     </div>
@@ -276,12 +276,12 @@ function CorpsMisesAJour({
   if (lignes === null) {
     return (
       <p className="text-[12.5px] text-muted-foreground">
-        Vérification des mises à jour… le moteur interroge chaque source (quelques secondes).
+        Checking for updates… the engine queries each source (a few seconds).
       </p>
     );
   }
   if (lignes.length === 0) {
-    return <p className="text-[12.5px] text-muted-foreground">Les skills importés sont à jour.</p>;
+    return <p className="text-[12.5px] text-muted-foreground">Imported skills are up to date.</p>;
   }
   return (
     <ul>
@@ -294,7 +294,7 @@ function CorpsMisesAJour({
             disabled={api.action !== null}
             onClick={() => void api.mettreAJour(ligne.name)}
           >
-            Mettre à jour
+            Update
           </Button>
         </Ligne>
       ))}
@@ -347,9 +347,9 @@ export function MisesAJour({ api }: { api: SkillsApi }) {
       {erreur && <Refus texte={erreur} />}
       {!(erreur && lignes === null) && <CorpsMisesAJour lignes={lignes} api={api} />}
       <ul className="mt-4 border-t border-border pt-4">
-        <Ligne nom="Skills modifiés par vous">
+        <Ligne nom="Skills modified by you">
           <span className="text-[12.5px] text-muted-foreground">
-            {modifies === null ? "…" : modifies.length === 0 ? "Aucun" : modifies.join(", ")}
+            {modifies === null ? "…" : modifies.length === 0 ? "None" : modifies.join(", ")}
           </span>
         </Ligne>
       </ul>
@@ -359,11 +359,11 @@ export function MisesAJour({ api }: { api: SkillsApi }) {
           disabled={enCours || api.action !== null}
           onClick={() => void verifierMisesAJour(api, setEnCours, setErreur, setLignes)}
         >
-          {enCours ? "Vérification…" : "Vérifier"}
+          {enCours ? "Checking…" : "Check"}
         </Button>
         {lignes !== null && lignes.length > 0 && (
           <Button variant="primary" disabled={api.action !== null} onClick={() => void api.mettreAJour()}>
-            Tout mettre à jour
+            Update all
           </Button>
         )}
       </div>
@@ -383,7 +383,7 @@ function nombreChange(
 ): number | string | undefined {
   if (valeur === undefined || valeur.trim() === "") return undefined;
   const n = Number(valeur);
-  if (!Number.isInteger(n) || n < min || n > max) return `${nom} : nombre entier de ${min} à ${max}.`;
+  if (!Number.isInteger(n) || n < min || n > max) return `${nom}: whole number from ${min} to ${max}.`;
   return n === actuel ? undefined : n;
 }
 
@@ -400,13 +400,13 @@ function patchCurateur(initial: CuratorSettings, b: BrouillonCurateur): Patch {
   if (b.sauvegarde !== undefined && b.sauvegarde !== initial.backupEnabled) {
     valeurs["backup.enabled"] = b.sauvegarde;
   }
-  const jours = nombreChange(b.jours, Math.round(initial.intervalHours / 24), 1, 30, "Jours entre deux passages");
+  const jours = nombreChange(b.jours, Math.round(initial.intervalHours / 24), 1, 30, "Days between runs");
   if (typeof jours === "string") return { valeurs: null, refus: jours };
   if (jours !== undefined) valeurs.interval_hours = jours * 24;
-  const perime = nombreChange(b.perime, initial.staleAfterDays, 7, 180, "Jours avant d'être périmé");
+  const perime = nombreChange(b.perime, initial.staleAfterDays, 7, 180, "Days before stale");
   if (typeof perime === "string") return { valeurs: null, refus: perime };
   if (perime !== undefined) valeurs.stale_after_days = perime;
-  const archive = nombreChange(b.archive, initial.archiveAfterDays, 30, 365, "Jours avant archivage");
+  const archive = nombreChange(b.archive, initial.archiveAfterDays, 30, 365, "Days before archiving");
   if (typeof archive === "string") return { valeurs: null, refus: archive };
   if (archive !== undefined) valeurs.archive_after_days = archive;
   return { valeurs, refus: null };
@@ -420,10 +420,10 @@ function patchSkills(initial: SkillsSettings, b: BrouillonSkills): Patch {
   if (b.ledger !== undefined && b.ledger !== initial.ledger) valeurs.ledger = b.ledger;
   if (b.vars !== undefined && b.vars !== initial.templateVars) valeurs.template_vars = b.vars;
   if (b.shell !== undefined && b.shell !== initial.inlineShell) valeurs.inline_shell = b.shell;
-  const index = nombreChange(b.index, initial.indexDescLimit, 60, 1024, "Largeur des descriptions");
+  const index = nombreChange(b.index, initial.indexDescLimit, 60, 1024, "Description width");
   if (typeof index === "string") return { valeurs: null, refus: index };
   if (index !== undefined) valeurs.index_desc_limit = index;
-  const delai = nombreChange(b.delai, initial.inlineShellTimeout, 1, 120, "Délai de chaque commande");
+  const delai = nombreChange(b.delai, initial.inlineShellTimeout, 1, 120, "Command timeout");
   if (typeof delai === "string") return { valeurs: null, refus: delai };
   if (delai !== undefined) valeurs.inline_shell_timeout = delai;
   return { valeurs, refus: null };
@@ -440,12 +440,12 @@ async function enregistrerBloc(
   dire: (message: string) => void,
   surSucces: () => void
 ) {
-  if (!patch.valeurs) return dire(patch.refus ?? "Rien à enregistrer.");
+  if (!patch.valeurs) return dire(patch.refus ?? "Nothing to save.");
   const res = await api.ecrireReglages(section, patch.valeurs);
   if (res === null) return dire(SILENT_SERVICE);
-  if (res.error) return dire(`Refus du moteur — ${res.error}`);
+  if (res.error) return dire(`Engine refused — ${res.error}`);
   surSucces();
-  dire("Réglages enregistrés chez le moteur.");
+  dire("Settings saved to the engine.");
 }
 
 /** La ligne du bas des écrans de réglages : « Annuler » et « Enregistrer »
@@ -468,12 +468,12 @@ function PiedReglages({
       {extra}
       {modifie && (
         <Button variant="outline" onClick={surAnnuler}>
-          Annuler
+          Cancel
         </Button>
       )}
       {modifie && (
         <Button variant="primary" disabled={bloque} onClick={surEnregistrer}>
-          Enregistrer
+          Save
         </Button>
       )}
     </div>
@@ -500,7 +500,7 @@ function LigneNombre({
         aria-label={nom}
         onChange={(e) => surChangement(e.target.value)}
         className="h-8 w-[90px] text-[12.5px] tabular-nums"
-        title={`${largeur} au plus`}
+        title={`${largeur} at most`}
       />
     </Ligne>
   );
@@ -530,49 +530,49 @@ function LignesMaintenance({
   const enPause = etat?.paused === true;
   return (
     <ul>
-      <Ligne nom="Maintenance automatique">
+      <Ligne nom="Automatic maintenance">
         <Switch
           checked={b.enabled ?? initial.enabled}
           disabled={!engineOn}
-          aria-label="Maintenance automatique"
+          aria-label="Automatic maintenance"
           onCheckedChange={(valeur) => surB({ ...b, enabled: valeur })}
         />
       </Ligne>
-      <Ligne nom="En pause">
+      <Ligne nom="Paused">
         <span className="text-[12.5px] text-muted-foreground">
-          {etat ? (enPause ? "suspendue" : "en marche") : "…"}
+          {etat ? (enPause ? "paused" : "running") : "…"}
         </span>
         <Button variant="outline" size="sm" disabled={!engineOn || enCours} onClick={surPause}>
-          {enPause ? "Reprendre" : "Suspendre"}
+          {enPause ? "Resume" : "Pause"}
         </Button>
       </Ligne>
       <LigneNombre
-        nom="Jours entre deux passages"
+        nom="Days between runs"
         valeur={b.jours ?? joursDe(initial.intervalHours)}
         largeur={30}
         surChangement={(valeur) => surB({ ...b, jours: valeur })}
       />
       <LigneNombre
-        nom="Jours avant d'être périmé"
+        nom="Days before stale"
         valeur={b.perime ?? String(initial.staleAfterDays)}
         largeur={180}
         surChangement={(valeur) => surB({ ...b, perime: valeur })}
       />
       <LigneNombre
-        nom="Jours avant archivage"
+        nom="Days before archiving"
         valeur={b.archive ?? String(initial.archiveAfterDays)}
         largeur={365}
         surChangement={(valeur) => surB({ ...b, archive: valeur })}
       />
-      <Ligne nom="Sauvegarde avant chaque passage">
+      <Ligne nom="Backup before each run">
         <Switch
           checked={b.sauvegarde ?? initial.backupEnabled}
           disabled={!engineOn}
-          aria-label="Sauvegarde avant chaque passage"
+          aria-label="Backup before each run"
           onCheckedChange={(valeur) => surB({ ...b, sauvegarde: valeur })}
         />
       </Ligne>
-      <Ligne nom="Dernier passage">
+      <Ligne nom="Last run">
         <span className="text-[12.5px] text-muted-foreground">{depuisDate(etat?.lastRunAt ?? null)}</span>
       </Ligne>
     </ul>
@@ -593,14 +593,14 @@ async function basculerPause(
   const res = await api.pauserMaintenance(!paused);
   setEnCours(false);
   if (res === null) return dire(SILENT_SERVICE);
-  if (res.error) return dire(`Refus du moteur — ${res.error}`);
+  if (res.error) return dire(`Engine refused — ${res.error}`);
   setRelu((v) => v + 1);
   dire(res.paused ? "Maintenance suspendue." : "Maintenance reprise.");
 }
 
 async function executerMaintenance(api: SkillsApi, dire: (message: string) => void) {
   const res = await api.lancerMaintenance();
-  if ("error" in res && res.error) dire(`Maintenance impossible — ${res.error}`);
+  if ("error" in res && res.error) dire(`Maintenance failed — ${res.error}`);
 }
 
 /** « Maintenance » : l'état EFFECTIF de la maintenance des skills chez le
@@ -632,7 +632,7 @@ export function Maintenance({
         setEtat(c.curateur);
         setErreur(null);
       } else {
-        setErreur(c?.error ?? "La maintenance n'a pas répondu.");
+        setErreur(c?.error ?? "Maintenance didn't respond.");
       }
       if (r?.reglages) {
         setReglages(r.reglages);
@@ -651,7 +651,7 @@ export function Maintenance({
     return (
       <div className="max-w-[760px]">
         <p className="text-[12.5px] text-muted-foreground">
-          {erreur ? <span className="text-destructive">{erreur}</span> : "Lecture de l'état de la maintenance…"}
+          {erreur ? <span className="text-destructive">{erreur}</span> : "Reading the maintenance state…"}
         </p>
       </div>
     );
@@ -677,7 +677,7 @@ export function Maintenance({
         }
         extra={
           <Button variant="outline" disabled={api.action !== null} onClick={() => void executerMaintenance(api, dire)}>
-            Exécuter maintenant
+            Run now
           </Button>
         }
       />
@@ -690,10 +690,10 @@ export function Maintenance({
 /** L'état d'une source du catalogue, en mots : bornée par le quota GitHub,
  *  injoignable, couverte par l'index, ou disponible. */
 function etatSource(source: { available?: boolean; rateLimited?: boolean; searchable: boolean }) {
-  if (source.rateLimited) return { mots: "Limite de requêtes atteinte", exception: true };
-  if (source.available === false) return { mots: "Injoignable", exception: true };
-  if (!source.searchable) return { mots: "Par l'index", exception: false };
-  return { mots: "Disponible", exception: false };
+  if (source.rateLimited) return { mots: "Rate limit reached", exception: true };
+  if (source.available === false) return { mots: "Unreachable", exception: true };
+  if (!source.searchable) return { mots: "Via the index", exception: false };
+  return { mots: "Available", exception: false };
 }
 
 /** « Sources » : les sources du catalogue telles que le moteur les configure
@@ -715,7 +715,7 @@ export function Sources({ api }: { api: SkillsApi }) {
     return (
       <div className="max-w-[760px]">
         <p className="text-[12.5px] text-muted-foreground">
-          {erreur ? <span className="text-destructive">{erreur}</span> : "Lecture des sources…"}
+          {erreur ? <span className="text-destructive">{erreur}</span> : "Reading the sources…"}
         </p>
       </div>
     );
@@ -735,7 +735,7 @@ export function Sources({ api }: { api: SkillsApi }) {
             </Ligne>
           );
         })}
-        <Ligne nom="Skills importés">
+        <Ligne nom="Imported skills">
           <span className="text-[12.5px] text-muted-foreground tabular-nums">
             {pluriel(catalogue.installed.length, "skill")}
           </span>
@@ -759,35 +759,35 @@ function LignesAvance({
 }) {
   return (
     <ul>
-      <Ligne nom="Registre des modifications de skills">
+      <Ligne nom="Skill change log">
         <Switch
           checked={b.ledger ?? initial.ledger}
-          aria-label="Registre des modifications de skills"
+          aria-label="Skill change log"
           onCheckedChange={(valeur) => surB({ ...b, ledger: valeur })}
         />
       </Ligne>
       <LigneNombre
-        nom="Largeur des descriptions dans l'index (caractères)"
+        nom="Description width in the index (characters)"
         valeur={b.index ?? String(initial.indexDescLimit)}
         largeur={1024}
         surChangement={(valeur) => surB({ ...b, index: valeur })}
       />
-      <Ligne nom="Variables remplacées dans les skills">
+      <Ligne nom="Variables replaced in skills">
         <Switch
           checked={b.vars ?? initial.templateVars}
-          aria-label="Variables remplacées dans les skills"
+          aria-label="Variables replaced in skills"
           onCheckedChange={(valeur) => surB({ ...b, vars: valeur })}
         />
       </Ligne>
-      <Ligne nom="Commandes d'un skill exécutées à son chargement">
+      <Ligne nom="Skill commands run on load">
         <Switch
           checked={b.shell ?? initial.inlineShell}
-          aria-label="Commandes d'un skill exécutées à son chargement"
+          aria-label="Skill commands run on load"
           onCheckedChange={(valeur) => surB({ ...b, shell: valeur })}
         />
       </Ligne>
       <LigneNombre
-        nom="Délai de chaque commande de skill (s)"
+        nom="Timeout per skill command (s)"
         valeur={b.delai ?? String(initial.inlineShellTimeout)}
         largeur={120}
         surChangement={(valeur) => surB({ ...b, delai: valeur })}
@@ -816,7 +816,7 @@ export function Avance({ api, dire }: { api: SkillsApi; dire: (message: string) 
         setB({});
         setErreur(null);
       } else {
-        setErreur(res?.error ?? "Les réglages n'ont pas répondu.");
+        setErreur(res?.error ?? "Settings didn't respond.");
       }
     });
     return () => {
@@ -830,7 +830,7 @@ export function Avance({ api, dire }: { api: SkillsApi; dire: (message: string) 
     return (
       <div className="max-w-[760px]">
         <p className="text-[12.5px] text-muted-foreground">
-          {erreur ? <span className="text-destructive">{erreur}</span> : "Lecture des réglages…"}
+          {erreur ? <span className="text-destructive">{erreur}</span> : "Reading settings…"}
         </p>
       </div>
     );

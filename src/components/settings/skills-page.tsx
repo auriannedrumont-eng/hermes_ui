@@ -40,7 +40,7 @@ const LABEL = entreeDe("skills")?.label ?? "Skills";
  *  id est `porte-<écran>` : le retour lui rend le focus). */
 function LiensEcrans({ nav }: { nav: NavigationPage }) {
   return (
-    <nav aria-label="Écrans de Skills" className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+    <nav aria-label="Other screens for Skills" className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
       {LIENS_ECRANS.map((lien, i) => (
         <Fragment key={lien.id}>
           {i > 0 && (
@@ -139,7 +139,7 @@ export function PageSkills({
       <EnTetePage
         boutonRetour={boutonRetour}
         surRetour={onRetour}
-        libelle="Retour"
+        libelle="Back"
         titre={LABEL}
         aCoteDuTitre={<LiensEcrans nav={nav} />}
       />

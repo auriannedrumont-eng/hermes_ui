@@ -95,42 +95,42 @@ export function ToolsExtensionsSection({
   // Outils réellement disponibles aujourd'hui — rien de décoratif.
   const tools: ToolRow[] = [
     {
-      name: "Recherche web",
-      desc: "Cherche sur le web (Tavily, Exa) et cite ses sources — bascule « Web » de la barre de saisie.",
+      name: "Web search",
+      desc: "Searches the web (Tavily, Exa) and cites its sources — the \"Web\" toggle in the composer.",
       tone: webSearchAvailable ? "ok" : "warn",
-      status: webSearchAvailable ? "prête" : "sans clé",
-      action: { label: "Gérer les clés", section: "providers" },
+      status: webSearchAvailable ? "Ready" : "No key",
+      action: { label: "Manage keys", section: "providers" },
     },
     {
-      name: "Analyse d'images",
-      desc: "Les modèles vision analysent les images jointes.",
+      name: "Image analysis",
+      desc: "Vision models analyze attached images.",
       // Neutre : la capacité dépend du modèle choisi, rien n'est « prêt » ici.
       tone: "off",
-      status: "selon le modèle",
+      status: "Depends on the model",
     },
     {
-      name: "Voix — dictée et lecture",
-      desc: "Dictée par le micro de la barre de saisie, lecture à voix haute sous chaque réponse.",
+      name: "Voice — dictation and read-aloud",
+      desc: "Dictation through the composer mic, read aloud under each response.",
       tone: "ok",
-      status: "présente",
+      status: "Present",
     },
   ];
 
   return (
     <section>
-      <h1 className="text-[19px] font-bold tracking-tight">Outils &amp; extensions</h1>
+      <h1 className="text-[19px] font-bold tracking-tight">Tools &amp; extensions</h1>
       <p className="mt-1 mb-4 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
-        Ce qu&apos;Hermes sait faire, et ce que vous lui avez ajouté.
+        What Hermes can do, and what you&apos;ve added to it.
       </p>
 
       {/* ── Ajout : un seul champ, le service résout tout seul ───────── */}
       <AddAnything
         api={api}
-        hint="Un nom (tavily…) ou une adresse (dépôt GitHub, https) : Hermes trouve et installe. La clé, si le service en demande une, se règle ensuite sur sa fiche dans « Providers »."
+        hint="A name (tavily…) or an address (GitHub repository, https): Hermes finds and installs it. The key, if the service asks for one, is set on its page in &quot;Providers&quot;."
       />
 
       {/* ── Ajoutés : dépôts et serveurs ─────────────────────────────── */}
-      <h2 className="mt-6 text-[14px] font-semibold tracking-tight">Dépôts &amp; serveurs ajoutés</h2>
+      <h2 className="mt-6 text-[14px] font-semibold tracking-tight">Added repositories &amp; servers</h2>
       <div className="mt-2">
         {api.extensions.map((e) => (
           <ExtensionRow
@@ -143,18 +143,18 @@ export function ToolsExtensionsSection({
         ))}
         {api.extensions.length === 0 && api.providersLoaded ? (
           <p className="rounded-xl border border-dashed border-border px-4 py-4 text-center text-[12.5px] text-muted-foreground">
-            Aucun dépôt ni serveur pour l&apos;instant — collez une adresse dans le champ ci-dessus.
+            No repository or server yet — paste an address in the field above.
           </p>
         ) : null}
         {api.extensions.length === 0 && !api.providersLoaded ? (
           <p className="rounded-xl border border-dashed border-border px-4 py-4 text-center text-[12.5px] text-muted-foreground">
-            Chargement…
+            Loading…
           </p>
         ) : null}
       </div>
 
       {/* ── Prêts : outils livrés ────────────────────────────────────── */}
-      <h2 className="mt-6 text-[14px] font-semibold tracking-tight">Ce qu&apos;Hermes sait faire</h2>
+      <h2 className="mt-6 text-[14px] font-semibold tracking-tight">What Hermes can do</h2>
       <div className="mt-2 rounded-xl border border-border px-4 py-1">
         {tools.map((it, i) => (
           <div key={it.name} className={cn(i > 0 && "border-t border-border/60")}>
@@ -174,7 +174,7 @@ export function ToolsExtensionsSection({
           onClick={() => onNavigate("skills")}
           className="flex-none cursor-pointer rounded-sm px-2 py-1 text-[11px] font-semibold text-hermes-text transition-colors hover:bg-hermes/10"
         >
-          Ouvrir
+          Open
         </Button>
       </div>
     </section>
