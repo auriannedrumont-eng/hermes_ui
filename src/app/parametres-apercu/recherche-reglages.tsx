@@ -32,8 +32,6 @@ export type Cible = {
   pli?: string;
   /** L'écran à ouvrir à la place de la liste. */
   ecran?: string;
-  /** Dans un écran, un groupe replié à trouver ouvert. */
-  ferme?: string;
   /** Un écran : le pli d'où il s'ouvre, et les écrans avant lui, du premier au dernier. */
   passage?: { pli: string; avant: string[] };
   /** Où vit le réglage, en mots : « Conversations · Historique ». */
@@ -158,11 +156,9 @@ function ciblesDesEcrans(
       cibles.push({ nom: ecran.titre, entree: entree.id, ecran: ecran.id, passage, chemin: avant });
     }
     ecran.groupes.forEach((groupe, gi) => {
-      const ferme = groupe.ferme ? `${ecran.id}:ferme-${gi}` : undefined;
       const commun = {
         entree: entree.id,
         ecran: ecran.id,
-        ferme,
         passage,
         chemin: [...avant, ecran.titre],
       };
@@ -331,7 +327,7 @@ function mettreEnVue(ancre: string): HTMLElement | null {
  *  déplie — ou l'écran prend la place de la liste, et « ‹ Retour » ramène au pli de sa
  *  porte. La ligne se met en vue et s'éclaire une seconde. */
 export function useAllerA(nav: Navigation) {
-  const [arrivee, setArrivee] = useState<{ ancre: string; ferme?: string } | null>(null);
+  const [arrivee, setArrivee] = useState<{ ancre: string } | null>(null);
   const surligne = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -372,10 +368,10 @@ export function useAllerA(nav: Navigation) {
       (cible.passage?.avant ?? []).map((ecran) => ({ ecran, origine: { porte: ecran, pli } }))
     );
     nav.setOrigine({ porte: cible.ecran, pli });
-    if (cible.ancre) setArrivee({ ancre: cible.ancre, ferme: cible.ferme });
+    if (cible.ancre) setArrivee({ ancre: cible.ancre });
   }
 
-  return { allerA, ferme: arrivee?.ferme };
+  return { allerA };
 }
 
 /** La loupe : dans le rail, sans cadre — il vient au clic (DESIGN-EPURE E9) ; `cadre`
@@ -396,7 +392,7 @@ export function LoupeRecherche({
         cadre ? "border-input" : "border-transparent"
       }`}
     >
-      <div className="flex items-center gap-2.5 px-2.5 py-2 text-[12.5px]">
+      <div className="flex items-center gap-2.5 px-2.5 py-[7px] text-[12.5px]">
         <Search aria-hidden="true" className="size-[14px] shrink-0 text-muted-foreground" />
         <input
           type="text"

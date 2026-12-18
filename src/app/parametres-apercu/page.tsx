@@ -579,8 +579,6 @@ type OutilsEntree = {
   ouvrir: (id: string) => void;
   /** Referme l'écran ouvert, par le chemin du « ‹ Retour ». */
   fermer: () => void;
-  /** Un groupe replié d'écran à trouver ouvert : l'arrivée de la recherche. */
-  ouvrirFerme?: string;
 };
 
 type OutilsLigne = OutilsEntree & { cle: string };
@@ -1004,8 +1002,7 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
       ),
     0
   );
-  // Le groupe « ferme » s'ouvre d'emblée quand la recherche arrive sur une de ses lignes.
-  const [pliFerme, setPliFerme] = useState(outils.ouvrirFerme ?? "");
+  const [pliFerme, setPliFerme] = useState("");
   const ouverts = groupes.filter((groupe) => !groupe.ferme);
   const fermes = groupes.filter((groupe) => groupe.ferme);
   return (
@@ -2045,7 +2042,6 @@ export default function ParametresApercu() {
           enregistrer,
           ouvrir: ouvrirSansPile,
           fermer: fermerEcran,
-          ouvrirFerme: voyage.ferme,
         });
     }
   }
