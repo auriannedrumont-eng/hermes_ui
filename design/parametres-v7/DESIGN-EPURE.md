@@ -2110,3 +2110,54 @@ Mesuré sur la maquette servie (build `2a3edb6`) : 1440 × 900 — cinq plis rel
 - États d'exception non prévus (« Aucune voix disponible sur ce système », « Dossier introuvable »).
 - « Mot de réveil — À venir » : marqueur assumé, à garder ou retirer.
 - Appearance reste à plat (choix de l'utilisatrice).
+
+## 39. La recherche d'un réglage dans le volet (18/12, 309 à 313)
+
+Reste ouvert du §38 : « la recherche d'un réglage dans le volet (aucune aujourd'hui : le rail n'a que dix entrées et la seule recherche vit dans des sous-écrans) ». Depuis les plis, plus aucun réglage ne se voyait sans clic sur les entrées à plis : il fallait deviner son pli. Effet annoncé en mots d'écran, puis « ok ». Trois décisions d'avant sont tenues ensemble : E9 (la recherche du rail garde sa loupe et perd son cadre — resté sur le papier depuis le 09/12), P9 de la passe 2 (la recherche change d'entrée, ouvre le pli, amène la ligne, surligne, compte, et son vide dit ce qui a été cherché avec « effacer ») et la passe 3 §5 (la recherche sait aller à un réglage là où il vit).
+
+### Ce qui est dessiné (aperçu)
+
+- Dans le rail, sous « Paramètres » : une loupe et « Rechercher un réglage », en gris, sans cadre, 35 px comme une section ; le cadre vient au clic. En écran étroit, le champ passe au-dessus du menu des sections.
+- Dès deux lettres, la page en cours se met de côté et la liste des résultats prend sa place : « ‹ » ce qui est dessous (la section, le pli ou l'écran), « Recherche », le compte à droite, puis une ligne par résultat — le nom, et en gris l'endroit où il vit (« Conversations · Historique »), la flèche.
+- Un résultat choisi : l'entrée s'ouvre, son pli se déplie — ou l'écran prend la place de la liste, et « ‹ Retour » ramène au pli de sa porte, le clavier à sa porte ; la ligne se met en vue, prend le clavier et s'éclaire une seconde (un voile neutre, visible sur la teinte du pli ouvert, qui s'efface). La loupe se vide.
+- Rien trouvé : « Rien ne correspond à « xyz » » et un bouton « Effacer ». Échap ou « ‹ » referme : la page revient telle qu'elle était, pli ouvert compris. Un clic sur une section du rail ferme aussi la recherche.
+- Clavier : la flèche du bas passe du champ au premier résultat, les flèches parcourent la liste (la flèche du haut, depuis le premier, rend la main au champ), Entrée ouvre.
+- Sous 640 px : le nom sur une ligne, l'endroit et sa flèche sur la ligne entière dessous, alignés à droite (deux lignes quand l'endroit a trois niveaux).
+- Sur Skills et Providers, deux recherches à deux places : la loupe du rail cherche les réglages, le champ de la page cherche les cartes. La liste des résultats tient en 760 px dans la carte large.
+
+### Ce qu'elle trouve
+
+- 251 cibles, dans l'ordre du rail : Hermes 57 (les 8 titres de plis, 34 lignes, 15 lignes de ses 5 écrans écrits à la main), Skills 43, Conversations 54, Modes 40, Appearance 11, General 15, Data & Privacy 18, System 13 — titres des plis fermés au repos, lignes des plis et des listes à plat, liens du titre d'une grille, lignes des écrans (leurs groupes repliés compris). Les cartes de skills, de fournisseurs et de comptes ne sont pas cherchées : leurs grilles ont leur recherche.
+- Sans casse ni accent ; tous les mots demandés doivent se trouver, dans le nom du réglage ou dans l'endroit où il vit. Un mot trouve sa forme voisine : un début de mot de trois lettres (« rechercher » trouve « Recherche web »), ou cinq premières lettres pareilles (« archive » trouve « archivage »). Un mot trop court du texte (« à », « de ») ne fait pas un rapprochement.
+- L'index se bâtit des données (`ciblesDesEntrees` : plis, écrans, la porte qui ouvre chaque écran et les écrans avant lui). Hermes, écrit à la main dans `page.tsx`, a sa liste déclarée (`recherche-hermes.ts`) ; chaque ligne et chaque pli portent une ancre (`ancre` : l'id de l'élément où le voyage s'arrête).
+
+### Mesuré sur la maquette servie (build `FC74iIuTSSmK7zQLuVLLi`, révision `4293c86`, vrais gestes)
+
+1440 × 900 — la loupe à 35 px, comme les neuf sections ; cadre transparent au repos, bord et anneau au clic. « ar » → 57 résultats ; « archivage » → 3 (« Jours avant archivage — Skills · Maintenance », « Archivage automatique », « Délai d'archivage ») ; « delai » → 3 ; « temperature » → 1 ; « zz » et une lettre → rien. Lignes de 44 px, nom 14 px, endroit gris 14 px, flèche 16, rien de coupé, débord 0. « zzzz » → « Rien ne correspond à « zzzz » » et « Effacer » ; le clic vide la loupe, rend le clavier au champ et la page. Arrivées : « Délai d'archivage » → Conversations, pli Historique ouvert, ligne en vue, clavier dessus, éclairée puis décolorée (inerte : nom gris, menu désactivé) ; « Température » → écran « Paramètres experts », « ‹ Model » ramène à Model ouvert, le clavier à sa porte ; « Historique » (titre de pli) → le pli ouvert, son déclencheur éclairé ; « Maintenance » (lien du titre de Skills) → l'écran, « ‹ Skills », rien à éclairer, la carte reste large (1392) et la liste tient en 760 ; « Jours avant archivage » → sa ligne dans l'écran. Clavier : flèche bas → premier résultat, deuxième, remontée au champ ; Entrée → le pli « Voix » ouvert, contour de focus visible. Échap → recherche fermée, mots effacés, le pli d'avant intact ; un clic sur une section ferme la recherche.
+
+375 × 812 — le champ encadré de 285 × 36 en tête, le menu et son étiquette masqués pendant la recherche ; lignes de 64 px, l'endroit et sa flèche sous le nom à droite, 84 px pour trois niveaux ; aucun nom coupé, débord 0 ; arrivée sur « Délai d'archivage », puis « ‹ Skills » depuis l'écran de Skills.
+
+Contrastes (AA) : sombre — mots suggérés 6,02, nom 13,59, endroit et compte 6,02, vide 13,59 ; clair — 5,56, 18,52, 5,74.
+
+Couverture : 251 cibles relues pli par pli et écran par écran sur le rendu servi — Hermes : 57 ancres en place, aucun nom divergent, aucune ligne rendue hors index ; les sept autres entrées idem, les 6 liens d'écran ont leur porte ; hors index, par conception : la ligne « Rechercher » d'un écran, deux éléments d'une liste, les replis numérotés. 0 erreur console dans toutes les séries.
+
+### Corrigé pendant la mesure (310, 311, 312, 313)
+
+- La loupe faisait 37 px pour 35 à une section : son cadre transparent d'un pixel s'ajoutait (310).
+- `ouvrirFerme` et le `ferme` d'une cible ne servaient rien — aucun écran des données n'a plus de groupe replié : retirés, ce qui ne peut pas se prouver à l'écran ne reste pas (310).
+- À 375 px, quand le nom et l'endroit tenaient sur une ligne, la flèche tombait seule sur une seconde ligne, à gauche ; puis l'endroit, gardant sa borne de 60 %, se coupait en deux lignes pour rien. L'endroit et sa flèche forment un seul groupe, qui prend sous 640 px la ligne entière sous le nom, sans borne (311, 312, 313).
+
+### Repéré au passage (hors lot)
+
+- Quand la liste dépasse l'écran, la barre de défilement (10 px) décale la carte de 5 px : le fait de la page, pas de la recherche (même décalage à l'ouverture d'un pli long).
+- Après une arrivée bas dans une page longue, la loupe est hors d'écran : le rail ne suit pas le défilement. À revoir au report dans le panneau réel.
+- Les lignes d'objet d'un écran (les jeux de réglages, une mise à jour) rendent leur nom sans les « · » de la donnée : l'ancre est en place, la sonde de couverture les lit comme « divergents » — à savoir en relisant son rapport.
+
+### Reste
+
+- À juger à l'écran : sans cadre, la ligne de recherche ressemble à une section. Si cela gêne, un fond gris discret.
+- Pas de raccourci clavier : Ctrl K ouvre la palette de commandes du chat.
+- Les renvois (`renvoi`, note du bas du volet) n'empruntent pas encore ce voyage : à raccorder quand les renvois de la passe 3 se dessinent.
+- Un titre anglais se cherche en anglais (« Capabilities », « Memory & context ») : des alias si le besoin se fait sentir.
+- L'application réelle n'a pas la recherche : au report.
+- Suite du §38 : l'écart au défaut et « Rétablir » (une ligne qui n'apparaît qu'en cas d'écart), les états d'exception.
