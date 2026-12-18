@@ -2190,15 +2190,16 @@ Reste ouvert du §38 : « l'écart au défaut et « Rétablir » (une ligne qui 
 
 Contrastes (pixels des captures) : le point sur la teinte du bloc ouvert — clair 3,46:1, sombre 4,05:1 ; le lien du compte — clair 5,74, sombre 6,02.
 
-### Corrigé pendant la mesure (316)
+### Corrigé pendant la mesure (316 et 318)
 
 - À 375 px, le point au centre de la ligne tombait entre le nom et la commande passée dessous : il se cale sur la première ligne du nom (le nom et sa marque dans une même boîte), et passe de 6 à 5 px pour tenir à 3 px du nom.
 - La question « Rétablir » laissait le clavier nulle part : elle le prend (« Annuler » d'abord) et le rend en refermant.
+- Relevé par la relecture indépendante des captures, défaut d'avant le lot : à 375 px, deux titres de blocs fermés se coupaient (« Barre d'en… », « Modèles et pro… ») — la valeur restait sur la ligne du titre. Sous 640 px, une valeur qui n'a pas la place passe sous le titre, alignée à droite ; le titre s'écrit en entier ; une valeur courte reste au titre (318). Les mêmes règles, injectées sur la page servie avant enregistrement, ont montré l'effet ; mesuré sur le build `UjOLjtrEQGcy3CDSwtPmu` (révision `0de4c86`) : à 375 px, neuf blocs de Conversations et huit d'Hermes sans titre ni valeur coupés, deux valeurs passent dessous (lignes de 52 px), les autres à 44 px, débord 0 ; à 1440 px rien ne change (une ligne, 44 px, la valeur à droite).
 
 ### Repéré au passage (hors lot)
 
 - Quand la liste est ouverte, le compte paraît deux fois : « 2 résultats » en tête de liste, « 2 réglages modifiés » dans la ligne du bas. À juger à l'écran.
-- En écran étroit, les titres des blocs fermés se coupent (« Barre d'en… », « Modèles et pro… ») : antérieur au lot.
+- Relecture indépendante des six captures (un second regard) : rien à relever sur le lot ; son seul constat, les titres coupés à 375 px, est corrigé au 318.
 - Après l'accord, le clavier revient au corps : la ligne qui le portait a disparu.
 
 ### Reste
