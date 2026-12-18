@@ -207,7 +207,8 @@ function Liste({
 
 const FILET_LIGNE =
   "relative -mx-2 px-2 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
-const CORPS_LIGNE = "flex min-h-11 items-center gap-3 py-1.5 text-sm";
+// `flex-wrap` : sous 640 px, une commande large (menu, champ, segmenté) passe sous son nom (307) ; au-dessus, tout tient.
+const CORPS_LIGNE = "flex min-h-11 flex-wrap items-center gap-3 py-1.5 text-sm";
 
 type LigneProps = {
   nom: string;
@@ -227,7 +228,7 @@ type LigneProps = {
 function Ligne({ nom, valeur, commande, porte, renvoi, id, inerte = false }: LigneProps) {
   const corps = (
     <>
-      <span className={`min-w-0 flex-1 truncate ${inerte ? "text-muted-foreground" : ""}`}>{nom}</span>
+      <span className={`min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal ${inerte ? "text-muted-foreground" : ""}`}>{nom}</span>
       {valeur !== undefined && (
         <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground">
           {valeur}
@@ -339,7 +340,7 @@ function Pli({
       <AccordionTrigger className="min-h-11 items-center gap-3 py-1.5 text-sm font-medium hover:no-underline [&>svg]:translate-y-0">
         <span className="min-w-0 flex-1 truncate">{titre}</span>
         <span
-          className={`min-w-0 max-w-[60%] shrink truncate font-normal ${
+          className={`min-w-0 max-w-[60%] shrink truncate font-normal max-sm:whitespace-normal max-sm:text-right ${
             exception ? COULEUR_EXCEPTION[exception] : "text-muted-foreground"
           }`}
         >
@@ -370,7 +371,7 @@ function Choix({
 }) {
   return (
     <Select value={valeur} onValueChange={surChangement} disabled={desactive}>
-      <SelectTrigger size="sm" className="w-48" aria-label={libelle}>
+      <SelectTrigger size="sm" className="w-48 max-sm:basis-full" aria-label={libelle}>
         <SelectValue placeholder={placement} />
       </SelectTrigger>
       <SelectContent>
@@ -628,6 +629,7 @@ function LigneReglage({
               type="single"
               size="sm"
               disabled={inerte}
+              className="flex-wrap max-sm:basis-full"
               value={lue(etat, cle, ligne.valeur)}
               onValueChange={(v) => v && surChangement(outils, ligne, v)}
               aria-label={ligne.nom}
@@ -666,7 +668,7 @@ function LigneReglage({
           nom={ligne.nom}
           inerte={inerte}
           commande={
-            <div className="flex w-[220px] items-center gap-3">
+            <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
               <Slider
                 value={[n]}
                 onValueChange={(v) => surChangement(outils, ligne, v[0])}
@@ -698,7 +700,7 @@ function LigneReglage({
                 placeholder={ligne.placement}
                 aria-label={ligne.nom}
                 disabled={inerte}
-                className="w-[420px]"
+                className="w-[420px] max-sm:basis-full max-sm:w-full"
               />
             }
           />
@@ -716,7 +718,7 @@ function LigneReglage({
               value={lue(etat, cle, ligne.valeur)}
               disabled={inerte}
               onChange={(e) => surChangement(outils, ligne, e.target.value)}
-              className={ligne.court ? "h-8 w-24 text-right tabular-nums" : "h-8 w-72"}
+              className={ligne.court ? "h-8 w-24 text-right tabular-nums" : "h-8 w-72 max-sm:basis-full max-sm:w-full"}
             />
           }
         />
@@ -792,13 +794,13 @@ function LigneAjout({ ligne, ...outils }: { ligne: LigneAjout } & OutilsLigne) {
       <Ligne
         nom={ligne.nom}
         commande={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:basis-full">
             <Input
               aria-label={ligne.nom}
               placeholder={ligne.placement}
               value={saisie}
               onChange={(e) => setSaisie(e.target.value)}
-              className="h-8 w-64"
+              className="h-8 w-64 max-sm:w-auto max-sm:flex-1"
             />
             <Button
               variant="primary"
@@ -970,7 +972,7 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
                 placeholder={ecran.recherche}
                 value={lue(outils.etat, cleTerme, "")}
                 onChange={(e) => outils.etat.changer(cleTerme, e.target.value)}
-                className="h-8 w-56"
+                className="h-8 w-56 max-sm:basis-full"
               />
             }
           />
@@ -1714,7 +1716,7 @@ export default function ParametresApercu() {
               <Ligne
                 nom="Température"
                 commande={
-                  <div className="flex w-[220px] items-center gap-3">
+                  <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
                     <Slider
                       value={temperature}
                       onValueChange={setTemperature}
@@ -2108,7 +2110,7 @@ export default function ParametresApercu() {
                     <Ligne
                       nom="Seuil du résumé"
                       commande={
-                        <div className="flex w-[220px] items-center gap-3">
+                        <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
                           <Slider
                             value={seuil}
                             onValueChange={(v) => {
