@@ -2098,14 +2098,15 @@ Le retrait du contenu d'un pli ouvert est bien de 12 px (E9) : le texte du titre
 - Pas touché : « Mot de réveil — À venir » (marqueur assumé, à garder ou retirer) ; « Tâche en arrière-plan » (compris tel quel).
 - Mesuré sur la maquette servie (build `a78ee52`) : neuf plis dans l'ordre (dossier en tête) ; le contenu de cinq plis relu ; la porte « Jeux de réglages » ouvre son écran sur un clic réel, Échap ramène.
 
-### Relevé à 375 × 812 — défaut d'avant, à corriger
+### Relevé à 375 × 812 — corrigé (307)
 
-Dans les plis ouverts, neuf noms de lignes sont coupés : « Emplacement du dossier » (champ), « Mode des nouvelles conversations » et « Projet de la première conversation » (menus), « Touche Entrée » (segmenté), « Voix de lecture » (menu), « Envoi pendant un tour » (segmenté), « Ordre des conversations » et « Délai d'archivage » (menus), « Chiffres d'usage » (porte à longue valeur). Cause : les commandes ont une largeur fixe — menu 192 px (`Choix`), champ 288 px (`Input`), segmenté et valeur jusqu'à 60 % de la ligne — et le nom se coupe sur une seule ligne. À corriger : en écran étroit, le nom passe sur deux lignes et la commande cède (`max-w`), comme les grilles ont appris à céder (§34).
+Dans les plis ouverts, neuf noms de lignes sont coupés : « Emplacement du dossier » (champ), « Mode des nouvelles conversations » et « Projet de la première conversation » (menus), « Touche Entrée » (segmenté), « Voix de lecture » (menu), « Envoi pendant un tour » (segmenté), « Ordre des conversations » et « Délai d'archivage » (menus), « Chiffres d'usage » (porte à longue valeur). Cause : les commandes ont une largeur fixe — menu 192 px (`Choix`), champ 288 px (`Input`), segmenté et valeur jusqu'à 60 % de la ligne — et le nom se coupe sur une seule ligne. Corrigé (307), sous 640 px seulement : le nom passe sur deux lignes en entier (jamais rogné, au moins 45 % de la ligne) ; une commande large — menu, champ, zone de texte, segmenté, curseur — prend la ligne entière sous son nom ; un segmenté trop large replie son dernier choix ; la ligne d'ajout d'une liste laisse le champ céder la place au bouton ; la valeur d'un pli fermé trop longue passe aussi sur deux lignes, à droite. Au-dessus de 640 px, rien ne change : une ligne, le nom avec points de suite s'il n'a pas la place, la commande à droite.
+
+Mesuré sur la maquette servie (build `2a3edb6`) : 1440 × 900 — cinq plis relus, une ligne par réglage (44 px), aucun nom coupé ; 375 × 812 — plus aucun nom coupé dans les plis ouverts, les lignes à commande large passent à 76 px (segmenté à trois choix : 108 px), la valeur « Sans archivage automatique » tient sur deux lignes (52 px), débord 0 partout ; l'écran « Bibliothèque de prompts » : le champ et le bouton « Ajouter » tiennent sous le nom.
 
 ### Ce qui reste ouvert (de la critique)
 
 - Deux chantiers à part : la recherche d'un réglage dans le volet (aucune aujourd'hui : le rail n'a que dix entrées et la seule recherche vit dans des sous-écrans) ; l'écart au défaut et « Rétablir » (une ligne qui n'apparaît qu'en cas d'écart).
-- En écran étroit (375) : neuf noms de lignes coupés dans les plis ouverts (voir le relevé ci-dessus).
 - États d'exception non prévus (« Aucune voix disponible sur ce système », « Dossier introuvable »).
 - « Mot de réveil — À venir » : marqueur assumé, à garder ou retirer.
 - Appearance reste à plat (choix de l'utilisatrice).
