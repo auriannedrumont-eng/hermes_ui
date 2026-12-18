@@ -1731,7 +1731,7 @@ export default function ParametresApercu() {
   /** Un renvoi mène à une autre section : la cible n'est pas dessinée ici. */
   function vers(ligne: string, cible: string) {
     return () =>
-      setNote(`"${ligne}" — add-on missing: ${cible}.`);
+      setNote(`"${ligne}" — missing add-on: ${cible}.`);
   }
 
   function fermerEcran() {
