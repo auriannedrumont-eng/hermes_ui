@@ -109,13 +109,13 @@ import type {
 } from "./donnees-types";
 
 const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
-const EFFORTS = ["Désactivé", "Léger", "Moyen", "Élevé", "Max"];
+const EFFORTS = ["Off", "Low", "Medium", "High", "Max"];
 const TACHES_AUXILIAIRES = [
-  "Titre de la conversation",
-  "Résumé automatique",
-  "Description des images",
-  "Revue",
-  "Curateur des skills",
+  "Conversation title",
+  "Automatic compression",
+  "Image description",
+  "Review",
+  "Skill curator",
 ];
 const TITRES_PLIS: Record<string, string> = {
   model: "Model",
@@ -128,9 +128,9 @@ const TITRES_PLIS: Record<string, string> = {
   engine: "Engine",
 };
 const EFFETS = {
-  redemarrage: "au redémarrage du moteur",
-  conversation: "à la prochaine conversation",
-  session: "à la prochaine session",
+  redemarrage: "on engine restart",
+  conversation: "in the next conversation",
+  session: "in the next session",
 } as const;
 type Effet = keyof typeof EFFETS;
 type Attente = Partial<Record<Effet, string[]>>;
@@ -150,21 +150,21 @@ function sansCles(attente: Attente, cles: string[]): Attente {
   );
 }
 const ECRANS_A_DESSINER: Record<string, string> = {
-  personnalite: "Personnalité et ton",
-  regles: "Règles et blocs",
-  coffre: "Connexions enregistrées",
-  taches: "Tâches planifiées",
-  objectifs: "Objectifs et rappels",
-  "autres-hermes": "Autres Hermes",
-  emporter: "Emporter ou restaurer",
-  connexion: "Connexion au moteur",
-  etapes: "Étapes du moteur",
-  "maj-moteur": "Mise à jour du moteur",
+  personnalite: "Personality & style",
+  regles: "Rules & blocklist",
+  coffre: "Saved logins",
+  taches: "Scheduled jobs",
+  objectifs: "Goals & reminders",
+  "autres-hermes": "Agent profiles",
+  emporter: "Import & export",
+  connexion: "Engine connection",
+  etapes: "Engine steps",
+  "maj-moteur": "Engine update",
 };
 const LIBELLE_VERIFICATION = {
-  repos: "Vérifier",
-  encours: "Vérification…",
-  aJour: "À jour",
+  repos: "Check",
+  encours: "Checking…",
+  aJour: "Up to date",
 } as const;
 const HERMES = { icon: Cpu, id: "hermes", label: "Hermes" };
 const AJOUTS = [
@@ -206,7 +206,7 @@ const CIBLES: Cible[] = [
 /** Les réglages des entrées, à leur clé d'état : l'écart à la valeur d'origine se lit ici (§40). */
 const REGLEURS = regleursDesEntrees(ENTREES);
 
-const nombre = (n: number) => n.toLocaleString("fr-FR");
+const nombre = (n: number) => n.toLocaleString("en-US");
 
 /** Étiquette d'un groupe : la même forme dans le rail et dans le volet. */
 function Etiquette({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -297,7 +297,7 @@ function MarqueModifie({ modifie }: { modifie: boolean }) {
   return (
     <>
       <span aria-hidden="true" className={POINT_MODIFIE} />
-      <span className="sr-only"> — modifié</span>
+      <span className="sr-only"> — changed</span>
     </>
   );
 }
@@ -392,7 +392,7 @@ function LigneObjet({
         <Switch
           checked={actif}
           onCheckedChange={surActivation}
-          aria-label={actif ? `Désactiver ${nom}` : `Activer ${nom}`}
+          aria-label={actif ? `Disable ${nom}` : `Enable ${nom}`}
         />
       </div>
     </li>
@@ -509,7 +509,7 @@ function Compteur({
         type="button"
         variant="outline"
         size="sm"
-        aria-label={`Diminuer : ${libelle}`}
+        aria-label={`Decrease: ${libelle}`}
         disabled={desactive || valeur <= min}
         onClick={() => surChangement(Math.max(min, valeur - pas))}
       >
@@ -520,7 +520,7 @@ function Compteur({
         type="button"
         variant="outline"
         size="sm"
-        aria-label={`Augmenter : ${libelle}`}
+        aria-label={`Increase: ${libelle}`}
         disabled={desactive || valeur >= max}
         onClick={() => surChangement(Math.min(max, valeur + pas))}
       >
@@ -578,7 +578,7 @@ function ZoneTexte({
               disabled={!texte}
               onClick={() => setTexte("")}
             >
-              Effacer
+              Clear
             </Button>
             {/* Plein seulement quand le texte a changé : discret et inactif sinon. */}
             <Button
@@ -587,7 +587,7 @@ function ZoneTexte({
               disabled={!texte}
               onClick={surEnregistrer}
             >
-              Enregistrer
+              Save
             </Button>
           </div>
         )}
@@ -859,7 +859,7 @@ function LigneReglage({
             {...outils.porteVers(ligne.ecran)}
             ancre={ancre}
             nom={ligne.nom}
-            valeur={actif ? undefined : <span className={COULEUR_EXCEPTION.action}>désactivé</span>}
+            valeur={actif ? undefined : <span className={COULEUR_EXCEPTION.action}>Disabled</span>}
             actif={actif}
             surActivation={(v) => surChangement(outils, ligne, v)}
           />
@@ -1048,7 +1048,7 @@ function NoteEcran({ ecran, affiches }: { ecran: EcranDonnee; affiches: number }
   if (!ecran.note) return null;
   return (
     <p className="mt-4 text-[12.5px] text-muted-foreground">
-      {ecran.total !== undefined && `${nombre(affiches)} sur ${nombre(ecran.total)} · `}
+      {ecran.total !== undefined && `${nombre(affiches)} of ${nombre(ecran.total)} · `}
       {ecran.note}
     </p>
   );
@@ -1083,10 +1083,10 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
       {ecran.recherche && (
         <Liste>
           <Ligne
-            nom="Rechercher"
+            nom="Search"
             commande={
               <Input
-                aria-label="Rechercher"
+                aria-label="Search"
                 placeholder={ecran.recherche}
                 value={lue(outils.etat, cleTerme, "")}
                 onChange={(e) => outils.etat.changer(cleTerme, e.target.value)}
@@ -1111,7 +1111,7 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
           />
         </Liste>
       )}
-      {vide && <p className="mt-6 text-[12.5px] text-muted-foreground">Aucun résultat.</p>}
+      {vide && <p className="mt-6 text-[12.5px] text-muted-foreground">No results.</p>}
       {ouverts.map((groupe) => (
         <GroupeEcranVisible key={groupe.indice} groupe={groupe} ecran={ecran.id} {...outils} />
       ))}
@@ -1217,7 +1217,7 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
       titre: TITRE_ECRAN[id] ?? "",
       corps: (
         <p className="text-[12.5px] text-muted-foreground">
-          Cet écran n'est pas encore dessiné dans cet aperçu.
+          This screen is not drawn yet in this preview.
         </p>
       ),
     };
@@ -1383,7 +1383,7 @@ function LiensEcrans({
   porteVers: OutilsEntree["porteVers"];
 }) {
   return (
-    <nav aria-label={`Autres écrans de ${titre}`} className="flex flex-wrap items-baseline gap-x-1 gap-y-1">
+    <nav aria-label={`Other screens for ${titre}`} className="flex flex-wrap items-baseline gap-x-1 gap-y-1">
       {liens.map((lien, i) => (
         <Fragment key={lien.ecran}>
           {i > 0 && (
@@ -1451,7 +1451,7 @@ function EntreeRailCliquable({
       <EntreeRail icon={icon} label={label} actif={actif} />
       {alerte && (
         <>
-          <span className="sr-only"> — demande une action</span>
+          <span className="sr-only"> — action required</span>
           <span
             aria-hidden="true"
             className="absolute top-1/2 right-2.5 size-1.5 -translate-y-1/2 rounded-full bg-hermes-strong"
@@ -1474,14 +1474,14 @@ function RailParametres({
 }) {
   return (
     <nav
-      aria-label="Sections des paramètres"
+      aria-label="Settings sections"
       className="hidden w-[208px] flex-none flex-col gap-0.5 border-r border-border bg-background p-3 sm:flex"
     >
       <div className="flex items-center gap-2 px-1 pb-2">
         <span className="flex size-[26px] items-center justify-center rounded-sm bg-hermes text-hermes-foreground">
           <Cpu className="size-[14px]" />
         </span>
-        <b className="text-[14px] font-bold tracking-tight">Paramètres</b>
+        <b className="text-[14px] font-bold tracking-tight">Settings</b>
       </div>
       <div className="mb-1.5">{loupe}</div>
       <EntreeRailCliquable {...HERMES} actif={entree === HERMES.id} choisir={choisir} />
@@ -1515,9 +1515,9 @@ function SelecteurSections({ entree, choisir }: { entree: string; choisir: (id: 
     <div className="mb-5 sm:hidden">
       {/* Le mot que le rail porte en tête de ses entrées : sans lui, à l'étroit, on ne
           sait plus qu'on est dans les Paramètres. */}
-      <p className="mb-1.5 text-[12.5px] font-medium tracking-wide text-muted-foreground uppercase">Paramètres</p>
+      <p className="mb-1.5 text-[12.5px] font-medium tracking-wide text-muted-foreground uppercase">Settings</p>
       <Select value={entree} onValueChange={choisir}>
-        <SelectTrigger className="w-full" aria-label="Section des paramètres">
+        <SelectTrigger className="w-full" aria-label="Settings section">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -1549,11 +1549,11 @@ function SelecteurSections({ entree, choisir }: { entree: string; choisir: (id: 
  *  panneau, lui, lira l'état de ses appels. */
 const ETATS_APERCU: { cle: EtatEcran; nom: string }[] = [
   { cle: "normal", nom: "Normal" },
-  { cle: "chargement", nom: "Chargement" },
-  { cle: "vide", nom: "Vide" },
-  { cle: "erreur", nom: "Erreur" },
-  { cle: "moteur-eteint", nom: "Moteur éteint" },
-  { cle: "premier-demarrage", nom: "Premier démarrage" },
+  { cle: "chargement", nom: "Loading" },
+  { cle: "vide", nom: "Empty" },
+  { cle: "erreur", nom: "Error" },
+  { cle: "moteur-eteint", nom: "Engine off" },
+  { cle: "premier-demarrage", nom: "First startup" },
 ];
 
 /** Le pied de l'aperçu : sa note, et — sur les deux grilles à état — le sélecteur d'état. */
@@ -1568,12 +1568,12 @@ function PiedApercu({
 }) {
   return (
     <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p className="text-[11px] text-muted-foreground">Aperçu de conception — page hors panneau, données fictives.</p>
+      <p className="text-[11px] text-muted-foreground">Design preview — page outside the panel, sample data.</p>
       {avecEtats && (
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">État :</span>
+          <span className="text-[11px] text-muted-foreground">State:</span>
           <Select value={ecran} onValueChange={(valeur) => surChoix(valeur as EtatEcran)}>
-            <SelectTrigger size="sm" aria-label="État de l'aperçu" className="h-7 w-[180px] text-[11px]">
+            <SelectTrigger size="sm" aria-label="Preview state" className="h-7 w-[180px] text-[11px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1611,7 +1611,7 @@ function NotesVolet({
         const n = attente[effet]?.length ?? 0;
         return (
           <p key={effet} className="text-[12.5px] text-muted-foreground">
-            En attente — {n} réglage{n > 1 ? "s" : ""} {n > 1 ? "appliqués" : "appliqué"}{" "}
+            Pending — {n} setting{n > 1 ? "s" : ""} applied{" "}
             {EFFETS[effet]}
           </p>
         );
@@ -1653,15 +1653,15 @@ export default function ParametresApercu() {
   const prochainFocus = useRef<string | null>(null);
 
   const [modele, setModele] = useState(MODELES[0]);
-  const [effort, setEffort] = useState("Moyen");
+  const [effort, setEffort] = useState("Medium");
   const [seuil, setSeuil] = useState([80]);
   const [approbation, setApprobation] = useState("demander");
   const [fuseau, setFuseau] = useState("Europe/Paris");
   const [verification, setVerification] =
     useState<keyof typeof LIBELLE_VERIFICATION>("repos");
   const [tarifs, setTarifs] = useState([
-    { modele: "hermes-4-70b", entree: "0,30", sortie: "1,20" },
-    { modele: "glm-5.4", entree: "0,05", sortie: "0,20" },
+    { modele: "hermes-4-70b", entree: "0.30", sortie: "1.20" },
+    { modele: "glm-5.4", entree: "0.05", sortie: "0.20" },
   ]);
   const [choixTarif, setChoixTarif] = useState<string | undefined>(undefined);
   const [repli, setRepli] = useState<string[]>([]);
@@ -1731,7 +1731,7 @@ export default function ParametresApercu() {
   /** Un renvoi mène à une autre section : la cible n'est pas dessinée ici. */
   function vers(ligne: string, cible: string) {
     return () =>
-      setNote(`« ${ligne} » — ajout manquant : ${cible}.`);
+      setNote(`"${ligne}" — add-on missing: ${cible}.`);
   }
 
   function fermerEcran() {
@@ -1777,7 +1777,7 @@ export default function ParametresApercu() {
 
   function enregistrer(effet: Effet, id: string) {
     marquer(effet, id);
-    setConfirmation(`Enregistré — appliqué ${EFFETS[effet]}.`);
+    setConfirmation(`Saved — applied ${EFFETS[effet]}.`);
   }
 
   /** Les trois réglages experts, écrits à la main : leur origine est connue de la page. */
@@ -1853,15 +1853,15 @@ export default function ParametresApercu() {
       case "tarifs": {
         const restants = MODELES.filter((m) => !tarifs.some((t) => t.modele === m));
         return {
-          titre: "Tarifs",
+          titre: "Pricing",
           corps: (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-0">Modèle</TableHead>
-                    <TableHead className="text-right">Entrée $/M</TableHead>
-                    <TableHead className="pr-0 text-right">Sortie $/M</TableHead>
+                    <TableHead className="pl-0">Model</TableHead>
+                    <TableHead className="text-right">Input $/M</TableHead>
+                    <TableHead className="pr-0 text-right">Output $/M</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1877,15 +1877,15 @@ export default function ParametresApercu() {
               <Liste>
                 <Ligne
                   ancre="h-tarifs-ajouter-un-modele"
-                  nom="Ajouter un modèle"
+                  nom="Add a model"
                   commande={
                     <div className="flex items-center gap-2">
                       <Choix
                         valeur={choixTarif}
                         surChangement={setChoixTarif}
                         options={restants}
-                        libelle="Modèle à tarifer"
-                        placement={restants.length ? "Choisir un modèle" : "Tous sont tarifés"}
+                        libelle="Model to price"
+                        placement={restants.length ? "Choose a model" : "All models are priced"}
                       />
                       <Button
                         variant="outline"
@@ -1901,7 +1901,7 @@ export default function ParametresApercu() {
                           setChoixTarif(undefined);
                         }}
                       >
-                        Ajouter
+                        Add
                       </Button>
                     </div>
                   }
@@ -1913,12 +1913,12 @@ export default function ParametresApercu() {
       }
       case "experts":
         return {
-          titre: "Paramètres experts",
+          titre: "Advanced parameters",
           corps: (
             <Liste>
               <Ligne
                 ancre="h-experts-temperature"
-                nom="Température"
+                nom="Temperature"
                 modifie={expertsModifies[0].modifie}
                 commande={
                   <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
@@ -1928,10 +1928,10 @@ export default function ParametresApercu() {
                       min={0}
                       max={2}
                       step={0.1}
-                      aria-label="Température"
+                      aria-label="Temperature"
                     />
                     <span className="w-9 text-right tabular-nums">
-                      {temperature[0].toLocaleString("fr-FR", {
+                      {temperature[0].toLocaleString("en-US", {
                         minimumFractionDigits: 1,
                         maximumFractionDigits: 1,
                       })}
@@ -1941,7 +1941,7 @@ export default function ParametresApercu() {
               />
               <Ligne
                 ancre="h-experts-plafond-de-reponse"
-                nom="Plafond de réponse"
+                nom="Max response tokens"
                 modifie={expertsModifies[1].modifie}
                 commande={
                   <Compteur
@@ -1949,19 +1949,19 @@ export default function ParametresApercu() {
                     min={512}
                     max={32768}
                     pas={512}
-                    libelle="Plafond de réponse"
+                    libelle="Max response tokens"
                     surChangement={setPlafond}
                   />
                 }
               />
               <Ligne
                 ancre="h-experts-graine"
-                nom="Graine"
+                nom="Seed"
                 modifie={expertsModifies[2].modifie}
                 commande={
                   <Input
-                    aria-label="Graine"
-                    placeholder="aucune"
+                    aria-label="Seed"
+                    placeholder="none"
                     value={graine}
                     onChange={(e) => setGraine(e.target.value)}
                     className="h-8 w-40"
@@ -1973,13 +1973,13 @@ export default function ParametresApercu() {
           // Le retour à l'origine vit dans la ligne du bas du volet (§40) : une action, un seul endroit.
           pied: (
             <Button variant="primary" size="sm" onClick={() => enregistrer("session", "experts")}>
-              Enregistrer
+              Save
             </Button>
           ),
         };
       case "auxiliaires":
         return {
-          titre: "Modèles auxiliaires",
+          titre: "Auxiliary models",
           corps: (
             <Liste>
               {TACHES_AUXILIAIRES.map((tache, indice) => (
@@ -2006,69 +2006,69 @@ export default function ParametresApercu() {
               size="sm"
               onClick={() => enregistrer("redemarrage", "auxiliaires")}
             >
-              Enregistrer
+              Save
             </Button>
           ),
         };
       case "delegues":
         return {
-          titre: "Agents délégués",
+          titre: "Subagents",
           corps: (
             <Liste>
               <Ligne
                 ancre="h-delegues-modele-des-agents"
-                nom="Modèle des agents"
+                nom="Agent model"
                 commande={
                   <Choix
                     valeur={modeleAgents}
                     surChangement={setModeleAgents}
                     options={MODELES}
-                    libelle="Modèle des agents"
+                    libelle="Agent model"
                   />
                 }
               />
               <Ligne
                 ancre="h-delegues-agents-en-parallele"
-                nom="Agents en parallèle"
+                nom="Parallel agents"
                 commande={
                   <Compteur
                     valeur={parallele}
                     min={1}
                     max={10}
-                    libelle="Agents en parallèle"
+                    libelle="Parallel agents"
                     surChangement={setParallele}
                   />
                 }
               />
               <Ligne
                 ancre="h-delegues-niveaux-sous-hermes"
-                nom="Niveaux sous Hermes"
+                nom="Levels below Hermes"
                 commande={
                   <Compteur
                     valeur={niveaux}
                     min={1}
                     max={3}
-                    libelle="Niveaux sous Hermes"
+                    libelle="Levels below Hermes"
                     surChangement={setNiveaux}
                   />
                 }
               />
               <Ligne
                 ancre="h-delegues-delai-par-agent"
-                nom="Délai par agent"
+                nom="Timeout per agent"
                 commande={
                   <Choix
                     valeur={delaiAgent}
                     surChangement={setDelaiAgent}
                     options={["30 s", "1 min", "2 min"]}
-                    libelle="Délai par agent"
+                    libelle="Timeout per agent"
                   />
                 }
               />
               <Ligne
                 ancre="h-delegues-approbation-automatique"
-                nom="Approbation automatique"
-                commande={<Switch defaultChecked aria-label="Approbation automatique" />}
+                nom="Auto-approval"
+                commande={<Switch defaultChecked aria-label="Auto-approval" />}
               />
             </Liste>
           ),
@@ -2078,32 +2078,32 @@ export default function ParametresApercu() {
               size="sm"
               onClick={() => enregistrer("redemarrage", "delegues")}
             >
-              Enregistrer
+              Save
             </Button>
           ),
         };
       case "repli": {
         const restants = MODELES.filter((m) => !repli.includes(m));
         return {
-          titre: "Modèles de repli",
+          titre: "Fallback models",
           corps: (
             <>
               {repli.length === 0 && (
                 <p className="text-muted-foreground">
-                  Aucun modèle de repli : si le modèle principal échoue, Hermes s'arrête.
+                  No fallback model: if the main model fails, Hermes stops.
                 </p>
               )}
               <Liste>
                 {repli.map((m, i) => (
                   <Ligne
                     key={m}
-                    nom={`Repli ${i + 1}`}
+                    nom={`Fallback ${i + 1}`}
                     valeur={m}
                     commande={
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-label={`Retirer ${m}`}
+                        aria-label={`Remove ${m}`}
                         onClick={() => setRepli((r) => r.filter((x) => x !== m))}
                       >
                         <X />
@@ -2113,15 +2113,15 @@ export default function ParametresApercu() {
                 ))}
                 <Ligne
                   ancre="h-repli-ajouter-un-modele-de-repli"
-                  nom="Ajouter un modèle de repli"
+                  nom="Add a fallback model"
                   commande={
                     <div className="flex items-center gap-2">
                       <Choix
                         valeur={choixRepli}
                         surChangement={setChoixRepli}
                         options={restants}
-                        libelle="Modèle de repli à ajouter"
-                        placement={restants.length ? "Choisir un modèle" : "Tous sont ajoutés"}
+                        libelle="Fallback model to add"
+                        placement={restants.length ? "Choose a model" : "All models are added"}
                       />
                       <Button
                         variant="outline"
@@ -2132,7 +2132,7 @@ export default function ParametresApercu() {
                           setChoixRepli(undefined);
                         }}
                       >
-                        Ajouter
+                        Add
                       </Button>
                     </div>
                   }
@@ -2237,33 +2237,33 @@ export default function ParametresApercu() {
                   <Liste>
                     <Ligne
                       ancre="h-model-modele-de-conversation"
-                      nom="Modèle de conversation"
+                      nom="Main model"
                       commande={
                         <Choix
                           valeur={modele}
                           surChangement={setModele}
                           options={MODELES}
-                          libelle="Modèle de conversation"
+                          libelle="Main model"
                         />
                       }
                     />
                     <Ligne
                       ancre="h-model-effort-de-raisonnement"
-                      nom="Effort de raisonnement"
+                      nom="Reasoning effort"
                       commande={
                         <Choix
                           valeur={effort}
                           surChangement={setEffort}
                           options={EFFORTS}
-                          libelle="Effort de raisonnement"
+                          libelle="Reasoning effort"
                         />
                       }
                     />
                     <Ligne
                       ancre="h-model-cout-affiche-sous-les-reponses"
-                      nom="Coût affiché sous les réponses"
+                      nom="Cost shown under responses"
                       commande={
-                        <Switch defaultChecked aria-label="Coût affiché sous les réponses" />
+                        <Switch defaultChecked aria-label="Cost shown under responses" />
                       }
                     />
                   </Liste>
@@ -2271,48 +2271,48 @@ export default function ParametresApercu() {
                     <Ligne
                       ancre="h-model-tarifs"
                       {...porteVers("tarifs")}
-                      nom="Tarifs"
-                      valeur={`${tarifs.length} modèles tarifés`}
+                      nom="Pricing"
+                      valeur={`${tarifs.length} models priced`}
                     />
                     <Ligne
                       ancre="h-model-parametres-experts"
                       {...porteVers("experts")}
-                      nom="Paramètres experts"
-                      valeur="Température, plafond, graine"
+                      nom="Advanced parameters"
+                      valeur="Temperature, max response tokens, seed"
                     />
                     <Ligne
                       ancre="h-model-modeles-auxiliaires"
                       {...porteVers("auxiliaires")}
-                      nom="Modèles auxiliaires"
-                      valeur="Titre, résumé, vision"
+                      nom="Auxiliary models"
+                      valeur="Title, summary, vision"
                     />
                     <Ligne
                       ancre="h-model-agents-delegues"
                       {...porteVers("delegues")}
-                      nom="Agents délégués"
-                      valeur="Jusqu'à 10 en parallèle"
+                      nom="Subagents"
+                      valeur="Up to 10 in parallel"
                     />
                     <Ligne
                       ancre="h-model-modeles-de-repli"
                       {...porteVers("repli")}
-                      nom="Modèles de repli"
+                      nom="Fallback models"
                       valeur={
                         repli.length === 0
-                          ? "Aucun"
-                          : `${repli.length} modèle${repli.length > 1 ? "s" : ""}`
+                          ? "None"
+                          : `${repli.length} model${repli.length > 1 ? "s" : ""}`
                       }
                     />
                   </Liste>
                   </Pli>
 
                 {/* ── Instructions ───────────────────────────────────── */}
-                <Pli id="instructions" ancre="pli-hermes:instructions" titre="Instructions" valeur="Par défaut">
+                <Pli id="instructions" ancre="pli-hermes:instructions" titre="Instructions" valeur="Default">
                   <ZoneTexte ancre="h-instructions-texte"
                     id="instructions-personnalisees"
-                    libelle="Instructions personnalisées"
+                    libelle="Custom instructions"
                     lignes={4}
                     maximum={4000}
-                    exemple="Ex. : réponds en français, phrases courtes, une idée par phrase"
+                    exemple="E.g. answer in English, short sentences, one idea per sentence"
                     avecBoutons
                     message={confirmation}
                     surEnregistrer={() => enregistrer("session", "instructions")}
@@ -2321,34 +2321,34 @@ export default function ParametresApercu() {
                     <Ligne
                       ancre="h-instructions-personnalite-et-ton"
                       {...porteVers("personnalite")}
-                      nom="Personnalité et ton"
-                      valeur="D'origine"
+                      nom="Personality & style"
+                      valeur="Default"
                     />
-                    <Ligne ancre="h-instructions-regles-du-dossier" nom="Règles du dossier" valeur="2 fichiers de règles" />
+                    <Ligne ancre="h-instructions-regles-du-dossier" nom="Project instructions" valeur="2 rules files" />
                   </Liste>
                 </Pli>
 
                 {/* ── Memory & context ───────────────────────────────── */}
-                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur="Mémoire vide">
+                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur="Memory empty">
                   <ZoneTexte ancre="h-memoire-texte"
                     id="memoire"
-                    libelle="Mémoire"
+                    libelle="Memory"
                     lignes={3}
                     maximum={12000}
-                    exemple="Ce que Hermes retient de vous : goûts, projets, habitudes"
+                    exemple="What Hermes remembers about you: tastes, projects, habits"
                   />
                   <Liste>
                     <Ligne
                       ancre="h-memoire-apprentissage-automatique"
-                      nom="Apprentissage automatique"
+                      nom="Automatic learning"
                       commande={
-                        <Switch defaultChecked aria-label="Apprentissage automatique" />
+                        <Switch defaultChecked aria-label="Automatic learning" />
                       }
                     />
-                    <Ligne ancre="h-memoire-fenetre-du-modele" nom="Fenêtre du modèle" valeur="128 000 jetons (estimation)" />
+                    <Ligne ancre="h-memoire-fenetre-du-modele" nom="Context window" valeur="128,000 tokens (estimated)" />
                     <Ligne
                       ancre="h-memoire-seuil-du-resume"
-                      nom="Seuil du résumé"
+                      nom="Compression threshold"
                       commande={
                         <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
                           <Slider
@@ -2357,9 +2357,9 @@ export default function ParametresApercu() {
                               setSeuil(v);
                               marquer("redemarrage", "seuil");
                             }}
-                            aria-label="Seuil du résumé"
+                            aria-label="Compression threshold"
                           />
-                          <span className="w-10 text-right tabular-nums">{seuil[0]} %</span>
+                          <span className="w-10 text-right tabular-nums">{seuil[0]}%</span>
                         </div>
                       }
                     />
@@ -2367,79 +2367,79 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Capabilities ───────────────────────────────────── */}
-                <Pli id="capabilities" ancre="pli-hermes:capabilities" titre="Capabilities" valeur="4 sur 5 actives">
+                <Pli id="capabilities" ancre="pli-hermes:capabilities" titre="Capabilities" valeur="4 of 5 on">
 <Liste>
   <Ligne
     ancre="h-capabilities-recherche-web"
-    nom="Recherche web"
-    commande={<Switch defaultChecked aria-label="Recherche web" />}
+    nom="Web search"
+    commande={<Switch defaultChecked aria-label="Web search" />}
   />
   <Ligne
     ancre="h-capabilities-analyse-d-images"
-    nom="Analyse d'images"
-    commande={<Switch defaultChecked aria-label="Analyse d'images" />}
+    nom="Image analysis"
+    commande={<Switch defaultChecked aria-label="Image analysis" />}
   />
   {/* Lien de secours : il ne paraît que quand l'ajout manque (DESIGN-EPURE §14). */}
   <Ligne
     ancre="h-capabilities-generation-d-images"
-    nom="Génération d'images"
-    valeur="Clé manquante"
-    renvoi={vers("Génération d'images", "Ajouts › Providers › Clés des services")}
+    nom="Image generation"
+    valeur="Missing key"
+    renvoi={vers("Image generation", "Add-ons › Providers › Service keys")}
   />
   <Ligne
     ancre="h-capabilities-navigateur"
-    nom="Navigateur"
-    commande={<Switch defaultChecked aria-label="Navigateur" />}
+    nom="Browser"
+    commande={<Switch defaultChecked aria-label="Browser" />}
   />
   <Ligne
     ancre="h-capabilities-terminal-et-fichiers"
-    nom="Terminal et fichiers"
-    commande={<Switch defaultChecked aria-label="Terminal et fichiers" />}
+    nom="Terminal & files"
+    commande={<Switch defaultChecked aria-label="Terminal & files" />}
   />
 </Liste>
                 </Pli>
 
                 {/* ── Permissions ────────────────────────────────────── */}
-                <Pli id="permissions" ancre="pli-hermes:permissions" titre="Permissions" valeur="Demander à chaque fois">
+                <Pli id="permissions" ancre="pli-hermes:permissions" titre="Permissions" valeur="Ask every time">
                   <Liste>
                     <Ligne
                       ancre="h-permissions-approbation-des-commandes"
-                      nom="Approbation des commandes"
+                      nom="Command approval"
                       commande={
                         <ToggleGroup
                           type="single"
                           size="sm"
                           value={approbation}
                           onValueChange={(v) => v && setApprobation(v)}
-                          aria-label="Approbation des commandes"
+                          aria-label="Command approval"
                         >
-                          <ToggleGroupItem value="demander">Demander</ToggleGroupItem>
+                          <ToggleGroupItem value="demander">Ask</ToggleGroupItem>
                           <ToggleGroupItem value="auto">Auto</ToggleGroupItem>
                         </ToggleGroup>
                       }
                     />
                     <Ligne
                       ancre="h-permissions-demandes-du-moteur-dans-le-fil"
-                      nom="Demandes du moteur dans le fil"
+                      nom="Engine requests in the conversation"
                       commande={
                         <Switch
                           defaultChecked
-                          aria-label="Demandes du moteur dans le fil"
+                          aria-label="Engine requests in the conversation"
                         />
                       }
                     />
                     <Ligne
                       ancre="h-permissions-regles-et-blocs"
                       {...porteVers("regles")}
-                      nom="Règles et blocs"
-                      valeur="Aucune règle"
+                      nom="Rules & blocklist"
+                      valeur="No rules"
                     />
                     <Ligne
                       ancre="h-permissions-points-de-retour"
-                      nom="Points de retour"
+                      nom="Checkpoints"
                       commande={
                         <Switch
-                          aria-label="Points de retour"
+                          aria-label="Checkpoints"
                           onCheckedChange={() => marquer("redemarrage", "points-de-retour")}
                         />
                       }
@@ -2447,30 +2447,30 @@ export default function ParametresApercu() {
                     <Ligne
                       ancre="h-permissions-connexions-enregistrees"
                       {...porteVers("coffre")}
-                      nom="Connexions enregistrées"
-                      valeur="Aucun identifiant"
+                      nom="Saved logins"
+                      valeur="No credentials"
                     />
                   </Liste>
                 </Pli>
 
                 {/* ── Automation ─────────────────────────────────────── */}
-                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur="Aucune tâche">
+                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur="No jobs">
                   <Liste>
                     <Ligne
                       ancre="h-automation-taches-planifiees"
                       {...porteVers("taches")}
-                      nom="Tâches planifiées"
-                      valeur="Aucune"
+                      nom="Scheduled jobs"
+                      valeur="None"
                     />
                     <Ligne
                       ancre="h-automation-objectifs-et-rappels"
                       {...porteVers("objectifs")}
-                      nom="Objectifs et rappels"
-                      valeur="Aucun"
+                      nom="Goals & reminders"
+                      valeur="None"
                     />
                     <Ligne
                       ancre="h-automation-fuseau-horaire"
-                      nom="Fuseau horaire"
+                      nom="Time zone"
                       commande={
                         <Choix
                           valeur={fuseau}
@@ -2479,7 +2479,7 @@ export default function ParametresApercu() {
                             marquer("redemarrage", "fuseau");
                           }}
                           options={["Europe/Paris", "Europe/Londres"]}
-                          libelle="Fuseau horaire"
+                          libelle="Time zone"
                         />
                       }
                     />
@@ -2492,19 +2492,19 @@ export default function ParametresApercu() {
                     <Ligne
                       ancre="h-profiles-autres-hermes"
                       {...porteVers("autres-hermes")}
-                      nom="Autres Hermes"
-                      valeur="Aucun"
+                      nom="Agent profiles"
+                      valeur="None"
                     />
-                    <Ligne ancre="h-profiles-emporter-ou-restaurer" {...porteVers("emporter")} nom="Emporter ou restaurer" />
+                    <Ligne ancre="h-profiles-emporter-ou-restaurer" {...porteVers("emporter")} nom="Import & export" />
                   </Liste>
                 </Pli>
 
                 {/* ── Engine ─────────────────────────────────────────── */}
-                <Pli id="engine" ancre="pli-hermes:engine" titre="Engine" valeur="Connecté">
+                <Pli id="engine" ancre="pli-hermes:engine" titre="Engine" valeur="Connected">
                   <Liste>
                     <Ligne
                       ancre="h-engine-version-du-moteur"
-                      nom="Version du moteur"
+                      nom="Engine version"
                       commande={
                         <Button
                           variant="outline"
@@ -2516,14 +2516,14 @@ export default function ParametresApercu() {
                         </Button>
                       }
                     />
-                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...porteVers("maj-moteur")} nom="Mise à jour du moteur" valeur="À jour" />
+                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...porteVers("maj-moteur")} nom="Engine update" valeur="Up to date" />
                     <Ligne
                       ancre="h-engine-connexion-au-moteur"
                       {...porteVers("connexion")}
-                      nom="Connexion au moteur"
+                      nom="Engine connection"
                       valeur="127.0.0.1:9140"
                     />
-                    <Ligne ancre="h-engine-etapes-du-moteur" {...porteVers("etapes")} nom="Étapes du moteur" />
+                    <Ligne ancre="h-engine-etapes-du-moteur" {...porteVers("etapes")} nom="Engine steps" />
                   </Liste>
                   </Pli>
               </Accordion>

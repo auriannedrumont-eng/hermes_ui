@@ -256,7 +256,7 @@ export function chercher(cibles: Cible[], mots: string): Cible[] {
 
 /** Le champ de la loupe qui est à l'écran : celui du rail, ou celui du haut en écran étroit. */
 function champLoupeVisible(): HTMLInputElement | null {
-  const champs = document.querySelectorAll<HTMLInputElement>('input[aria-label="Rechercher un réglage"]');
+  const champs = document.querySelectorAll<HTMLInputElement>('input[aria-label="Search settings"]');
   return Array.from(champs).find((champ) => champ.offsetParent !== null) ?? null;
 }
 
@@ -397,8 +397,8 @@ export function LoupeRecherche({
         <input
           type="text"
           value={mots}
-          placeholder="Rechercher un réglage"
-          aria-label="Rechercher un réglage"
+          placeholder="Search settings"
+          aria-label="Search settings"
           autoComplete="off"
           onChange={(e) => surMots(e.target.value)}
           onKeyDown={(e: ToucheReact<HTMLInputElement>) => {
@@ -444,7 +444,7 @@ const BOUTON_RETOUR =
  *  a été cherché et propose d'effacer. Une liste imposée (les réglages modifiés, §40)
  *  donne son `titre` et sa porte de remontée `surHaut` : elle n'a jamais de vide. */
 export function ResultatsRecherche({
-  titre = "Recherche",
+  titre = "Search",
   mots,
   resultats,
   retour,
@@ -475,7 +475,7 @@ export function ResultatsRecherche({
         </h1>
         {resultats.length > 0 && (
           <p role="status" className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {resultats.length} résultat{resultats.length > 1 ? "s" : ""}
+            {resultats.length} result{resultats.length > 1 ? "s" : ""}
           </p>
         )}
       </div>
@@ -486,10 +486,10 @@ export function ResultatsRecherche({
               role="status"
               className="min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal"
             >
-              Rien ne correspond à « {mots.trim()} »
+              Nothing matches &quot;{mots.trim()}&quot;
             </span>
             <Button variant="outline" size="sm" onClick={surEffacer}>
-              Effacer
+              Clear
             </Button>
           </li>
         </ul>

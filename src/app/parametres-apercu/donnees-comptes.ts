@@ -13,21 +13,21 @@ export type EtatCompte = "actif" | "en-attente" | "a-reconnecter";
 
 /** L'état en mots, et sa couleur quand c'est une exception. */
 export const MOTS_ETAT: Record<EtatCompte, { mots: string; exception?: Exception }> = {
-  actif: { mots: "Actif" },
-  "en-attente": { mots: "En attente", exception: "action" },
-  "a-reconnecter": { mots: "À reconnecter", exception: "erreur" },
+  actif: { mots: "Active" },
+  "en-attente": { mots: "Pending", exception: "action" },
+  "a-reconnecter": { mots: "Needs reconnecting", exception: "erreur" },
 };
 
 /** Les huit catégories du catalogue, dites en français. */
 export const CATEGORIES: Record<string, string> = {
   Commerce: "Commerce",
   Communication: "Communication",
-  "Data and monitoring": "Données et supervision",
-  "Design and media": "Design et médias",
-  Developer: "Développement",
-  "Files and docs": "Fichiers et documents",
-  "Sales and support": "Ventes et support",
-  "Work management": "Travail et organisation",
+  "Data and monitoring": "Data & monitoring",
+  "Design and media": "Design & media",
+  Developer: "Development",
+  "Files and docs": "Files & documents",
+  "Sales and support": "Sales & support",
+  "Work management": "Work management",
 };
 
 export type Connecteur = { slug: string; nom: string; description: string; categorie: string };

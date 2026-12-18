@@ -75,13 +75,13 @@ function texteSkill(s: SkillApercu): string {
     "",
     `# ${s.nom}`,
     "",
-    "## Quand l'utiliser",
+    "## When to use it",
     "",
     s.resume,
     "",
-    "## Les étapes",
+    "## The steps",
     "",
-    "1. Lire ce qui est demandé.",
+    "1. Read what is asked.",
     "2. …",
   ].join("\n");
 }
@@ -105,7 +105,7 @@ export function Confirmation({
     <>
       <span className="min-w-0 flex-1 text-[12.5px]">{message}</span>
       <Button variant="outline" size="sm" onClick={surAnnulation}>
-        Annuler
+        Cancel
       </Button>
       <Button
         variant="outline"
@@ -176,11 +176,11 @@ function MenuSujet({
 }) {
   return (
     <Select value={valeur} onValueChange={surChoix}>
-      <SelectTrigger aria-label="Sujet" className="h-8 w-56">
+      <SelectTrigger aria-label="Topic" className="h-8 w-56">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="Toutes">Tous les sujets</SelectItem>
+        <SelectItem value="Toutes">All topics</SelectItem>
         {sujets.map((s) => (
           <SelectItem key={s} value={s}>
             {nomSujet(s)}
@@ -206,7 +206,7 @@ function Tuile({ skill, actif, surOuverture }: { skill: SkillApercu; actif: bool
     >
       <span className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{skill.nom}</span>
-        {!actif && <span className="shrink-0 text-[12.5px] text-hermes-strong">désactivé</span>}
+        {!actif && <span className="shrink-0 text-[12.5px] text-hermes-strong">Disabled</span>}
       </span>
       <span className="mt-1.5 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">{skill.resume}</span>
     </button>
@@ -238,7 +238,7 @@ export function GrilleSquelette({ nombre = 8 }: { nombre?: number }) {
 
 /** Le bandeau court du moteur éteint : une ligne, sans action — l'action de reprise est dans
  *  Hermes › Engine, seule maison de l'état (DESIGN-SECTIONS-v2, P13). */
-export const BANDEAU_MOTEUR = "Moteur éteint — dernier relevé. Le démarrer dans Hermes › Engine.";
+export const BANDEAU_MOTEUR = "Engine off — last known state. Start it in Hermes › Engine.";
 
 export function BandeauEtat({ children }: { children: ReactNode }) {
   return (
@@ -256,7 +256,7 @@ export function ErreurListe({ message, surReessai }: { message: string; surReess
       <AlertDescription>
         <p>{message}</p>
         <Button variant="outline" size="sm" className="mt-1" onClick={surReessai}>
-          Réessayer
+          Try again
         </Button>
       </AlertDescription>
     </Alert>
@@ -362,7 +362,7 @@ function SectionGrille({ section, titres }: { section: SectionTuiles; titres: bo
       {!plie && <CorpsSection section={section} />}
       {!plie && reste > 0 && (
         <Button variant="outline" size="sm" className="mt-4" onClick={section.surPlus}>
-          Afficher plus
+          Show more
           <span className="tabular-nums text-muted-foreground">({reste})</span>
         </Button>
       )}
@@ -427,18 +427,18 @@ function groupesDe(
   porteVers: PorteVers
 ): GroupeTuiles[] | undefined {
   if (maison.cle === "Projets") {
-    const projets = [...new Set(liste.map((s) => s.projet ?? "Sans projet"))].sort((a, b) => a.localeCompare(b, "fr"));
+    const projets = [...new Set(liste.map((s) => s.projet ?? "No project"))].sort((a, b) => a.localeCompare(b, "fr"));
     return projets.map((projet) => ({
       nom: projet,
-      tuiles: tuilesDe(liste.filter((s) => (s.projet ?? "Sans projet") === projet), etat, porteVers),
+      tuiles: tuilesDe(liste.filter((s) => (s.projet ?? "No project") === projet), etat, porteVers),
     }));
   }
   if (maison.cle === "Catalogue") {
-    const provenances = [...new Set(liste.map((s) => s.provenance ?? "Provenance inconnue"))];
+    const provenances = [...new Set(liste.map((s) => s.provenance ?? "Unknown source"))];
     provenances.sort((a, b) => rangProvenance(a) - rangProvenance(b));
     return provenances.map((provenance) => ({
       nom: provenance,
-      tuiles: tuilesDe(liste.filter((s) => (s.provenance ?? "Provenance inconnue") === provenance), etat, porteVers),
+      tuiles: tuilesDe(liste.filter((s) => (s.provenance ?? "Unknown source") === provenance), etat, porteVers),
     }));
   }
   return undefined;
@@ -535,14 +535,14 @@ function EnTeteSkills({
           <Input
             value={recherche}
             onChange={(e) => surRecherche(e.target.value)}
-            placeholder="Nom ou sujet d'un skill"
-            aria-label="Rechercher un skill"
+            placeholder="Skill name or topic"
+            aria-label="Search skills"
             className="h-10 border-border bg-background pl-9 text-sm"
           />
         </div>
         {ecran !== "chargement" && (
           <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {affiches} affichés · {TOTAL - partis(etat)} installés
+            {affiches} shown · {TOTAL - partis(etat)} installed
           </span>
         )}
         {porteUpload}
@@ -550,8 +550,8 @@ function EnTeteSkills({
 
       <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
-          <Filtre nom="Tout" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
+          <span className={`${ETIQUETTE} mr-1`}>Show</span>
+          <Filtre nom="All" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
           {ORIGINES.map((o) => (
             <Filtre
               key={o.cle}
@@ -563,7 +563,7 @@ function EnTeteSkills({
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <span className={ETIQUETTE}>Sujet</span>
+          <span className={ETIQUETTE}>Topic</span>
           <MenuSujet valeur={sujet} sujets={sujets} surChoix={surSujet} />
         </div>
       </div>
@@ -574,7 +574,7 @@ function EnTeteSkills({
 /** L'erreur de la liste des skills : la recherche du moteur ne répond pas (5024), le filtre
  *  local, lui, marche encore. */
 const ERREUR_SKILLS =
-  "La liste des skills n'a pas pu être lue : la recherche du moteur est en panne (5024). Le filtre local marche encore.";
+  "The skill list could not be read: the engine search is down (5024). The local filter still works.";
 
 /** Le corps de la grille des skills selon l'état : une phrase quand rien n'est installé,
  *  des tuiles grises en attente, l'erreur ou le bandeau du moteur éteint au-dessus de la
@@ -598,7 +598,7 @@ function CorpsSkills({
   visibles: SkillApercu[];
   surReessai: () => void;
 }) {
-  if (ecran === "vide") return <p className="text-[12.5px] text-muted-foreground">Aucun skill installé.</p>;
+  if (ecran === "vide") return <p className="text-[12.5px] text-muted-foreground">No skills installed.</p>;
   if (ecran === "chargement") return <GrilleSquelette />;
   return (
     <>
@@ -606,7 +606,7 @@ function CorpsSkills({
       {ecran === "moteur-eteint" && <BandeauEtat>{BANDEAU_MOTEUR}</BandeauEtat>}
       <SectionsTuiles
         titres={origine === "Toutes"}
-        vide="Aucun skill ne répond."
+        vide="No matching skills."
         sections={ORIGINES.map((maison) =>
           sectionSkill(maison, visibles, etat, porteVers, filtreEnCours(recherche, sujet))
         )}
@@ -669,7 +669,7 @@ export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
           visibles={visibles}
           surReessai={() => {
             etat.changer(cleEtatApercu, "normal");
-            confirmer("Liste relue — 236 skills.");
+            confirmer("List reloaded — 236 skills.");
           }}
         />
       </div>
@@ -700,7 +700,7 @@ function TexteSkill({ skill, etat }: { skill: SkillApercu } & OutilsSkill) {
     <div className="mt-6 border-t border-border pt-6">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor="texte-du-skill" className="text-sm font-medium">
-          Texte du skill
+          Skill text
         </label>
         <span className="font-mono text-[12px] text-muted-foreground">SKILL.md</span>
       </div>
@@ -757,14 +757,14 @@ function GestesTexte({
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2.5">
         <Confirmation
-          message={`Remettre ${skill.nom} à son texte d'origine ?`}
-          libelle="Remettre"
+          message={`Restore ${skill.nom} to its original text?`}
+          libelle="Restore"
           surAnnulation={() => setDemande(false)}
           surConfirmation={() => {
             etat.changer(cles.texte, originale);
             etat.changer(cles.brouillon, originale);
             setDemande(false);
-            surNote("Version d'origine restaurée.");
+            surNote("Original version restored.");
           }}
         />
       </div>
@@ -774,17 +774,17 @@ function GestesTexte({
     <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
       <span className="text-[12.5px] text-muted-foreground tabular-nums">
         {note ??
-          `${brouillon.split("\n").length} lignes · ${brouillon.length} caractères${modifie ? " · non enregistré" : ""}`}
+          `${brouillon.split("\n").length} lines · ${brouillon.length} characters${modifie ? " · unsaved" : ""}`}
       </span>
       <div className="flex flex-wrap gap-2.5">
         {!modifie && remettrePossible && (
           <Button variant="outline" onClick={() => setDemande(true)}>
-            Remettre d&apos;origine
+            Restore original
           </Button>
         )}
         {modifie && (
           <Button variant="outline" onClick={() => etat.changer(cles.brouillon, enregistre)}>
-            Annuler
+            Cancel
           </Button>
         )}
         {modifie && (
@@ -792,10 +792,10 @@ function GestesTexte({
             variant="primary"
             onClick={() => {
               etat.changer(cles.texte, brouillon);
-              surNote("Enregistré — pris en compte à la prochaine conversation.");
+              surNote("Saved — takes effect in the next conversation.");
             }}
           >
-            Enregistrer
+            Save
           </Button>
         )}
       </div>
@@ -813,13 +813,13 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
     return (
       <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-border pt-6">
         <Confirmation
-          message={`Désinstaller ${skill.nom} ? Son dossier part à la corbeille.`}
-          libelle="Désinstaller"
+          message={`Uninstall ${skill.nom}? Its folder goes to the Recycle Bin.`}
+          libelle="Uninstall"
           surAnnulation={() => setDemande(false)}
           surConfirmation={() => {
             outils.etat.changer(cleRetire(skill.nom), true);
             outils.fermer();
-            outils.confirmer(`${skill.nom} désinstallé — son dossier part à la corbeille.`);
+            outils.confirmer(`${skill.nom} uninstalled — its folder goes to the Recycle Bin.`);
           }}
         />
       </div>
@@ -829,13 +829,13 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
     <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border pt-6">
       <Button
         variant="outline"
-        onClick={() => outils.confirmer(`Dossier de ${skill.nom} ouvert dans l'explorateur.`)}
+        onClick={() => outils.confirmer(`The folder for ${skill.nom} is open in the file explorer.`)}
       >
-        Ouvrir le dossier
+        Open folder
       </Button>
       {!skill.moteur && (
         <Button variant="outline" onClick={() => setDemande(true)}>
-          Désinstaller…
+          Uninstall…
         </Button>
       )}
     </div>
@@ -845,8 +845,8 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
 /** La source d'un skill en une ligne : sa maison, le projet s'il en a un, la provenance de
  *  ce qui vient du catalogue (« Importé — Officiel »). */
 function sourceDe(skill: SkillApercu): string {
-  if (skill.projet) return `Par projet — ${skill.projet}`;
-  if (skill.provenance) return `Importé — ${skill.provenance}`;
+  if (skill.projet) return `By project — ${skill.projet}`;
+  if (skill.provenance) return `Imported — ${skill.provenance}`;
   return ORIGINES.find((o) => o.cle === skill.origine)?.source ?? skill.origine;
 }
 
@@ -856,9 +856,9 @@ function sourceDe(skill: SkillApercu): string {
 export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
   const lignes = [
     ["Source", sourceDe(skill)],
-    ["Sujet", nomSujet(skill.categorie)],
-    ["Dossier", skill.dossier],
-    ["Dernière utilisation", depuis(skill.utiliseJours)],
+    ["Topic", nomSujet(skill.categorie)],
+    ["Folder", skill.dossier],
+    ["Last used", depuis(skill.utiliseJours)],
   ] as const;
   const actif = (outils.etat.lire(cleActif(skill.nom)) as boolean | undefined) ?? skill.actif;
   return (
@@ -873,18 +873,18 @@ export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & Outils
         ))}
       </dl>
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
-        <span>Activé</span>
+        <span>Enabled</span>
         <Switch
           checked={actif}
           onCheckedChange={(v) => outils.etat.changer(cleActif(skill.nom), v)}
-          aria-label={actif ? `Désactiver ${skill.nom}` : `Activer ${skill.nom}`}
+          aria-label={actif ? `Disable ${skill.nom}` : `Enable ${skill.nom}`}
         />
       </div>
       <TexteSkill skill={skill} {...outils} />
       <GestesSkill skill={skill} {...outils} />
       {skill.moteur && (
         <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
-          Fourni avec Hermes : il se désactive, ne se supprime pas.
+          Bundled with Hermes: it can be disabled but not removed.
         </p>
       )}
     </div>

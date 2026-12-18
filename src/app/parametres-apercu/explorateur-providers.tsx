@@ -209,7 +209,7 @@ const estConnecteur = (objet: ObjetVu): objet is ConnecteurVu => objet.donnees.s
  *  cartes ne noient pas la grille. Il s'ouvre d'un clic, reste ouvert tant que la
  *  page vit, et s'ouvre tout seul sous une recherche. Derrière sa pastille, pas de pli. */
 const blocComptesPlie = (affichage: string, deplies: boolean, terme: string) =>
-  affichage === "Toutes" && !deplies && terme === "";
+  affichage === "All" && !deplies && terme === "";
 
 /** Le bloc « Comptes » : les services qui ont un compte en tête (« Connectés »), puis
  *  le catalogue par catégorie, en français. */
@@ -226,8 +226,8 @@ function sectionComptes(visibles: ObjetVu[], porteVers: PorteVers, pli: { plie: 
     ));
   const groupes: { nom: string; tuiles: ReactNode[] }[] = [];
   const connectes = services.filter((objet) => objet.mots !== "");
-  if (connectes.length > 0) groupes.push({ nom: "Connectés", tuiles: tuiles(connectes) });
-  const categorie = (objet: ConnecteurVu) => CATEGORIES[objet.donnees.categorie] ?? "Autre";
+  if (connectes.length > 0) groupes.push({ nom: "Connected", tuiles: tuiles(connectes) });
+  const categorie = (objet: ConnecteurVu) => CATEGORIES[objet.donnees.categorie] ?? "Other";
   const noms = [...new Set(services.filter((objet) => objet.mots === "").map(categorie))].sort((a, b) =>
     a.localeCompare(b, "fr")
   );
@@ -238,7 +238,7 @@ function sectionComptes(visibles: ObjetVu[], porteVers: PorteVers, pli: { plie: 
     });
   }
   return {
-    nom: "Comptes",
+    nom: "Accounts",
     tuiles: [] as ReactNode[],
     groupes,
     compte: services.length,
@@ -268,7 +268,7 @@ function EnTeteProviders({
   objets: ObjetVu[];
   affiches: number;
 }) {
-  const affichage = lueChaine(etat, K.afficher, "Toutes");
+  const affichage = lueChaine(etat, K.afficher, "All");
   return (
     <EnTeteGrille>
       <div className="flex items-center gap-4">
@@ -280,14 +280,14 @@ function EnTeteProviders({
           <Input
             value={recherche}
             onChange={(e) => surRecherche(e.target.value)}
-            placeholder="Nom d'un fournisseur, d'un service…"
-            aria-label="Rechercher dans Providers"
+            placeholder="Provider or service name…"
+            aria-label="Search in Providers"
             className="h-10 border-border bg-background pl-9 text-sm"
           />
         </div>
         {ecran !== "chargement" && (
           <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {affiches} affichés · {objets.length} au total
+            {affiches} shown · {objets.length} in total
           </span>
         )}
         <Button
@@ -302,12 +302,12 @@ function EnTeteProviders({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className={`${ETIQUETTE} mr-1`}>Afficher</span>
+        <span className={`${ETIQUETTE} mr-1`}>Show</span>
         <Filtre
-          nom="Tout"
+          nom="All"
           compte={objets.length}
-          enCours={affichage === "Toutes"}
-          surChoix={() => etat.changer(K.afficher, "Toutes")}
+          enCours={affichage === "All"}
+          surChoix={() => etat.changer(K.afficher, "All")}
         />
         {FAMILLES.map((famille) => (
           <Filtre
@@ -326,13 +326,13 @@ function EnTeteProviders({
 /** L'erreur de la liste des fournisseurs : le service n'a pas répondu ; les clés restent
  *  lisibles. */
 const ERREUR_PROVIDERS =
-  "La liste des fournisseurs n'a pas pu être lue : le service n'a pas répondu. Les clés restent lisibles.";
+  "The provider list couldn't be read: the service didn't respond. Keys are still readable.";
 
 /** Le catalogue des comptes se lit plus tard que le reste (il vient du portail) et ne
  *  se lit ni sans service ni moteur éteint : ses lignes d'état sont à part. */
-const ATTENTE_COMPTES = "Comptes — lecture du catalogue…";
-const ERREUR_COMPTES = "Comptes — le catalogue n'a pas pu être lu : le service n'a pas répondu.";
-const MOTEUR_ETEINT_COMPTES = "Comptes — moteur éteint : le catalogue ne peut pas être lu.";
+const ATTENTE_COMPTES = "Accounts — reading the catalog…";
+const ERREUR_COMPTES = "Accounts — the catalog couldn't be read: the service didn't respond.";
+const MOTEUR_ETEINT_COMPTES = "Accounts — engine off: the catalog can't be read.";
 
 /** Le corps de la grille de Providers selon l'état : tuiles grises en attente, l'erreur ou
  *  le bandeau du moteur éteint au-dessus de la liste qui reste — sinon les sections. Le
@@ -356,7 +356,7 @@ function CorpsProviders({
   plieComptes: boolean;
   surPliComptes: () => void;
 }) {
-  const affichage = lueChaine(etat, K.afficher, "Toutes");
+  const affichage = lueChaine(etat, K.afficher, "All");
   if (ecran === "chargement") {
     return (
       <>
@@ -370,8 +370,8 @@ function CorpsProviders({
       {ecran === "erreur" && <ErreurListe message={ERREUR_PROVIDERS} surReessai={surReessai} />}
       {ecran === "moteur-eteint" && <BandeauEtat>{BANDEAU_MOTEUR}</BandeauEtat>}
       <SectionsTuiles
-        titres={affichage === "Toutes"}
-        vide="Aucun résultat."
+        titres={affichage === "All"}
+        vide="No results."
         sections={FAMILLES.map((famille) => {
           if (famille.cle === "compte") {
             return sectionComptes(visibles, porteVers, { plie: plieComptes, surPliage: surPliComptes });
@@ -395,7 +395,7 @@ function CorpsProviders({
         <div className="mt-4 flex flex-wrap items-center gap-2 text-[12.5px] text-destructive">
           <span>{ERREUR_COMPTES}</span>
           <Button variant="outline" size="sm" onClick={surReessaiComptes}>
-            Réessayer
+            Try again
           </Button>
         </div>
       )}
@@ -410,7 +410,7 @@ function CorpsProviders({
  *  La recherche d'un service du catalogue porte aussi sur sa catégorie. */
 const filtrerObjets = (objets: ObjetVu[], affichage: string, terme: string) =>
   objets.filter((objet) => {
-    if (affichage !== "Toutes" && objet.donnees.famille !== affichage) return false;
+    if (affichage !== "All" && objet.donnees.famille !== affichage) return false;
     if (!terme) return true;
     const categorie = estConnecteur(objet) ? (CATEGORIES[objet.donnees.categorie] ?? "") : "";
     return normaliser(`${objet.donnees.nom} ${objet.donnees.resume} ${categorie}`).includes(terme);
@@ -423,7 +423,7 @@ const filtrerObjets = (objets: ObjetVu[], affichage: string, terme: string) =>
 export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProviders) {
   const [recherche, setRecherche] = useState("");
   const ecran = etatEcran(etat);
-  const affichage = lueChaine(etat, K.afficher, "Toutes");
+  const affichage = lueChaine(etat, K.afficher, "All");
   // Sans service (erreur) ni moteur (éteint), le catalogue des comptes ne se lit pas :
   // ses cartes ne se dessinent pas, sa ligne dit pourquoi.
   const lisible = ecran !== "erreur" && ecran !== "moteur-eteint";
@@ -453,11 +453,11 @@ export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProv
           visibles={visibles}
           surReessai={() => {
             etat.changer(cleEtatApercu, "normal");
-            confirmer(`Liste relue — ${objets.filter((objet) => !estConnecteur(objet)).length} objets.`);
+            confirmer(`List reloaded — ${objets.filter((objet) => !estConnecteur(objet)).length} items.`);
           }}
           surReessaiComptes={() => {
             etat.changer(cleEtatApercu, "normal");
-            confirmer(`Catalogue des comptes relu — ${CATALOGUE_COMPTES.length} services.`);
+            confirmer(`Account catalog reloaded — ${CATALOGUE_COMPTES.length} services.`);
           }}
           plieComptes={plieComptes}
           surPliComptes={() => etat.changer(K.comptesDeplies, plieComptes)}
@@ -473,12 +473,12 @@ export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProv
  *  matrice des états) : trois pas, choisir un fournisseur, coller sa clé, voir le test.
  *  À la fin le fournisseur rejoint la liste et l'aperçu revient à la grille. La clé saisie
  *  ne quitte pas son champ : seule sa vue masquée entre dans l'objet ajouté. */
-const PAS_PARCOURS = ["Choisir un fournisseur", "Coller la clé", "Tester"] as const;
+const PAS_PARCOURS = ["Choose a provider", "Paste the key", "Test"] as const;
 
 /** Les titres des trois pas : le pas 2 se nomme « Sur votre machine » quand le fournisseur
  *  choisi n'a pas de clé (Ollama) — « Coller la clé » mentirait. */
 const titresParcours = (sansCle: boolean) =>
-  PAS_PARCOURS.map((titre, i) => (i === 1 && sansCle ? "Sur votre machine" : titre));
+  PAS_PARCOURS.map((titre, i) => (i === 1 && sansCle ? "On your machine" : titre));
 
 /** Le fournisseur choisi demande-t-il une clé ? Non s'il n'y en a pas encore, ni pour un
  *  fournisseur de la machine. */
@@ -487,7 +487,7 @@ const sansCleDe = (entree: EntreeCatalogue | undefined) => entree?.sansCle === t
 function PasParcours({ pas, sansCle }: { pas: number; sansCle: boolean }) {
   return (
     <ol
-      aria-label="Parcours du premier fournisseur"
+      aria-label="First provider setup"
       className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted-foreground"
     >
       {titresParcours(sansCle).map((titre, i) => (
@@ -550,17 +550,17 @@ function CleParcours({
       </p>
       {entree.sansCle ? (
         <>
-          <p className="mt-3 text-[12.5px] text-muted-foreground">Sur votre machine — aucune clé nécessaire.</p>
+          <p className="mt-3 text-[12.5px] text-muted-foreground">On your machine — no key needed.</p>
           <div className="mt-4 flex justify-end">
             <Button variant="primary" size="sm" onClick={surSuite}>
-              Continuer
+              Continue
             </Button>
           </div>
         </>
       ) : (
         <>
           <label htmlFor="cle-premier-fournisseur" className="mt-4 block text-sm font-medium">
-            Clé
+            Key
           </label>
           <Input
             id="cle-premier-fournisseur"
@@ -568,17 +568,17 @@ function CleParcours({
             value={cle}
             autoComplete="off"
             spellCheck={false}
-            aria-label="Clé du fournisseur"
+            aria-label="Provider key"
             onChange={(e) => surCle(e.target.value)}
             className="mt-1.5 h-9 font-mono text-[12.5px]"
           />
-          {!assezLongue && <p className="mt-1.5 text-[12.5px] text-muted-foreground">8 caractères au moins.</p>}
+          {!assezLongue && <p className="mt-1.5 text-[12.5px] text-muted-foreground">At least 8 characters.</p>}
           <div className="mt-4 flex items-center justify-between gap-3">
             <Button variant="ghost" size="sm" onClick={surRetour}>
-              ‹ Changer de fournisseur
+              ‹ Change provider
             </Button>
             <Button variant="primary" size="sm" disabled={!assezLongue || enCours} onClick={surSuite}>
-              {enCours ? "Test…" : "Tester"}
+              {enCours ? "Test…" : "Test"}
             </Button>
           </div>
         </>
@@ -593,11 +593,11 @@ function TestParcours({ entree, surTerminer }: { entree: EntreeCatalogue; surTer
     <div className="mt-4 max-w-[560px]">
       <p className="text-sm">{entree.nom}</p>
       <p className="mt-2 text-[12.5px] text-muted-foreground">
-        {entree.sansCle ? "Aucune clé nécessaire — prêt." : `Clé testée — ${entree.testOk}.`}
+        {entree.sansCle ? "No key needed — ready." : `Key tested — ${entree.testOk}.`}
       </p>
       <div className="mt-4 flex justify-end">
         <Button variant="primary" size="sm" onClick={surTerminer}>
-          Terminer
+          Finish
         </Button>
       </div>
     </div>
@@ -620,7 +620,7 @@ function ajouterDuParcours(
   }
   const cleTestee: CleFournisseur[] = entree.sansCle
     ? []
-    : [{ id: `${id}-cle`, masquee: masquer(cle), etiquette: "Clé", etat: "ok", mots: entree.testOk, bref: "Acceptée" }];
+    : [{ id: `${id}-cle`, masquee: masquer(cle), etiquette: "Key", etat: "ok", mots: entree.testOk, bref: "Accepted" }];
   ajouterObjet(etat, {
     id,
     nom: entree.nom,
@@ -637,8 +637,8 @@ function ajouterDuParcours(
   etat.changer(cleEtatApercu, "normal");
   confirmer(
     entree.sansCle
-      ? `${entree.nom} ajouté — aucune clé nécessaire.`
-      : `${entree.nom} ajouté — clé testée : ${entree.testOk}.`
+      ? `${entree.nom} added — no key needed.`
+      : `${entree.nom} added — key tested: ${entree.testOk}.`
   );
 }
 
@@ -699,7 +699,7 @@ function BoutonTest({
 }) {
   return (
     <Button variant="outline" size="sm" disabled={enCours || desactive === true} onClick={surTest}>
-      {enCours ? (verbe === "Tester" ? "Test…" : "Vérification…") : verbe}
+      {enCours ? (verbe === "Test" ? "Test…" : "Checking…") : verbe}
     </Button>
   );
 }
@@ -735,7 +735,7 @@ function LigneCle({
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Retirer la clé « ${cle.etiquette} »`}
+          aria-label={`Remove key "${cle.etiquette}"`}
           onClick={surRetrait}
         >
           <X />
@@ -764,7 +764,7 @@ function LigneAjoutCle({
 
   function ajouter() {
     if (!valide) return;
-    surAjout(etiquette.trim() || "Clé", masquer(secret.trim()));
+    surAjout(etiquette.trim() || "Key", masquer(secret.trim()));
     setEtiquette("");
     setSecret("");
   }
@@ -773,11 +773,11 @@ function LigneAjoutCle({
     <>
       <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
         {remplace ? (
-          <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground">Nouvelle clé</span>
+          <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground">New key</span>
         ) : (
           <Input
-            aria-label="Étiquette de la clé"
-            placeholder="Étiquette (ex. Perso)"
+            aria-label="Key label"
+            placeholder="Label (e.g. Personal)"
             value={etiquette}
             onChange={(e) => setEtiquette(e.target.value)}
             className="h-8 w-[150px] flex-none"
@@ -787,8 +787,8 @@ function LigneAjoutCle({
           type="password"
           autoComplete="new-password"
           spellCheck={false}
-          aria-label="Valeur de la clé"
-          placeholder="Clé (sk-…)"
+          aria-label="Key value"
+          placeholder="Key (sk-…)"
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
           onKeyDown={(e) => {
@@ -803,7 +803,7 @@ function LigneAjoutCle({
         )}
       </li>
       {secret.trim() !== "" && !valide && (
-        <li className="-mx-2 px-2 text-[12.5px] text-muted-foreground">8 caractères au moins.</li>
+        <li className="-mx-2 px-2 text-[12.5px] text-muted-foreground">At least 8 characters.</li>
       )}
     </>
   );
@@ -834,12 +834,12 @@ function BlocCles({
       const acceptee = cle.etat === "a-tester";
       etat.changer(
         K.cle(cle.id),
-        JSON.stringify(acceptee ? { ...cle, etat: "ok", mots: objet.testOk, bref: "Acceptée" } : cle)
+        JSON.stringify(acceptee ? { ...cle, etat: "ok", mots: objet.testOk, bref: "Accepted" } : cle)
       );
       confirmer(
         acceptee
-          ? `Clé « ${cle.etiquette} » acceptée — ${objet.testOk}.`
-          : `Clé « ${cle.etiquette} » : ${cle.mots}.`
+          ? `Key "${cle.etiquette}" accepted — ${objet.testOk}.`
+          : `Key "${cle.etiquette}": ${cle.mots}.`
       );
     }, DELAI_GESTE);
   }
@@ -848,14 +848,14 @@ function BlocCles({
     const existante = remplace ? cles[0] : undefined;
     if (existante) {
       etat.changer(K.cle(existante.id), JSON.stringify({ ...existante, masquee }));
-      confirmer("Clé remplacée dans le moteur.");
+      confirmer("Key replaced in the engine.");
       return;
     }
     const id = idNeuf();
-    const cle: CleFournisseur = { id, masquee, etiquette, etat: "a-tester", mots: "à tester", bref: "À tester" };
+    const cle: CleFournisseur = { id, masquee, etiquette, etat: "a-tester", mots: "untested", bref: "Untested" };
     etat.changer(K.cle(id), JSON.stringify(cle));
     etat.changer(K.clesAjoutees(objet.id), [...lueListe(etat, K.clesAjoutees(objet.id)), id]);
-    confirmer(`Clé « ${etiquette} » ajoutée — pensez à la ${verbe === "Vérifier" ? "vérifier" : "tester"}.`);
+    confirmer(`Key "${etiquette}" added — remember to ${verbe === "Check" ? "check" : "test"} it.`);
   }
 
   return (
@@ -864,13 +864,13 @@ function BlocCles({
         aRetirer === cle.id ? (
           <li key={cle.id} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
             <Confirmation
-              message={`Supprimer la clé « ${cle.etiquette} » ? C'est irréversible.`}
-              libelle="Supprimer"
+              message={`Delete key "${cle.etiquette}"? This can't be undone.`}
+              libelle="Delete"
               surAnnulation={() => setARetirer(null)}
               surConfirmation={() => {
                 etat.changer(K.cleRetiree(cle.id), true);
                 setARetirer(null);
-                confirmer(`Clé « ${cle.etiquette} » supprimée.`);
+                confirmer(`Key "${cle.etiquette}" deleted.`);
               }}
             />
           </li>
@@ -886,7 +886,7 @@ function BlocCles({
           />
         )
       )}
-      <LigneAjoutCle libelle={remplace ? "Remplacer" : "Ajouter"} remplace={remplace} surAjout={ajouter} />
+      <LigneAjoutCle libelle={remplace ? "Replace" : "Add"} remplace={remplace} surAjout={ajouter} />
     </ul>
   );
 }
@@ -908,23 +908,23 @@ function AdresseFournisseur({ objet, etat, confirmer }: { objet: FournisseurDonn
     const valeur = brouillon.trim();
     etat.changer(K.adresse(objet.id), valeur === objet.adresseDefaut ? "" : valeur);
     ecrireJson(etat, K.adresseBrouillon(objet.id), valeur === objet.adresseDefaut ? objet.adresseDefaut : valeur);
-    confirmer("Adresse enregistrée.");
+    confirmer("Address saved.");
   }
 
   /** Le retour à l'adresse du catalogue. */
   function parDefaut() {
     etat.changer(K.adresse(objet.id), "");
     ecrireJson(etat, K.adresseBrouillon(objet.id), objet.adresseDefaut);
-    confirmer("Adresse par défaut rétablie.");
+    confirmer("Default address restored.");
   }
 
   return (
-    <Section libelle="Adresse">
+    <Section libelle="Address">
       <div className="flex min-h-9 flex-wrap items-center gap-2.5">
         <Input
           value={brouillon}
           spellCheck={false}
-          aria-label="Adresse"
+          aria-label="Address"
           placeholder={objet.adresseDefaut || "https://…"}
           onChange={(e) => ecrireJson(etat, K.adresseBrouillon(objet.id), e.target.value)}
           onKeyDown={(e) => {
@@ -939,23 +939,23 @@ function AdresseFournisseur({ objet, etat, confirmer }: { objet: FournisseurDonn
               size="sm"
               onClick={() => ecrireJson(etat, K.adresseBrouillon(objet.id), enCours)}
             >
-              Annuler
+              Cancel
             </Button>
             <Button variant="primary" size="sm" disabled={refusee} onClick={enregistrer}>
-              Enregistrer
+              Save
             </Button>
           </>
         ) : (
           enregistree !== "" && (
             <Button variant="outline" size="sm" onClick={parDefaut}>
-              Revenir à l'adresse par défaut
+              Restore default address
             </Button>
           )
         )}
       </div>
       {refusee && (
         <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-          https requis (http sur cette machine seulement).
+          https required (http on this machine only).
         </p>
       )}
     </Section>
@@ -975,12 +975,12 @@ function Modeles({
   const n = objet.modeles.length;
   if (!servies || n === 0) {
     const mots = objet.sansCle
-      ? "Aucun modèle pour l'instant."
+      ? "No models yet."
       : refusee
-        ? "Aucun modèle — clé refusée."
-        : "Aucun modèle pour l'instant — ajoutez une clé, puis testez-la.";
+        ? "No models — key rejected."
+        : "No models yet — add a key, then test it.";
     return (
-      <Section libelle="Modèles">
+      <Section libelle="Models">
         <p className={`text-[12.5px] leading-relaxed ${refusee ? COULEUR_EXCEPTION.erreur : "text-muted-foreground"}`}>
           {mots}
         </p>
@@ -988,13 +988,13 @@ function Modeles({
     );
   }
   return (
-    <Section libelle="Modèles">
+    <Section libelle="Models">
       <p className="text-sm">
-        {pluriel(n, "modèle")} proposé{n > 1 ? "s" : ""} par Hermes
+        {pluriel(n, "model")} served by Hermes
       </p>
       <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
         {objet.modeles.slice(0, 5).join(" · ")}
-        {n > 5 ? ` · et ${n - 5} autres` : ""}
+        {n > 5 ? ` · and ${n - 5} more` : ""}
       </p>
     </Section>
   );
@@ -1016,14 +1016,14 @@ function Retrait({
     <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-border pt-5">
       {demande ? (
         <Confirmation
-          message={`Retirer ${nom}${suite} ? C'est irréversible.`}
-          libelle="Retirer"
+          message={`Remove ${nom}${suite}? This can't be undone.`}
+          libelle="Remove"
           surAnnulation={() => setDemande(false)}
           surConfirmation={surConfirmation}
         />
       ) : (
         <Button variant="outline" onClick={() => setDemande(true)}>
-          Retirer {nom}…
+          Remove {nom}…
         </Button>
       )}
     </div>
@@ -1035,12 +1035,12 @@ function Retrait({
 function retirer(objet: ObjetDonnees, suite: string, etat: EtatPartage, fermer: () => void, confirmer: (message: string) => void) {
   etat.changer(K.retire(objet.id), true);
   fermer();
-  confirmer(`${objet.nom} retiré${suite}`);
+  confirmer(`${objet.nom} removed${suite}`);
 }
 
 /** « Clé » ou « Clés », selon le porte-clés. */
-const libelleCles = (n: number) => (n > 1 ? "Clés" : "Clé");
-const avecSesCles = (n: number) => (n > 0 ? ` — ses ${pluriel(n, "clé")} ont été supprimées avec lui.` : ".");
+const libelleCles = (n: number) => (n > 1 ? "Keys" : "Key");
+const avecSesCles = (n: number) => (n > 0 ? ` — its ${pluriel(n, "key")} were deleted with it.` : ".");
 
 /** La fiche d'un fournisseur de modèles : ses clés, son adresse, l'ordre de ses clés,
  *  ses modèles — et son retrait. Une clé du moteur se remplace, elle ne se retire pas. */
@@ -1053,18 +1053,18 @@ function FicheFournisseur({ objet, etat, confirmer, fermer }: { objet: Fournisse
     <div>
       {!objet.sansCle && (
         <Section libelle={libelleCles(cles.length)}>
-          <BlocCles objet={objet} verbe={objet.moteur ? null : "Tester"} remplace={objet.moteur} etat={etat} confirmer={confirmer} />
+          <BlocCles objet={objet} verbe={objet.moteur ? null : "Test"} remplace={objet.moteur} etat={etat} confirmer={confirmer} />
         </Section>
       )}
       {objet.moteur ? null : <AdresseFournisseur objet={objet} etat={etat} confirmer={confirmer} />}
       {!objet.moteur && !objet.sansCle && cles.length > 1 && (
-        <Section libelle="Ordre d'utilisation des clés">
+        <Section libelle="Key usage order">
           <ToggleGroup
             type="single"
             size="sm"
             value={lueChaine(etat, K.strategie(objet.id), objet.strategie)}
             onValueChange={(valeur) => valeur && etat.changer(K.strategie(objet.id), valeur)}
-            aria-label="Ordre d'utilisation des clés"
+            aria-label="Key usage order"
           >
             {STRATEGIES.map((strategie) => (
               <ToggleGroupItem key={strategie.cle} value={strategie.cle}>
@@ -1077,12 +1077,12 @@ function FicheFournisseur({ objet, etat, confirmer, fermer }: { objet: Fournisse
       <Modeles objet={objet} servies={servies} refusee={refusee} />
       {objet.moteur ? (
         <p className="mt-6 border-t border-border pt-5 text-[12.5px] leading-relaxed text-muted-foreground">
-          Cette clé vit dans le moteur : elle se remplace ici, elle ne se retire pas.
+          This key lives in the engine: it can be replaced here, but not removed.
         </p>
       ) : (
         <Retrait
           nom={objet.nom}
-          suite={cles.length > 0 ? ` et ses ${pluriel(cles.length, "clé")}` : ""}
+          suite={cles.length > 0 ? ` and its ${pluriel(cles.length, "key")}` : ""}
           surConfirmation={() => retirer(objet, avecSesCles(cles.length), etat, fermer, confirmer)}
         />
       )}
@@ -1096,11 +1096,11 @@ function FicheService({ objet, etat, confirmer, fermer }: { objet: ServiceDonnee
   return (
     <div>
       <Section libelle={libelleCles(cles.length)}>
-        <BlocCles objet={objet} verbe="Vérifier" etat={etat} confirmer={confirmer} />
+        <BlocCles objet={objet} verbe="Check" etat={etat} confirmer={confirmer} />
       </Section>
       <Retrait
         nom={objet.nom}
-        suite={cles.length > 0 ? ` et ses ${pluriel(cles.length, "clé")}` : ""}
+        suite={cles.length > 0 ? ` and its ${pluriel(cles.length, "key")}` : ""}
         surConfirmation={() => retirer(objet, avecSesCles(cles.length), etat, fermer, confirmer)}
       />
     </div>
@@ -1110,11 +1110,11 @@ function FicheService({ objet, etat, confirmer, fermer }: { objet: ServiceDonnee
 // ── Les chats du web ─────────────────────────────────────────────────────────────
 
 const LIGNES_PILOTES = [
-  { cle: "port", nom: "Port de débogage", placement: "" },
-  { cle: "plafond", nom: "Plafond de génération (s)", placement: "" },
-  { cle: "veilleur", nom: "Veilleur (min d'inactivité)", placement: "" },
-  { cle: "dossier", nom: "Dossier de sortie du mode Fichiers", placement: "défaut : db/webchat-out du service" },
-  { cle: "chemin", nom: "Chemin du navigateur", placement: "défaut : détection automatique" },
+  { cle: "port", nom: "Debug port", placement: "" },
+  { cle: "plafond", nom: "Generation cap (s)", placement: "" },
+  { cle: "veilleur", nom: "Watchdog (minutes of inactivity)", placement: "" },
+  { cle: "dossier", nom: "Files mode output folder", placement: "default: the service's db/webchat-out" },
+  { cle: "chemin", nom: "Browser path", placement: "default: auto-detected" },
 ] as const;
 
 /** Les pilotes du navigateur, sur place : « Enregistrer » et « Annuler » ne paraissent
@@ -1127,7 +1127,7 @@ function PilotesDuNavigateur({ etat, confirmer }: OutilsFiche) {
     (cle) => brouillon[cle] !== enregistres[cle]
   );
   return (
-    <Section libelle="Pilotes du navigateur">
+    <Section libelle="Browser controls">
       <ul>
         {LIGNES_PILOTES.map(({ cle, nom, placement }) => (
           <Ligne key={cle} nom={nom}>
@@ -1145,7 +1145,7 @@ function PilotesDuNavigateur({ etat, confirmer }: OutilsFiche) {
       {modifie && (
         <div className="mt-2 flex justify-end gap-2.5">
           <Button variant="outline" size="sm" onClick={() => ecrireJson(etat, K.navigateurBrouillon, {})}>
-            Annuler
+            Cancel
           </Button>
           <Button
             variant="primary"
@@ -1153,10 +1153,10 @@ function PilotesDuNavigateur({ etat, confirmer }: OutilsFiche) {
             onClick={() => {
               ecrireJson(etat, K.navigateur, valeurs);
               ecrireJson(etat, K.navigateurBrouillon, {});
-              confirmer("Pilotes du navigateur enregistrés.");
+              confirmer("Browser controls saved.");
             }}
           >
-            Enregistrer
+            Save
           </Button>
         </div>
       )}
@@ -1173,16 +1173,16 @@ function FicheNavigateur({ etat, confirmer }: OutilsFiche) {
       <div className="mt-5 flex min-h-8 flex-wrap items-center gap-2.5">
         {navigateurOuvert(etat) ? (
           <>
-            <span className="text-[12.5px]">Actif · {lirePilotes(etat).port}</span>
+            <span className="text-[12.5px]">Active · {lirePilotes(etat).port}</span>
             <Button
               variant="outline"
               size="sm"
               onClick={() => {
                 etat.changer(K.navigateurOuvert, false);
-                confirmer("Navigateur de pilotage fermé.");
+                confirmer("Automation browser closed.");
               }}
             >
-              Fermer
+              Close
             </Button>
           </>
         ) : (
@@ -1193,11 +1193,11 @@ function FicheNavigateur({ etat, confirmer }: OutilsFiche) {
             onClick={() =>
               geste.lancer(() => {
                 etat.changer(K.navigateurOuvert, true);
-                confirmer("Navigateur de pilotage ouvert — profil dédié à l'application.");
+                confirmer("Automation browser opened — profile dedicated to the app.");
               })
             }
           >
-            {geste.enCours ? "Ouverture…" : "Ouvrir le navigateur"}
+            {geste.enCours ? "Opening…" : "Open the browser"}
           </Button>
         )}
       </div>
@@ -1214,11 +1214,11 @@ function FicheChat({ objet, etat, confirmer }: { objet: ChatDonnees } & OutilsFi
   return (
     <div>
       <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
-        <dt className="text-muted-foreground">État</dt>
-        <dd className={estPret ? "" : COULEUR_EXCEPTION.action}>{estPret ? "Prêt" : "Connexion à faire"}</dd>
-        <dt className="text-muted-foreground">Navigateur de pilotage</dt>
+        <dt className="text-muted-foreground">Status</dt>
+        <dd className={estPret ? "" : COULEUR_EXCEPTION.action}>{estPret ? "Ready" : "Connection needed"}</dd>
+        <dt className="text-muted-foreground">Automation browser</dt>
         <dd className="text-muted-foreground">
-          {navigateurOuvert(etat) ? `Actif · ${lirePilotes(etat).port}` : "Arrêté"}
+          {navigateurOuvert(etat) ? `Active · ${lirePilotes(etat).port}` : "Stopped"}
         </dd>
       </dl>
       <div className="mt-5">
@@ -1231,17 +1231,17 @@ function FicheChat({ objet, etat, confirmer }: { objet: ChatDonnees } & OutilsFi
               etat.changer(K.navigateurOuvert, true);
               confirmer(
                 estPret
-                  ? `${objet.nom} ouvert dans le navigateur de pilotage.`
-                  : `${objet.nom} ouvert dans le navigateur de pilotage — connectez-vous dans sa fenêtre.`
+                  ? `${objet.nom} opened in the automation browser.`
+                  : `${objet.nom} opened in the automation browser — sign in from its window.`
               );
             })
           }
         >
-          {geste.enCours ? "Ouverture…" : `Ouvrir ${objet.nom}`}
+          {geste.enCours ? "Opening…" : `Open ${objet.nom}`}
         </Button>
       </div>
       <p className="mt-6 border-t border-border pt-5 text-[12.5px] leading-relaxed text-muted-foreground">
-        Vous vous connectez une fois, à la main — rien n'est saisi ni stocké par l'interface.
+        You sign in once, by hand — nothing is typed or stored by the interface.
       </p>
     </div>
   );
@@ -1255,7 +1255,7 @@ function LigneModele({ nom, etat, confirmer }: { nom: string } & OutilsFiche) {
   if (lueChaine(etat, K.modeleUtilise, "") === nom) {
     return (
       <Ligne nom={nom}>
-        <span className="text-[12.5px]">Utilisé par les nouvelles conversations</span>
+        <span className="text-[12.5px]">Used by new conversations</span>
       </Ligne>
     );
   }
@@ -1269,27 +1269,27 @@ function LigneModele({ nom, etat, confirmer }: { nom: string } & OutilsFiche) {
           onClick={() =>
             geste.lancer(() => {
               etat.changer(K.modeleTelecharge(nom), true);
-              confirmer(`${nom} téléchargé.`);
+              confirmer(`${nom} downloaded.`);
             })
           }
         >
-          {geste.enCours ? "Téléchargement…" : "Télécharger"}
+          {geste.enCours ? "Downloading…" : "Download"}
         </Button>
       </Ligne>
     );
   }
   return (
     <Ligne nom={nom}>
-      <span className="text-[12.5px] text-muted-foreground">Téléchargé</span>
+      <span className="text-[12.5px] text-muted-foreground">Downloaded</span>
       <Button
         variant="outline"
         size="sm"
         onClick={() => {
           etat.changer(K.modeleUtilise, nom);
-          confirmer(`${nom} utilisé par les nouvelles conversations.`);
+          confirmer(`${nom} used by new conversations.`);
         }}
       >
-        Utiliser
+        Use
       </Button>
     </Ligne>
   );
@@ -1306,10 +1306,10 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
 
   return (
     <div>
-      <Section libelle="Moteur de modèles locaux (llama.cpp)">
+      <Section libelle="Local model engine (llama.cpp)">
         <div className="flex min-h-8 flex-wrap items-center gap-2.5">
           {moteur === "installe" ? (
-            <span className="text-[12.5px]">Installé</span>
+            <span className="text-[12.5px]">Installed</span>
           ) : (
             <Button
               variant="primary"
@@ -1318,21 +1318,21 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
               onClick={() =>
                 geste.lancer(() => {
                   etat.changer(K.moteurLocal, "installe");
-                  confirmer("Moteur installé — téléchargez un modèle.");
+                  confirmer("Engine installed — download a model.");
                 })
               }
             >
-              {geste.enCours ? "Installation…" : "Installer"}
+              {geste.enCours ? "Installing…" : "Install"}
             </Button>
           )}
         </div>
         <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
-          Hermes télécharge le moteur officiel pour votre machine — quelques centaines de Mo — le vérifie et le tient à jour.
+          Hermes downloads the official engine for your machine — a few hundred MB — checks it and keeps it up to date.
         </p>
       </Section>
 
       {moteur === "installe" && (
-        <Section libelle="Modèles">
+        <Section libelle="Models">
           <ul>
             {MODELES_LOCAUX.map((nom) => (
               <LigneModele key={nom} nom={nom} etat={etat} confirmer={confirmer} />
@@ -1341,7 +1341,7 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
         </Section>
       )}
 
-      <Section libelle="Serveurs locaux">
+      <Section libelle="Local servers">
         <ul>
           {serveurs.map((objet) => (
             <li key={objet.donnees.id} className={FILET_LIGNE}>
@@ -1360,11 +1360,11 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
               </button>
             </li>
           ))}
-          <Ligne nom="Adresse d'un serveur local">
+          <Ligne nom="Local server address">
             <Input
               value={adresse}
               spellCheck={false}
-              aria-label="Adresse d'un serveur local"
+              aria-label="Local server address"
               placeholder="http://localhost:1234/v1"
               onChange={(e) => setAdresse(e.target.value)}
               className="h-8 w-[340px] font-mono text-[12.5px]"
@@ -1379,7 +1379,7 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
                   ajouterObjet(etat, {
                     id,
                     nom: nomServeur,
-                    resume: "Serveur local — aucune clé nécessaire.",
+                    resume: "Local server — no key needed.",
                     sorte: "fournisseur",
                     famille: "local",
                     cles: [],
@@ -1390,10 +1390,10 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
                     sansCle: true,
                   });
                   setAdresse("");
-                  confirmer(`${nomServeur} ajouté aux serveurs locaux.`);
+                  confirmer(`${nomServeur} added to local servers.`);
                 }}
               >
-                Ajouter
+                Add
               </Button>
             )}
           </Ligne>
@@ -1417,7 +1417,7 @@ function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFic
   function retirer() {
     ecrireJson(etat, K.comptes, comptesDe(etat).filter((c) => !memeCompte(c, compte)));
     setDemande(false);
-    confirmer(`Compte « ${compte.libelle} » retiré.`);
+    confirmer(`Account "${compte.libelle}" removed.`);
   }
 
   function reconnecter() {
@@ -1427,7 +1427,7 @@ function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFic
         K.comptes,
         comptesDe(etat).map((c) => (memeCompte(c, compte) ? { ...c, etat: "en-attente" as const } : c))
       );
-      confirmer(`Reconnexion de « ${compte.libelle} » ouverte dans le navigateur — validez-la dans sa fenêtre.`);
+      confirmer(`Reconnection of "${compte.libelle}" opened in the browser — approve it in its window.`);
     });
   }
 
@@ -1437,8 +1437,8 @@ function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFic
     return (
       <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
         <Confirmation
-          message={`Retirer le compte « ${compte.libelle} » ?`}
-          libelle="Retirer"
+          message={`Remove account "${compte.libelle}"?`}
+          libelle="Remove"
           surAnnulation={() => setDemande(false)}
           surConfirmation={retirer}
         />
@@ -1453,10 +1453,10 @@ function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFic
         {vue.mots}
       </span>
       <Button variant="outline" size="sm" disabled={geste.enCours} onClick={reconnecter}>
-        Reconnecter
+        Reconnect
       </Button>
       <Button variant="outline" size="sm" disabled={geste.enCours} onClick={() => setDemande(true)}>
-        Retirer
+        Remove
       </Button>
     </Ligne>
   );
@@ -1474,7 +1474,7 @@ function FicheConnecteur({ objet, etat, confirmer }: { objet: ConnecteurDonnees 
   function connecter() {
     geste.lancer(() => {
       ecrireJson(etat, K.comptes, [...comptesDe(etat), { slug: objet.slug, libelle: objet.nom, etat: "en-attente" }]);
-      confirmer(`Connexion à ${objet.nom} ouverte dans le navigateur — validez-la dans sa fenêtre.`);
+      confirmer(`Connection to ${objet.nom} opened in the browser — approve it in its window.`);
     });
   }
 
@@ -1482,18 +1482,18 @@ function FicheConnecteur({ objet, etat, confirmer }: { objet: ConnecteurDonnees 
     <>
       <Section libelle="Service">
         <ul>
-          <Ligne nom="Catégorie">
-            <span className="text-muted-foreground">{CATEGORIES[objet.categorie] ?? "Autre"}</span>
+          <Ligne nom="Category">
+            <span className="text-muted-foreground">{CATEGORIES[objet.categorie] ?? "Other"}</span>
           </Ligne>
-          <Ligne nom="État">
+          <Ligne nom="Status">
             <span className={vue.exception ? COULEUR_EXCEPTION[vue.exception] : "text-muted-foreground"}>
-              {vue.mots || "Non connecté"}
+              {vue.mots || "Not connected"}
             </span>
           </Ligne>
         </ul>
       </Section>
       {siens.length > 0 && (
-        <Section libelle={siens.length > 1 ? `Comptes connectés (${siens.length})` : "Compte connecté"}>
+        <Section libelle={siens.length > 1 ? `Connected accounts (${siens.length})` : "Connected account"}>
           <ul>
             {siens.map((compte) => (
               <LigneCompte key={compte.libelle} compte={compte} etat={etat} confirmer={confirmer} />
@@ -1501,28 +1501,28 @@ function FicheConnecteur({ objet, etat, confirmer }: { objet: ConnecteurDonnees 
           </ul>
         </Section>
       )}
-      <Section libelle="Connexion">
+      <Section libelle="Connection">
         {siens.length === 0 ? (
           <>
-            <p className="text-sm text-muted-foreground">Ce service n'est pas connecté.</p>
+            <p className="text-sm text-muted-foreground">This service isn't connected.</p>
             <Button variant="primary" size="sm" className="mt-3" disabled={geste.enCours} onClick={connecter}>
-              {geste.enCours ? "Ouverture…" : "Connecter"}
+              {geste.enCours ? "Opening…" : "Connect"}
             </Button>
           </>
         ) : attente ? (
           <>
-            <p className="text-sm text-hermes-strong">En attente d'autorisation</p>
+            <p className="text-sm text-hermes-strong">Waiting for authorization</p>
             <Button
               variant="outline"
               size="sm"
               className="mt-3"
-              onClick={() => confirmer(`Fenêtre d'autorisation de ${objet.nom} ouverte.`)}
+              onClick={() => confirmer(`Authorization window for ${objet.nom} opened.`)}
             >
-              Ouvrir l'autorisation
+              Open the authorization window
             </Button>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Connecté.</p>
+          <p className="text-sm text-muted-foreground">Connected.</p>
         )}
       </Section>
     </>
@@ -1585,7 +1585,7 @@ function PiedAjout({ bloque, surAjout }: { bloque: boolean; surAjout: () => void
   return (
     <div className="mt-4 flex justify-end">
       <Button variant="primary" size="sm" disabled={bloque} onClick={surAjout}>
-        Ajouter
+        Add
       </Button>
     </div>
   );
@@ -1654,14 +1654,14 @@ function ChampAAjouter({
 /** Le fournisseur : ceux du catalogue, ou « Autre — adresse personnalisée ». */
 function ChoixFournisseur({ valeur, surChoix }: { valeur: string; surChoix: (valeur: string) => void }) {
   return (
-    <Ligne nom="Fournisseur">
+    <Ligne nom="Provider">
       <Select value={valeur} onValueChange={surChoix}>
-        <SelectTrigger aria-label="Fournisseur" className="h-8 w-[340px]">
+        <SelectTrigger aria-label="Provider" className="h-8 w-[340px]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
-            <SelectLabel>Fournisseurs connus</SelectLabel>
+            <SelectLabel>Known providers</SelectLabel>
             {CATALOGUE.map((c) => (
               <SelectItem key={c.nom} value={c.nom}>
                 {c.nom}
@@ -1669,7 +1669,7 @@ function ChoixFournisseur({ valeur, surChoix }: { valeur: string; surChoix: (val
             ))}
           </SelectGroup>
           <SelectSeparator />
-          <SelectItem value={AUTRE}>Autre — adresse personnalisée</SelectItem>
+          <SelectItem value={AUTRE}>Other — custom address</SelectItem>
         </SelectContent>
       </Select>
     </Ligne>
@@ -1690,20 +1690,20 @@ function ajouterFournisseur(
   ajouterObjet(etat, {
     id,
     nom,
-    resume: entree?.accroche ?? "Fournisseur ajouté par son adresse.",
+    resume: entree?.accroche ?? "Provider added by its address.",
     sorte: "fournisseur",
     famille: entree?.sansCle ? "local" : "fournisseur",
     cles: [],
     strategie: "fill_first",
     adresseDefaut: entree?.adresse ?? adresse.trim(),
-    testOk: entree?.testOk ?? "Clé acceptée",
+    testOk: entree?.testOk ?? "Key accepted",
     modeles: entree?.modeles ?? MODELES_ADRESSE,
     sansCle: entree?.sansCle,
   });
   if (entree && adresse.trim() !== entree.adresse) etat.changer(K.adresse(id), adresse.trim());
   ouvrir(`providers:fiche:${id}`);
   confirmer(
-    entree?.sansCle ? `${nom} ajouté — aucune clé nécessaire.` : `${nom} ajouté — ajoutez maintenant votre clé.`
+    entree?.sansCle ? `${nom} added — no key needed.` : `${nom} added — now add your key.`
   );
 }
 
@@ -1739,13 +1739,13 @@ function AjoutFournisseur({
           <li className="-mx-2 px-2 text-[12.5px] leading-relaxed text-muted-foreground">{entree.accroche}</li>
         )}
         <ChampAAjouter
-          nom={autre ? "Adresse du fournisseur" : "Adresse"}
+          nom={autre ? "Provider address" : "Address"}
           valeur={adresse}
           placement="https://…"
           mono
           refuse={
             !dejaLa && adresse.trim() !== "" && !adresseValide
-              ? "https requis (http sur cette machine seulement)."
+              ? "https required (http on this machine only)."
               : null
           }
           surChangement={setAdresse}
@@ -1753,7 +1753,7 @@ function AjoutFournisseur({
             if (!dejaLa && adresseValide) ajouterFournisseur(etat, ouvrir, confirmer, entree, adresse);
           }}
         />
-        {dejaLa && <Refus texte={`${nom} est déjà dans la liste.`} />}
+        {dejaLa && <Refus texte={`${nom} is already in the list.`} />}
       </ul>
       <PiedAjout
         bloque={dejaLa || !adresseValide}
@@ -1780,25 +1780,25 @@ function AjoutService({
 
   function ajouter() {
     const id = idNeuf();
-    ajouterObjet(etat, { id, nom, resume: "", sorte: "service", famille: "service", cles: [], testOk: "Clé active" });
+    ajouterObjet(etat, { id, nom, resume: "", sorte: "service", famille: "service", cles: [], testOk: "Key active" });
     ouvrir(`providers:fiche:${id}`);
-    confirmer(`${nom} ajouté — ajoutez sa clé.`);
+    confirmer(`${nom} added — add its key.`);
   }
 
   return (
     <>
       <ul>
         <ChampAAjouter
-          nom="Nom ou adresse"
+          nom="Name or address"
           valeur={saisie}
-          placement="ex. tavily"
+          placement="e.g. tavily"
           refuse={null}
           surChangement={setSaisie}
           surValidation={() => {
             if (nom !== "" && !dejaLa) ajouter();
           }}
         />
-        {dejaLa && <Refus texte={`${nom} est déjà dans la liste.`} />}
+        {dejaLa && <Refus texte={`${nom} is already in the list.`} />}
       </ul>
       <PiedAjout bloque={nom === "" || dejaLa} surAjout={ajouter} />
     </>
@@ -1827,9 +1827,9 @@ export function UploadProviders({
         size="sm"
         value={sorte}
         onValueChange={(valeur) => valeur && setSorte(valeur as Sorte)}
-        aria-label="Qu'ajouter"
+        aria-label="What to add"
       >
-        <ToggleGroupItem value="fournisseur">Fournisseur</ToggleGroupItem>
+        <ToggleGroupItem value="fournisseur">Provider</ToggleGroupItem>
         <ToggleGroupItem value="service">Service</ToggleGroupItem>
       </ToggleGroup>
       <div className="mt-6">

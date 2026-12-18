@@ -14,9 +14,9 @@ import { CATALOGUE_COMPTES, COMPTES_EXEMPLES, MOTS_ETAT, type Compte } from "./d
 export type Strategie = "fill_first" | "round_robin" | "least_used";
 
 export const STRATEGIES: { cle: Strategie; nom: string }[] = [
-  { cle: "fill_first", nom: "Première disponible" },
-  { cle: "round_robin", nom: "Tournante" },
-  { cle: "least_used", nom: "La moins utilisée" },
+  { cle: "fill_first", nom: "First available" },
+  { cle: "round_robin", nom: "Round robin" },
+  { cle: "least_used", nom: "Least used" },
 ];
 
 /** L'état d'une clé côté service (KeyStatus). */
@@ -36,11 +36,11 @@ export type CleFournisseur = {
 
 /** Les maisons de la grille : les pastilles « Afficher », dans leur ordre. */
 export const FAMILLES = [
-  { cle: "fournisseur", nom: "Fournisseurs" },
+  { cle: "fournisseur", nom: "Providers" },
   { cle: "service", nom: "Services" },
-  { cle: "chat", nom: "Chats du web" },
-  { cle: "local", nom: "Modèles locaux" },
-  { cle: "compte", nom: "Comptes" },
+  { cle: "chat", nom: "Web chats" },
+  { cle: "local", nom: "Local models" },
+  { cle: "compte", nom: "Accounts" },
 ] as const;
 export type Famille = (typeof FAMILLES)[number]["cle"];
 
@@ -128,51 +128,51 @@ export const OBJETS: ObjetDonnees[] = [
   {
     id: "providers:openrouter",
     nom: "OpenRouter",
-    resume: "Relais de modèles : plusieurs fournisseurs derrière une même clé.",
+    resume: "Model relay: several providers behind a single key.",
     sorte: "fournisseur",
     famille: "fournisseur",
     strategie: "fill_first",
     adresseDefaut: "https://openrouter.ai/api/v1",
-    testOk: "12 modèles — compte actif",
+    testOk: "12 models — account active",
     modeles: MODELES_OPENROUTER,
     cles: [
-      { id: "openrouter-perso", masquee: "sk-••••••••7f2a", etiquette: "Perso", etat: "ok", mots: "12 modèles — compte actif", bref: "Acceptée" },
-      { id: "openrouter-boulot", masquee: "sk-••••••••91c4", etiquette: "Boulot", etat: "ok", mots: "9 modèles — compte actif", bref: "Acceptée" },
-      { id: "openrouter-essai", masquee: "sk-••••••••e0b3", etiquette: "Essai", etat: "epuisee", mots: "clé valide — quota gratuit épuisé (abonnement requis)", bref: "Quota épuisé" },
+      { id: "openrouter-perso", masquee: "sk-••••••••7f2a", etiquette: "Personal", etat: "ok", mots: "12 models — account active", bref: "Accepted" },
+      { id: "openrouter-boulot", masquee: "sk-••••••••91c4", etiquette: "Work", etat: "ok", mots: "9 models — account active", bref: "Accepted" },
+      { id: "openrouter-essai", masquee: "sk-••••••••e0b3", etiquette: "Trial", etat: "epuisee", mots: "valid key — free quota exhausted (subscription required)", bref: "Quota exhausted" },
     ],
   },
   {
     id: "providers:zai",
     nom: "Z.AI",
-    resume: "Les modèles GLM — à la carte ou en Coding Plan.",
+    resume: "The GLM models — pay-as-you-go or on a Coding Plan.",
     sorte: "fournisseur",
     famille: "fournisseur",
     strategie: "fill_first",
     adresseDefaut: "https://api.z.ai/api/paas/v4",
-    testOk: "4 modèles — Coding Plan",
+    testOk: "4 models — Coding Plan",
     modeles: MODELES_ZAI,
     cles: [
-      { id: "zai-coding", masquee: "a82••••••••d41e", etiquette: "Coding Plan", etat: "ok", mots: "4 modèles — Coding Plan", bref: "Acceptée" },
+      { id: "zai-coding", masquee: "a82••••••••d41e", etiquette: "Coding Plan", etat: "ok", mots: "4 models — Coding Plan", bref: "Accepted" },
     ],
   },
   {
     id: "providers:nvidia",
     nom: "NVIDIA",
-    resume: "Les modèles Nemotron, avec un compte développeur NVIDIA.",
+    resume: "The Nemotron models, with an NVIDIA developer account.",
     sorte: "fournisseur",
     famille: "fournisseur",
     strategie: "fill_first",
     adresseDefaut: "https://integrate.api.nvidia.com/v1",
-    testOk: "6 modèles — compte actif",
+    testOk: "6 models — account active",
     modeles: MODELES_NVIDIA,
     cles: [
-      { id: "nvidia-perso", masquee: "nva••••••••9b7f", etiquette: "Perso", etat: "erreur", mots: "clé refusée", bref: "Clé refusée" },
+      { id: "nvidia-perso", masquee: "nva••••••••9b7f", etiquette: "Personal", etat: "erreur", mots: "key rejected", bref: "Key rejected" },
     ],
   },
   {
     id: "providers:nous",
     nom: "Nous Research",
-    resume: "Le fournisseur de Hermes — sa clé est déjà dans le moteur.",
+    resume: "The provider behind Hermes — its key is already in the engine.",
     sorte: "fournisseur",
     famille: "fournisseur",
     moteur: true,
@@ -181,25 +181,25 @@ export const OBJETS: ObjetDonnees[] = [
     testOk: "",
     modeles: MODELES_NOUS,
     cles: [
-      { id: "nous-moteur", masquee: "sk-••••••••4e9d", etiquette: "Fournie au moteur", etat: "ok", mots: "présente dans le moteur", bref: "Présente" },
+      { id: "nous-moteur", masquee: "sk-••••••••4e9d", etiquette: "Provided to the engine", etat: "ok", mots: "present in the engine", bref: "Present" },
     ],
   },
   {
     id: "providers:tavily",
     nom: "Tavily",
-    resume: "Recherche web.",
+    resume: "Web search.",
     sorte: "service",
     famille: "service",
-    testOk: "Clé active",
+    testOk: "Key active",
     cles: [
-      { id: "tavily-perso", masquee: "tvl••••••••4c8a", etiquette: "Perso", etat: "ok", mots: "Clé active", bref: "Acceptée" },
+      { id: "tavily-perso", masquee: "tvl••••••••4c8a", etiquette: "Personal", etat: "ok", mots: "Key active", bref: "Accepted" },
     ],
   },
-  { id: "providers:exa", nom: "Exa", resume: "Recherche web sémantique.", sorte: "service", famille: "service", testOk: "Clé active", cles: [] },
+  { id: "providers:exa", nom: "Exa", resume: "Semantic web search.", sorte: "service", famille: "service", testOk: "Key active", cles: [] },
   {
     id: ID_NAVIGATEUR,
-    nom: "Navigateur de pilotage",
-    resume: "Le navigateur dédié aux chats du web.",
+    nom: "Automation browser",
+    resume: "The browser dedicated to web chats.",
     sorte: "chat",
     famille: "chat",
     navigateur: true,
@@ -207,7 +207,7 @@ export const OBJETS: ObjetDonnees[] = [
   {
     id: "providers:chat-zai",
     nom: "z.ai",
-    resume: "Chat IA public, piloté dans son vrai navigateur.",
+    resume: "Public AI chat, automated in its real browser.",
     sorte: "chat",
     famille: "chat",
     pret: true,
@@ -215,15 +215,15 @@ export const OBJETS: ObjetDonnees[] = [
   {
     id: "providers:chat-aistudio",
     nom: "AI Studio",
-    resume: "Chat IA public de Google, piloté dans son vrai navigateur.",
+    resume: "Google's public AI chat, automated in its real browser.",
     sorte: "chat",
     famille: "chat",
     pret: false,
   },
   {
     id: ID_LOCAUX,
-    nom: "Modèles sur cette machine",
-    resume: "LM Studio, Ollama, ou le moteur local de Hermes.",
+    nom: "Models on this machine",
+    resume: "LM Studio, Ollama, or the local Hermes engine.",
     sorte: "hub",
     famille: "local",
   },
@@ -240,28 +240,28 @@ export const CATALOGUE: {
 }[] = [
   {
     nom: "OpenRouter",
-    accroche: "Relais de modèles : plusieurs fournisseurs derrière une même clé.",
+    accroche: "Model relay: several providers behind a single key.",
     adresse: "https://openrouter.ai/api/v1",
-    testOk: "12 modèles — compte actif",
+    testOk: "12 models — account active",
     modeles: MODELES_OPENROUTER,
   },
   {
     nom: "Z.AI",
-    accroche: "Les modèles GLM — à la carte ou en Coding Plan.",
+    accroche: "The GLM models — pay-as-you-go or on a Coding Plan.",
     adresse: "https://api.z.ai/api/paas/v4",
-    testOk: "4 modèles — Coding Plan",
+    testOk: "4 models — Coding Plan",
     modeles: MODELES_ZAI,
   },
   {
     nom: "NVIDIA",
-    accroche: "Les modèles Nemotron, avec un compte développeur NVIDIA.",
+    accroche: "The Nemotron models, with an NVIDIA developer account.",
     adresse: "https://integrate.api.nvidia.com/v1",
-    testOk: "6 modèles — compte actif",
+    testOk: "6 models — account active",
     modeles: MODELES_NVIDIA,
   },
   {
     nom: "Ollama",
-    accroche: "Sur votre machine — aucune clé nécessaire.",
+    accroche: "On your machine — no key needed.",
     adresse: "http://localhost:11434/v1",
     sansCle: true,
     testOk: "",
@@ -380,7 +380,7 @@ export type ObjetVu = EtatVu & { donnees: ObjetDonnees };
 
 /** Sans clé acceptée : à tester, ou en erreur — une seule clé dit sa cause. */
 function etatPorteCles(cles: CleFournisseur[], aTester: string, plusieurs: string): EtatVu {
-  if (cles.length === 0) return { mots: "Sans clé", connecte: false };
+  if (cles.length === 0) return { mots: "No key", connecte: false };
   if (cles.some((cle) => cle.etat === "a-tester")) return { mots: aTester, exception: "action", connecte: false };
   return cles.length === 1
     ? { mots: cles[0].bref, exception: "erreur", connecte: false }
@@ -389,21 +389,21 @@ function etatPorteCles(cles: CleFournisseur[], aTester: string, plusieurs: strin
 
 function etatFournisseur(objet: FournisseurDonnees, etat: EtatPartage): EtatVu {
   const cles = clesDe(objet, etat);
-  if (objet.sansCle) return { mots: "Aucune clé nécessaire", connecte: false };
+  if (objet.sansCle) return { mots: "No key needed", connecte: false };
   if (cles.some((cle) => cle.etat === "ok")) {
     return objet.modeles.length > 0
-      ? { mots: `${pluriel(cles.length, "clé")} · ${pluriel(objet.modeles.length, "modèle")}`, connecte: true }
-      : { mots: "Aucun modèle", exception: "action", connecte: false };
+      ? { mots: `${pluriel(cles.length, "key")} · ${pluriel(objet.modeles.length, "model")}`, connecte: true }
+      : { mots: "No models", exception: "action", connecte: false };
   }
-  return etatPorteCles(cles, "À tester", "À réparer");
+  return etatPorteCles(cles, "Untested", "Fix needed");
 }
 
 function etatModelesLocaux(etat: EtatPartage): EtatVu {
   if (lueChaine(etat, K.moteurLocal, "absent") !== "installe") return { mots: "Aucun", connecte: false };
   const telecharges = MODELES_LOCAUX.filter((nom) => lueVrai(etat, K.modeleTelecharge(nom)));
   return telecharges.length === 0
-    ? { mots: "Moteur installé", connecte: false }
-    : { mots: `${pluriel(telecharges.length, "modèle")} sur cette machine`, connecte: true };
+    ? { mots: "Engine installed", connecte: false }
+    : { mots: `${pluriel(telecharges.length, "model")} on this machine`, connecte: true };
 }
 
 /** L'état d'un objet en mots — et sa couleur quand c'est une exception. */
@@ -413,18 +413,18 @@ export function etatDe(objet: ObjetDonnees, etat: EtatPartage): EtatVu {
       return etatFournisseur(objet, etat);
     case "service": {
       const cles = clesDe(objet, etat);
-      if (cles.some((cle) => cle.etat === "ok")) return { mots: "Clé active", connecte: true };
-      return etatPorteCles(cles, "À vérifier", "À réparer");
+      if (cles.some((cle) => cle.etat === "ok")) return { mots: "Key active", connecte: true };
+      return etatPorteCles(cles, "Check needed", "Fix needed");
     }
     case "chat":
       if (objet.navigateur) {
         return navigateurOuvert(etat)
-          ? { mots: `Actif · ${lirePilotes(etat).port}`, connecte: true }
-          : { mots: "Arrêté", connecte: false };
+          ? { mots: `Active · ${lirePilotes(etat).port}`, connecte: true }
+          : { mots: "Stopped", connecte: false };
       }
       return pret(objet, etat)
-        ? { mots: "Prêt", connecte: true }
-        : { mots: "Connexion à faire", exception: "action", connecte: false };
+        ? { mots: "Ready", connecte: true }
+        : { mots: "Connection needed", exception: "action", connecte: false };
     case "connecteur":
       return etatConnecteur(objet, etat);
     default:
@@ -448,7 +448,7 @@ function etatConnecteur(objet: ConnecteurDonnees, etat: EtatPartage): EtatVu {
   if (siens.length === 0) return { mots: "", connecte: false };
   const actifs = siens.filter((compte) => compte.etat === "actif");
   if (actifs.length > 0) {
-    return { mots: actifs.length > 1 ? pluriel(actifs.length, "comptes") : "Actif", connecte: true };
+    return { mots: actifs.length > 1 ? pluriel(actifs.length, "account") : "Active", connecte: true };
   }
   return { ...MOTS_ETAT[siens[0].etat], connecte: false };
 }

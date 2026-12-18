@@ -50,7 +50,7 @@ l'environnement.
 - **R4** : fichiers sensibles (éditions minimales) : `index.ts`, `store.ts`, `hermes-connector.ts`, `page.tsx`, `use-hermes-chat.ts`, `message-bubble.tsx`, `sidebar.tsx`.
 - **R5** : toute fonctionnalité déclare ses réglages dans le registre `src/lib/settings.ts` dès sa création. Deux namespaces : `hermes.*` (amont) / `fork.*` (fork).
 - **R6** : toute décision structurante est consignée dans FORK.md §9, datée.
-- **R7** : français pour les échanges, la doc et l'UI ; identifiants de code en anglais.
+- **R7** : français pour les échanges, la doc et le reste de l'UI ; interface des Paramètres en anglais depuis le 18/12 (lexique : `docs/LEXIQUE-PARAMETRES-EN.md`) ; identifiants de code en anglais.
 - **R8** : vérifier `package.json` avant d'ajouter une dépendance (`@dnd-kit`, `react-resizable-panels` déjà là).
 
 ## Règles de contexte (agents LLM)

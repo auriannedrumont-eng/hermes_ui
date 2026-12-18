@@ -29,105 +29,105 @@ export const CONVERSATIONS: EntreeDonnees = {
   plis: [
     {
       id: "conversations:dossier-de-travail",
-      titre: "Dossier de travail",
-      valeur: "Aucun",
+      titre: "Working folder",
+      valeur: "None",
       groupes: [
         {
           lignes: [
-            { kind: "texte", nom: "Emplacement du dossier", valeur: "", placement: "Aucun dossier" },
-            { kind: "valeur", nom: "Règles du dossier (AGENTS.md)", valeur: "Absentes" },
-            { kind: "bouton", nom: "Créer le fichier de règles", libelle: "Créer", apres: "Créé" },
+            { kind: "texte", nom: "Folder location", valeur: "", placement: "No folder" },
+            { kind: "valeur", nom: "Folder rules (AGENTS.md)", valeur: "Missing" },
+            { kind: "bouton", nom: "Create the rules file", libelle: "Create", apres: "Created" },
           ],
         },
       ],
     },
     {
       id: "conversations:nouvelles-conversations",
-      titre: "Nouvelles conversations",
+      titre: "New conversations",
       valeur: "Chat",
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Mode des nouvelles conversations", valeur: "Chat", options: ["Chat", "Plan", "Code", "Comparer", "Débat", "Conseil", "Auto"] },
-            { kind: "interrupteur", nom: "Étapes au-dessus de la réponse", valeur: true },
-            { kind: "interrupteur", nom: "Modèle de chaque étape", valeur: true },
-            { kind: "choix", nom: "Projet de la première conversation", valeur: "Projets Hermes", options: ["Projets Hermes", "Site vitrine", "Demander"] },
+            { kind: "choix", nom: "Mode for new conversations", valeur: "Chat", options: ["Chat", "Plan", "Code", "Compare", "Debate", "Council", "Auto"] },
+            { kind: "interrupteur", nom: "Steps above the response", valeur: true },
+            { kind: "interrupteur", nom: "Model for each step", valeur: true },
+            { kind: "choix", nom: "Project for the first conversation", valeur: "Hermes projects", options: ["Hermes projects", "Showcase site", "Ask"] },
           ],
         },
       ],
     },
     {
       id: "conversations:barre-envoi",
-      titre: "Barre d'envoi",
-      valeur: "Web, micro, image, agents",
+      titre: "Composer",
+      valeur: "Web, mic, image, agents",
       groupes: [
         {
           lignes: [
-            { kind: "interrupteur", nom: "Bouton web", valeur: true },
-            { kind: "interrupteur", nom: "Bouton micro", valeur: true },
-            { kind: "interrupteur", nom: "Bouton image", valeur: true },
-            { kind: "interrupteur", nom: "Bouton agents", valeur: true },
-            { kind: "segmente", nom: "Touche Entrée", valeur: "Entrée : envoyer", options: ["Entrée : envoyer", "Entrée : retour"] },
-            { kind: "interrupteur", nom: "Replier les longs textes collés", valeur: true },
-            { kind: "interrupteur", nom: "Commandes « / » du moteur", valeur: true },
+            { kind: "interrupteur", nom: "Web button", valeur: true },
+            { kind: "interrupteur", nom: "Mic button", valeur: true },
+            { kind: "interrupteur", nom: "Image button", valeur: true },
+            { kind: "interrupteur", nom: "Agents button", valeur: true },
+            { kind: "segmente", nom: "Enter key", valeur: "Enter: send", options: ["Enter: send", "Enter: new line"] },
+            { kind: "interrupteur", nom: "Collapse long pasted text", valeur: true },
+            { kind: "interrupteur", nom: "Slash commands from the engine", valeur: true },
           ],
         },
       ],
     },
     {
       id: "conversations:voix",
-      titre: "Voix",
-      valeur: "Voix du système",
+      titre: "Voice",
+      valeur: "System voice",
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Voix de lecture", valeur: "Voix du système", options: ["Voix du système", "Autre…"] },
-            { kind: "interrupteur", nom: "Lecture automatique", valeur: false },
-            { kind: "interrupteur", nom: "Dictée vocale", valeur: true },
-            { kind: "valeur", nom: "Mot de réveil", valeur: "À venir" },
+            { kind: "choix", nom: "Read-aloud voice", valeur: "System voice", options: ["System voice", "Other…"] },
+            { kind: "interrupteur", nom: "Automatic read-aloud", valeur: false },
+            { kind: "interrupteur", nom: "Voice dictation", valeur: true },
+            { kind: "valeur", nom: "Wake word", valeur: "Coming soon" },
           ],
         },
       ],
     },
     {
       id: "conversations:pendant-un-tour",
-      titre: "Pendant un tour",
-      valeur: "Mettre en file",
+      titre: "During a turn",
+      valeur: "Queue",
       groupes: [
         {
           lignes: [
-            { kind: "segmente", nom: "Envoi pendant un tour", valeur: "Mettre en file", options: ["Mettre en file", "Interrompre", "Rediriger"] },
-            { kind: "interrupteur", nom: "Question en passant", valeur: true },
-            { kind: "interrupteur", nom: "Tâche en arrière-plan", valeur: true },
+            { kind: "segmente", nom: "Send during a turn", valeur: "Queue", options: ["Queue", "Interrupt", "Redirect"] },
+            { kind: "interrupteur", nom: "Quick question", valeur: true },
+            { kind: "interrupteur", nom: "Background task", valeur: true },
           ],
         },
       ],
     },
     {
       id: "conversations:modeles-et-prompts",
-      titre: "Modèles et prompts",
-      valeur: "3 favoris · 2 prompts",
+      titre: "Models & prompts",
+      valeur: "3 favorites · 2 prompts",
       groupes: [
         {
           lignes: [
-            { kind: "porte", nom: "Modèles favoris", valeur: "3 épinglés", ecran: "conversations:modeles-favoris" },
-            { kind: "porte", nom: "Bibliothèque de prompts", valeur: "2 prompts", ecran: "conversations:prompts" },
-            { kind: "porte", nom: "Jeux de réglages", valeur: "3 jeux", ecran: "conversations:presets" },
+            { kind: "porte", nom: "Favorite models", valeur: "3 pinned", ecran: "conversations:modeles-favoris" },
+            { kind: "porte", nom: "Prompt library", valeur: "2 prompts", ecran: "conversations:prompts" },
+            { kind: "porte", nom: "Presets", valeur: "3 presets", ecran: "conversations:presets" },
           ],
         },
       ],
     },
     {
       id: "conversations:historique",
-      titre: "Historique",
-      valeur: "Sans archivage automatique",
+      titre: "History",
+      valeur: "No automatic archiving",
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Ordre des conversations", valeur: "Nom (A → Z)", origine: "Récents", options: ["Récents", "Nom (A → Z)"] },
-            { kind: "interrupteur", nom: "Archivage automatique", valeur: false },
-            { kind: "choix", nom: "Délai d'archivage", valeur: "90 jours", options: ["30 jours", "90 jours", "1 an"], selon: "Archivage automatique" },
-            { kind: "interrupteur", nom: "Conversations éphémères par défaut", valeur: true, origine: false },
+            { kind: "choix", nom: "Conversation order", valeur: "Name (A → Z)", origine: "Recent", options: ["Recent", "Name (A → Z)"] },
+            { kind: "interrupteur", nom: "Automatic archiving", valeur: false },
+            { kind: "choix", nom: "Archive after", valeur: "90 days", options: ["30 days", "90 days", "1 year"], selon: "Automatic archiving" },
+            { kind: "interrupteur", nom: "Ephemeral conversations by default", valeur: true, origine: false },
           ],
         },
       ],
@@ -135,25 +135,25 @@ export const CONVERSATIONS: EntreeDonnees = {
     {
       id: "conversations:documents",
       titre: "Documents",
-      valeur: "Panneau et aperçu actifs",
+      valeur: "Panel and preview on",
       groupes: [
         {
           lignes: [
-            { kind: "interrupteur", nom: "Ouvrir le panneau des documents", valeur: true },
-            { kind: "interrupteur", nom: "Prévisualiser les documents", valeur: true },
+            { kind: "interrupteur", nom: "Open the documents panel", valeur: true },
+            { kind: "interrupteur", nom: "Preview documents", valeur: true },
           ],
         },
       ],
     },
     {
       id: "conversations:statistiques",
-      titre: "Statistiques d'usage",
-      valeur: "0,42 $",
+      titre: "Usage statistics",
+      valeur: "$0.42",
       groupes: [
         {
           lignes: [
-            { kind: "segmente", nom: "Période", valeur: "7 jours", options: ["7 jours", "30 jours"] },
-            { kind: "porte", nom: "Chiffres d'usage", valeur: "12 sessions · 148 messages", ecran: "conversations:chiffres-usage" },
+            { kind: "segmente", nom: "Period", valeur: "7 days", options: ["7 days", "30 days"] },
+            { kind: "porte", nom: "Usage figures", valeur: "12 sessions · 148 messages", ecran: "conversations:chiffres-usage" },
           ],
         },
       ],
@@ -162,11 +162,11 @@ export const CONVERSATIONS: EntreeDonnees = {
   ecrans: [
     {
       id: "conversations:modeles-favoris",
-      titre: "Modèles favoris",
-      note: "Trois au plus",
+      titre: "Favorite models",
+      note: "Up to three",
       groupes: [
         {
-          libelle: "Épinglés en tête du sélecteur",
+          libelle: "Pinned at the top of the picker",
           lignes: [
             { kind: "interrupteur", nom: MODELES[0], valeur: true },
             { kind: "interrupteur", nom: MODELES[1], valeur: true },
@@ -180,20 +180,20 @@ export const CONVERSATIONS: EntreeDonnees = {
     },
     {
       id: "conversations:prompts",
-      titre: "Bibliothèque de prompts",
+      titre: "Prompt library",
       groupes: [
         {
           lignes: [
             {
               kind: "ajout",
-              nom: "Ajouter un prompt",
-              placement: "Titre du prompt",
-              libelle: "Ajouter",
-              etat: "Jamais utilisé",
-              vide: "Aucun prompt",
+              nom: "Add a prompt",
+              placement: "Prompt title",
+              libelle: "Add",
+              etat: "Never used",
+              vide: "No prompts",
               elements: [
-                { nom: "Revue de code stricte", etat: "Utilisé hier" },
-                { nom: "Rédaction simplifiée", etat: "Utilisé le 2 déc." },
+                { nom: "Strict code review", etat: "Used yesterday" },
+                { nom: "Plain-language writing", etat: "Used on Dec 2" },
               ],
             },
           ],
@@ -202,30 +202,30 @@ export const CONVERSATIONS: EntreeDonnees = {
     },
     {
       id: "conversations:presets",
-      titre: "Jeux de réglages",
+      titre: "Presets",
       groupes: [
         {
           lignes: [
-            { kind: "bouton", nom: "Défaut · hermes-4-70b · Moyen · web", libelle: "Appliquer", confirme: "Jeu « Défaut » appliqué." },
-            { kind: "bouton", nom: "Code du soir · hermes-4-405b · Élevé · sans web", libelle: "Appliquer", confirme: "Jeu « Code du soir » appliqué." },
-            { kind: "bouton", nom: "Rédaction · glm-5.4 · sans effort · web", libelle: "Appliquer", confirme: "Jeu « Rédaction » appliqué." },
+            { kind: "bouton", nom: "Default · hermes-4-70b · Medium · web", libelle: "Apply", confirme: "Preset \"Default\" applied." },
+            { kind: "bouton", nom: "Evening code · hermes-4-405b · High · no web", libelle: "Apply", confirme: "Preset \"Evening code\" applied." },
+            { kind: "bouton", nom: "Writing · glm-5.4 · no effort · web", libelle: "Apply", confirme: "Preset \"Writing\" applied." },
           ],
         },
       ],
       pied: [
-        { libelle: "Dupliquer…", variante: "contour", apres: "Jeu dupliqué." },
-        { libelle: "Créer un jeu de réglages", variante: "plein", apres: "Jeu créé à partir des réglages actuels." },
+        { libelle: "Duplicate…", variante: "contour", apres: "Preset duplicated." },
+        { libelle: "Create a preset", variante: "plein", apres: "Preset created from the current settings." },
       ],
     },
     {
       id: "conversations:chiffres-usage",
-      titre: "Chiffres d'usage",
+      titre: "Usage figures",
       groupes: [
         {
           lignes: [
             { kind: "valeur", nom: "Sessions", valeur: "12" },
             { kind: "valeur", nom: "Messages", valeur: "148" },
-            { kind: "valeur", nom: "Coût", valeur: "0,42 $" },
+            { kind: "valeur", nom: "Cost", valeur: "$0.42" },
           ],
         },
       ],
@@ -244,12 +244,12 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:chat",
       titre: "Chat",
-      valeur: "Modèle principal",
+      valeur: "Main model",
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Modèle du mode", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES.slice(1), "Chat IA web"] },
-            { kind: "texte", nom: "Consigne du mode", valeur: "", placement: "Ex. : réponds en français, de façon brève", lignes: 3 },
+            { kind: "choix", nom: "Mode model", valeur: "Main model", options: ["Main model", ...MODELES.slice(1), "Web AI chat"] },
+            { kind: "texte", nom: "Mode instructions", valeur: "", placement: "E.g.: reply in French, briefly", lignes: 3 },
           ],
         },
       ],
@@ -257,12 +257,12 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:plan",
       titre: "Plan",
-      valeur: "Consigne personnalisée",
+      valeur: "Custom instructions",
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Modèle du mode", valeur: "Modèle principal", options: ["Modèle principal", MODELES[1], MODELES[0]] },
-            { kind: "texte", nom: "Consigne du mode", valeur: "Propose un plan numéroté avant toute action. Attends mon accord avant de modifier quoi que ce soit.", lignes: 3 },
+            { kind: "choix", nom: "Mode model", valeur: "Main model", options: ["Main model", MODELES[1], MODELES[0]] },
+            { kind: "texte", nom: "Mode instructions", valeur: "Propose a numbered plan before any action. Wait for my approval before changing anything.", lignes: 3 },
           ],
         },
       ],
@@ -270,109 +270,109 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:code",
       titre: "Code",
-      valeur: "Consigne personnalisée",
+      valeur: "Custom instructions",
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Modèle du mode", valeur: "Modèle principal", options: ["Modèle principal", MODELES[2]] },
-            { kind: "texte", nom: "Consigne du mode", valeur: "Lis le fichier avant de le modifier. Lance les tests après chaque changement et montre le résultat.", lignes: 3 },
+            { kind: "choix", nom: "Mode model", valeur: "Main model", options: ["Main model", MODELES[2]] },
+            { kind: "texte", nom: "Mode instructions", valeur: "Read the file before editing it. Run the tests after each change and show the result.", lignes: 3 },
           ],
         },
       ],
     },
     {
       id: "modes:comparer",
-      titre: "Comparer",
-      valeur: "2 voix",
+      titre: "Compare",
+      valeur: "2 voices",
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Voix A", valeur: MODELES[1], options: MODELES },
-            { kind: "choix", nom: "Voix B", valeur: MODELES[0], options: MODELES },
-            { kind: "texte", nom: "Consigne commune", valeur: "", placement: "Optionnelle", lignes: 3 },
+            { kind: "choix", nom: "Voice A", valeur: MODELES[1], options: MODELES },
+            { kind: "choix", nom: "Voice B", valeur: MODELES[0], options: MODELES },
+            { kind: "texte", nom: "Shared instructions", valeur: "", placement: "Optional", lignes: 3 },
           ],
         },
       ],
     },
     {
       id: "modes:debat",
-      titre: "Débat",
-      valeur: "3 tours",
+      titre: "Debate",
+      valeur: "3 turns",
       groupes: [
         {
           lignes: [
-            { kind: "compteur", nom: "Tours par défaut", valeur: 3, min: 3, max: 10 },
-            { kind: "compteur", nom: "Longueur d'une intervention (caractères)", valeur: 2000, min: 500, max: 8000, pas: 500 },
-            { kind: "valeur", nom: "Angles des conseillers", valeur: "Sceptique, Pragmatique, Innovateur" },
+            { kind: "compteur", nom: "Default turns", valeur: 3, min: 3, max: 10 },
+            { kind: "compteur", nom: "Length of a statement (characters)", valeur: 2000, min: 500, max: 8000, pas: 500 },
+            { kind: "valeur", nom: "Advisor angles", valeur: "Skeptic, Pragmatist, Innovator" },
           ],
         },
         {
-          libelle: "Modèles des voix",
+          libelle: "Voice models",
           lignes: [
-            { kind: "choix", nom: "Sceptique", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
-            { kind: "choix", nom: "Pragmatique", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
-            { kind: "choix", nom: "Innovateur", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
-            { kind: "choix", nom: "Juge", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
+            { kind: "choix", nom: "Skeptic", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Pragmatist", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Innovator", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Judge", valeur: "Main model", options: ["Main model", ...MODELES] },
           ],
         },
         {
           lignes: [
-            { kind: "texte", nom: "Consigne des voix", valeur: "Une intervention par tour, {angle}, {tours} tours au total.", lignes: 3 },
+            { kind: "texte", nom: "Voice instructions", valeur: "One statement per turn, {angle}, {tours} turns in total.", lignes: 3 },
           ],
         },
       ],
     },
     {
       id: "modes:conseil",
-      titre: "Conseil",
-      valeur: "3 membres",
+      titre: "Council",
+      valeur: "3 members",
       groupes: [
         {
           lignes: [
-            { kind: "compteur", nom: "Membres par défaut", valeur: 3, min: 2, max: 5 },
-            { kind: "valeur", nom: "Lecture seule", valeur: "Toujours en place" },
+            { kind: "compteur", nom: "Default members", valeur: 3, min: 2, max: 5 },
+            { kind: "valeur", nom: "Read-only", valeur: "Always on" },
           ],
         },
         {
-          libelle: "Modèles des voix",
+          libelle: "Voice models",
           lignes: [
-            { kind: "choix", nom: "Membre A", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
-            { kind: "choix", nom: "Membre B", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
-            { kind: "choix", nom: "Président", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
+            { kind: "choix", nom: "Member A", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Member B", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Chair", valeur: "Main model", options: ["Main model", ...MODELES] },
           ],
         },
         {
-          lignes: [{ kind: "texte", nom: "Consigne des voix", valeur: "", placement: "Optionnelle", lignes: 3 }],
+          lignes: [{ kind: "texte", nom: "Voice instructions", valeur: "", placement: "Optional", lignes: 3 }],
         },
       ],
     },
     {
       id: "modes:auto",
       titre: "Auto",
-      valeur: "4 étapes",
+      valeur: "4 steps",
       groupes: [
         {
           lignes: [
-            { kind: "interrupteur", nom: "Débat préalable", valeur: true },
-            { kind: "compteur", nom: "Reprises après échec", valeur: 2, min: 0, max: 3 },
+            { kind: "interrupteur", nom: "Preliminary debate", valeur: true },
+            { kind: "compteur", nom: "Retries after failure", valeur: 2, min: 0, max: 3 },
           ],
         },
         {
-          libelle: "Modèles des étapes",
+          libelle: "Step models",
           lignes: [
-            { kind: "choix", nom: "Débat", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
-            { kind: "choix", nom: "Plan", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
-            { kind: "choix", nom: "Code", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
-            { kind: "choix", nom: "Test", valeur: "Modèle principal", options: ["Modèle principal", ...MODELES] },
+            { kind: "choix", nom: "Debate", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Plan", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Code", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Test", valeur: "Main model", options: ["Main model", ...MODELES] },
           ],
         },
         {
-          libelle: "Consignes des étapes",
+          libelle: "Step instructions",
           lignes: [
-            { kind: "texte", nom: "Débat", valeur: "Cadre le besoin en trois questions courtes avant de proposer.", lignes: 3 },
-            { kind: "texte", nom: "Plan", valeur: "", placement: "Optionnelle", lignes: 3 },
-            { kind: "texte", nom: "Code", valeur: "", placement: "Optionnelle", lignes: 3 },
-            { kind: "texte", nom: "Test", valeur: "", placement: "Optionnelle", lignes: 3 },
+            { kind: "texte", nom: "Debate", valeur: "Frame the need in three short questions before proposing.", lignes: 3 },
+            { kind: "texte", nom: "Plan", valeur: "", placement: "Optional", lignes: 3 },
+            { kind: "texte", nom: "Code", valeur: "", placement: "Optional", lignes: 3 },
+            { kind: "texte", nom: "Test", valeur: "", placement: "Optional", lignes: 3 },
           ],
         },
       ],
@@ -392,56 +392,56 @@ export const APPEARANCE: EntreeDonnees = {
   plis: [
     {
       id: "appearance:theme-et-texte",
-      titre: "Thème et texte",
-      valeur: "Sombre",
+      titre: "Theme & text",
+      valeur: "Dark",
       groupes: [
         {
           lignes: [
-            { kind: "segmente", nom: "Thème", valeur: "Sombre", options: ["Système", "Clair", "Sombre"] },
-            { kind: "choix", nom: "Police et taille", valeur: "Système · 14 px", options: ["Système · 14 px", "Système · 15 px", "Système · 16 px"] },
-            { kind: "interrupteur", nom: "Contraste renforcé", valeur: false },
-            { kind: "segmente", nom: "Animations", valeur: "Suivre le système", options: ["Suivre le système", "Réduites", "Normales"] },
+            { kind: "segmente", nom: "Theme", valeur: "Dark", options: ["System", "Light", "Dark"] },
+            { kind: "choix", nom: "Fonts & size", valeur: "System · 14px", options: ["System · 14px", "System · 15px", "System · 16px"] },
+            { kind: "interrupteur", nom: "Increased contrast", valeur: false },
+            { kind: "segmente", nom: "Animations", valeur: "Follow the system", options: ["Follow the system", "Reduced", "Normal"] },
           ],
         },
       ],
     },
     {
       id: "appearance:dans-la-conversation",
-      titre: "Dans la conversation",
-      valeur: "Raisonnement affiché",
+      titre: "In the conversation",
+      valeur: "Reasoning shown",
       groupes: [
         {
           lignes: [
-            { kind: "interrupteur", nom: "Afficher le raisonnement", valeur: true },
-            { kind: "interrupteur", nom: "Place restante autour de l'envoi", valeur: true },
-            { kind: "interrupteur", nom: "Heure devant chaque message", valeur: false },
+            { kind: "interrupteur", nom: "Show reasoning", valeur: true },
+            { kind: "interrupteur", nom: "Context space around the send button", valeur: true },
+            { kind: "interrupteur", nom: "Timestamp before each message", valeur: false },
           ],
         },
       ],
     },
     {
       id: "appearance:colonnes",
-      titre: "Colonnes",
-      valeur: "19 %",
+      titre: "Columns",
+      valeur: "19%",
       groupes: [
         {
           lignes: [
-            { kind: "curseur", nom: "Largeur de la colonne des conversations", valeur: 19, min: 12, max: 40, unite: "%" },
-            { kind: "interrupteur", nom: "Colonne des conversations masquée", valeur: false },
+            { kind: "curseur", nom: "Conversations column width", valeur: 19, min: 12, max: 40, unite: "%" },
+            { kind: "interrupteur", nom: "Conversations column hidden", valeur: false },
           ],
         },
       ],
     },
     {
       id: "appearance:avance",
-      titre: "Avancé",
-      valeur: "1 réglage expert",
+      titre: "Advanced",
+      valeur: "1 advanced setting",
       avance: true,
       // Le nom vient de l'arbre v4 (passe A : « Avancé — 1 : verbosité des
       // outils ») ; la maquette ne donne aucun choix : la valeur se lit.
       groupes: [
         {
-          lignes: [{ kind: "valeur", nom: "Verbosité des outils", valeur: "Normale" }],
+          lignes: [{ kind: "valeur", nom: "Tool verbosity", valeur: "Normal" }],
         },
       ],
     },
@@ -458,14 +458,14 @@ export const GENERAL: EntreeDonnees = {
   plis: [
     {
       id: "general:langue-et-demarrage",
-      titre: "Langue et démarrage",
-      valeur: "Français",
+      titre: "Language & startup",
+      valeur: "French",
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Langue de l'interface", valeur: "Français", options: ["Français", "English"] },
-            { kind: "interrupteur", nom: "Rouvrir la dernière conversation", valeur: true },
-            { kind: "interrupteur", nom: "Lancer avec Windows", valeur: false },
+            { kind: "choix", nom: "Interface language", valeur: "French", options: ["French", "English"] },
+            { kind: "interrupteur", nom: "Reopen the last conversation", valeur: true },
+            { kind: "interrupteur", nom: "Launch with Windows", valeur: false },
           ],
         },
       ],
@@ -473,39 +473,39 @@ export const GENERAL: EntreeDonnees = {
     {
       id: "general:notifications",
       titre: "Notifications",
-      valeur: "Son et alertes actifs",
+      valeur: "Sound and alerts on",
       groupes: [
         {
           lignes: [
-            { kind: "interrupteur", nom: "Son de fin de réponse", valeur: true },
-            { kind: "interrupteur", nom: "Fenêtre clignotante en fin de réponse", valeur: true },
-            { kind: "interrupteur", nom: "Alertes de mise à jour", valeur: true },
+            { kind: "interrupteur", nom: "End-of-response sound", valeur: true },
+            { kind: "interrupteur", nom: "Flashing window when a response ends", valeur: true },
+            { kind: "interrupteur", nom: "Update alerts", valeur: true },
           ],
         },
       ],
     },
     {
       id: "general:raccourcis-clavier",
-      titre: "Raccourcis clavier",
-      valeur: "Ctrl+, ouvre les Paramètres",
+      titre: "Keyboard shortcuts",
+      valeur: "Ctrl+, opens Settings",
       groupes: [
         {
           lignes: [
-            { kind: "valeur", nom: "Ouvrir les Paramètres", valeur: "Ctrl+," },
-            { kind: "valeur", nom: "Ouvrir la palette de commande", valeur: "Ctrl+K" },
-            { kind: "valeur", nom: "Ouvrir les dossiers", valeur: "Ctrl+Maj+O" },
-            { kind: "valeur", nom: "Fermer le volet ou le menu ouvert", valeur: "Échap" },
+            { kind: "valeur", nom: "Open Settings", valeur: "Ctrl+," },
+            { kind: "valeur", nom: "Open the command palette", valeur: "Ctrl+K" },
+            { kind: "valeur", nom: "Open folders", valeur: "Ctrl+Shift+O" },
+            { kind: "valeur", nom: "Close the open panel or menu", valeur: "Esc" },
           ],
         },
       ],
     },
     {
       id: "general:fonctions-en-essai",
-      titre: "Fonctions en essai",
-      valeur: "Désactivées",
+      titre: "Experimental features",
+      valeur: "Off",
       groupes: [
         {
-          lignes: [{ kind: "interrupteur", nom: "Fonctions en essai", valeur: false }],
+          lignes: [{ kind: "interrupteur", nom: "Experimental features", valeur: false }],
         },
       ],
     },
@@ -524,17 +524,17 @@ export const DONNEES: EntreeDonnees = {
   plis: [
     {
       id: "donnees:vos-donnees",
-      titre: "Vos données",
-      valeur: "38 fichiers · 12 Mo",
+      titre: "Your data",
+      valeur: "38 files · 12 MB",
       groupes: [
         {
           lignes: [
-            { kind: "porte", nom: "Documents générés", valeur: "38 fichiers · 12 Mo", ecran: "donnees:documents" },
-            { kind: "porte", nom: "Exporter ou supprimer", ecran: "donnees:exporter-ou-supprimer" },
-            { kind: "porte", nom: "Préférences de l'application", ecran: "donnees:preferences" },
-            { kind: "porte", nom: "Liens publics", valeur: "Aucun", ecran: "donnees:liens-publics" },
-            { kind: "interrupteur", nom: "Partage de diagnostic et télémétrie", valeur: false },
-            { kind: "bouton", nom: "Envoyer un diagnostic", libelle: "Partager…", confirme: "Diagnostic partagé." },
+            { kind: "porte", nom: "Generated documents", valeur: "38 files · 12 MB", ecran: "donnees:documents" },
+            { kind: "porte", nom: "Export or delete", ecran: "donnees:exporter-ou-supprimer" },
+            { kind: "porte", nom: "App preferences", ecran: "donnees:preferences" },
+            { kind: "porte", nom: "Public links", valeur: "None", ecran: "donnees:liens-publics" },
+            { kind: "interrupteur", nom: "Diagnostics and telemetry sharing", valeur: false },
+            { kind: "bouton", nom: "Send diagnostics", libelle: "Share…", confirme: "Diagnostics shared." },
           ],
         },
       ],
@@ -543,56 +543,56 @@ export const DONNEES: EntreeDonnees = {
   ecrans: [
     {
       id: "donnees:documents",
-      titre: "Documents générés",
+      titre: "Generated documents",
       groupes: [
         {
-          libelle: "Par projet",
+          libelle: "By project",
           lignes: [
-            { kind: "valeur", nom: "Projets Hermes", valeur: "21 fichiers · 7,4 Mo" },
-            { kind: "valeur", nom: "Site vitrine", valeur: "11 fichiers · 3,1 Mo" },
-            { kind: "valeur", nom: "Suivi des ventes", valeur: "6 fichiers · 1,5 Mo" },
+            { kind: "valeur", nom: "Hermes projects", valeur: "21 files · 7.4 MB" },
+            { kind: "valeur", nom: "Showcase site", valeur: "11 files · 3.1 MB" },
+            { kind: "valeur", nom: "Sales tracking", valeur: "6 files · 1.5 MB" },
           ],
         },
         {
           lignes: [
-            { kind: "valeur", nom: "Documents épinglés", valeur: "3 fichiers" },
-            { kind: "valeur", nom: "Versions dépassées", valeur: "6 à nettoyer" },
+            { kind: "valeur", nom: "Pinned documents", valeur: "3 files" },
+            { kind: "valeur", nom: "Outdated versions", valeur: "6 to clean up" },
           ],
         },
       ],
-      pied: [{ libelle: "Nettoyer les versions dépassées", variante: "contour", apres: "6 versions dépassées supprimées." }],
+      pied: [{ libelle: "Clean up outdated versions", variante: "contour", apres: "6 outdated versions deleted." }],
     },
     {
       id: "donnees:exporter-ou-supprimer",
-      titre: "Exporter ou supprimer",
+      titre: "Export or delete",
       groupes: [
         {
           lignes: [
-            { kind: "bouton", nom: "Exporter une conversation", libelle: "Exporter…", confirme: "Conversation exportée en Markdown." },
-            { kind: "bouton", nom: "Supprimer une conversation", libelle: "Supprimer…", confirme: "Conversation supprimée." },
+            { kind: "bouton", nom: "Export a conversation", libelle: "Export…", confirme: "Conversation exported as Markdown." },
+            { kind: "bouton", nom: "Delete a conversation", libelle: "Delete…", confirme: "Conversation deleted." },
           ],
         },
       ],
     },
     {
       id: "donnees:preferences",
-      titre: "Préférences de l'application",
+      titre: "App preferences",
       groupes: [
         {
           lignes: [
-            { kind: "bouton", nom: "Exporter les préférences", libelle: "Exporter…", confirme: "Préférences exportées." },
-            { kind: "bouton", nom: "Restaurer des préférences", libelle: "Importer…", confirme: "Préférences restaurées." },
-            { kind: "bouton", nom: "Remettre les préférences à zéro", libelle: "Réinitialiser…", confirme: "Préférences réinitialisées." },
+            { kind: "bouton", nom: "Export preferences", libelle: "Export…", confirme: "Preferences exported." },
+            { kind: "bouton", nom: "Restore preferences", libelle: "Import…", confirme: "Preferences restored." },
+            { kind: "bouton", nom: "Reset preferences", libelle: "Reset…", confirme: "Preferences reset." },
           ],
         },
       ],
     },
     {
       id: "donnees:liens-publics",
-      titre: "Liens publics",
+      titre: "Public links",
       groupes: [
         {
-          lignes: [{ kind: "valeur", nom: "Liens créés depuis l'en-tête", valeur: "Aucun" }],
+          lignes: [{ kind: "valeur", nom: "Links created from the header", valeur: "None" }],
         },
       ],
     },
@@ -612,39 +612,39 @@ export const SYSTEME: EntreeDonnees = {
     {
       id: "systeme:application",
       titre: "Application",
-      valeur: "Mise à jour disponible",
+      valeur: "Update available",
       exception: "action",
       groupes: [
         {
           lignes: [
-            { kind: "valeur", nom: "Version installée", valeur: "1.4.2" },
-            { kind: "bouton", nom: "Installer la mise à jour 1.4.3", libelle: "Mettre à jour", apres: "Installée" },
-            { kind: "interrupteur", nom: "Vérification automatique", valeur: true },
-            { kind: "choix", nom: "Fréquence des vérifications", valeur: "Toutes les 6 h", options: ["Toutes les 6 h", "Une fois par jour", "À l'ouverture"] },
-            { kind: "porte", nom: "Historique des mises à jour", valeur: "3 mises à jour", ecran: "systeme:historique" },
+            { kind: "valeur", nom: "Installed version", valeur: "1.4.2" },
+            { kind: "bouton", nom: "Install update 1.4.3", libelle: "Update", apres: "Installed" },
+            { kind: "interrupteur", nom: "Automatic check", valeur: true },
+            { kind: "choix", nom: "Check frequency", valeur: "Every 6 hours", options: ["Every 6 hours", "Once a day", "At startup"] },
+            { kind: "porte", nom: "Update history", valeur: "3 updates", ecran: "systeme:historique" },
           ],
         },
       ],
     },
     {
       id: "systeme:demarrage",
-      titre: "Dernier démarrage",
-      valeur: "Aujourd'hui à 09:10",
+      titre: "Last startup",
+      valeur: "Today at 09:10",
       groupes: [
         {
           libelle: "Application",
           lignes: [
-            { kind: "valeur", nom: "Python portable", valeur: "3.12.4" },
+            { kind: "valeur", nom: "Portable Python", valeur: "3.12.4" },
             { kind: "valeur", nom: "Bun", valeur: "1.2.21" },
-            { kind: "valeur", nom: "Interface", valeur: "À jour" },
+            { kind: "valeur", nom: "Interface", valeur: "Up to date" },
           ],
         },
         {
-          libelle: "Service et moteur",
+          libelle: "Service and engine",
           lignes: [
-            { kind: "valeur", nom: "Service de chat", valeur: "4 vérifications sur 4" },
-            { kind: "valeur", nom: "Moteur Hermes", valeur: "Branché · 4 sur 4" },
-            { kind: "valeur", nom: "Fichiers de clés", valeur: "3 fournisseurs lus" },
+            { kind: "valeur", nom: "Chat service", valeur: "4 out of 4 checks" },
+            { kind: "valeur", nom: "Hermes engine", valeur: "Connected · 4 out of 4" },
+            { kind: "valeur", nom: "Key files", valeur: "3 providers read" },
           ],
         },
       ],
@@ -652,7 +652,7 @@ export const SYSTEME: EntreeDonnees = {
   ],
   ecrans: [],
   ecransNonDessines: {
-    "systeme:historique": "Historique des mises à jour",
+    "systeme:historique": "Update history",
   },
 };
 

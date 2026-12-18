@@ -28,8 +28,11 @@
    un extrait plus le chemin du fichier.
 5. **Respecter les conventions** résumées dans `DEMARRAGE.md` (nouvelles
    fonctionnalités = nouveaux fichiers, migrations SQLite additives, registre
-   `src/lib/settings.ts` pour tout réglage, français pour l'UI et la doc, entrée
-   datée au journal FORK.md §9 pour toute décision structurante).
+   `src/lib/settings.ts` pour tout réglage ; langue de l'UI : la maquette des
+   Paramètres (`/parametres-apercu`) est en anglais depuis le 18/12 (lexique :
+   `docs/LEXIQUE-PARAMETRES-EN.md`), le panneau réel suit lot par lot, le reste de
+   l'UI et la doc restent en français ; entrée datée au journal FORK.md §9 pour
+   toute décision structurante).
 6. **Tests** : les scripts `scripts/test-*-flow.ts` sont la QA de référence —
    lancer ceux du périmètre touché (`bun run scripts/test-…ts`), ne pas tout
    rejouer à chaque fois. Un banc E2E (service sur 3003) ne se lance JAMAIS seul

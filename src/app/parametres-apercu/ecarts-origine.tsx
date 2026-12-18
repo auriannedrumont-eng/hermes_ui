@@ -2,10 +2,10 @@
 
 // L'écart à la valeur d'origine et « Rétablir » (DESIGN-EPURE §40). Un réglage dont la
 // valeur en cours n'est pas celle d'origine porte un point gris dans la marge de sa
-// ligne — le nom ne bouge pas. En bas du volet, « N réglages modifiés · Rétablir » ne
+// ligne — le nom ne bouge pas. En bas du volet, « N settings changed · Restore » ne
 // paraît qu'en cas d'écart et parle de ce qui est devant : l'onglet ouvert, ou l'écran
 // ouvert. Le compte ouvre leur liste — celle de la recherche, avec son voyage vers la
-// ligne ; « Rétablir » se demande sur place, puis remet chaque valeur d'origine.
+// ligne ; « Restore » se demande sur place, puis remet chaque valeur d'origine.
 // L'origine d'une ligne des données se lit dans la donnée (`origine` : absente, la
 // valeur de l'exemple EST l'origine ; présente, l'exemple s'en écarte). Hermes, écrit à
 // la main, déclare ce que la page suit (les trois de « Paramètres experts ») : ce qui
@@ -122,15 +122,15 @@ export function remettreOrigine(
   return cles;
 }
 
-/** « 2 réglages », « 1 réglage ». */
+/** « 2 settings », « 1 setting ». */
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
-/** « 2 réglages modifiés », « 1 réglage modifié » : le nom et son adjectif s'accordent. */
+/** « 2 settings changed », « 1 setting changed » : en anglais, seul le nom prend le pluriel. */
 export const accordes = (n: number, nom: string, adjectif: string) =>
-  `${pluriel(n, nom)}${adjectif ? ` ${adjectif}${n > 1 ? "s" : ""}` : ""}`;
+  `${pluriel(n, nom)}${adjectif ? ` ${adjectif}` : ""}`;
 
-/** La note d'une remise : « 2 réglages rétablis. » */
-export const phraseRetablis = (n: number) => `${accordes(n, "réglage", "rétabli")}.`;
+/** La note d'une remise : « 2 settings restored. » */
+export const phraseRetablis = (n: number) => `${accordes(n, "setting", "restored")}.`;
 
 /** La clé de la ligne d'écart : une par portée et par compte — la question posée ne survit
  *  ni à un changement de page ni à un réglage modifié de plus. */
@@ -199,7 +199,7 @@ export function vueListe(args: {
   const { recherche, modifies, retour } = args;
   if (recherche.vue) {
     return {
-      titre: "Recherche",
+      titre: "Search",
       mots: recherche.mots,
       resultats: recherche.resultats,
       retour,
@@ -210,7 +210,7 @@ export function vueListe(args: {
   }
   if (modifies.ouverte && modifies.resultats.length > 0) {
     return {
-      titre: "Réglages modifiés",
+      titre: "Changed settings",
       mots: "",
       resultats: modifies.resultats,
       retour,
@@ -227,9 +227,9 @@ export function vueListe(args: {
 const LIEN =
   "cursor-pointer rounded-md px-1.5 py-0.5 text-[12.5px] text-muted-foreground outline-none transition-colors hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
-/** En bas du volet, quand la portée a un écart : « N réglages modifiés · Rétablir ». Le
- *  compte ouvre leur liste ; « Rétablir » se demande sur place — la question seule sur sa
- *  ligne, avec « Annuler ». Sans écart, rien. */
+/** En bas du volet, quand la portée a un écart : « N settings changed · Restore ». Le
+ *  compte ouvre leur liste ; « Restore » se demande sur place — la question seule sur sa
+ *  ligne, avec « Cancel ». Sans écart, rien. */
 export function LigneEcart({
   nb,
   surListe,
@@ -264,12 +264,12 @@ export function LigneEcart({
   if (demande) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px]">
-        <span className="text-muted-foreground">Rétablir {pluriel(nb, "réglage")} ?</span>
+        <span className="text-muted-foreground">Restore {pluriel(nb, "setting")}?</span>
         <Button ref={annuler} variant="outline" size="sm" onClick={annulerLaDemande}>
-          Annuler
+          Cancel
         </Button>
         <Button variant="outline" size="sm" onClick={surRetablir}>
-          Rétablir
+          Restore
         </Button>
       </div>
     );
@@ -277,13 +277,13 @@ export function LigneEcart({
   return (
     <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[12.5px]">
       <button type="button" id={PORTE_ECARTS} onClick={surListe} className={LIEN}>
-        {accordes(nb, "réglage", "modifié")}
+        {accordes(nb, "setting", "changed")}
       </button>
       <span aria-hidden="true" className="text-muted-foreground/50">
         ·
       </span>
       <button ref={lien} type="button" onClick={demander} className={LIEN}>
-        Rétablir
+        Restore
       </button>
     </div>
   );
