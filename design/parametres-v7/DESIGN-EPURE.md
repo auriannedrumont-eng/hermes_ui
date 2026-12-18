@@ -2084,11 +2084,28 @@ Neuf plis : « Nouvelles conversations — Chat », « Barre d'envoi — Web, mi
 
 Le retrait du contenu d'un pli ouvert est bien de 12 px (E9) : le texte du titre est à 533, celui de la première ligne à 545. La mesure de 4 px (528 → 532) lisait la boîte de la ligne, qui porte la marge -8 du filet (`FILET_LIGNE`) et dont le texte commence 8 px plus loin. Rien à corriger, ni ici ni dans Hermes.
 
+### Deuxième fournée (305) : le contexte en tête, les libellés
+
+- « Dossier de travail — Aucun » est le premier pli : c'est le contexte de tout le reste (règles AGENTS.md, fichiers), il était le sixième, derrière deux clics. Son champ dit « Emplacement du dossier » au lieu de répéter le titre du pli.
+- Neuf libellés renommés, sur le sens relu dans l'application et les documents de design (E1 : un libellé qui doit être expliqué est un libellé raté) :
+  - « Déroulé dans la conversation » → « Étapes au-dessus de la réponse » (`modes-section.tsx` : les tours du débat, les membres du conseil, les étapes de l'auto s'affichent dans la conversation, au-dessus de la réponse) ; « Modèles dans le déroulé » → « Modèle de chaque étape ».
+  - « Réduire les longs collages » → « Replier les longs textes collés » (`paste.collapse` : un long texte collé tient en une ligne).
+  - « Commandes du moteur dans le menu / » → « Commandes « / » du moteur ».
+  - « Question en marge » → « Question en passant » (`/btw` : une question à côté, sans interrompre le tour) ; l'option « Guider » → « Rediriger » (`/steer` : le message redresse le travail en cours).
+  - « Presets » → « Jeux de réglages » : un lot modèle, effort, web, mode ; messages « Jeu « Défaut » appliqué. », « Jeu dupliqué. », « Créer un jeu de réglages ».
+  - « Dossier des premières conversations » → « Projet de la première conversation » (la toute première conversation naît dans ce projet ; il n'y avait que deux sens de « dossier » sur la même page).
+  - « Bouton Web », « Bouton Image », « Bouton Agents » en minuscules, comme « Bouton micro ».
+- Pas touché : « Mot de réveil — À venir » (marqueur assumé, à garder ou retirer) ; « Tâche en arrière-plan » (compris tel quel).
+- Mesuré sur la maquette servie (build `a78ee52`) : neuf plis dans l'ordre (dossier en tête) ; le contenu de cinq plis relu ; la porte « Jeux de réglages » ouvre son écran sur un clic réel, Échap ramène.
+
+### Relevé à 375 × 812 — défaut d'avant, à corriger
+
+Dans les plis ouverts, neuf noms de lignes sont coupés : « Emplacement du dossier » (champ), « Mode des nouvelles conversations » et « Projet de la première conversation » (menus), « Touche Entrée » (segmenté), « Voix de lecture » (menu), « Envoi pendant un tour » (segmenté), « Ordre des conversations » et « Délai d'archivage » (menus), « Chiffres d'usage » (porte à longue valeur). Cause : les commandes ont une largeur fixe — menu 192 px (`Choix`), champ 288 px (`Input`), segmenté et valeur jusqu'à 60 % de la ligne — et le nom se coupe sur une seule ligne. À corriger : en écran étroit, le nom passe sur deux lignes et la commande cède (`max-w`), comme les grilles ont appris à céder (§34).
+
 ### Ce qui reste ouvert (de la critique)
 
 - Deux chantiers à part : la recherche d'un réglage dans le volet (aucune aujourd'hui : le rail n'a que dix entrées et la seule recherche vit dans des sous-écrans) ; l'écart au défaut et « Rétablir » (une ligne qui n'apparaît qu'en cas d'écart).
-- Libellés obscurs (E1 : un libellé qui doit être expliqué est un libellé raté) : « Déroulé dans la conversation », « Réduire les longs collages », « Question en marge », « Guider », « Presets », « Commandes du moteur dans le menu / » ; et « Dossier des premières conversations » côtoie « Dossier de travail » (deux sens de « dossier »). À renommer ou doter d'une infobulle.
+- En écran étroit (375) : neuf noms de lignes coupés dans les plis ouverts (voir le relevé ci-dessus).
 - États d'exception non prévus (« Aucune voix disponible sur ce système », « Dossier introuvable »).
-- Le contexte « Dossier de travail » n'est pas en tête d'entrée (6e pli, deux clics).
 - « Mot de réveil — À venir » : marqueur assumé, à garder ou retirer.
 - Appearance reste à plat (choix de l'utilisatrice).
