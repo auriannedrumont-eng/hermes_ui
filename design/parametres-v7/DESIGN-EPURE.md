@@ -2106,7 +2106,7 @@ Mesuré sur la maquette servie (build `2a3edb6`) : 1440 × 900 — cinq plis rel
 
 ### Ce qui reste ouvert (de la critique)
 
-- Deux chantiers à part : la recherche d'un réglage dans le volet (aucune aujourd'hui : le rail n'a que dix entrées et la seule recherche vit dans des sous-écrans) ; l'écart au défaut et « Rétablir » (une ligne qui n'apparaît qu'en cas d'écart).
+- Deux chantiers à part : la recherche d'un réglage dans le volet (aucune aujourd'hui : le rail n'a que dix entrées et la seule recherche vit dans des sous-écrans) ; l'écart au défaut et « Rétablir » (une ligne qui n'apparaît qu'en cas d'écart) — faits depuis : §39 et §40.
 - États d'exception non prévus (« Aucune voix disponible sur ce système », « Dossier introuvable »).
 - « Mot de réveil — À venir » : marqueur assumé, à garder ou retirer.
 - Appearance reste à plat (choix de l'utilisatrice).
@@ -2160,4 +2160,48 @@ Couverture : 251 cibles relues pli par pli et écran par écran sur le rendu ser
 - Les renvois (`renvoi`, note du bas du volet) n'empruntent pas encore ce voyage : à raccorder quand les renvois de la passe 3 se dessinent.
 - Un titre anglais se cherche en anglais (« Capabilities », « Memory & context ») : des alias si le besoin se fait sentir.
 - L'application réelle n'a pas la recherche : au report.
-- Suite du §38 : l'écart au défaut et « Rétablir » (une ligne qui n'apparaît qu'en cas d'écart), les états d'exception.
+- Suite du §38 : l'écart au défaut et « Rétablir » — fait (§40) ; restent les états d'exception.
+
+## 40. L'écart à la valeur d'origine et « Rétablir » (18/12, 315 et 316)
+
+Reste ouvert du §38 : « l'écart au défaut et « Rétablir » (une ligne qui n'apparaît qu'en cas d'écart) » — la critique disait : « rien ne dit quels réglages s'écartent des valeurs d'origine, ni comment les rétablir ». Effet annoncé en mots d'écran, puis « ok ». Une règle tenue : une action, un seul endroit — le bouton « Réinitialiser » de « Paramètres experts » part, son rôle passe à la ligne du bas.
+
+### Ce qui est dessiné (aperçu)
+
+- Au repos, rien : ni ligne ni marque, tant que les réglages sont d'origine.
+- Un réglage dont la valeur n'est pas celle d'origine porte un point gris dans la marge de sa ligne (5 px, à 3 px du nom), à la hauteur de la première ligne du nom ; le nom ne bouge pas ; et le mot « — modifié » pour les lecteurs d'écran.
+- En bas du volet, là où s'écrivent les notes : « N réglages modifiés · Rétablir », seulement en cas d'écart. La ligne parle de ce qui est devant : l'onglet ouvert, ou l'écran ouvert.
+- Le compte ouvre la liste de ces réglages : la liste de la recherche (même composant), titre « Réglages modifiés », une ligne par réglage — son nom, l'endroit où il vit —, et « ‹ » ce qui est dessous. Un résultat choisi mène à sa ligne par le voyage de la recherche. « ‹ » ou Échap referme, le clavier revient au compte ; la flèche du haut depuis le premier résultat aussi ; un autre onglet ferme la liste ; la recherche ouverte passe devant.
+- « Rétablir » se demande sur place : « Rétablir 2 réglages ? », « Annuler », « Rétablir » — la question seule sur sa ligne. Le clavier va à « Annuler » d'abord ; refermée, la question le rend à son lien. Après l'accord, les valeurs d'origine reviennent, le point et la ligne disparaissent, une note dit « 2 réglages rétablis. », et ce qui attendait (au redémarrage, à la prochaine session) oublie ces réglages.
+- Un bloc fermé ne change pas : son titre et sa valeur, rien d'autre.
+
+### D'où vient l'écart
+
+- La donnée : `origine` sur une ligne de réglage (interrupteur, choix, segmenté, compteur, curseur, texte). Absente, la valeur de l'exemple EST l'origine ; présente, l'exemple s'en écarte. Deux exemples dès l'ouverture de Conversations, bloc « Historique » : l'ordre des conversations par nom, les conversations éphémères allumées. Ni l'une ni l'autre ne touche à l'archivage : la valeur du bloc fermé (« Sans archivage automatique ») reste vraie après la remise — un premier exemple (archivage allumé, délai à 30 jours) l'aurait démentie à l'écran.
+- Un réglage jamais touché porte la valeur de la donnée ; touché, sa clé d'état ; l'écart compare l'un ou l'autre à l'origine.
+- Hermes, écrit à la main : seuls les trois réglages de « Paramètres experts » ont une origine connue, que la page déclare. Ce qui n'a pas d'origine connue ne se dessine pas : le reste d'Hermes suivra au report, quand il sera refait depuis les données du moteur.
+- Portée : 96 réglages des sept entrées dessinées depuis leurs données (Skills 15, Conversations 31, Modes 31, Appearance 9, General 7, Data & Privacy 1, System 2), plus les 3 experts. Les commandes, les portes et les ajouts de liste ne sont pas des réglages. Les zones de texte de plusieurs lignes deviennent pilotées par l'état : elles se rétablissent comme les autres.
+
+### Mesuré sur la maquette servie (builds `s_flT16PKSZ4nSpu86_Ru` puis `jNQf8mQlL0teBWmMwV-BN`, révisions `8485fbb` puis `149571e`, gestes réels)
+
+1440 × 900 — à l'ouverture des neuf onglets, la ligne du bas n'existe que dans Conversations (« 2 réglages modifiés · Rétablir »). « Historique » ouvert : deux points (5 × 5 px, à 537 px ; les noms à 545), le centre du point au centre de la première ligne du nom, les quatre noms alignés, lignes de 44 px, points de suite conservés, débord 0. Un vrai clic sur le compte : la liste (« ‹ Conversations », « Réglages modifiés », « 2 résultats », deux lignes), le clavier sur le premier résultat ; un résultat choisi : le bloc ouvert, la ligne en vue, surlignée, le clavier dessus (les minuteurs de l'onglet caché du harnais sont ralentis : lu à 1,7 s) ; Échap et « ‹ » referment, le clavier revient au compte ; la flèche du haut depuis le premier résultat aussi. « Rétablir » : la question seule sur sa ligne ; « Annuler » ne touche à rien ; l'accord remet « Récents » et l'interrupteur éteint, note « 2 réglages rétablis. ». Un interrupteur éteint (« Bouton web ») : la ligne passe à trois et sa liste les nomme ; un autre onglet ferme la liste ; au retour l'écart est gardé, la remise dit « 3 réglages rétablis. ». Une zone de texte saisie (« Consigne du mode », trouvée par la loupe) porte le point ; rétablie, elle revient vide. Hermes : « Paramètres experts » n'a plus que « Enregistrer » ; la flèche du curseur fait 0,8 — point sur « Température », « 1 réglage modifié · Rétablir » ; « Enregistrer » ajoute « En attente — 1 réglage appliqué à la prochaine session » ; « ‹ Model » garde les deux ; la remise depuis la racine efface l'un et l'autre. Clavier : après le lien, le clavier est sur « Annuler » ; Entrée referme et le rend au lien ; Entrée sur le lien rouvre la question, Tab va au geste, Entrée rétablit.
+
+375 × 812 — la ligne du bas tient sur une ligne ; « Ordre des conversations » (76 px, la commande dessous) porte son point au centre de la première ligne de son nom ; aucun nom coupé, débord 0 ; la liste et la question tiennent sans débord.
+
+Contrastes (pixels des captures) : le point sur la teinte du bloc ouvert — clair 3,46:1, sombre 4,05:1 ; le lien du compte — clair 5,74, sombre 6,02.
+
+### Corrigé pendant la mesure (316)
+
+- À 375 px, le point au centre de la ligne tombait entre le nom et la commande passée dessous : il se cale sur la première ligne du nom (le nom et sa marque dans une même boîte), et passe de 6 à 5 px pour tenir à 3 px du nom.
+- La question « Rétablir » laissait le clavier nulle part : elle le prend (« Annuler » d'abord) et le rend en refermant.
+
+### Repéré au passage (hors lot)
+
+- Quand la liste est ouverte, le compte paraît deux fois : « 2 résultats » en tête de liste, « 2 réglages modifiés » dans la ligne du bas. À juger à l'écran.
+- En écran étroit, les titres des blocs fermés se coupent (« Barre d'en… », « Modèles et pro… ») : antérieur au lot.
+- Après l'accord, le clavier revient au corps : la ligne qui le portait a disparu.
+
+### Reste
+
+- Suite du §38 : les états d'exception (« Aucune voix disponible sur ce système », « Dossier introuvable »).
+- Au report : le reste d'Hermes (écrit à la main) ; dans l'application réelle, l'écart ne se montrera que pour les réglages dont l'origine est connue — ceux de l'application le sont (leur registre porte leur défaut), ceux du moteur restent à vérifier.
