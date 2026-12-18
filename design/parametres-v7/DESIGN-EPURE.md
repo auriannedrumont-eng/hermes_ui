@@ -2240,3 +2240,40 @@ Délai d'archivage → Archive after · Récents → Recent · Objectifs et rapp
 
 - Sur un « go » à part : le panneau réel (`src/components/settings/`, 36 fichiers, ≈ 670 textes), le registre `src/lib/settings.ts` (≈ 65), les messages du service (≈ 17), les 30 renvois « Paramètres → … », les 15 assertions de tests ; puis le report des libellés renommés de la maquette vers l'application.
 - La suite du §38 : les états d'exception.
+
+## 42. Les Paramètres de l'application en anglais (18/12, 324)
+
+« Go pour l'app » après la maquette (§41) : même mécanisme (remplacement sur place, anglais seul), mêmes mots (lexique : `docs/LEXIQUE-PARAMETRES-EN.md`). Quatre groupes de fichiers traduits en parallèle, puis une relecture croisée des quatre comptes rendus avant l'enregistrement.
+
+### Ce qui est traduit
+
+- Le volet réel : 36 fichiers de `src/components/settings/` (environ 690 textes) — rail, General, Models, Chat modes, Tools & extensions, Hermes, Profiles, System, Storage, pages Skills et Providers, carte moteur, fil de mise à jour, mémoire, santé.
+- Huit fichiers voisins dont les textes s'affichent dans le volet : `lib/modes.ts` (champs affichés seulement), `lib/profiles.ts`, `shared/model-choice-list.tsx`, `use-skills`, `use-providers`, `use-webchat`, `use-comptes`.
+- Le registre `src/lib/settings.ts` (27 noms, 27 descriptions, 4 catégories), les 25 messages de `handlers/settings-system.ts`, 27 renvois « Settings → … » dans 14 fichiers du chat et du service (seul le morceau qui nomme les Paramètres).
+- Rail : Settings · General (ex « Interface ») · Models · Chat modes · Skills · Providers · Tools & extensions · Hermes · Profiles · System · Storage ; aria-label « Settings sections » ; bouton ⚙ « Open Settings ».
+
+### Frontières tenues
+
+- Restent en français : les commentaires ; les clés de données comparées par le code (« Toutes », marqueurs de journal de fil-live, préfixe « répond » du manifeste) ; les 11 consignes système de `lib/modes.ts` (instructions au modèle) ; le contenu (prompts enregistrés dans la bibliothèque, textes des skills) ; le reste de l'application (chat, barre latérale, projets).
+- Effet visible assumé : les noms et descriptions des modes (Compare, Debate, Council…) et des voix (Skeptic, Pragmatist, Innovator, Judge, Chair) viennent de `lib/modes.ts`, source commune au volet et au sélecteur de mode du chat ; la liste de choix de modèle partagée dit « Main model ».
+- Le renvoi de `hermes-section` cite « Compacter », libellé actuel de la jauge du chat, pour ne pas nommer à l'écran un bouton inexistant ; à reprendre quand le chat passe en anglais.
+
+### Relevé sur le rendu servi (1440 × 900, build `7N17sz2Vhfze3FBQHFymu`, révision `3c74396`, gestes réels)
+
+- Bouton ⚙ : « Open Settings » / « Settings ». Rail : les dix entrées en anglais, pied « service v1.3.0 ».
+- General, Models, Chat modes, Tools & extensions, Profiles, System, Storage : aucun texte français ; Chat modes porte 5 036 caractères lus (cartes General, Chat, Plan…), System montre la carte moteur réelle (« Application · Up to date · Check now », « Hermes · Update available · Update Hermes · Check again », « History · 29 steps »).
+- Hermes : les libellés sont anglais ; les six lignes françaises restantes sont les descriptions des prompts enregistrés (contenu de `prompts.ts` du service), pas de l'interface.
+- Pages Skills (« Back · Skills · Create a skill · Updates · Maintenance · Sources · Advanced · 53 shown · 53 installed · Upload · SHOW · All 53… ») et Providers (« 8 shown · 69 in total », tuiles « 2 keys · 13 models », « Automation browser · Stopped », « Connection needed ») : aucun texte français hors contenu.
+- 375 × 812 : rail en ligne défilante, débord 0, aucun libellé coupé (les deux seules boîtes hors champ sont le titre et le bouton « Close » masqués aux yeux, lus par les lecteurs d'écran). Erreurs console : 0.
+- Relecture croisée après les quatre groupes : « Steps in the conversation » / « Models in the steps » (le registre disait « Flow »), « Folder for first conversations » (deux formes), « Who's working » (le registre citait encore « qui travaille »), « Couldn't check for updates » (toasts ; la pastille courte reste « Check failed »), « Try again », « (8 s) », « Checks responding: N/4 », « in the chat ».
+
+### Repéré au passage
+
+- Les scripts de test et de QA lisaient les libellés français par leur nom (test-fil-live, test-pool-flow, prompts.test, qa-*) : recalés au commit qui suit, jamais contre la pile vivante.
+- L'inventaire (accents + mots-outils) laisse passer un mot seul sans accent : ici encore, seule la lecture du DOM servi fait foi (un scan mot-à-mot insensible à la casse sur les littéraux a été passé sur les 56 fichiers).
+- Un select étroit coupe « Chat — Plain conversatio… » (Chat modes, General) : largeur fixe du sélecteur, déjà étroite en français ; à élargir au lot design.
+
+### Reste
+
+- Le reste de l'application (chat, barre latérale, projets) : en anglais sur une décision à part.
+- Le report de la maquette dans l'application (libellés renommés à aligner) et la suite du §38 (états d'exception).
