@@ -2206,3 +2206,37 @@ Contrastes (pixels des captures) : le point sur la teinte du bloc ouvert — cla
 
 - Suite du §38 : les états d'exception (« Aucune voix disponible sur ce système », « Dossier introuvable »).
 - Au report : le reste d'Hermes (écrit à la main) ; dans l'application réelle, l'écart ne se montrera que pour les réglages dont l'origine est connue — ceux de l'application le sont (leur registre porte leur défaut), ceux du moteur restent à vérifier.
+
+## 41. La maquette des Paramètres en anglais (18/12, 320 à 322)
+
+Décision de l'utilisatrice : toute l'interface des Paramètres en anglais, termes d'Hermes gardés, anglais courant plus jargon IA là où il faut. Mécanisme A : remplacement sur place, anglais seul, ni dictionnaire ni bouton de langue. La maquette d'abord ; le panneau réel, le registre, les messages du service, les renvois hors Paramètres et les tests attendent un « go » à part.
+
+### Ce qui est traduit
+
+- 10 fichiers de l'aperçu (781 lignes changées, environ 800 textes) : rail et familles (Settings, Upload, Application), section Hermes écrite à la main (plis, écrans, ancres intactes), entrées Skills et Providers, recherche d'un réglage, écart à l'origine.
+- Noms affichés de `page.tsx` strictement identiques à ceux de `recherche-hermes.ts` (49 noms, 5 titres d'écran) ; `selon` suit son interrupteur ; aucune ancre, aucun id d'écran, aucun slug, aucun nom de modèle ne change.
+- Quatre retouches de forme, minimales : pluriel anglais dans `accordes()`, compte de la grille Providers, note du volet, `depuis()` ; nombres à l'anglaise (locale en-US, 0.30 au lieu de 0,30).
+- Les clés de données internes restent en français (« À toi » ×6, « Sans catégorie » ×3) : jamais affichées.
+
+### Les noms à confirmer (lexique : `docs/LEXIQUE-PARAMETRES-EN.md`)
+
+Délai d'archivage → Archive after · Récents → Recent · Objectifs et rappels → Goals & reminders · Navigateur de pilotage → Automation browser · Sujet d'un skill → Topic · Étapes du moteur → Engine steps · Apprentissage automatique → Automatic learning · Code du soir → Evening code. Règle : un concept, un mot, partout ; sources : l'application anglaise du Hermes d'origine (`apps/desktop/src/i18n/en.ts`) et la maquette v7.
+
+### Relevé sur le rendu servi (1440 × 900, build `mhrv_HLH4wGr0sNz1XxMI`, révision `d200b22`)
+
+- Couverture (recette couverture.py sur le rendu) : 251 cibles, 241 ancres relues conformes, 0 ancre absente, 0 porte absente ; 4 lignes dont le texte rendu porte un mot en plus (3 jeux de réglages suivis de leur bouton Apply, veille-depots suivi de « update ») ; 6 cibles sans ancre (portes et liens, structure inchangée).
+- Recherche : « temp » → « Search 1 result », « Temperature Hermes · Model · Advanced parameters » ; clic réel → pli ouvert, ligne surlignée ; Échap → vue fermée, champ vidé ; « zz » → Nothing matches "zz" avec Clear.
+- Écart : au repos « 2 settings changed · Restore » à Conversations (rien ailleurs), points 5 × 5 px sur la première ligne des noms, liste « Changed settings » (2 résultats, puis 3 avec Web button), question « Restore 2 settings? » avec Cancel et Restore, « 2 settings restored. » ; Hermes : « Advanced parameters », curseur à 0.8, « 1 setting changed · Restore Pending — 1 setting applied in the next session », remise « 1 setting restored. ».
+- 375 × 812 : débord 0, aucun nom coupé (etroit_noms_coupes vide), liste et question « Restore 2 settings? Cancel Restore » sans débord. Thème clair et sombre : contrastes inchangés (point 2.26 clair / 1.72 sombre, lien 5.74 / 6.02). Erreurs console : 0.
+- Reliquats relevés à l'écran, corrigés dans le lot : « Aucun » (tuile Modèles locaux) → None, renvoi « Add-ons » → « Upload › Providers › Service keys » (321) ; « add-on missing » → « missing add-on » (322). Relevé final sur la révision d200b22 : note « "Image generation" — missing add-on: Upload › Providers › Service keys. », 0 erreur.
+
+### Repéré au passage
+
+- L'inventaire automatique (accents + mots-outils) laisse échapper un mot seul sans accent (« Aucun ») : la porte « zéro texte français » se juge sur le DOM servi, pas sur le seul script.
+- Les recettes de la skill (harnais, couverture, ecarts, épreuve, index) lisent les libellés par leur nom : recalées dans le même lot (Search settings, Settings sections, Restore, Cancel, Save, Clear, Nothing matches, mode instructions) ; épreuve bun 26 sur 26, index 251 cibles (57 Hermes).
+- Le registre des textes d'écran : `docs/LEXIQUE-PARAMETRES-EN.md` ; règles d'écriture anglaise et procédure : skill hermes-web, `references/interface-en-anglais.md`.
+
+### Reste
+
+- Sur un « go » à part : le panneau réel (`src/components/settings/`, 36 fichiers, ≈ 670 textes), le registre `src/lib/settings.ts` (≈ 65), les messages du service (≈ 17), les 30 renvois « Paramètres → … », les 15 assertions de tests ; puis le report des libellés renommés de la maquette vers l'application.
+- La suite du §38 : les états d'exception.
