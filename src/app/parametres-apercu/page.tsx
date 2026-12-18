@@ -65,6 +65,7 @@ import { ENTREES_AJOUTS } from "./donnees-ajouts";
 import { ENTREES_APPLICATION } from "./donnees-application";
 import { FicheSkill, GrilleSkills, cleEtatApercu, etatEcran, type EtatEcran } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
+import { ecranDeHermes } from "./ecrans-hermes";
 import { SKILLS_INSTALLES } from "./donnees-ajouts";
 import { CIBLES_HERMES, TITRES_ECRANS_HERMES } from "./recherche-hermes";
 import {
@@ -1239,6 +1240,13 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
   };
 }
 
+/** L'écran d'un id qui n'est pas l'un des cinq dessinés dans la page : un écran
+ *  d'Hermes à la main (ecrans-hermes.tsx), sinon Providers, une fiche ou les données.
+ *  Ici et pas dans le composant : un `??` dans `ecranRendu` grossirait ParametresApercu. */
+function ecranParDefaut(id: string, outils: OutilsEntree): EcranRendu {
+  return ecranDeHermes(id, outils) ?? ecranHorsHermes(id, outils);
+}
+
 type PropsEntree = { entree: EntreeDonnees; pli: string; surPli: (valeur: string) => void } & OutilsEntree;
 
 /** Une ligne est inerte quand l'interrupteur qu'elle nomme (`selon`) est éteint :
@@ -2143,7 +2151,7 @@ export default function ParametresApercu() {
         };
       }
       default:
-        return ecranHorsHermes(id, {
+        return ecranParDefaut(id, {
           etat,
           porteVers,
           vers,

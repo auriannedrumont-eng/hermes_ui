@@ -26,6 +26,7 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   auxiliaires: "Auxiliary models",
   delegues: "Subagents",
   repli: "Fallback models",
+  personnalite: "Personality & style",
 };
 
 export const CIBLES_HERMES: CibleHermes[] = [
@@ -58,6 +59,7 @@ export const CIBLES_HERMES: CibleHermes[] = [
   // ── Instructions ──────────────────────────────────────────────────────
   { nom: "Custom instructions", pli: "instructions", ancre: "h-instructions-texte" },
   { nom: "Personality & style", pli: "instructions", ancre: "h-instructions-personnalite-et-ton" },
+  { nom: "SOUL.md", pli: "instructions", ecran: "personnalite", ancre: "h-personnalite-texte" },
   { nom: "Project instructions", pli: "instructions", ancre: "h-instructions-regles-du-dossier" },
 
   // ── Memory & context ──────────────────────────────────────────────────
