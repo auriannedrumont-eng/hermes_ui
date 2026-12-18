@@ -284,9 +284,11 @@ type LigneProps = {
   modifie?: boolean;
 };
 
-/** Le point d'un réglage modifié : dans la marge de la ligne (8 px), sans toucher au nom. */
+/** Le point d'un réglage modifié : dans la marge de la ligne (8 px), à la hauteur de la PREMIÈRE
+ *  ligne du nom — en écran étroit la commande passe sous le nom, et le centre de la ligne
+ *  tomberait entre les deux (vu à 375 px : le point flottait à côté du menu). */
 const POINT_MODIFIE =
-  "pointer-events-none absolute top-1/2 left-0 size-1.5 -translate-y-1/2 rounded-full bg-foreground/50";
+  "pointer-events-none absolute top-[7.5px] -left-2 size-[5px] rounded-full bg-foreground/50";
 
 /** La marque d'un réglage modifié (§40) : un point gris dans la marge de la ligne (8 px), le
  *  nom ne bouge pas ; et le mot, pour qui ne voit pas le point. */
@@ -305,8 +307,12 @@ function MarqueModifie({ modifie }: { modifie: boolean }) {
 function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false, modifie = false }: LigneProps) {
   const corps = (
     <>
-      <span className={`min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal ${inerte ? "text-muted-foreground" : ""}`}>{nom}</span>
-      <MarqueModifie modifie={modifie} />
+      {/* Le nom et sa marque vivent dans une même boîte `relative` : le point se cale sur la
+          première ligne du nom ; les points de suite restent au nom (bloc interne). */}
+      <span className={`relative min-w-0 flex-1 max-sm:min-w-[45%] ${inerte ? "text-muted-foreground" : ""}`}>
+        <span className="block truncate max-sm:whitespace-normal">{nom}</span>
+        <MarqueModifie modifie={modifie} />
+      </span>
       {valeur !== undefined && (
         <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground">
           {valeur}

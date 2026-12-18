@@ -240,12 +240,32 @@ export function LigneEcart({
   surRetablir: () => void;
 }) {
   const [demande, setDemande] = useState(false);
+  const lien = useRef<HTMLButtonElement | null>(null);
+  const annuler = useRef<HTMLButtonElement | null>(null);
+  /** Le clavier à rendre après le rendu : la question le prend (« Annuler » d'abord — Entrée seul
+   *  ne rétablit rien) ; refermée, elle le rend à son lien. */
+  const rendre = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    rendre.current?.();
+    rendre.current = null;
+  }, [demande]);
+
+  function demander() {
+    rendre.current = () => annuler.current?.focus();
+    setDemande(true);
+  }
+
+  function annulerLaDemande() {
+    rendre.current = () => lien.current?.focus();
+    setDemande(false);
+  }
+
   if (nb === 0) return null;
   if (demande) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px]">
         <span className="text-muted-foreground">Rétablir {pluriel(nb, "réglage")} ?</span>
-        <Button variant="outline" size="sm" onClick={() => setDemande(false)}>
+        <Button ref={annuler} variant="outline" size="sm" onClick={annulerLaDemande}>
           Annuler
         </Button>
         <Button variant="outline" size="sm" onClick={surRetablir}>
@@ -262,7 +282,7 @@ export function LigneEcart({
       <span aria-hidden="true" className="text-muted-foreground/50">
         ·
       </span>
-      <button type="button" onClick={() => setDemande(true)} className={LIEN}>
+      <button ref={lien} type="button" onClick={demander} className={LIEN}>
         Rétablir
       </button>
     </div>
