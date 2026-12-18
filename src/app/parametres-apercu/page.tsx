@@ -10,7 +10,9 @@
 // marque par une teinte pâle de la marque ; un écran ouvert remplace la liste,
 // « ‹ Model » ou Échap revient. L'effet d'un réglage
 // (au redémarrage…) ne s'écrit pas sur sa ligne : il se dit en bas du volet
-// quand un réglage attend.
+// quand un réglage attend. Un réglage qui s'écarte de sa valeur d'origine porte un
+// point gris dans la marge de sa ligne ; la ligne du bas dit l'écart, ouvre leur liste
+// et les rétablit (ecarts-origine.tsx, DESIGN-EPURE §40).
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -78,6 +80,18 @@ import {
   type Origine,
   type PileEcrans,
 } from "./recherche-reglages";
+import {
+  LigneEcart,
+  ancresModifiees,
+  cleEcart,
+  ecartsDeLaPortee,
+  estModifiee,
+  phraseRetablis,
+  regleursDesEntrees,
+  remettreOrigine,
+  useListeEcarts,
+  vueListe,
+} from "./ecarts-origine";
 import type {
   BoutonPied,
   EffetAttente,
@@ -119,6 +133,22 @@ const EFFETS = {
   session: "à la prochaine session",
 } as const;
 type Effet = keyof typeof EFFETS;
+type Attente = Partial<Record<Effet, string[]>>;
+
+/** Un réglage attend : son effet se dit en bas du volet, jamais sur sa ligne. */
+function avecMarque(attente: Attente, effet: Effet, id: string): Attente {
+  return { ...attente, [effet]: [...new Set([...(attente[effet] ?? []), id])] };
+}
+
+/** Des réglages reprennent leur valeur d'origine : l'attente les oublie. */
+function sansCles(attente: Attente, cles: string[]): Attente {
+  return Object.fromEntries(
+    (Object.keys(EFFETS) as Effet[]).map((effet) => [
+      effet,
+      (attente[effet] ?? []).filter((id) => !cles.includes(id)),
+    ])
+  );
+}
 const ECRANS_A_DESSINER: Record<string, string> = {
   personnalite: "Personnalité et ton",
   regles: "Règles et blocs",
@@ -173,6 +203,8 @@ const CIBLES: Cible[] = [
   ...ciblesHermes(CIBLES_HERMES, { plis: TITRE_DU_PLI, ecrans: TITRES_ECRANS_HERMES }),
   ...ciblesDesEntrees(ENTREES),
 ];
+/** Les réglages des entrées, à leur clé d'état : l'écart à la valeur d'origine se lit ici (§40). */
+const REGLEURS = regleursDesEntrees(ENTREES);
 
 const nombre = (n: number) => n.toLocaleString("fr-FR");
 
@@ -247,14 +279,34 @@ type LigneProps = {
   ancre?: string;
   /** Inerte : le nom passe en gris, la commande est désactivée (`selon`). */
   inerte?: boolean;
+  /** Modifié : la valeur n'est pas celle d'origine — un point gris dans la marge,
+   *  le nom ne bouge pas (DESIGN-EPURE §40). */
+  modifie?: boolean;
 };
+
+/** Le point d'un réglage modifié : dans la marge de la ligne (8 px), sans toucher au nom. */
+const POINT_MODIFIE =
+  "pointer-events-none absolute top-1/2 left-0 size-1.5 -translate-y-1/2 rounded-full bg-foreground/50";
+
+/** La marque d'un réglage modifié (§40) : un point gris dans la marge de la ligne (8 px), le
+ *  nom ne bouge pas ; et le mot, pour qui ne voit pas le point. */
+function MarqueModifie({ modifie }: { modifie: boolean }) {
+  if (!modifie) return null;
+  return (
+    <>
+      <span aria-hidden="true" className={POINT_MODIFIE} />
+      <span className="sr-only"> — modifié</span>
+    </>
+  );
+}
 
 /** Une ligne de réglage : un nom, et UNE chose à droite — une valeur, une
  *  commande ou une flèche. */
-function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false }: LigneProps) {
+function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false, modifie = false }: LigneProps) {
   const corps = (
     <>
       <span className={`min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal ${inerte ? "text-muted-foreground" : ""}`}>{nom}</span>
+      <MarqueModifie modifie={modifie} />
       {valeur !== undefined && (
         <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground">
           {valeur}
@@ -619,6 +671,7 @@ function LigneReglage({
 }: { ligne: LigneEcran; inerte?: boolean } & OutilsLigne) {
   const { cle, etat } = outils;
   const ancre = ancreLigne(cle);
+  const modifie = estModifiee(ligne, etat.lire(cle));
   switch (ligne.kind) {
     case "valeur":
       return <Ligne ancre={ancre} nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />;
@@ -628,6 +681,7 @@ function LigneReglage({
           ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
+          modifie={modifie}
           commande={
             <Switch
               checked={lue(etat, cle, ligne.valeur)}
@@ -644,6 +698,7 @@ function LigneReglage({
           ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
+          modifie={modifie}
           commande={
             <Choix
               valeur={lue(etat, cle, ligne.valeur)}
@@ -662,6 +717,7 @@ function LigneReglage({
           ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
+          modifie={modifie}
           commande={
             <ToggleGroup
               type="single"
@@ -687,6 +743,7 @@ function LigneReglage({
           ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
+          modifie={modifie}
           commande={
             <Compteur
               valeur={lue(etat, cle, ligne.valeur)}
@@ -707,6 +764,7 @@ function LigneReglage({
           ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
+          modifie={modifie}
           commande={
             <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
               <Slider
@@ -734,10 +792,12 @@ function LigneReglage({
             ancre={ancre}
             nom={ligne.nom}
             inerte={inerte}
+            modifie={modifie}
             commande={
               <Textarea
                 rows={ligne.lignes}
-                defaultValue={ligne.valeur}
+                value={lue(etat, cle, ligne.valeur)}
+                onChange={(e) => surChangement(outils, ligne, e.target.value)}
                 placeholder={ligne.placement}
                 aria-label={ligne.nom}
                 disabled={inerte}
@@ -752,6 +812,7 @@ function LigneReglage({
           ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
+          modifie={modifie}
           commande={
             <Input
               type={ligne.masque ? "password" : "text"}
@@ -1518,13 +1579,23 @@ function PiedApercu({
   );
 }
 
-/** Ce qui attend et les renvois se disent ici, jamais sur une ligne. */
-function NotesVolet({ attente, note }: { attente: Partial<Record<Effet, string[]>>; note: string | null }) {
+/** Ce qui attend et les renvois se disent ici, jamais sur une ligne ; l'écart à la valeur
+ *  d'origine aussi (`avant`, §40), avant ce qui attend. */
+function NotesVolet({
+  attente,
+  note,
+  avant,
+}: {
+  attente: Partial<Record<Effet, string[]>>;
+  note: string | null;
+  avant?: ReactNode;
+}) {
   const attenteAffichee = (Object.keys(EFFETS) as Effet[]).filter(
     (e) => (attente[e]?.length ?? 0) > 0
   );
   return (
     <div role="status" aria-live="polite" className="mt-6 space-y-1">
+      {avant}
       {attenteAffichee.map((effet) => {
         const n = attente[effet]?.length ?? 0;
         return (
@@ -1611,13 +1682,24 @@ export default function ParametresApercu() {
     setNote,
     effacerRecherche: recherche.effacer,
   });
+  // La liste des réglages modifiés (§40) : ouverte depuis la ligne du bas ; les trois
+  // réglages experts, écrits à la main, déclarent leur écart à la page.
+  const listeEcarts = useListeEcarts();
+  const expertsModifies = [
+    { ancre: "h-experts-temperature", modifie: temperature[0] !== EXPERTS_PAR_DEFAUT.temperature },
+    { ancre: "h-experts-plafond-de-reponse", modifie: plafond !== EXPERTS_PAR_DEFAUT.plafond },
+    { ancre: "h-experts-graine", modifie: graine !== EXPERTS_PAR_DEFAUT.graine },
+  ];
+  const ecarts = ecartsDeLaPortee(
+    CIBLES,
+    ancresModifiees(REGLEURS, etat, expertsModifies),
+    entree,
+    ecran
+  );
 
   /** Un réglage attend : l'effet se dit en bas du volet, pas sur la ligne. */
   function marquer(effet: Effet, id: string) {
-    setAttente((a) => ({
-      ...a,
-      [effet]: [...new Set([...(a[effet] ?? []), id])],
-    }));
+    setAttente((a) => avecMarque(a, effet, id));
   }
 
   /** Une porte : la ligne ouvre son écran à la place de la liste. La note du bas
@@ -1663,6 +1745,7 @@ export default function ParametresApercu() {
   function choisirEntree(id: string) {
     setEntree(id);
     recherche.effacer();
+    listeEcarts.effacer();
     setPli("");
     setPile([]);
     setEcran(null);
@@ -1686,6 +1769,30 @@ export default function ParametresApercu() {
     setConfirmation(`Enregistré — appliqué ${EFFETS[effet]}.`);
   }
 
+  /** Les trois réglages experts, écrits à la main : leur origine est connue de la page. */
+  const expertsHorsDonnees = {
+    entree: HERMES.id,
+    remettre: () => {
+      setTemperature([EXPERTS_PAR_DEFAUT.temperature]);
+      setPlafond(EXPERTS_PAR_DEFAUT.plafond);
+      setGraine(EXPERTS_PAR_DEFAUT.graine);
+      setAttente((a) => sansCles(a, ["experts"]));
+    },
+  };
+
+  /** « Rétablir » : chaque réglage modifié de la portée reprend son origine ; l'attente les oublie. */
+  function retablir() {
+    const cles = remettreOrigine(ecarts, REGLEURS, etat, expertsHorsDonnees);
+    setAttente((a) => sansCles(a, cles));
+    setNote(phraseRetablis(ecarts.length));
+  }
+
+  /** Un réglage modifié choisi dans sa liste : le voyage de la recherche mène à sa ligne. */
+  function allerAuModifie(cible: Cible) {
+    listeEcarts.effacer();
+    voyage.allerA(cible);
+  }
+
   // Un écran ouvert prend le focus ; en revenant, il le rend à sa porte.
   useEffect(() => {
     if (ecran) boutonRetour.current?.focus();
@@ -1701,9 +1808,10 @@ export default function ParametresApercu() {
   // Échap remonte d'un cran, par le même chemin que le bouton « ‹ Retour ».
   // Un menu déroulant ouvert le garde pour lui : son événement est déjà pris
   // en charge.
-  // La recherche ouverte garde Échap pour elle : elle se referme la première.
+  // La recherche ouverte garde Échap pour elle : elle se referme la première ; la liste
+  // des réglages modifiés aussi (§40).
   useEffect(() => {
-    if (!ecran || recherche.vue) return;
+    if (!ecran || recherche.vue || listeEcarts.ouverte) return;
     const surTouche = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();
@@ -1711,7 +1819,7 @@ export default function ParametresApercu() {
     };
     window.addEventListener("keydown", surTouche);
     return () => window.removeEventListener("keydown", surTouche);
-  }, [ecran, recherche.vue]);
+  }, [ecran, recherche.vue, listeEcarts.ouverte]);
 
   useEffect(() => {
     if (verification === "repos") return;
@@ -1800,6 +1908,7 @@ export default function ParametresApercu() {
               <Ligne
                 ancre="h-experts-temperature"
                 nom="Température"
+                modifie={expertsModifies[0].modifie}
                 commande={
                   <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
                     <Slider
@@ -1822,6 +1931,7 @@ export default function ParametresApercu() {
               <Ligne
                 ancre="h-experts-plafond-de-reponse"
                 nom="Plafond de réponse"
+                modifie={expertsModifies[1].modifie}
                 commande={
                   <Compteur
                     valeur={plafond}
@@ -1836,6 +1946,7 @@ export default function ParametresApercu() {
               <Ligne
                 ancre="h-experts-graine"
                 nom="Graine"
+                modifie={expertsModifies[2].modifie}
                 commande={
                   <Input
                     aria-label="Graine"
@@ -1848,23 +1959,11 @@ export default function ParametresApercu() {
               />
             </Liste>
           ),
+          // Le retour à l'origine vit dans la ligne du bas du volet (§40) : une action, un seul endroit.
           pied: (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setTemperature([EXPERTS_PAR_DEFAUT.temperature]);
-                  setPlafond(EXPERTS_PAR_DEFAUT.plafond);
-                  setGraine(EXPERTS_PAR_DEFAUT.graine);
-                }}
-              >
-                Réinitialiser
-              </Button>
-              <Button variant="primary" size="sm" onClick={() => enregistrer("session", "experts")}>
-                Enregistrer
-              </Button>
-            </>
+            <Button variant="primary" size="sm" onClick={() => enregistrer("session", "experts")}>
+              Enregistrer
+            </Button>
           ),
         };
       case "auxiliaires":
@@ -2047,6 +2146,16 @@ export default function ParametresApercu() {
   }
 
   const ecranOuvert = ecran ? ecranRendu(ecran) : null;
+  const vue = vueListe({
+    recherche: { ...recherche, choisir: voyage.allerA },
+    modifies: {
+      ouverte: listeEcarts.ouverte,
+      resultats: ecarts,
+      fermer: listeEcarts.fermer,
+      choisir: allerAuModifie,
+    },
+    retour: libelleRetour(pile, origine, titreDeEntree(entree)),
+  });
   const pageLarge = pageLargePour(entree);
   const cadre = classesDuCadre(pageLarge);
   const ecranApercu = etatEcran(etat);
@@ -2064,26 +2173,19 @@ export default function ParametresApercu() {
           loupe={<LoupeRecherche mots={recherche.mots} surMots={recherche.ecrire} />}
         />
 
-        {/* L'entrée ouverte — ou l'écran ouvert, à la place de la liste ; la recherche d'un réglage
-            prend leur place le temps de ses mots */}
+        {/* L'entrée ouverte — ou l'écran ouvert, à la place de la liste ; la recherche d'un réglage,
+            puis la liste des réglages modifiés, prennent leur place le temps de leurs mots */}
         <div className={`min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px] ${cadre.marge}`}>
           {/* En écran étroit le rail n'a pas la place : la loupe passe au-dessus du menu des sections. */}
           <div className="mb-5 sm:hidden">
             <LoupeRecherche cadre mots={recherche.mots} surMots={recherche.ecrire} />
           </div>
-          {recherche.vue ? null : (
+          {vue ? null : (
             <SelecteurSections entree={entree} choisir={choisirEntree} />
           )}
-          {recherche.vue ? (
+          {vue ? (
             <div className="max-w-[760px]">
-              <ResultatsRecherche
-                mots={recherche.mots}
-                resultats={recherche.resultats}
-                retour={libelleRetour(pile, origine, titreDeEntree(entree))}
-                surRetour={recherche.fermer}
-                surEffacer={recherche.fermer}
-                surChoix={voyage.allerA}
-              />
+              <ResultatsRecherche {...vue} />
             </div>
           ) : ecranOuvert ? (
             <section aria-labelledby="titre-ecran">
@@ -2434,8 +2536,21 @@ export default function ParametresApercu() {
             </>
           )}
 
-          {/* Ce qui attend et les renvois se disent ici, jamais sur une ligne. */}
-          <NotesVolet attente={attente} note={note} />
+          {/* Ce qui attend et les renvois se disent ici, jamais sur une ligne — l'écart à la
+              valeur d'origine aussi : une ligne par portée et par compte, sa question ne survit
+              ni à une autre page ni à un réglage de plus. */}
+          <NotesVolet
+            attente={attente}
+            note={note}
+            avant={
+              <LigneEcart
+                key={cleEcart(entree, ecran, ecarts.length)}
+                nb={ecarts.length}
+                surListe={listeEcarts.ouvrir}
+                surRetablir={retablir}
+              />
+            }
+          />
 
           <PiedApercu
             avecEtats={pageLarge}

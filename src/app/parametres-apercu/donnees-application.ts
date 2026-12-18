@@ -20,6 +20,9 @@ const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
 // haute) ; les chiffres d'usage quittent le pli des réglages pour un écran, sur
 // une porte. Puis (305) : le dossier de travail en tête — c'est le contexte de tout le
 // reste — et neuf libellés obscurs renommés (DESIGN-EPURE §38).
+// L'écart à la valeur d'origine (§40) : deux exemples visibles dès l'ouverture, dans
+// « Historique » — l'ordre des conversations par nom, les conversations éphémères allumées.
+// Ni l'une ni l'autre ne touche à l'archivage : la valeur du bloc fermé reste vraie.
 export const CONVERSATIONS: EntreeDonnees = {
   id: "conversations",
   titre: "Conversations",
@@ -121,10 +124,10 @@ export const CONVERSATIONS: EntreeDonnees = {
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Ordre des conversations", valeur: "Récents", options: ["Récents", "Nom (A → Z)"] },
+            { kind: "choix", nom: "Ordre des conversations", valeur: "Nom (A → Z)", origine: "Récents", options: ["Récents", "Nom (A → Z)"] },
             { kind: "interrupteur", nom: "Archivage automatique", valeur: false },
             { kind: "choix", nom: "Délai d'archivage", valeur: "90 jours", options: ["30 jours", "90 jours", "1 an"], selon: "Archivage automatique" },
-            { kind: "interrupteur", nom: "Conversations éphémères par défaut", valeur: false },
+            { kind: "interrupteur", nom: "Conversations éphémères par défaut", valeur: true, origine: false },
           ],
         },
       ],

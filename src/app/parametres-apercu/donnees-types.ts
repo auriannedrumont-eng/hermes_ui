@@ -27,6 +27,10 @@ type BaseLigne = {
    *  sur la ligne. Un skill sans catégorie porte « Sans catégorie » — l'option du
    *  filtre qui les retrouve. */
   categorie?: string;
+  /** La valeur d'origine du réglage (DESIGN-EPURE §40) : absente, la valeur de l'exemple EST
+   *  l'origine ; présente, l'exemple s'en écarte — un point gris dans la marge de la ligne, et
+   *  la ligne du bas dit l'écart. « Rétablir » rend l'origine. */
+  origine?: string | number | boolean;
 };
 
 export type LigneDonnee =

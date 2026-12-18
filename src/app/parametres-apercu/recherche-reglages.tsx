@@ -40,7 +40,7 @@ export type Cible = {
   ancre?: string;
 };
 
-const cleDe = (...parts: (string | number)[]) => parts.join(":");
+export const cleDe = (...parts: (string | number)[]) => parts.join(":");
 
 /** L'ancre d'un pli : son déclencheur. */
 export const ancrePli = (entree: string, pli: string) => `pli-${entree}:${pli}`;
@@ -420,14 +420,16 @@ const FILET_LIGNE =
   "relative -mx-2 px-2 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
 const CORPS_LIGNE = "flex min-h-11 flex-wrap items-center gap-3 py-1.5 text-sm";
 
+const versLoupe = () => champLoupeVisible()?.focus();
+
 /** Dans la liste des résultats, les flèches parcourent ; depuis le premier, la flèche du
- *  haut rend la main au champ. */
-function toucheResultat(e: ToucheReact<HTMLButtonElement>) {
+ *  haut rend la main au champ — ou à la porte d'une liste imposée (`surHaut`). */
+function toucheResultat(e: ToucheReact<HTMLButtonElement>, surHaut: () => void) {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
   e.preventDefault();
   const rang = Number(e.currentTarget.id.slice("resultat-".length));
   if (e.key === "ArrowUp" && rang === 0) {
-    champLoupeVisible()?.focus();
+    surHaut();
     return;
   }
   const voisin = rang + (e.key === "ArrowDown" ? 1 : -1);
@@ -439,21 +441,27 @@ const BOUTON_RETOUR =
 
 /** Les résultats, à la place de la page : le retour en haut, le titre et le compte, puis
  *  une ligne par réglage — son nom, et en gris l'endroit où il vit. Le vide dit ce qui
- *  a été cherché et propose d'effacer. */
+ *  a été cherché et propose d'effacer. Une liste imposée (les réglages modifiés, §40)
+ *  donne son `titre` et sa porte de remontée `surHaut` : elle n'a jamais de vide. */
 export function ResultatsRecherche({
+  titre = "Recherche",
   mots,
   resultats,
   retour,
   surRetour,
   surEffacer,
   surChoix,
+  surHaut = versLoupe,
 }: {
+  titre?: string;
   mots: string;
   resultats: Cible[];
   retour: string;
   surRetour: () => void;
   surEffacer: () => void;
   surChoix: (cible: Cible) => void;
+  /** La flèche du haut depuis le premier résultat : par défaut, le champ de la loupe. */
+  surHaut?: () => void;
 }) {
   return (
     <section aria-labelledby="titre-recherche">
@@ -463,7 +471,7 @@ export function ResultatsRecherche({
       </button>
       <div className="flex items-baseline justify-between gap-x-6">
         <h1 id="titre-recherche" className="text-[19px] font-bold tracking-tight">
-          Recherche
+          {titre}
         </h1>
         {resultats.length > 0 && (
           <p role="status" className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
@@ -494,7 +502,7 @@ export function ResultatsRecherche({
                 id={`resultat-${indice}`}
                 data-ancre={cible.ancre}
                 onClick={() => surChoix(cible)}
-                onKeyDown={toucheResultat}
+                onKeyDown={(e) => toucheResultat(e, surHaut)}
                 className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50`}
               >
                 <span className="min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal">
