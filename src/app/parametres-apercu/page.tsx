@@ -433,13 +433,18 @@ function Pli({
         id={ancre}
         className="min-h-11 items-center gap-3 py-1.5 text-sm font-medium duration-700 hover:no-underline [&>svg]:translate-y-0"
       >
-        <span className="min-w-0 flex-1 truncate">{titre}</span>
-        <span
-          className={`min-w-0 max-w-[60%] shrink truncate font-normal max-sm:whitespace-normal max-sm:text-right ${
-            exception ? COULEUR_EXCEPTION[exception] : "text-muted-foreground"
-          }`}
-        >
-          {valeur}
+        {/* Titre et valeur dans une seule boîte : en écran étroit, une valeur qui n'a pas la place
+            passe sous le titre, alignée à droite — le titre s'écrit en entier (318) ; une valeur
+            courte reste à son côté. En grand écran, rien ne change. */}
+        <span className="flex min-w-0 flex-1 items-center gap-x-3 max-sm:flex-wrap">
+          <span className="min-w-0 flex-1 truncate max-sm:basis-auto">{titre}</span>
+          <span
+            className={`min-w-0 max-w-[60%] shrink truncate font-normal max-sm:ml-auto max-sm:max-w-none max-sm:shrink-0 max-sm:text-right ${
+              exception ? COULEUR_EXCEPTION[exception] : "text-muted-foreground"
+            }`}
+          >
+            {valeur}
+          </span>
         </span>
       </AccordionTrigger>
       <AccordionContent className="pb-3 ps-3 [&>*:first-child]:mt-0">
