@@ -399,7 +399,7 @@ function etatFournisseur(objet: FournisseurDonnees, etat: EtatPartage): EtatVu {
 }
 
 function etatModelesLocaux(etat: EtatPartage): EtatVu {
-  if (lueChaine(etat, K.moteurLocal, "absent") !== "installe") return { mots: "Aucun", connecte: false };
+  if (lueChaine(etat, K.moteurLocal, "absent") !== "installe") return { mots: "None", connecte: false };
   const telecharges = MODELES_LOCAUX.filter((nom) => lueVrai(etat, K.modeleTelecharge(nom)));
   return telecharges.length === 0
     ? { mots: "Engine installed", connecte: false }

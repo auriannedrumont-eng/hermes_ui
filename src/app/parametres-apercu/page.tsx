@@ -2384,7 +2384,7 @@ export default function ParametresApercu() {
     ancre="h-capabilities-generation-d-images"
     nom="Image generation"
     valeur="Missing key"
-    renvoi={vers("Image generation", "Add-ons › Providers › Service keys")}
+    renvoi={vers("Image generation", "Upload › Providers › Service keys")}
   />
   <Ligne
     ancre="h-capabilities-navigateur"
