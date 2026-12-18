@@ -24,8 +24,8 @@ try {
   await page.waitForTimeout(2500);
 
   // (1) Point orange sur l'engrenage, volet FERMÉ (page de chat seule).
-  const gear = page.locator('button[aria-label*="paramètres"i]').first();
-  const dot = page.locator('button[aria-label*="paramètres"i] i.bg-warning');
+  const gear = page.locator('button[aria-label*="Settings"i]').first();
+  const dot = page.locator('button[aria-label*="Settings"i] i.bg-warning');
   ok("engrenage présent (page chat)", await gear.count() > 0);
   ok(
     "mise à jour disponible → point orange SUR L'ENGRENAGE (volet fermé)",
@@ -40,7 +40,7 @@ try {
   // (3) Ouvrir le volet : badge sur l'onglet Système.
   await gear.click();
   await page.waitForTimeout(900);
-  const sysRow = page.locator('button:has-text("Système")').first();
+  const sysRow = page.locator('button:has-text("System")').first();
   const badge = sysRow.locator("i.bg-warning");
   ok(
     "badge orange sur l'onglet Système",
@@ -54,9 +54,9 @@ try {
   const body = await page.locator("body").innerText();
   ok(
     "carte : « Une nouvelle version de Hermes est prête »",
-    body.includes("Une nouvelle version de Hermes est prête"),
+    body.includes("A new version is ready"),
   );
-  const majBtn = page.locator('button:has-text("Mettre à jour")');
+  const majBtn = page.locator('button:has-text("Update")');
   ok(
     "bouton « Mettre à jour » actif",
     (await majBtn.count()) > 0,

@@ -43,19 +43,19 @@ GW=$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 http://localhost:81/ 2>
 $AB open http://localhost:81/
 sleep 8
 $AB screenshot /tmp/p1-accueil.png
-$AB snapshot -c 2>&1 | grep -iE "paramètres|démo|moteur|hors ligne" | head -4
+$AB snapshot -c 2>&1 | grep -iE "Settings|démo|moteur|hors ligne" | head -4
 
 echo "════ 3. parametres ════"
-$AB find label "Ouvrir les paramètres" click && echo "[OK] panneau ouvert"
+$AB find label "Open Settings" click && echo "[OK] panneau ouvert"
 sleep 1.5
-$AB find role button click --name "Fournisseurs" && echo "[OK] section fournisseurs"
+$AB find role button click --name "Providers" && echo "[OK] section fournisseurs"
 sleep 1.5
 $AB screenshot /tmp/p2-fournisseurs.png
 
 echo "════ 4. ajout z.ai ════"
 $AB find role button click --name "Ajouter un fournisseur" && echo "[OK] bloc ajout ouvert"
 sleep 1
-$AB find label "Nom ou adresse du fournisseur" fill "z.ai" && echo "[OK] nom rempli"
+$AB find label "Name or address" fill "z.ai" && echo "[OK] nom rempli"
 $AB press Enter
 sleep 2
 $AB screenshot /tmp/p3-zai.png
@@ -64,14 +64,14 @@ $AB snapshot -c 2>&1 | grep -iE "z.ai|clé|ajouter" | head -6
 echo "════ 5. ajout cle JWT factice ════"
 $AB find role button click --name "Ajouter une clé" && echo "[OK] bloc cle ouvert"
 sleep 1
-$AB find label "Étiquette de la clé" fill "Test navigateur" && echo "[OK] etiquette"
-$AB find label "Valeur de la clé" fill "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhdXJpYW5uZS1icm93c2VyIn0.c2lnbmF0dXJlLWZhdXNlZQ" && echo "[OK] cle remplie"
+$AB find label "Key label" fill "Test navigateur" && echo "[OK] etiquette"
+$AB find label "Key value" fill "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhdXJpYW5uZS1icm93c2VyIn0.c2lnbmF0dXJlLWZhdXNlZQ" && echo "[OK] cle remplie"
 $AB press Enter
 sleep 2
 $AB screenshot /tmp/p4-cle.png
 
 echo "════ 6. test de la cle (reseau reel) ════"
-$AB find role button click --name "Tester" && echo "[OK] test lance"
+$AB find role button click --name "Test" && echo "[OK] test lance"
 sleep 10
 $AB screenshot /tmp/p5-resultat.png
 echo "--- texte visible apres test ---"

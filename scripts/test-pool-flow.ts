@@ -400,8 +400,8 @@ async function verifierRepliCataloguePuisSdk(convId1: string): Promise<void> {
       // [HERMES_OFFLINE] et oriente vers Paramètres → Système — l'ancien
       // message « Fournisseurs & clés » n'existe plus.
       check(
-        "sans SDK ni clé : erreur unique [HERMES_OFFLINE] vers Paramètres → Système",
-        /HERMES_OFFLINE/.test(String(done.error)) && /Paramètres → Système/.test(String(done.error)),
+        "sans SDK ni clé : erreur unique [HERMES_OFFLINE] vers Settings → System",
+        /HERMES_OFFLINE/.test(String(done.error)) && /Settings → System/.test(String(done.error)),
         String(done.error).slice(0, 140),
       );
     }

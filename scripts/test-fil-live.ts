@@ -64,16 +64,16 @@ const NON_APPLIQUEE_PS1 = "[07:41:30] ATTENTION - nouvelle version disponible ma
 check("régression : « non appliquée » traduite (sh, avec accents)", T(NON_APPLIQUEE_SH).classe === "ko" && !T(NON_APPLIQUEE_SH).texte.startsWith("ATTENTION"), JSON.stringify(T(NON_APPLIQUEE_SH)));
 check("régression : « non appliquée » traduite (ps1, sans accents)", T(NON_APPLIQUEE_PS1).classe === "ko" && !T(NON_APPLIQUEE_PS1).texte.startsWith("ATTENTION"), JSON.stringify(T(NON_APPLIQUEE_PS1)));
 // Le ps1 écrit « ATTENTION - build de production echoue » (sans accents).
-check("régression : « build échoué » traduit (ps1, mode développement)", T("[07:41:40] ATTENTION - build de production echoue — l'interface demarrera en mode developpement").texte.includes("mode développement"), JSON.stringify(T("[07:41:40] ATTENTION - build de production echoue — l'interface demarrera en mode developpement")));
+check("régression : « build échoué » traduit (ps1, mode développement)", T("[07:41:40] ATTENTION - build de production echoue — l'interface demarrera en mode developpement").texte.includes("development mode"), JSON.stringify(T("[07:41:40] ATTENTION - build de production echoue — l'interface demarrera en mode developpement")));
 check("« ATTENTION » inconnu reste brut (jamais masqué)", (() => { const r = T("[07:41:50] ATTENTION - quelque chose d'inédit"); return r.texte === "ATTENTION - quelque chose d'inédit" && r.classe === "ko"; })());
 
-check("MAJ OK → phrase de fin, jalon 3, classe ok", (() => { const r = T("[07:42:11] MAJ OK - pile relancée, rafraîchissez l'onglet Hermes (F5)"); return r.jalon === 3 && r.classe === "ok" && r.texte.includes("Rechargez la page"); })());
-check("MAJ ERREUR → phrase d'échec, classe ko", (() => { const r = T("[07:41:02] MAJ ERREUR - échec de la relance (détail : ...)"); return r.classe === "ko" && r.texte.includes("n'a pas abouti"); })());
+check("MAJ OK → phrase de fin, jalon 3, classe ok", (() => { const r = T("[07:42:11] MAJ OK - pile relancée, rafraîchissez l'onglet Hermes (F5)"); return r.jalon === 3 && r.classe === "ok" && r.texte.includes("Reload the page"); })());
+check("MAJ ERREUR → phrase d'échec, classe ko", (() => { const r = T("[07:41:02] MAJ ERREUR - échec de la relance (détail : ...)"); return r.classe === "ko" && r.texte.includes("did not complete"); })());
 check("Demande déposée (service) → jalon 0", T("[07:40:00] Demande déposée depuis l'interface — attente du lanceur (cycle de surveillance ≤ 15 s)…").jalon === 0);
 check("MAJ DEBUT (sh et ps1) → jalon 0", T("[07:40:05] MAJ DEBUT - demande ramassee par le lanceur").jalon === 0);
 check("arret des services (ps1 sans accents) → jalon 0", T("[07:40:06] arret des services...").jalon === 0);
 check("consultation de GitHub… → jalon 1", T("[07:40:10] consultation de GitHub...").jalon === 1);
-check("fusion directe impossible (ps1) → jalon 1, promesse sauvegarde", (() => { const r = T("[07:40:12] fusion directe impossible — sauvegarde des fichiers locaux modifies, puis alignement sur GitHub..."); return r.jalon === 1 && r.texte.includes("jamais perdues") === false && r.texte.includes("mises de côté"); })());
+check("fusion directe impossible (ps1) → jalon 1, promesse sauvegarde", (() => { const r = T("[07:40:12] fusion directe impossible — sauvegarde des fichiers locaux modifies, puis alignement sur GitHub..."); return r.jalon === 1 && r.texte.includes("never lost") === false && r.texte.includes("set aside"); })());
 check("mise à jour appliquée (sh) → jalon 1", T("[07:40:20] mise à jour appliquée : 24 fichier(s) récupéré(s)").jalon === 1);
 check("version GitHub appliquée (ps1) → jalon 1", T("[07:40:20] version GitHub appliquee (dossier aligne sur le depot distant)").jalon === 1);
 check("code de l'interface modifié → jalon 2 (reconstruction)", T("[07:40:22] code de l'interface modifie — reconstruction lancee (1 a 3 minutes)...").jalon === 2);
@@ -85,7 +85,7 @@ check("déjà à jour (sh) → verdict ok, jalon 3", (() => { const r = T("[07:4
 check("deja a jour (ps1, sans accents) → verdict ok", T("[07:40:12] deja a jour — aucune nouvelle version sur GitHub").classe === "ok");
 check("GitHub injoignable (ps1) → incident ko", T("[07:40:11] GitHub injoignable (reseau ou connexion) — version locale conservee").classe === "ko");
 check("pas de branche distante (ps1) → incident ko", T("[07:40:11] pas de branche distante suivie — version locale conservee").classe === "ko");
-check("remarque lanceur (ps1) → conseil de relance, pas d'incident", (() => { const r = T("[07:42:12] remarque - le lanceur lui-meme a ete mis a jour : fermez sa fenetre puis relancez Hermes-Web.bat (une seule fois)"); return r.classe === "" && r.texte.includes("relancez"); })());
+check("remarque lanceur (ps1) → conseil de relance, pas d'incident", (() => { const r = T("[07:42:12] remarque - le lanceur lui-meme a ete mis a jour : fermez sa fenetre puis relancez Hermes-Web.bat (une seule fois)"); return r.classe === "" && r.texte.includes("relaunch"); })());
 check("ligne inconnue → brute, neutre", (() => { const r = T("[07:40:13] une ligne que personne n'a prévue"); return r.texte === "une ligne que personne n'a prévue" && r.jalon === -1 && r.classe === ""; })());
 
 // ── Partie 4 : traducteur MOTEUR (phrases réelles d'agent-motor.ts) ────────
@@ -106,11 +106,11 @@ check("ligne brute du stdout → neutre", M("[11:00:30] Downloading hermes-agent
 
 // §9 (64) : le refus du programme officiel quand Hermes tourne déjà —
 // capture réelle du 23 (refus anglais brut + ✕ « arrêté : plus de 4 s »).
-check("REFUSÉ (Hermes en marche) → mots simples, classe ko", (() => { const r = M("[11:00:01] MOTEUR MAJ REFUSÉ — Hermes est en marche : le programme officiel refuse de se mettre à jour tant qu'il tourne (fichiers verrouillés). Fermez l'application Hermes et les autres terminaux Hermes, puis refaites la mise à jour ici — rien n'a été modifié."); return r.texte.includes("refuse de se mettre à jour tant qu'il tourne") && r.classe === "ko"; })());
-check("ligne .pyd du refus officiel → expliquée", M("[11:00:02] On Windows these keep native extension files (.pyd) locked, so the").texte.includes("verrouillés"));
-check("consigne officielle « close the desktop app » → marche à suivre", M("[11:00:03] Close the Hermes desktop app / other Hermes terminals, then re-run:").texte.includes("Fermez l'application Hermes"));
-check("option --force-venv → conseil de ne pas forcer", M("[11:00:04] (or use `hermes update --force-venv` to proceed anyway at your own risk)").texte.includes("risque d'abîmer"));
-check("dépendances verrouillées → risque expliqué", M("[11:00:05] dependency update would fail partway and leave a broken install.").texte.includes("casserait l'installation"));
+check("REFUSÉ (Hermes en marche) → mots simples, classe ko", (() => { const r = M("[11:00:01] MOTEUR MAJ REFUSÉ — Hermes est en marche : le programme officiel refuse de se mettre à jour tant qu'il tourne (fichiers verrouillés). Fermez l'application Hermes et les autres terminaux Hermes, puis refaites la mise à jour ici — rien n'a été modifié."); return r.texte.includes("refuses to update while it runs") && r.classe === "ko"; })());
+check("ligne .pyd du refus officiel → expliquée", M("[11:00:02] On Windows these keep native extension files (.pyd) locked, so the").texte.includes("locked"));
+check("consigne officielle « close the desktop app » → marche à suivre", M("[11:00:03] Close the Hermes desktop app / other Hermes terminals, then re-run:").texte.includes("Close the Hermes app"));
+check("option --force-venv → conseil de ne pas forcer", M("[11:00:04] (or use `hermes update --force-venv` to proceed anyway at your own risk)").texte.includes("may damage"));
+check("dépendances verrouillées → risque expliqué", M("[11:00:05] dependency update would fail partway and leave a broken install.").texte.includes("would leave the installation half broken"));
 check("verdictMotor : MOTEUR MAJ REFUSÉ → erreur", verdictMotor("[11:00:06] MOTEUR MAJ REFUSÉ — Hermes est en marche : fermez-le puis relancez.") === "erreur");
 
 // ── Partie 5 : parseFil — les jalons ne reculent jamais ────────────────────

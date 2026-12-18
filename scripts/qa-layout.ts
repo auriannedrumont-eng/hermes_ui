@@ -50,8 +50,8 @@ async function main() {
   console.log(JSON.stringify(home, null, 1));
 
   // Ouvre le volet Paramètres (engrenage de la carte de statut)
-  await page.click('[aria-label="Ouvrir les paramètres"]');
-  await page.waitForSelector('text=Le confort de cette interface', { timeout: 10000 });
+  await page.click('[aria-label="Open Settings"]');
+  await page.waitForSelector('text=How this interface feels', { timeout: 10000 });
   await page.waitForTimeout(600); // laisse finir l'animation d'entrée
   await page.screenshot({ path: `${OUT}/settings-${W}x${H}.png` });
 
@@ -65,7 +65,7 @@ async function main() {
       box: k.getBoundingClientRect().toJSON(),
     })) : [];
     r.children = kids;
-    const title = Array.from(document.querySelectorAll("h2, h3, b")).find((e) => e.textContent?.trim() === "Interface");
+    const title = Array.from(document.querySelectorAll("h2, h3, b")).find((e) => e.textContent?.trim() === "General");
     r.titleInterface = title?.getBoundingClientRect().toJSON();
     const close = document.querySelector('[aria-label="Fermer les paramètres"]');
     r.closeBtn = close?.getBoundingClientRect().toJSON();
@@ -78,8 +78,8 @@ async function main() {
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 900, height: 800 });
   await page.waitForTimeout(300);
-  await page.click('[aria-label="Ouvrir les paramètres"]');
-  await page.waitForSelector('text=Le confort de cette interface', { timeout: 10000 });
+  await page.click('[aria-label="Open Settings"]');
+  await page.waitForSelector('text=How this interface feels', { timeout: 10000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/settings-900x800.png` });
 

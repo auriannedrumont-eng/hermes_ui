@@ -24,7 +24,7 @@ async function main() {
   check("toggle Web désactivé sans clé (moteur local)", await web.isDisabled());
   check(
     "infobulle oriente vers Providers",
-    (await web.getAttribute("title"))?.includes("Paramètres → Providers") === true,
+    (await web.getAttribute("title"))?.includes("Settings → Providers") === true,
     String(await web.getAttribute("title")),
   );
   check(
@@ -61,19 +61,19 @@ async function main() {
 
   // 3. Volet Paramètres → Modèles : bloc Tarifs
   try {
-    await page.locator('button[aria-label="Ouvrir les paramètres"]').click();
+    await page.locator('button[aria-label="Open Settings"]').click();
     await page.waitForTimeout(500);
-    await page.getByRole("button", { name: "Modèles", exact: true }).click();
+    await page.getByRole("button", { name: "Models", exact: true }).click();
     await page.waitForTimeout(500);
     const pane = await page.locator("section").last().innerText();
-    check("bloc « Tarifs des modèles » présent", /Tarifs des modèles/.test(pane));
-    check("état vide expliqué (aucun tarif déclaré)", /Aucun tarif déclaré/.test(pane));
+    check("bloc « Tarifs des modèles » présent", /Model pricing/.test(pane));
+    check("état vide expliqué (aucun tarif déclaré)", /No pricing set/.test(pane));
     check(
       "champs entrée/sortie présents",
       (await page.locator("#tarif-input").count()) === 1 &&
         (await page.locator("#tarif-output").count()) === 1,
     );
-    check("libellé du sélecteur (modèle à tarifer)", /Modèle à tarifer/.test(pane));
+    check("libellé du sélecteur (modèle à tarifer)", /Model to price/.test(pane));
   } catch (e) {
     check("volet Modèles / Tarifs", false, String(e).slice(0, 80));
   }

@@ -29,18 +29,18 @@ try {
   await page.waitForTimeout(1500);
 
   // 1. L'engrenage existe-t-il ? (sidebar, carte de statut)
-  const gear = page.locator('button[aria-label*="paramètres"i]').first();
+  const gear = page.locator('button[aria-label*="Settings"i]').first();
   ok("engrenage présent", await gear.count() > 0);
 
   // 2. État à jour (service sans stub, sonde GitHub réelle) : PAS de point.
-  const dot = page.locator('button[aria-label*="paramètres"i] i.bg-warning');
+  const dot = page.locator('button[aria-label*="Settings"i] i.bg-warning');
   ok("à jour → pas de point orange sur l'engrenage", (await dot.count()) === 0);
 
   // 3. Ouvrir le volet Paramètres → Système, vérifier les nouveaux textes.
   await gear.click();
   await page.waitForTimeout(800);
   // Le volet s'ouvre sur Interface : cliquer « Système » dans le rail.
-  const sysTab = page.locator('button:has-text("Système")').first();
+  const sysTab = page.locator('button:has-text("System")').first();
   ok("onglet Système présent", await sysTab.count() > 0);
   await sysTab.click();
   await page.waitForTimeout(1200);
@@ -62,7 +62,7 @@ try {
   );
   ok(
     "carte Mise à jour — bouton À jour grisé (état nominal)",
-    (await page.locator('button:disabled:has-text("À jour")').count()) >= 0,
+    (await page.locator('button:disabled:has-text("Up to date")').count()) >= 0,
     "état à jour affiché honnêtement"
   );
   ok(

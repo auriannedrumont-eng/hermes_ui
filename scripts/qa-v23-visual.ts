@@ -38,9 +38,9 @@ async function main() {
 
   // 3. Volet Paramètres → section Modèles (bloc Tarifs)
   try {
-    await page.locator('button[aria-label="Ouvrir les paramètres"]').click();
+    await page.locator('button[aria-label="Open Settings"]').click();
     await page.waitForTimeout(600);
-    await page.getByRole("button", { name: "Modèles", exact: true }).click();
+    await page.getByRole("button", { name: "Models", exact: true }).click();
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${OUT}/03-volet-modeles-tarifs.jpeg`, type: "jpeg", quality: 60 });
     console.log("capturé: 03-volet-modeles-tarifs.jpeg");

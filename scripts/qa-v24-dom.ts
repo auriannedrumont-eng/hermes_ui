@@ -176,19 +176,19 @@ type Contexte = {
 async function verifierOutils(ctx: Contexte): Promise<void> {
   const page = ctx.page;
   // Outils
-  await page.getByRole("button", { name: "Outils", exact: true }).click();
+  await page.getByRole("button", { name: "Tools & extensions", exact: true }).click();
   await page.waitForTimeout(300);
   let pane = await page.locator("section").last().innerText();
-  check("Outils : recherche web listée", /Recherche web/.test(pane));
-  check("Outils : pastille « sans clé » (aucune clé Tavily/Exa dans cet env)", /sans clé/.test(pane));
-  check("Outils : voix présente", /Voix — dictée et lecture/.test(pane) && /présent/.test(pane));
+  check("Outils : recherche web listée", /Web search/.test(pane));
+  check("Outils : pastille « sans clé » (aucune clé Tavily/Exa dans cet env)", /No key/.test(pane));
+  check("Outils : voix présente", /Voice — dictation and read-aloud/.test(pane) && /Present/.test(pane));
   check("Outils : génération d'images verrouillée gateway", /Génération d'images/.test(pane) && /gateway/.test(pane));
-  const manageBtn = page.getByRole("button", { name: "Gérer les clés" });
+  const manageBtn = page.getByRole("button", { name: "Manage keys" });
   check("Outils : lien « Gérer les clés »", (await manageBtn.count()) === 1);
   await manageBtn.click();
   await page.waitForTimeout(300);
   pane = await page.locator("section").last().innerText();
-  check("Outils → navigation vers Providers", /Fournisseurs|Clés de services|Tavily/i.test(pane));
+  check("Outils → navigation vers Providers", /Providers|Services|Tavily/i.test(pane));
 }
 
 async function verifierSkills(ctx: Contexte): Promise<string> {
@@ -202,16 +202,16 @@ async function verifierSkills(ctx: Contexte): Promise<string> {
   await page.getByRole("button", { name: "Presets de prompt" }).click();
   await page.waitForTimeout(300);
   pane = await page.locator("section").last().innerText();
-  check("Skills → lien croisé vers Hermes (presets)", /Instructions personnalisées/.test(pane));
+  check("Skills → lien croisé vers Hermes (presets)", /Custom instructions/.test(pane));
   return pane;
 }
 
 async function verifierCarteHermes(ctx: Contexte, pane: string): Promise<void> {
   const page = ctx.page;
   // Hermes : carte Conversations longues
-  check("Hermes : carte « Conversations longues »", /Conversations longues/.test(pane));
-  check("Hermes : fenêtre du modèle affichée", /Fenêtre du modèle/.test(pane) && /jetons/.test(pane));
-  const autoSwitch = page.locator('button[role="switch"][aria-label*="résumé automatique"]');
+  check("Hermes : carte « Conversations longues »", /Long conversations/.test(pane));
+  check("Hermes : fenêtre du modèle affichée", /Context window/.test(pane) && /tokens/.test(pane));
+  const autoSwitch = page.locator('button[role="switch"][aria-label*="automatic compression"]');
   check("Hermes : interrupteur résumé automatique", (await autoSwitch.count()) === 1);
   await autoSwitch.click();
   await page.waitForTimeout(300);
@@ -221,7 +221,7 @@ async function verifierCarteHermes(ctx: Contexte, pane: string): Promise<void> {
   );
   check(
     "Hermes : seuil visible après activation",
-    (await page.locator('input[aria-label="Seuil du résumé automatique"]').count()) === 1,
+    (await page.locator('input[aria-label="Automatic compression threshold"]').count()) === 1,
   );
 }
 
@@ -230,22 +230,22 @@ async function verifierProfils(ctx: Contexte): Promise<void> {
   // Profils — repartir d'une liste vide côté service (idempotence du QA :
   // un run interrompu peut laisser des profils derrière lui).
   await emit("settings:set", { key: "hermes.profiles", value: "[]" });
-  await page.getByRole("button", { name: "Profils", exact: true }).click();
+  await page.getByRole("button", { name: "Profiles", exact: true }).click();
   await page.waitForTimeout(300);
   let pane = await page.locator("section").last().innerText();
-  check("Profils : état vide au départ", /Aucun profil/.test(pane));
-  await page.getByRole("button", { name: "Créer un profil" }).click();
+  check("Profils : état vide au départ", /No profiles/.test(pane));
+  await page.getByRole("button", { name: "Create a profile" }).click();
   await page.waitForTimeout(200);
-  await page.getByLabel("Nom du profil").fill("QA Profil");
-  check("Profils : aperçu « Sera capturé »", /Sera capturé/.test(await page.locator("section").last().innerText()));
-  await page.getByRole("button", { name: "Créer", exact: true }).click();
+  await page.getByLabel("Profile name").fill("QA Profil");
+  check("Profils : aperçu « Sera capturé »", /Will be captured/.test(await page.locator("section").last().innerText()));
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.waitForTimeout(500);
   pane = await page.locator("section").last().innerText();
-  check("Profils : ligne créée + résumé", /QA Profil/.test(pane) && /web coupé/.test(pane));
-  await page.getByRole("button", { name: "Appliquer", exact: true }).first().click();
+  check("Profils : ligne créée + résumé", /QA Profil/.test(pane) && /web off/.test(pane));
+  await page.getByRole("button", { name: "Apply", exact: true }).first().click();
   await page.waitForTimeout(400);
   pane = await page.locator("section").last().innerText();
-  check("Profils : flash « appliqué »", /appliqué — effet au prochain tour|appliqué/.test(pane));
+  check("Profils : flash « appliqué »", /applied — takes effect on the next turn|Applied/.test(pane));
   check(
     "Profils : marqueur appliqué persisté",
     typeof (await page.evaluate(() => localStorage.getItem("hermes-ui:hermes.profiles.applied"))) === "string",
@@ -257,17 +257,17 @@ async function verifierProfils(ctx: Contexte): Promise<void> {
   // La liste vit côté service : elle survit à un rechargement.
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
-  await page.locator('button[aria-label="Ouvrir les paramètres"]').click();
+  await page.locator('button[aria-label="Open Settings"]').click();
   await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Profils", exact: true }).click();
+  await page.getByRole("button", { name: "Profiles", exact: true }).click();
   await page.waitForTimeout(400);
   check("Profils : liste servie par le service (reload)", /QA Profil/.test(await page.locator("section").last().innerText()));
   // Nettoyage : dupliquer puis tout supprimer
-  await page.getByRole("button", { name: "Dupliquer QA Profil", exact: true }).click();
+  await page.getByRole("button", { name: "Duplicate QA Profil", exact: true }).click();
   await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Supprimer QA Profil", exact: true }).click();
+  await page.getByRole("button", { name: "Delete QA Profil", exact: true }).click();
   await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Supprimer QA Profil (copie)", exact: true }).click();
+  await page.getByRole("button", { name: "Delete QA Profil (copy)", exact: true }).click();
   await page.waitForTimeout(400);
   check(
     "Profils : marqueur appliqué retiré à la suppression",
@@ -278,7 +278,7 @@ async function verifierProfils(ctx: Contexte): Promise<void> {
 async function verifierSysteme(ctx: Contexte): Promise<void> {
   const page = ctx.page;
   // Système
-  await page.getByRole("button", { name: "Système", exact: true }).click();
+  await page.getByRole("button", { name: "System", exact: true }).click();
   await page.waitForTimeout(300);
   let pane = await page.locator("section").last().innerText();
   const rev = await page.evaluate(() => document.body.innerText.match(/[0-9a-f]{7}|inconnue/)?.[0] ?? "");
@@ -291,7 +291,7 @@ async function verifierSysteme(ctx: Contexte): Promise<void> {
 async function phaseParametres(ctx: Contexte): Promise<void> {
   const page = ctx.page;
   try {
-    await page.locator('button[aria-label="Ouvrir les paramètres"]').click();
+    await page.locator('button[aria-label="Open Settings"]').click();
     await page.waitForTimeout(400);
 
     await verifierOutils(ctx);

@@ -73,30 +73,30 @@ try {
   await page.waitForTimeout(4000);
 
   // Ouvrir Paramètres → Système (rail de sections du volet)
-  await page.locator('button[aria-label*="paramètres"i]').first().click();
+  await page.locator('button[aria-label*="Settings"i]').first().click();
   await page.waitForTimeout(900);
-  await page.locator('button:has-text("Système")').first().click();
+  await page.locator('button:has-text("System")').first().click();
   await page.waitForTimeout(2500);
 
-  const pane = page.locator('section[aria-label="Système"]');
+  const pane = page.locator('section[aria-label="System"]');
   ok("section Système rendue (aria-label intact)", (await pane.count()) === 1);
-  ok("titre h1 « Système »", (await pane.locator("h1").innerText()) === "Système");
+  ok("titre h1 « Système »", (await pane.locator("h1").innerText()) === "System");
   const corpsPane = await pane.innerText();
   ok(
     "phrase d'introduction intacte",
-    corpsPane.includes("Deux programmes travaillent pour vous"),
+    corpsPane.includes("Two programs work for you"),
   );
 
   // ── Feuille EnteteApp : pastille, phrase d'état, actions ────────────────
   ok(
     "titre carte application + pastille (feuille EnteteApp)",
-    (await pane.locator('h2:has-text("L\'application")').count()) === 1,
+    (await pane.locator('h2:has-text("Application")').count()) === 1,
   );
-  const pastilleLabel = await pane.locator('h2:has-text("L\'application")').innerText().catch(() => "");
-  const labelConnu = ["À jour", "Vérification…", "Mise à jour disponible", "Mise à jour en cours…", "Vérification impossible", "Mise à jour installée"]
+  const pastilleLabel = await pane.locator('h2:has-text("Application")').innerText().catch(() => "");
+  const labelConnu = ["Up to date", "Checking…", "Update available", "Updating…", "Check failed", "Update installed"]
     .some((l) => pastilleLabel.includes(l));
   ok("pastille portant un libellé d'état connu (dérivation appTone/appLabel déplacée)", labelConnu, pastilleLabel);
-  const boutonsConnus = ["Vérifier maintenant", "Mettre à jour", "Réessayer", "Recharger la page", "Vérification…"];
+  const boutonsConnus = ["Check now", "Update", "Try again", "Reload the page", "Checking…"];
   let boutonVu = "";
   for (const l of boutonsConnus) {
     if ((await pane.locator(`button:has-text("${l}")`).count()) > 0) { boutonVu = l; break; }
@@ -105,9 +105,9 @@ try {
 
   // ── Feuille FilApp : le fil live est ABSENT au repos (pas de MAJ en vol,
   //    pas de verdict) — jalons et garde-fou invisibles.
-  ok("fil live absent au repos (jalons non rendus)", !(await corpsPane).includes("Demande envoyée"));
-  ok("garde-fou de silence absent au repos", !corpsPane.includes("Aucune nouvelle depuis"));
-  ok("bandeau updateError absent au repos", !corpsPane.includes("Le service n'a pas répondu (8 s)"));
+  ok("fil live absent au repos (jalons non rendus)", !(await corpsPane).includes("Request sent"));
+  ok("garde-fou de silence absent au repos", !corpsPane.includes("No news for"));
+  ok("bandeau updateError absent au repos", !corpsPane.includes("The service didn't respond (8 s)"));
 
   // ── Carte 2 : AgentMotorCard rendue sous la carte application ───────────
   ok(
@@ -117,8 +117,8 @@ try {
 
   // ── Sonde RÉELLE via le bouton « Vérifier maintenant » (état « à jour »
   //    seulement — ne JAMAIS déclencher une vraie mise à jour en QA) ──────
-  if (boutonVu === "Vérifier maintenant") {
-    await pane.locator('button:has-text("Vérifier maintenant")').first().click();
+  if (boutonVu === "Check now") {
+    await pane.locator('button:has-text("Check now")').first().click();
     // Le service du sandbox répond parfois en < 400 ms : sonder par polling
     // (100 ms × 20) si « Vérification… » apparaît — sinon, un retour
     // immédiat à un état stable prouve le même câblage (ack plus rapide
@@ -126,13 +126,13 @@ try {
     let bascule = false;
     for (let i = 0; i < 20 && !bascule; i++) {
       await page.waitForTimeout(100);
-      bascule = (await pane.innerText()).includes("Vérification…");
+      bascule = (await pane.innerText()).includes("Checking…");
     }
     let revenu = bascule ? false : true;
     for (let i = 0; i < 20 && !revenu; i++) {
       await page.waitForTimeout(700);
       const t = await pane.innerText();
-      revenu = t.includes("À jour") || t.includes("Vérification impossible") || t.includes("Mise à jour disponible");
+      revenu = t.includes("Up to date") || t.includes("Check failed") || t.includes("Update available");
     }
     ok(
       "la sonde passe par « Vérification… » ou revient à un état stable (prodeMajCheck déplacé intact)",
@@ -155,7 +155,7 @@ try {
   ok("mobile 375 px sans débordement horizontal", over.scroll <= over.inner, `${over.scroll}px > ${over.inner}px ?`);
   ok(
     "mobile : la page d'accueil rend sans la section Système",
-    (await mobile.locator('section[aria-label="Système"]').count()) === 0,
+    (await mobile.locator('section[aria-label="System"]').count()) === 0,
   );
 
   await browser.close();

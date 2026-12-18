@@ -477,7 +477,7 @@ socket.on("system:update-request", (cb?: (data: unknown) => void) => {
     // Le journal démarre ICI : une demande neuve repart d'une page blanche,
     // et l'interface a aussitôt quelque chose à afficher (ligne d'attente).
     const stamp = new Date().toLocaleTimeString("fr-FR", { hour12: false });
-    writeFileSync(ctx.majLog, `[${stamp}] Update requested from the interface — waiting for the launcher (watch cycle ≤ 15 s)…\n`, "utf-8");
+    writeFileSync(ctx.majLog, `[${stamp}] Demande déposée depuis l'interface — attente du lanceur (cycle de surveillance ≤ 15 s)…\n`, "utf-8");
     ctx.majLogSig = "";
     console.log("[hermes-chat] update requested from the interface (flag set, log started)");
     done({ ok: true });

@@ -73,55 +73,55 @@ try {
   await page.waitForTimeout(4000);
 
   // Ouvrir Paramètres → Stockage (la page vit dans le volet, rail de sections)
-  await page.locator('button[aria-label*="paramètres"i]').first().click();
+  await page.locator('button[aria-label*="Settings"i]').first().click();
   await page.waitForTimeout(900);
-  await page.locator('button:has-text("Stockage")').first().click();
+  await page.locator('button:has-text("Storage")').first().click();
   await page.waitForTimeout(2000);
 
   // ── Feuille Compteurs + en-tête de page ─────────────────────────────────
-  const pane = page.locator('section[aria-label="Stockage des documents générés"]');
+  const pane = page.locator('section[aria-label="Generated documents storage"]');
   ok("section Stockage rendue (aria-label intact)", (await pane.count()) === 1);
-  ok("titre h1 « Stockage »", (await pane.locator("h1").innerText()) === "Stockage");
+  ok("titre h1 « Stockage »", (await pane.locator("h1").innerText()) === "Storage");
   const corps = await page.locator("body").innerText();
   ok(
     "bandeau compteurs présent (feuille Compteurs)",
-    corps.includes("Documents générés"),
+    corps.includes("Generated documents"),
   );
   ok(
     "rappel undo 7 s (freedTotal à zéro, feuille Compteurs)",
-    corps.includes("Le nettoyage s'applique projet par projet"),
+    corps.includes("Clean up runs project by project"),
   );
 
   // ── Feuille BarreFiltres : recherche, tri, chips de type ────────────────
-  const recherche = pane.locator('input[aria-label="Rechercher un fichier par nom"]');
+  const recherche = pane.locator('input[aria-label="Search by file name"]');
   ok("champ de recherche présent (feuille BarreFiltres)", (await recherche.count()) === 1);
   ok(
     "placeholder intact",
-    ((await recherche.getAttribute("placeholder")) ?? "").includes("Rechercher un fichier…"),
+    ((await recherche.getAttribute("placeholder")) ?? "").includes("Search files…"),
   );
-  const tri = pane.locator('select[aria-label="Trier les versions"]');
+  const tri = pane.locator('select[aria-label="Sort versions"]');
   ok("select de tri présent (feuille BarreFiltres)", (await tri.count()) === 1);
   ok(
     "les trois tris sont proposés",
     (await tri.locator("option").count()) === 3,
     `${await tri.locator("option").count()} options`,
   );
-  const groupeTypes = pane.locator('div[role="group"][aria-label="Filtrer par type"]');
+  const groupeTypes = pane.locator('div[role="group"][aria-label="Filter by type"]');
   ok("groupe de chips de type présent", (await groupeTypes.count()) === 1);
   ok(
     "chip « Tous » pressée au repos",
-    (await groupeTypes.locator('button[aria-pressed="true"]').innerText()) === "Tous",
+    (await groupeTypes.locator('button[aria-pressed="true"]').innerText()) === "All",
   );
 
   // ── Inventaire vide (base jetable : aucun document) ─────────────────────
   ok(
     "message d'inventaire vide honnête",
-    corps.includes("Aucun document généré pour l"),
+    corps.includes("No generated documents yet"),
     "",
   );
   ok(
     "aucun groupe projet rendu à vide",
-    (await pane.locator('section[aria-label^="Projet "]').count()) === 0,
+    (await pane.locator('section[aria-label^="Project "]').count()) === 0,
   );
 
   // ── Filtrage : bandeau de résultats (feuille Bandeau) + effacement ──────
@@ -129,9 +129,9 @@ try {
   await page.waitForTimeout(600);
   ok(
     "bandeau « Aucun fichier ne correspond » pendant le filtrage",
-    (await pane.locator("text=Aucun fichier ne correspond").count()) === 1,
+    (await pane.locator("text=No files match").count()) === 1,
   );
-  const effacer = pane.locator('button:has-text("effacer les filtres")');
+  const effacer = pane.locator('button:has-text("Clear filters")');
   ok("bouton « effacer les filtres » présent (feuille Bandeau)", (await effacer.count()) === 1);
   await effacer.click();
   await page.waitForTimeout(600);
@@ -141,7 +141,7 @@ try {
   );
   ok(
     "bandeau retiré après effacement",
-    (await pane.locator("text=Aucun fichier ne correspond").count()) === 0,
+    (await pane.locator("text=No files match").count()) === 0,
   );
 
   // ── Mobile 375×667 : aucun débordement horizontal (le volet Paramètres
@@ -157,7 +157,7 @@ try {
   ok("mobile 375 px sans débordement horizontal", over.scroll <= over.inner, `${over.scroll}px > ${over.inner}px ?`);
   ok(
     "mobile : la page d'accueil rend sans la section Stockage",
-    (await mobile.locator('section[aria-label="Stockage des documents générés"]').count()) === 0,
+    (await mobile.locator('section[aria-label="Generated documents storage"]').count()) === 0,
   );
 
   await browser.close();

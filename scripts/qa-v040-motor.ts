@@ -147,15 +147,15 @@ try {
   await page.waitForTimeout(2500);
 
   // Ouvrir Paramètres → Système
-  await page.locator('button[aria-label*="paramètres"i]').first().click();
+  await page.locator('button[aria-label*="Settings"i]').first().click();
   await page.waitForTimeout(900);
-  await page.locator('button:has-text("Système")').first().click();
+  await page.locator('button:has-text("System")').first().click();
   await page.waitForTimeout(1800);
 
   // (1) État « mise à jour disponible » : changelog + marqueur + filet.
   let body = await page.locator("body").innerText();
   ok("carte Moteur Hermes présente", body.includes("Moteur Hermes"));
-  ok("état « Mise à jour disponible »", body.includes("Mise à jour disponible"));
+  ok("état « Mise à jour disponible »", body.includes("Update available"));
   ok("versions v0.9.0 → v0.10.0 affichées", body.includes("v0.9.0") && body.includes("v0.10.0"));
   ok("marqueur « touche des éléments utilisés par l'interface »", body.includes("touche des éléments utilisés par l'interface"));
   ok("changelog de la release affiché", body.includes("Renamed the gateway websocket protocol"));
@@ -165,7 +165,7 @@ try {
 
   // (2) Mise à jour, puis contrôle en échec → problème détecté.
   gwMode("fail");
-  await page.locator('button:has-text("Mettre Hermes à jour")').first().click();
+  await page.locator('button:has-text("Update Hermes")').first().click();
   await page.waitForFunction(
     () => document.body.innerText.includes("MOTEUR MAJ OK"),
     { timeout: 30_000 }
@@ -186,8 +186,8 @@ try {
   await page.locator('button:has-text("Voir le message à transmettre")').first().click();
   await page.waitForTimeout(400);
   body = await page.locator("body").innerText();
-  ok("message à transmettre déplié", body.includes("Message préparé pour la personne"));
-  ok("bouton Copier le message", (await page.locator('button:has-text("Copier le message")').count()) === 1);
+  ok("message à transmettre déplié", body.includes("Message drafted for the person"));
+  ok("bouton Copier le message", (await page.locator('button:has-text("Copy the message")').count()) === 1);
   await page.screenshot({ path: `${OUT}/v0.4.0-3-message.png`, fullPage: false });
 
   // (4) Fenêtre de confirmation du retour arrière.
@@ -198,12 +198,12 @@ try {
   const dialogText = (await dialog.count()) === 1 ? await dialog.innerText() : "";
   ok(
     "fenêtre : titre « Revenir à Hermes v0.9.0 »",
-    dialogText.includes("Revenir à Hermes") && dialogText.includes("v0.9.0"),
+    dialogText.includes("Roll back to Hermes") && dialogText.includes("v0.9.0"),
     dialogText.slice(0, 40)
   );
-  ok("fenêtre : promesse fichiers intacts", body.includes("ne sont pas touchés"));
-  ok("fenêtre : note méthode officielle", body.includes("procédure officielle de Hermes"));
-  ok("fenêtre : boutons Annuler + Oui", body.includes("Annuler") && body.includes("Oui, revenir à Hermes v0.9.0"));
+  ok("fenêtre : promesse fichiers intacts", body.includes("are not touched"));
+  ok("fenêtre : note méthode officielle", body.includes("Hermes's official procedure"));
+  ok("fenêtre : boutons Annuler + Oui", body.includes("Cancel") && body.includes("Oui, revenir à Hermes v0.9.0"));
   await page.screenshot({ path: `${OUT}/v0.4.0-4-confirmation.png`, fullPage: false });
 
   // (5) Retour arrière confirmé (gateway réparée) → tout revient au vert.

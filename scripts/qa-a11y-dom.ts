@@ -127,7 +127,7 @@ try {
 
   // ── Échap sous dialog Radix : le sheet Paramètres se ferme SEUL (garde
   //    page.tsx : l'overlay vivant garde la main sur Échap) ────────────────
-  await page.locator('button[aria-label*="paramètres"i]').first().click();
+  await page.locator('button[aria-label*="Settings"i]').first().click();
   await page.waitForTimeout(900);
   const dialog = page.locator('[role="dialog"][data-state="open"]');
   ok("sheet Paramètres ouvert (role=dialog Radix)", (await dialog.count()) === 1);
