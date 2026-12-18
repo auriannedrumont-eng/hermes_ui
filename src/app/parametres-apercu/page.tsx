@@ -64,6 +64,20 @@ import { ENTREES_APPLICATION } from "./donnees-application";
 import { FicheSkill, GrilleSkills, cleEtatApercu, etatEcran, type EtatEcran } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
 import { SKILLS_INSTALLES } from "./donnees-ajouts";
+import { CIBLES_HERMES, TITRES_ECRANS_HERMES } from "./recherche-hermes";
+import {
+  LoupeRecherche,
+  ResultatsRecherche,
+  ancrePli,
+  ancreLigne,
+  ciblesDesEntrees,
+  ciblesHermes,
+  useAllerA,
+  useRechercheReglages,
+  type Cible,
+  type Origine,
+  type PileEcrans,
+} from "./recherche-reglages";
 import type {
   BoutonPied,
   EffetAttente,
@@ -93,6 +107,7 @@ const TITRES_PLIS: Record<string, string> = {
   model: "Model",
   instructions: "Instructions",
   memoire: "Memory & context",
+  capabilities: "Capabilities",
   permissions: "Permissions",
   automation: "Automation",
   profiles: "Profiles",
@@ -152,6 +167,12 @@ const TITRE_ECRAN: Record<string, string> = {
   ...ECRANS_A_DESSINER,
   ...Object.fromEntries(ENTREES.flatMap((entree) => Object.entries(entree.ecransNonDessines))),
 };
+/** Tout ce que la loupe cherche : les réglages d'Hermes, puis ceux des entrées dessinées
+ *  depuis leurs données, dans l'ordre du rail. */
+const CIBLES: Cible[] = [
+  ...ciblesHermes(CIBLES_HERMES, { plis: TITRE_DU_PLI, ecrans: TITRES_ECRANS_HERMES }),
+  ...ciblesDesEntrees(ENTREES),
+];
 
 const nombre = (n: number) => n.toLocaleString("fr-FR");
 
@@ -205,8 +226,11 @@ function Liste({
   );
 }
 
+/** La teinte d'arrivée de la recherche s'efface d'elle-même : chaque ligne passe en douceur. */
 const FILET_LIGNE =
-  "relative -mx-2 px-2 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
+  "relative -mx-2 px-2 transition-colors duration-700 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
+/** Une ligne repérée par la recherche reçoit le clavier : un contour visible, comme une entrée du rail. */
+const ANCRE_LIGNE = "rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 // `flex-wrap` : sous 640 px, une commande large (menu, champ, segmenté) passe sous son nom (307) ; au-dessus, tout tient.
 const CORPS_LIGNE = "flex min-h-11 flex-wrap items-center gap-3 py-1.5 text-sm";
 
@@ -219,13 +243,15 @@ type LigneProps = {
   /** La ligne mène à une autre section : flèche ↗. */
   renvoi?: () => void;
   id?: string;
+  /** L'ancre de la ligne : la recherche d'un réglage l'amène en vue. */
+  ancre?: string;
   /** Inerte : le nom passe en gris, la commande est désactivée (`selon`). */
   inerte?: boolean;
 };
 
 /** Une ligne de réglage : un nom, et UNE chose à droite — une valeur, une
  *  commande ou une flèche. */
-function Ligne({ nom, valeur, commande, porte, renvoi, id, inerte = false }: LigneProps) {
+function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false }: LigneProps) {
   const corps = (
     <>
       <span className={`min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal ${inerte ? "text-muted-foreground" : ""}`}>{nom}</span>
@@ -245,7 +271,7 @@ function Ligne({ nom, valeur, commande, porte, renvoi, id, inerte = false }: Lig
   );
   if (porte ?? renvoi) {
     return (
-      <li className={FILET_LIGNE}>
+      <li id={ancre} tabIndex={-1} className={`${FILET_LIGNE} ${ANCRE_LIGNE}`}>
         <button
           type="button"
           id={id ? `porte-${id}` : undefined}
@@ -259,7 +285,11 @@ function Ligne({ nom, valeur, commande, porte, renvoi, id, inerte = false }: Lig
       </li>
     );
   }
-  return <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>{corps}</li>;
+  return (
+    <li id={ancre} tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
+      {corps}
+    </li>
+  );
 }
 
 /** Une ligne d'objet (un skill) : le nom ouvre sa fiche, l'interrupteur l'active.
@@ -273,6 +303,7 @@ function LigneObjet({
   surActivation,
   porte,
   id,
+  ancre,
 }: {
   nom: string;
   valeur?: ReactNode;
@@ -280,9 +311,10 @@ function LigneObjet({
   surActivation: (actif: boolean) => void;
   porte: () => void;
   id?: string;
+  ancre?: string;
 }) {
   return (
-    <li className={FILET_LIGNE}>
+    <li id={ancre} tabIndex={-1} className={`${FILET_LIGNE} ${ANCRE_LIGNE}`}>
       <div className={`${CORPS_LIGNE} gap-3`}>
         <button
           type="button"
@@ -327,17 +359,22 @@ function Pli({
   titre,
   valeur,
   exception,
+  ancre,
   children,
 }: {
   id: string;
   titre: string;
   valeur: string;
   exception?: Exception;
+  ancre?: string;
   children: ReactNode;
 }) {
   return (
     <AccordionItem value={id} className={PLI_OUVERT}>
-      <AccordionTrigger className="min-h-11 items-center gap-3 py-1.5 text-sm font-medium hover:no-underline [&>svg]:translate-y-0">
+      <AccordionTrigger
+        id={ancre}
+        className="min-h-11 items-center gap-3 py-1.5 text-sm font-medium duration-700 hover:no-underline [&>svg]:translate-y-0"
+      >
         <span className="min-w-0 flex-1 truncate">{titre}</span>
         <span
           className={`min-w-0 max-w-[60%] shrink truncate font-normal max-sm:whitespace-normal max-sm:text-right ${
@@ -432,6 +469,7 @@ function Compteur({
 
 function ZoneTexte({
   id,
+  ancre,
   libelle,
   lignes,
   maximum,
@@ -441,6 +479,7 @@ function ZoneTexte({
   surEnregistrer,
 }: {
   id: string;
+  ancre?: string;
   libelle: string;
   lignes: number;
   maximum: number;
@@ -451,7 +490,7 @@ function ZoneTexte({
 }) {
   const [texte, setTexte] = useState("");
   return (
-    <div className="mt-6">
+    <div id={ancre} className="mt-6 transition-colors duration-700">
       <label htmlFor={id} className="text-sm">
         {libelle}
       </label>
@@ -540,16 +579,13 @@ type OutilsEntree = {
   ouvrir: (id: string) => void;
   /** Referme l'écran ouvert, par le chemin du « ‹ Retour ». */
   fermer: () => void;
+  /** Un groupe replié d'écran à trouver ouvert : l'arrivée de la recherche. */
+  ouvrirFerme?: string;
 };
 
 type OutilsLigne = OutilsEntree & { cle: string };
 type EcranRendu = { titre: string; corps: ReactNode; pied?: ReactNode };
 
-type Origine = { porte: string; pli: string };
-/** D'un écran à un autre (une liste, puis la fiche d'un de ses éléments) : le
- *  « ‹ Retour » remonte cette pile, et le focus revient à la porte de l'écran
- *  où il revient. */
-type PileEcrans = { ecran: string; origine: Origine | null }[];
 
 /** Ce que dit le « ‹ Retour » : l'écran d'où l'on vient, sinon le pli de la
  *  liste — ou l'entrée quand elle est à plat (aucun pli ouvert). */
@@ -584,12 +620,14 @@ function LigneReglage({
   ...outils
 }: { ligne: LigneEcran; inerte?: boolean } & OutilsLigne) {
   const { cle, etat } = outils;
+  const ancre = ancreLigne(cle);
   switch (ligne.kind) {
     case "valeur":
-      return <Ligne nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />;
+      return <Ligne ancre={ancre} nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />;
     case "interrupteur":
       return (
         <Ligne
+          ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
           commande={
@@ -605,6 +643,7 @@ function LigneReglage({
     case "choix":
       return (
         <Ligne
+          ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
           commande={
@@ -622,6 +661,7 @@ function LigneReglage({
     case "segmente":
       return (
         <Ligne
+          ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
           commande={
@@ -646,6 +686,7 @@ function LigneReglage({
     case "compteur":
       return (
         <Ligne
+          ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
           commande={
@@ -665,6 +706,7 @@ function LigneReglage({
       const n = lue(etat, cle, ligne.valeur);
       return (
         <Ligne
+          ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
           commande={
@@ -691,6 +733,7 @@ function LigneReglage({
       if ((ligne.lignes ?? 1) > 1) {
         return (
           <Ligne
+            ancre={ancre}
             nom={ligne.nom}
             inerte={inerte}
             commande={
@@ -708,6 +751,7 @@ function LigneReglage({
       }
       return (
         <Ligne
+          ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
           commande={
@@ -724,9 +768,10 @@ function LigneReglage({
         />
       );
     case "bouton":
-      if (etat.lire(`${cle}:fait`)) return <Ligne nom={ligne.nom} valeur={ligne.apres} inerte={inerte} />;
+      if (etat.lire(`${cle}:fait`)) return <Ligne ancre={ancre} nom={ligne.nom} valeur={ligne.apres} inerte={inerte} />;
       return (
         <Ligne
+          ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
           commande={
@@ -742,6 +787,7 @@ function LigneReglage({
         return (
           <LigneObjet
             {...outils.porteVers(ligne.ecran)}
+            ancre={ancre}
             nom={ligne.nom}
             valeur={actif ? undefined : <span className={COULEUR_EXCEPTION.action}>désactivé</span>}
             actif={actif}
@@ -750,11 +796,12 @@ function LigneReglage({
         );
       }
       return (
-        <Ligne {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />
+        <Ligne ancre={ancre} {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />
       );
     case "renvoi":
       return (
         <Ligne
+          ancre={ancre}
           nom={ligne.nom}
           inerte={inerte}
           valeur={valeurTeintee(ligne)}
@@ -762,7 +809,7 @@ function LigneReglage({
         />
       );
     case "ajout":
-      return <LigneAjout ligne={ligne} {...outils} />;
+      return <LigneAjout ligne={ligne} ancre={ancre} {...outils} />;
   }
 }
 
@@ -773,7 +820,7 @@ function LigneElement({ element, porteVers }: { element: ElementListe; porteVers
 }
 
 /** Une liste simple : un nom, un état, et UNE action « Ajouter ». */
-function LigneAjout({ ligne, ...outils }: { ligne: LigneAjout } & OutilsLigne) {
+function LigneAjout({ ligne, ancre, ...outils }: { ligne: LigneAjout; ancre?: string } & OutilsLigne) {
   const ajoutes = outils.etat.lire(`${outils.cle}:ajouts`);
   const noms = Array.isArray(ajoutes) ? ajoutes : [];
   const vide = noms.length === 0 && (ligne.elements ?? []).length === 0 ? ligne.vide : undefined;
@@ -792,6 +839,7 @@ function LigneAjout({ ligne, ...outils }: { ligne: LigneAjout } & OutilsLigne) {
         </li>
       )}
       <Ligne
+        ancre={ancre}
         nom={ligne.nom}
         commande={
           <div className="flex items-center gap-2 max-sm:basis-full">
@@ -956,7 +1004,8 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
       ),
     0
   );
-  const [pliFerme, setPliFerme] = useState("");
+  // Le groupe « ferme » s'ouvre d'emblée quand la recherche arrive sur une de ses lignes.
+  const [pliFerme, setPliFerme] = useState(outils.ouvrirFerme ?? "");
   const ouverts = groupes.filter((groupe) => !groupe.ferme);
   const fermes = groupes.filter((groupe) => groupe.ferme);
   return (
@@ -1201,6 +1250,7 @@ function EntreePlat({ entree, pli, surPli, ...outils }: PropsEntree) {
               <Pli
                 key={pliDonnee.id}
                 id={pliDonnee.id}
+                ancre={ancrePli(entree.id, pliDonnee.id)}
                 titre={pliDonnee.titre}
                 valeur={pliDonnee.valeur}
                 exception={pliDonnee.exception}
@@ -1225,6 +1275,7 @@ function EntreeGenerique({ entree, pli, surPli, ...outils }: PropsEntree) {
         <Pli
           key={pliDonnee.id}
           id={pliDonnee.id}
+          ancre={ancrePli(entree.id, pliDonnee.id)}
           titre={pliDonnee.titre}
           valeur={pliDonnee.valeur}
           exception={pliDonnee.exception}
@@ -1343,7 +1394,15 @@ function EntreeRailCliquable({
 }
 
 /** Le rail : trois familles (Hermes, Upload, Application) ; l'entrée ouverte remplace le contenu du volet. */
-function RailParametres({ entree, choisir }: { entree: string; choisir: (id: string) => void }) {
+function RailParametres({
+  entree,
+  choisir,
+  loupe,
+}: {
+  entree: string;
+  choisir: (id: string) => void;
+  loupe: ReactNode;
+}) {
   return (
     <nav
       aria-label="Sections des paramètres"
@@ -1355,6 +1414,7 @@ function RailParametres({ entree, choisir }: { entree: string; choisir: (id: str
         </span>
         <b className="text-[14px] font-bold tracking-tight">Paramètres</b>
       </div>
+      <div className="mb-1.5">{loupe}</div>
       <EntreeRailCliquable {...HERMES} actif={entree === HERMES.id} choisir={choisir} />
       <Etiquette className="px-2.5">Upload</Etiquette>
       {AJOUTS.map((entreeDuRail) => (
@@ -1489,6 +1549,18 @@ function pageLargePour(entree: string): boolean {
   return Boolean(GRILLE_ENTREE[entree]);
 }
 
+/** L'entrée en page entière élargit le cadre et resserre la marge du volet. */
+function classesDuCadre(pageLarge: boolean) {
+  return pageLarge
+    ? { largeur: "max-w-[1600px]", marge: "sm:px-6" }
+    : { largeur: "max-w-[860px]", marge: "" };
+}
+
+/** Le titre de l'entrée ouverte : Hermes n'est pas dans les données. */
+function titreDeEntree(entree: string): string {
+  return ENTREE_PAR_ID[entree]?.titre ?? "Hermes";
+}
+
 const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
 
 export default function ParametresApercu() {
@@ -1530,6 +1602,18 @@ export default function ParametresApercu() {
   // dessinées depuis leurs données.
   const [entree, setEntree] = useState(HERMES.id);
   const etat = useEtatReglages();
+  // La recherche d'un réglage : ses mots et sa liste ; le voyage vers un réglage choisi.
+  const recherche = useRechercheReglages(CIBLES);
+  const voyage = useAllerA({
+    setEntree,
+    setPli,
+    setPile,
+    setOrigine,
+    setEcran,
+    setConfirmation,
+    setNote,
+    effacerRecherche: recherche.effacer,
+  });
 
   /** Un réglage attend : l'effet se dit en bas du volet, pas sur la ligne. */
   function marquer(effet: Effet, id: string) {
@@ -1581,6 +1665,7 @@ export default function ParametresApercu() {
   /** Le rail ouvre une entrée : elle remplace le contenu du volet, plis fermés. */
   function choisirEntree(id: string) {
     setEntree(id);
+    recherche.effacer();
     setPli("");
     setPile([]);
     setEcran(null);
@@ -1619,8 +1704,9 @@ export default function ParametresApercu() {
   // Échap remonte d'un cran, par le même chemin que le bouton « ‹ Retour ».
   // Un menu déroulant ouvert le garde pour lui : son événement est déjà pris
   // en charge.
+  // La recherche ouverte garde Échap pour elle : elle se referme la première.
   useEffect(() => {
-    if (!ecran) return;
+    if (!ecran || recherche.vue) return;
     const surTouche = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();
@@ -1628,7 +1714,7 @@ export default function ParametresApercu() {
     };
     window.addEventListener("keydown", surTouche);
     return () => window.removeEventListener("keydown", surTouche);
-  }, [ecran]);
+  }, [ecran, recherche.vue]);
 
   useEffect(() => {
     if (verification === "repos") return;
@@ -1674,6 +1760,7 @@ export default function ParametresApercu() {
               </Table>
               <Liste>
                 <Ligne
+                  ancre="h-tarifs-ajouter-un-modele"
                   nom="Ajouter un modèle"
                   commande={
                     <div className="flex items-center gap-2">
@@ -1714,6 +1801,7 @@ export default function ParametresApercu() {
           corps: (
             <Liste>
               <Ligne
+                ancre="h-experts-temperature"
                 nom="Température"
                 commande={
                   <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
@@ -1735,6 +1823,7 @@ export default function ParametresApercu() {
                 }
               />
               <Ligne
+                ancre="h-experts-plafond-de-reponse"
                 nom="Plafond de réponse"
                 commande={
                   <Compteur
@@ -1748,6 +1837,7 @@ export default function ParametresApercu() {
                 }
               />
               <Ligne
+                ancre="h-experts-graine"
                 nom="Graine"
                 commande={
                   <Input
@@ -1785,8 +1875,8 @@ export default function ParametresApercu() {
           titre: "Modèles auxiliaires",
           corps: (
             <Liste>
-              {TACHES_AUXILIAIRES.map((tache) => (
-                <Ligne
+              {TACHES_AUXILIAIRES.map((tache, indice) => (
+                <Ligne ancre={`h-auxiliaires-${indice}`}
                   key={tache}
                   nom={tache}
                   commande={
@@ -1819,6 +1909,7 @@ export default function ParametresApercu() {
           corps: (
             <Liste>
               <Ligne
+                ancre="h-delegues-modele-des-agents"
                 nom="Modèle des agents"
                 commande={
                   <Choix
@@ -1830,6 +1921,7 @@ export default function ParametresApercu() {
                 }
               />
               <Ligne
+                ancre="h-delegues-agents-en-parallele"
                 nom="Agents en parallèle"
                 commande={
                   <Compteur
@@ -1842,6 +1934,7 @@ export default function ParametresApercu() {
                 }
               />
               <Ligne
+                ancre="h-delegues-niveaux-sous-hermes"
                 nom="Niveaux sous Hermes"
                 commande={
                   <Compteur
@@ -1854,6 +1947,7 @@ export default function ParametresApercu() {
                 }
               />
               <Ligne
+                ancre="h-delegues-delai-par-agent"
                 nom="Délai par agent"
                 commande={
                   <Choix
@@ -1865,6 +1959,7 @@ export default function ParametresApercu() {
                 }
               />
               <Ligne
+                ancre="h-delegues-approbation-automatique"
                 nom="Approbation automatique"
                 commande={<Switch defaultChecked aria-label="Approbation automatique" />}
               />
@@ -1910,6 +2005,7 @@ export default function ParametresApercu() {
                   />
                 ))}
                 <Ligne
+                  ancre="h-repli-ajouter-un-modele-de-repli"
                   nom="Ajouter un modèle de repli"
                   commande={
                     <div className="flex items-center gap-2">
@@ -1949,12 +2045,14 @@ export default function ParametresApercu() {
           enregistrer,
           ouvrir: ouvrirSansPile,
           fermer: fermerEcran,
+          ouvrirFerme: voyage.ferme,
         });
     }
   }
 
   const ecranOuvert = ecran ? ecranRendu(ecran) : null;
   const pageLarge = pageLargePour(entree);
+  const cadre = classesDuCadre(pageLarge);
   const ecranApercu = etatEcran(etat);
 
   return (
@@ -1962,14 +2060,36 @@ export default function ParametresApercu() {
       {/* `overflow-clip` plutôt que `overflow-hidden` : un ancêtre `hidden` devient le
           conteneur de défilement du `sticky` et l'en-tête des grilles ne se fixe plus. */}
       <div
-        className={`mx-auto flex min-h-[820px] w-full overflow-clip rounded-r-[22px] border border-border bg-card shadow-2xl ${pageLarge ? "max-w-[1600px]" : "max-w-[860px]"}`}
+        className={`mx-auto flex min-h-[820px] w-full overflow-clip rounded-r-[22px] border border-border bg-card shadow-2xl ${cadre.largeur}`}
       >
-        <RailParametres entree={entree} choisir={choisirEntree} />
+        <RailParametres
+          entree={entree}
+          choisir={choisirEntree}
+          loupe={<LoupeRecherche mots={recherche.mots} surMots={recherche.ecrire} />}
+        />
 
-        {/* L'entrée ouverte — ou l'écran ouvert, à la place de la liste */}
-        <div className={`min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px] ${pageLarge ? "sm:px-6" : ""}`}>
-          <SelecteurSections entree={entree} choisir={choisirEntree} />
-          {ecranOuvert ? (
+        {/* L'entrée ouverte — ou l'écran ouvert, à la place de la liste ; la recherche d'un réglage
+            prend leur place le temps de ses mots */}
+        <div className={`min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px] ${cadre.marge}`}>
+          {/* En écran étroit le rail n'a pas la place : la loupe passe au-dessus du menu des sections. */}
+          <div className="mb-5 sm:hidden">
+            <LoupeRecherche cadre mots={recherche.mots} surMots={recherche.ecrire} />
+          </div>
+          {recherche.vue ? null : (
+            <SelecteurSections entree={entree} choisir={choisirEntree} />
+          )}
+          {recherche.vue ? (
+            <div className="max-w-[760px]">
+              <ResultatsRecherche
+                mots={recherche.mots}
+                resultats={recherche.resultats}
+                retour={libelleRetour(pile, origine, titreDeEntree(entree))}
+                surRetour={recherche.fermer}
+                surEffacer={recherche.fermer}
+                surChoix={voyage.allerA}
+              />
+            </div>
+          ) : ecranOuvert ? (
             <section aria-labelledby="titre-ecran">
               <button
                 ref={boutonRetour}
@@ -1978,7 +2098,7 @@ export default function ParametresApercu() {
                 className="-ml-2 mb-3 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:hover:bg-muted/60"
               >
                 <ChevronLeft aria-hidden="true" className="size-4" />
-                {libelleRetour(pile, origine, ENTREE_PAR_ID[entree]?.titre ?? "Hermes")}
+                {libelleRetour(pile, origine, titreDeEntree(entree))}
               </button>
               <h1 id="titre-ecran" className="text-[19px] font-bold tracking-tight">
                 {ecranOuvert.titre}
@@ -2004,9 +2124,10 @@ export default function ParametresApercu() {
                 className="mt-2 w-full"
               >
                 {/* ── Model ──────────────────────────────────────────── */}
-                <Pli id="model" titre="Model" valeur={modele}>
+                <Pli id="model" ancre="pli-hermes:model" titre="Model" valeur={modele}>
                   <Liste>
                     <Ligne
+                      ancre="h-model-modele-de-conversation"
                       nom="Modèle de conversation"
                       commande={
                         <Choix
@@ -2018,6 +2139,7 @@ export default function ParametresApercu() {
                       }
                     />
                     <Ligne
+                      ancre="h-model-effort-de-raisonnement"
                       nom="Effort de raisonnement"
                       commande={
                         <Choix
@@ -2029,6 +2151,7 @@ export default function ParametresApercu() {
                       }
                     />
                     <Ligne
+                      ancre="h-model-cout-affiche-sous-les-reponses"
                       nom="Coût affiché sous les réponses"
                       commande={
                         <Switch defaultChecked aria-label="Coût affiché sous les réponses" />
@@ -2037,26 +2160,31 @@ export default function ParametresApercu() {
                   </Liste>
                   <Liste>
                     <Ligne
+                      ancre="h-model-tarifs"
                       {...porteVers("tarifs")}
                       nom="Tarifs"
                       valeur={`${tarifs.length} modèles tarifés`}
                     />
                     <Ligne
+                      ancre="h-model-parametres-experts"
                       {...porteVers("experts")}
                       nom="Paramètres experts"
                       valeur="Température, plafond, graine"
                     />
                     <Ligne
+                      ancre="h-model-modeles-auxiliaires"
                       {...porteVers("auxiliaires")}
                       nom="Modèles auxiliaires"
                       valeur="Titre, résumé, vision"
                     />
                     <Ligne
+                      ancre="h-model-agents-delegues"
                       {...porteVers("delegues")}
                       nom="Agents délégués"
                       valeur="Jusqu'à 10 en parallèle"
                     />
                     <Ligne
+                      ancre="h-model-modeles-de-repli"
                       {...porteVers("repli")}
                       nom="Modèles de repli"
                       valeur={
@@ -2069,8 +2197,8 @@ export default function ParametresApercu() {
                   </Pli>
 
                 {/* ── Instructions ───────────────────────────────────── */}
-                <Pli id="instructions" titre="Instructions" valeur="Par défaut">
-                  <ZoneTexte
+                <Pli id="instructions" ancre="pli-hermes:instructions" titre="Instructions" valeur="Par défaut">
+                  <ZoneTexte ancre="h-instructions-texte"
                     id="instructions-personnalisees"
                     libelle="Instructions personnalisées"
                     lignes={4}
@@ -2082,17 +2210,18 @@ export default function ParametresApercu() {
                   />
                   <Liste>
                     <Ligne
+                      ancre="h-instructions-personnalite-et-ton"
                       {...porteVers("personnalite")}
                       nom="Personnalité et ton"
                       valeur="D'origine"
                     />
-                    <Ligne nom="Règles du dossier" valeur="2 fichiers de règles" />
+                    <Ligne ancre="h-instructions-regles-du-dossier" nom="Règles du dossier" valeur="2 fichiers de règles" />
                   </Liste>
                 </Pli>
 
                 {/* ── Memory & context ───────────────────────────────── */}
-                <Pli id="memoire" titre="Memory & context" valeur="Mémoire vide">
-                  <ZoneTexte
+                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur="Mémoire vide">
+                  <ZoneTexte ancre="h-memoire-texte"
                     id="memoire"
                     libelle="Mémoire"
                     lignes={3}
@@ -2101,13 +2230,15 @@ export default function ParametresApercu() {
                   />
                   <Liste>
                     <Ligne
+                      ancre="h-memoire-apprentissage-automatique"
                       nom="Apprentissage automatique"
                       commande={
                         <Switch defaultChecked aria-label="Apprentissage automatique" />
                       }
                     />
-                    <Ligne nom="Fenêtre du modèle" valeur="128 000 jetons (estimation)" />
+                    <Ligne ancre="h-memoire-fenetre-du-modele" nom="Fenêtre du modèle" valeur="128 000 jetons (estimation)" />
                     <Ligne
+                      ancre="h-memoire-seuil-du-resume"
                       nom="Seuil du résumé"
                       commande={
                         <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
@@ -2127,27 +2258,32 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Capabilities ───────────────────────────────────── */}
-                <Pli id="capabilities" titre="Capabilities" valeur="4 sur 5 actives">
+                <Pli id="capabilities" ancre="pli-hermes:capabilities" titre="Capabilities" valeur="4 sur 5 actives">
 <Liste>
   <Ligne
+    ancre="h-capabilities-recherche-web"
     nom="Recherche web"
     commande={<Switch defaultChecked aria-label="Recherche web" />}
   />
   <Ligne
+    ancre="h-capabilities-analyse-d-images"
     nom="Analyse d'images"
     commande={<Switch defaultChecked aria-label="Analyse d'images" />}
   />
   {/* Lien de secours : il ne paraît que quand l'ajout manque (DESIGN-EPURE §14). */}
   <Ligne
+    ancre="h-capabilities-generation-d-images"
     nom="Génération d'images"
     valeur="Clé manquante"
     renvoi={vers("Génération d'images", "Ajouts › Providers › Clés des services")}
   />
   <Ligne
+    ancre="h-capabilities-navigateur"
     nom="Navigateur"
     commande={<Switch defaultChecked aria-label="Navigateur" />}
   />
   <Ligne
+    ancre="h-capabilities-terminal-et-fichiers"
     nom="Terminal et fichiers"
     commande={<Switch defaultChecked aria-label="Terminal et fichiers" />}
   />
@@ -2155,9 +2291,10 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Permissions ────────────────────────────────────── */}
-                <Pli id="permissions" titre="Permissions" valeur="Demander à chaque fois">
+                <Pli id="permissions" ancre="pli-hermes:permissions" titre="Permissions" valeur="Demander à chaque fois">
                   <Liste>
                     <Ligne
+                      ancre="h-permissions-approbation-des-commandes"
                       nom="Approbation des commandes"
                       commande={
                         <ToggleGroup
@@ -2173,6 +2310,7 @@ export default function ParametresApercu() {
                       }
                     />
                     <Ligne
+                      ancre="h-permissions-demandes-du-moteur-dans-le-fil"
                       nom="Demandes du moteur dans le fil"
                       commande={
                         <Switch
@@ -2182,11 +2320,13 @@ export default function ParametresApercu() {
                       }
                     />
                     <Ligne
+                      ancre="h-permissions-regles-et-blocs"
                       {...porteVers("regles")}
                       nom="Règles et blocs"
                       valeur="Aucune règle"
                     />
                     <Ligne
+                      ancre="h-permissions-points-de-retour"
                       nom="Points de retour"
                       commande={
                         <Switch
@@ -2196,6 +2336,7 @@ export default function ParametresApercu() {
                       }
                     />
                     <Ligne
+                      ancre="h-permissions-connexions-enregistrees"
                       {...porteVers("coffre")}
                       nom="Connexions enregistrées"
                       valeur="Aucun identifiant"
@@ -2204,19 +2345,22 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Automation ─────────────────────────────────────── */}
-                <Pli id="automation" titre="Automation" valeur="Aucune tâche">
+                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur="Aucune tâche">
                   <Liste>
                     <Ligne
+                      ancre="h-automation-taches-planifiees"
                       {...porteVers("taches")}
                       nom="Tâches planifiées"
                       valeur="Aucune"
                     />
                     <Ligne
+                      ancre="h-automation-objectifs-et-rappels"
                       {...porteVers("objectifs")}
                       nom="Objectifs et rappels"
                       valeur="Aucun"
                     />
                     <Ligne
+                      ancre="h-automation-fuseau-horaire"
                       nom="Fuseau horaire"
                       commande={
                         <Choix
@@ -2234,21 +2378,23 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Profiles ───────────────────────────────────────── */}
-                <Pli id="profiles" titre="Profiles" valeur="default">
+                <Pli id="profiles" ancre="pli-hermes:profiles" titre="Profiles" valeur="default">
                   <Liste>
                     <Ligne
+                      ancre="h-profiles-autres-hermes"
                       {...porteVers("autres-hermes")}
                       nom="Autres Hermes"
                       valeur="Aucun"
                     />
-                    <Ligne {...porteVers("emporter")} nom="Emporter ou restaurer" />
+                    <Ligne ancre="h-profiles-emporter-ou-restaurer" {...porteVers("emporter")} nom="Emporter ou restaurer" />
                   </Liste>
                 </Pli>
 
                 {/* ── Engine ─────────────────────────────────────────── */}
-                <Pli id="engine" titre="Engine" valeur="Connecté">
+                <Pli id="engine" ancre="pli-hermes:engine" titre="Engine" valeur="Connecté">
                   <Liste>
                     <Ligne
+                      ancre="h-engine-version-du-moteur"
                       nom="Version du moteur"
                       commande={
                         <Button
@@ -2261,13 +2407,14 @@ export default function ParametresApercu() {
                         </Button>
                       }
                     />
-                    <Ligne {...porteVers("maj-moteur")} nom="Mise à jour du moteur" valeur="À jour" />
+                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...porteVers("maj-moteur")} nom="Mise à jour du moteur" valeur="À jour" />
                     <Ligne
+                      ancre="h-engine-connexion-au-moteur"
                       {...porteVers("connexion")}
                       nom="Connexion au moteur"
                       valeur="127.0.0.1:9140"
                     />
-                    <Ligne {...porteVers("etapes")} nom="Étapes du moteur" />
+                    <Ligne ancre="h-engine-etapes-du-moteur" {...porteVers("etapes")} nom="Étapes du moteur" />
                   </Liste>
                   </Pli>
               </Accordion>

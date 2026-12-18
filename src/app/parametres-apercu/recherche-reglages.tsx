@@ -1,0 +1,518 @@
+"use client";
+
+// La recherche d'un réglage dans le volet (DESIGN-EPURE §39). La loupe vit dans le
+// rail, sans cadre — il vient au clic (E9) ; en écran étroit, au-dessus du menu des
+// sections. Ses résultats prennent la place de la page : une ligne par réglage, son
+// nom et l'endroit où il vit. Un résultat choisi mène au réglage là où il vit
+// (`useAllerA`) : le pli s'ouvre ou l'écran prend la place de la liste, la ligne se met
+// en vue et s'éclaire une seconde. Rien ne s'efface de la page d'en dessous.
+// La liste cherchée se bâtit des données des entrées (`ciblesDesEntrees`) ; Hermes,
+// écrit à la main dans page.tsx, a la sienne (recherche-hermes.ts). Les accents et la
+// casse ne comptent pas ; tous les mots demandés doivent se trouver, dans le nom du
+// réglage ou dans l'endroit où il vit.
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ToucheReact } from "react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { EntreeDonnees, GroupeEcran, LigneEcran } from "./donnees-types";
+import { normaliser } from "./explorateur-skills";
+import { PLIS_HERMES, type CibleHermes } from "./recherche-hermes";
+
+/** L'écran d'où l'on vient quand une porte s'ouvre depuis un écran. */
+export type Origine = { porte: string; pli: string };
+/** D'un écran à un autre (une liste, puis la fiche d'un de ses éléments) : le
+ *  « ‹ Retour » remonte cette pile, et le focus revient à la porte de l'écran
+ *  où il revient. */
+export type PileEcrans = { ecran: string; origine: Origine | null }[];
+
+/** Un réglage cherchable, et l'endroit où il vit. */
+export type Cible = {
+  nom: string;
+  entree: string;
+  /** Le pli à ouvrir dans l'entrée ; absent dans une liste à plat. */
+  pli?: string;
+  /** L'écran à ouvrir à la place de la liste. */
+  ecran?: string;
+  /** Dans un écran, un groupe replié à trouver ouvert. */
+  ferme?: string;
+  /** Un écran : le pli d'où il s'ouvre, et les écrans avant lui, du premier au dernier. */
+  passage?: { pli: string; avant: string[] };
+  /** Où vit le réglage, en mots : « Conversations · Historique ». */
+  chemin: string[];
+  /** L'id de l'élément à mettre en vue ; un écran entier n'en a pas. */
+  ancre?: string;
+};
+
+const cleDe = (...parts: (string | number)[]) => parts.join(":");
+
+/** L'ancre d'un pli : son déclencheur. */
+export const ancrePli = (entree: string, pli: string) => `pli-${entree}:${pli}`;
+/** L'ancre d'une ligne : la clé que la ligne donne à son état. */
+export const ancreLigne = (cle: string) => `reglage-${cle}`;
+
+/** Les lignes d'un groupe d'écran, ses sous-groupes compris. */
+function lignesDuGroupe(groupe: GroupeEcran): LigneEcran[] {
+  return [...groupe.lignes, ...(groupe.sousGroupes ?? []).flatMap((sous) => sous.lignes)];
+}
+
+type Porte = { pli?: string; ecran?: string };
+
+/** Où vit la porte qui ouvre chaque écran : un lien du titre, un pli de l'entrée, ou un
+ *  autre écran. La première lue l'emporte. */
+function portesDes(entrees: EntreeDonnees[]): Record<string, Porte> {
+  const portes: Record<string, Porte> = {};
+  entrees.forEach((entree) => {
+    (entree.liens ?? []).forEach((lien) => {
+      portes[lien.ecran] ??= {};
+    });
+    entree.plis.forEach((pli) => {
+      pli.groupes.forEach((groupe) => {
+        groupe.lignes.forEach((ligne) => {
+          if (ligne.kind === "porte") portes[ligne.ecran] ??= { pli: pli.id };
+        });
+      });
+    });
+    entree.ecrans.forEach((ecran) => {
+      ecran.groupes.forEach((groupe) => {
+        lignesDuGroupe(groupe).forEach((ligne) => {
+          if (ligne.kind === "porte") portes[ligne.ecran] ??= { ecran: ecran.id };
+        });
+      });
+    });
+  });
+  return portes;
+}
+
+type Passage = { pli: string; avant: string[]; noms: string[] };
+
+/** Ce qui précède un écran : le pli qui l'ouvre, les écrans avant lui et leurs noms. */
+function passageDe(
+  ecran: string,
+  portes: Record<string, Porte>,
+  titrePli: Record<string, string>,
+  titreEcran: Record<string, string>,
+  vus: string[]
+): Passage {
+  const porte = portes[ecran];
+  if (!porte?.ecran) {
+    const pli = porte?.pli ?? "";
+    return { pli, avant: [], noms: pli ? [titrePli[pli] ?? ""] : [] };
+  }
+  if (vus.includes(porte.ecran)) return { pli: "", avant: [], noms: [] };
+  const auDessus = passageDe(porte.ecran, portes, titrePli, titreEcran, [...vus, ecran]);
+  return {
+    pli: auDessus.pli,
+    avant: [...auDessus.avant, porte.ecran],
+    noms: [...auDessus.noms, titreEcran[porte.ecran] ?? ""],
+  };
+}
+
+/** Les plis d'une entrée : le titre d'un pli fermé au repos, puis ses lignes. */
+function ciblesDesPlis(entree: EntreeDonnees, cibles: Cible[]): void {
+  entree.plis.forEach((pli) => {
+    const replie = !entree.plat || Boolean(pli.avance);
+    if (replie) {
+      cibles.push({
+        nom: pli.titre,
+        entree: entree.id,
+        pli: pli.id,
+        chemin: [entree.titre],
+        ancre: ancrePli(entree.id, pli.id),
+      });
+    }
+    pli.groupes.forEach((groupe, gi) => {
+      groupe.lignes.forEach((ligne, rang) => {
+        cibles.push({
+          nom: ligne.nom,
+          entree: entree.id,
+          pli: replie ? pli.id : undefined,
+          chemin: [entree.titre, pli.titre],
+          ancre: ancreLigne(cleDe(pli.id, gi, rang)),
+        });
+      });
+    });
+  });
+}
+
+/** Les écrans d'une entrée : les liens de son titre, puis les lignes de chaque écran —
+ *  derrière la porte qui l'ouvre. Un écran que rien n'ouvre reste cherchable par son titre. */
+function ciblesDesEcrans(
+  entree: EntreeDonnees,
+  portes: Record<string, Porte>,
+  titrePli: Record<string, string>,
+  titreEcran: Record<string, string>,
+  cibles: Cible[]
+): void {
+  (entree.liens ?? []).forEach((lien) => {
+    cibles.push({
+      nom: lien.nom,
+      entree: entree.id,
+      ecran: lien.ecran,
+      passage: { pli: "", avant: [] },
+      chemin: [entree.titre],
+    });
+  });
+  entree.ecrans.forEach((ecran) => {
+    const passage = passageDe(ecran.id, portes, titrePli, titreEcran, []);
+    const avant = [entree.titre, ...passage.noms];
+    if (!portes[ecran.id]) {
+      cibles.push({ nom: ecran.titre, entree: entree.id, ecran: ecran.id, passage, chemin: avant });
+    }
+    ecran.groupes.forEach((groupe, gi) => {
+      const ferme = groupe.ferme ? `${ecran.id}:ferme-${gi}` : undefined;
+      const commun = {
+        entree: entree.id,
+        ecran: ecran.id,
+        ferme,
+        passage,
+        chemin: [...avant, ecran.titre],
+      };
+      groupe.lignes.forEach((ligne, indice) => {
+        cibles.push({ ...commun, nom: ligne.nom, ancre: ancreLigne(cleDe(ecran.id, gi, indice)) });
+      });
+      (groupe.sousGroupes ?? []).forEach((sous, si) => {
+        sous.lignes.forEach((ligne, indice) => {
+          cibles.push({
+            ...commun,
+            nom: ligne.nom,
+            ancre: ancreLigne(cleDe(ecran.id, gi, "sous", si, indice)),
+          });
+        });
+      });
+    });
+  });
+}
+
+/** Tout ce que la loupe cherche dans les entrées dessinées depuis leurs données. */
+export function ciblesDesEntrees(entrees: EntreeDonnees[]): Cible[] {
+  const portes = portesDes(entrees);
+  const cibles: Cible[] = [];
+  entrees.forEach((entree) => {
+    const titrePli = Object.fromEntries(entree.plis.map((pli) => [pli.id, pli.titre]));
+    const titreEcran = Object.fromEntries(entree.ecrans.map((ecran) => [ecran.id, ecran.titre]));
+    ciblesDesPlis(entree, cibles);
+    ciblesDesEcrans(entree, portes, titrePli, titreEcran, cibles);
+  });
+  return cibles;
+}
+
+/** Les réglages d'Hermes, dans l'ordre de l'accordéon : le titre d'un pli, ses lignes,
+ *  puis les lignes des écrans qu'il ouvre. */
+export function ciblesHermes(
+  brutes: CibleHermes[],
+  titres: { plis: Record<string, string>; ecrans: Record<string, string> }
+): Cible[] {
+  const cibles: Cible[] = [];
+  PLIS_HERMES.forEach((pli) => {
+    const titre = titres.plis[pli] ?? "";
+    cibles.push({ nom: titre, entree: "hermes", pli, chemin: ["Hermes"], ancre: ancrePli("hermes", pli) });
+    const duPli = brutes.filter((brute) => brute.pli === pli);
+    const chemin = titre ? ["Hermes", titre] : ["Hermes"];
+    duPli
+      .filter((brute) => !brute.ecran)
+      .forEach((brute) => cibles.push({ nom: brute.nom, entree: "hermes", pli, chemin, ancre: brute.ancre }));
+    const ecrans = [...new Set(duPli.flatMap((brute) => (brute.ecran ? [brute.ecran] : [])))];
+    ecrans.forEach((ecran) => {
+      const cheminEcran = [...chemin, titres.ecrans[ecran] ?? ""];
+      duPli
+        .filter((brute) => brute.ecran === ecran)
+        .forEach((brute) =>
+          cibles.push({
+            nom: brute.nom,
+            entree: "hermes",
+            ecran,
+            passage: { pli, avant: [] },
+            chemin: cheminEcran,
+            ancre: brute.ancre,
+          })
+        );
+    });
+  });
+  return cibles;
+}
+
+/** Assez de lettres pour chercher : deux, les espaces et les accents sans effet. */
+export const assezDeLettres = (mots: string) => normaliser(mots).replace(/\s/g, "").length >= 2;
+
+/** Deux mots se trouvent quand l'un commence par l'autre (trois lettres au moins), ou
+ *  qu'ils ont les mêmes cinq premières lettres : « archive » trouve « archivage », « modele »
+ *  trouve « modèles ». Un mot trop court du texte (« à », « de ») ne fait pas un rapprochement. */
+function motsProches(a: string, b: string): boolean {
+  return (
+    (a.length >= 3 && b.startsWith(a)) ||
+    (b.length >= 3 && a.startsWith(b)) ||
+    (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5))
+  );
+}
+
+/** Tous les mots demandés, sans casse ni accent, dans le nom du réglage ou dans l'endroit
+ *  où il vit : au milieu d'un mot, ou par sa forme voisine. */
+export function chercher(cibles: Cible[], mots: string): Cible[] {
+  if (!assezDeLettres(mots)) return [];
+  const attendus = normaliser(mots).trim().split(/\s+/);
+  return cibles.filter((cible) => {
+    const texte = normaliser([cible.nom, ...cible.chemin].join(" "));
+    const motsDuTexte = texte.split(/[^a-z0-9]+/);
+    return attendus.every(
+      (mot) => texte.includes(mot) || motsDuTexte.some((candidat) => motsProches(mot, candidat))
+    );
+  });
+}
+
+/** Le champ de la loupe qui est à l'écran : celui du rail, ou celui du haut en écran étroit. */
+function champLoupeVisible(): HTMLInputElement | null {
+  const champs = document.querySelectorAll<HTMLInputElement>('input[aria-label="Rechercher un réglage"]');
+  return Array.from(champs).find((champ) => champ.offsetParent !== null) ?? null;
+}
+
+/** La loupe garde ses mots ; deux lettres suffisent à chercher, et la page revient dès
+ *  qu'il n'en reste pas assez. Échap referme et rend la main au champ. */
+export function useRechercheReglages(cibles: Cible[]) {
+  const [mots, setMots] = useState("");
+  const vue = assezDeLettres(mots);
+  const resultats = useMemo(() => (vue ? chercher(cibles, mots) : []), [cibles, mots, vue]);
+
+  useEffect(() => {
+    if (!vue) return;
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      setMots("");
+      champLoupeVisible()?.focus();
+    };
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, [vue]);
+
+  return {
+    mots,
+    vue,
+    resultats,
+    ecrire: setMots,
+    /** La loupe se vide : un réglage est choisi, ou l'on change de section. */
+    effacer: () => setMots(""),
+    /** La recherche se referme : la page revient, et le clavier au champ. */
+    fermer: () => {
+      setMots("");
+      champLoupeVisible()?.focus();
+    },
+  };
+}
+
+type Navigation = {
+  setEntree: (id: string) => void;
+  setPli: (pli: string) => void;
+  setPile: (pile: PileEcrans) => void;
+  setOrigine: (origine: Origine | null) => void;
+  setEcran: (ecran: string | null) => void;
+  setConfirmation: (message: string | null) => void;
+  setNote: (note: string | null) => void;
+  effacerRecherche: () => void;
+};
+
+/** La teinte d'arrivée : un voile neutre, visible sur la teinte du pli ouvert, qui
+ *  s'efface seul — chaque ligne passe en douceur (`transition-colors`). */
+const TEINTE_ARRIVEE = "bg-foreground/10";
+
+/** La ligne arrivée : mise en vue, le clavier dessus, éclairée. Rendue pour être
+ *  décolorée un instant plus tard. */
+function mettreEnVue(ancre: string): HTMLElement | null {
+  const element = document.getElementById(ancre);
+  if (!element) return null;
+  element.scrollIntoView({ block: "center" });
+  element.classList.add(TEINTE_ARRIVEE);
+  const focus = element.matches("button, input, textarea, select, a, [tabindex]")
+    ? element
+    : element.querySelector<HTMLElement>("textarea, input, select, button");
+  focus?.focus({ preventScroll: true });
+  return element;
+}
+
+/** Un réglage choisi dans la recherche : on va à sa ligne. L'entrée s'ouvre, son pli se
+ *  déplie — ou l'écran prend la place de la liste, et « ‹ Retour » ramène au pli de sa
+ *  porte. La ligne se met en vue et s'éclaire une seconde. */
+export function useAllerA(nav: Navigation) {
+  const [arrivee, setArrivee] = useState<{ ancre: string; ferme?: string } | null>(null);
+  const surligne = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!arrivee) return;
+    // Le pli met un instant à s'ouvrir : la ligne n'est en place qu'après son animation.
+    const minuteurs = [
+      setTimeout(() => {
+        surligne.current = mettreEnVue(arrivee.ancre);
+      }, 350),
+      setTimeout(() => {
+        surligne.current?.classList.remove(TEINTE_ARRIVEE);
+        surligne.current = null;
+      }, 1100),
+    ];
+    return () => {
+      minuteurs.forEach(clearTimeout);
+      surligne.current?.classList.remove(TEINTE_ARRIVEE);
+      surligne.current = null;
+    };
+  }, [arrivee]);
+
+  function allerA(cible: Cible) {
+    nav.effacerRecherche();
+    nav.setConfirmation(null);
+    nav.setNote(null);
+    nav.setEntree(cible.entree);
+    if (!cible.ecran) {
+      nav.setEcran(null);
+      nav.setPli(cible.pli ?? "");
+      nav.setPile([]);
+      if (cible.ancre) setArrivee({ ancre: cible.ancre });
+      return;
+    }
+    const pli = cible.passage?.pli ?? "";
+    nav.setEcran(cible.ecran);
+    nav.setPli(pli);
+    nav.setPile(
+      (cible.passage?.avant ?? []).map((ecran) => ({ ecran, origine: { porte: ecran, pli } }))
+    );
+    nav.setOrigine({ porte: cible.ecran, pli });
+    if (cible.ancre) setArrivee({ ancre: cible.ancre, ferme: cible.ferme });
+  }
+
+  return { allerA, ferme: arrivee?.ferme };
+}
+
+/** La loupe : dans le rail, sans cadre — il vient au clic (DESIGN-EPURE E9) ; `cadre`
+ *  la dessine avec, en haut de la page, là où le rail n'a pas la place. La flèche du bas
+ *  passe sur le premier résultat. */
+export function LoupeRecherche({
+  mots,
+  surMots,
+  cadre = false,
+}: {
+  mots: string;
+  surMots: (mots: string) => void;
+  cadre?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-md border transition-colors focus-within:border-input focus-within:ring-[3px] focus-within:ring-ring/50 ${
+        cadre ? "border-input" : "border-transparent"
+      }`}
+    >
+      <div className="flex items-center gap-2.5 px-2.5 py-2 text-[12.5px]">
+        <Search aria-hidden="true" className="size-[14px] shrink-0 text-muted-foreground" />
+        <input
+          type="text"
+          value={mots}
+          placeholder="Rechercher un réglage"
+          aria-label="Rechercher un réglage"
+          autoComplete="off"
+          onChange={(e) => surMots(e.target.value)}
+          onKeyDown={(e: ToucheReact<HTMLInputElement>) => {
+            if (e.key !== "ArrowDown") return;
+            e.preventDefault();
+            document.getElementById("resultat-0")?.focus();
+          }}
+          className={`min-w-0 flex-1 bg-transparent font-medium text-foreground outline-none placeholder:text-muted-foreground ${
+            cadre ? "text-sm" : "text-[12.5px]"
+          }`}
+        />
+      </div>
+    </div>
+  );
+}
+
+// Mêmes lignes que page.tsx (filet court, commande large passant sous le nom à l'étroit).
+const FILET_LIGNE =
+  "relative -mx-2 px-2 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
+const CORPS_LIGNE = "flex min-h-11 flex-wrap items-center gap-3 py-1.5 text-sm";
+
+/** Dans la liste des résultats, les flèches parcourent ; depuis le premier, la flèche du
+ *  haut rend la main au champ. */
+function toucheResultat(e: ToucheReact<HTMLButtonElement>) {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault();
+  const rang = Number(e.currentTarget.id.slice("resultat-".length));
+  if (e.key === "ArrowUp" && rang === 0) {
+    champLoupeVisible()?.focus();
+    return;
+  }
+  const voisin = rang + (e.key === "ArrowDown" ? 1 : -1);
+  document.getElementById(`resultat-${voisin}`)?.focus();
+}
+
+const BOUTON_RETOUR =
+  "-ml-2 mb-3 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:hover:bg-muted/60";
+
+/** Les résultats, à la place de la page : le retour en haut, le titre et le compte, puis
+ *  une ligne par réglage — son nom, et en gris l'endroit où il vit. Le vide dit ce qui
+ *  a été cherché et propose d'effacer. */
+export function ResultatsRecherche({
+  mots,
+  resultats,
+  retour,
+  surRetour,
+  surEffacer,
+  surChoix,
+}: {
+  mots: string;
+  resultats: Cible[];
+  retour: string;
+  surRetour: () => void;
+  surEffacer: () => void;
+  surChoix: (cible: Cible) => void;
+}) {
+  return (
+    <section aria-labelledby="titre-recherche">
+      <button type="button" onClick={surRetour} className={BOUTON_RETOUR}>
+        <ChevronLeft aria-hidden="true" className="size-4" />
+        {retour}
+      </button>
+      <div className="flex items-baseline justify-between gap-x-6">
+        <h1 id="titre-recherche" className="text-[19px] font-bold tracking-tight">
+          Recherche
+        </h1>
+        {resultats.length > 0 && (
+          <p role="status" className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
+            {resultats.length} résultat{resultats.length > 1 ? "s" : ""}
+          </p>
+        )}
+      </div>
+      {resultats.length === 0 ? (
+        <ul className="mt-6">
+          <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+            <span
+              role="status"
+              className="min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal"
+            >
+              Rien ne correspond à « {mots.trim()} »
+            </span>
+            <Button variant="outline" size="sm" onClick={surEffacer}>
+              Effacer
+            </Button>
+          </li>
+        </ul>
+      ) : (
+        <ul className="mt-2">
+          {resultats.map((cible, indice) => (
+            <li key={`${indice}-${cible.ancre ?? cible.ecran ?? ""}`} className={FILET_LIGNE}>
+              <button
+                type="button"
+                id={`resultat-${indice}`}
+                data-ancre={cible.ancre}
+                onClick={() => surChoix(cible)}
+                onKeyDown={toucheResultat}
+                className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50`}
+              >
+                <span className="min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal">
+                  {cible.nom}
+                </span>
+                <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground max-sm:whitespace-normal max-sm:text-right">
+                  {cible.chemin.join(" · ")}
+                </span>
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
