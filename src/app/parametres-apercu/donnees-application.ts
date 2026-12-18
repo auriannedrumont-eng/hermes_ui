@@ -18,11 +18,26 @@ const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
 // les deux lignes de saisie rejoignent « Barre d'envoi » ; le pli « Voix » ne
 // garde que la voix et ajoute la dictée (arbre : Voice — dictée, lecture à voix
 // haute) ; les chiffres d'usage quittent le pli des réglages pour un écran, sur
-// une porte.
+// une porte. Puis (305) : le dossier de travail en tête — c'est le contexte de tout le
+// reste — et neuf libellés obscurs renommés (DESIGN-EPURE §38).
 export const CONVERSATIONS: EntreeDonnees = {
   id: "conversations",
   titre: "Conversations",
   plis: [
+    {
+      id: "conversations:dossier-de-travail",
+      titre: "Dossier de travail",
+      valeur: "Aucun",
+      groupes: [
+        {
+          lignes: [
+            { kind: "texte", nom: "Emplacement du dossier", valeur: "", placement: "Aucun dossier" },
+            { kind: "valeur", nom: "Règles du dossier (AGENTS.md)", valeur: "Absentes" },
+            { kind: "bouton", nom: "Créer le fichier de règles", libelle: "Créer", apres: "Créé" },
+          ],
+        },
+      ],
+    },
     {
       id: "conversations:nouvelles-conversations",
       titre: "Nouvelles conversations",
@@ -31,9 +46,9 @@ export const CONVERSATIONS: EntreeDonnees = {
         {
           lignes: [
             { kind: "choix", nom: "Mode des nouvelles conversations", valeur: "Chat", options: ["Chat", "Plan", "Code", "Comparer", "Débat", "Conseil", "Auto"] },
-            { kind: "interrupteur", nom: "Déroulé dans la conversation", valeur: true },
-            { kind: "interrupteur", nom: "Modèles dans le déroulé", valeur: true },
-            { kind: "choix", nom: "Dossier des premières conversations", valeur: "Projets Hermes", options: ["Projets Hermes", "Site vitrine", "Demander"] },
+            { kind: "interrupteur", nom: "Étapes au-dessus de la réponse", valeur: true },
+            { kind: "interrupteur", nom: "Modèle de chaque étape", valeur: true },
+            { kind: "choix", nom: "Projet de la première conversation", valeur: "Projets Hermes", options: ["Projets Hermes", "Site vitrine", "Demander"] },
           ],
         },
       ],
@@ -45,13 +60,13 @@ export const CONVERSATIONS: EntreeDonnees = {
       groupes: [
         {
           lignes: [
-            { kind: "interrupteur", nom: "Bouton Web", valeur: true },
+            { kind: "interrupteur", nom: "Bouton web", valeur: true },
             { kind: "interrupteur", nom: "Bouton micro", valeur: true },
-            { kind: "interrupteur", nom: "Bouton Image", valeur: true },
-            { kind: "interrupteur", nom: "Bouton Agents", valeur: true },
+            { kind: "interrupteur", nom: "Bouton image", valeur: true },
+            { kind: "interrupteur", nom: "Bouton agents", valeur: true },
             { kind: "segmente", nom: "Touche Entrée", valeur: "Entrée : envoyer", options: ["Entrée : envoyer", "Entrée : retour"] },
-            { kind: "interrupteur", nom: "Réduire les longs collages", valeur: true },
-            { kind: "interrupteur", nom: "Commandes du moteur dans le menu /", valeur: true },
+            { kind: "interrupteur", nom: "Replier les longs textes collés", valeur: true },
+            { kind: "interrupteur", nom: "Commandes « / » du moteur", valeur: true },
           ],
         },
       ],
@@ -78,8 +93,8 @@ export const CONVERSATIONS: EntreeDonnees = {
       groupes: [
         {
           lignes: [
-            { kind: "segmente", nom: "Envoi pendant un tour", valeur: "Mettre en file", options: ["Mettre en file", "Interrompre", "Guider"] },
-            { kind: "interrupteur", nom: "Question en marge", valeur: true },
+            { kind: "segmente", nom: "Envoi pendant un tour", valeur: "Mettre en file", options: ["Mettre en file", "Interrompre", "Rediriger"] },
+            { kind: "interrupteur", nom: "Question en passant", valeur: true },
             { kind: "interrupteur", nom: "Tâche en arrière-plan", valeur: true },
           ],
         },
@@ -94,21 +109,7 @@ export const CONVERSATIONS: EntreeDonnees = {
           lignes: [
             { kind: "porte", nom: "Modèles favoris", valeur: "3 épinglés", ecran: "conversations:modeles-favoris" },
             { kind: "porte", nom: "Bibliothèque de prompts", valeur: "2 prompts", ecran: "conversations:prompts" },
-            { kind: "porte", nom: "Presets", valeur: "3 presets", ecran: "conversations:presets" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "conversations:dossier-de-travail",
-      titre: "Dossier de travail",
-      valeur: "Aucun",
-      groupes: [
-        {
-          lignes: [
-            { kind: "texte", nom: "Dossier de travail", valeur: "", placement: "Aucun dossier" },
-            { kind: "valeur", nom: "Règles du dossier (AGENTS.md)", valeur: "Absentes" },
-            { kind: "bouton", nom: "Créer le fichier de règles", libelle: "Créer", apres: "Créé" },
+            { kind: "porte", nom: "Jeux de réglages", valeur: "3 jeux", ecran: "conversations:presets" },
           ],
         },
       ],
@@ -198,19 +199,19 @@ export const CONVERSATIONS: EntreeDonnees = {
     },
     {
       id: "conversations:presets",
-      titre: "Presets",
+      titre: "Jeux de réglages",
       groupes: [
         {
           lignes: [
-            { kind: "bouton", nom: "Défaut · hermes-4-70b · Moyen · web", libelle: "Appliquer", confirme: "Preset « Défaut » appliqué." },
-            { kind: "bouton", nom: "Code du soir · hermes-4-405b · Élevé · sans web", libelle: "Appliquer", confirme: "Preset « Code du soir » appliqué." },
-            { kind: "bouton", nom: "Rédaction · glm-5.4 · sans effort · web", libelle: "Appliquer", confirme: "Preset « Rédaction » appliqué." },
+            { kind: "bouton", nom: "Défaut · hermes-4-70b · Moyen · web", libelle: "Appliquer", confirme: "Jeu « Défaut » appliqué." },
+            { kind: "bouton", nom: "Code du soir · hermes-4-405b · Élevé · sans web", libelle: "Appliquer", confirme: "Jeu « Code du soir » appliqué." },
+            { kind: "bouton", nom: "Rédaction · glm-5.4 · sans effort · web", libelle: "Appliquer", confirme: "Jeu « Rédaction » appliqué." },
           ],
         },
       ],
       pied: [
-        { libelle: "Dupliquer…", variante: "contour", apres: "Preset dupliqué." },
-        { libelle: "Créer un preset", variante: "plein", apres: "Preset créé à partir des réglages actuels." },
+        { libelle: "Dupliquer…", variante: "contour", apres: "Jeu dupliqué." },
+        { libelle: "Créer un jeu de réglages", variante: "plein", apres: "Jeu créé à partir des réglages actuels." },
       ],
     },
     {
