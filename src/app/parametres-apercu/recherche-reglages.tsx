@@ -500,9 +500,11 @@ export function ResultatsRecherche({
                 <span className="min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal">
                   {cible.nom}
                 </span>
-                {/* Le chemin et sa flèche ne se quittent pas : à l'étroit, ils passent ensemble sous le nom. */}
-                <span className="flex min-w-0 max-w-[60%] shrink items-center gap-3 text-muted-foreground max-sm:ml-auto max-sm:text-right">
-                  <span className="min-w-0 truncate max-sm:whitespace-normal">{cible.chemin.join(" · ")}</span>
+                {/* Le chemin et sa flèche ne se quittent pas : à l'étroit, ils prennent ensemble la ligne sous le nom. */}
+                <span className="flex min-w-0 max-w-[60%] shrink items-center gap-3 text-muted-foreground max-sm:basis-full max-sm:justify-end">
+                  <span className="min-w-0 truncate max-sm:whitespace-normal max-sm:text-right">
+                    {cible.chemin.join(" · ")}
+                  </span>
                   <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
                 </span>
               </button>
