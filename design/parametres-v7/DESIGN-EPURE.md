@@ -2277,3 +2277,17 @@ Délai d'archivage → Archive after · Récents → Recent · Objectifs et rapp
 
 - Le reste de l'application (chat, barre latérale, projets) : en anglais sur une décision à part.
 - Le report de la maquette dans l'application (libellés renommés à aligner) et la suite du §38 (états d'exception).
+
+## 43. Les écrans restés « pas encore dessinés » : Personality & style (19/12, 327)
+
+Demande : « quels écrans ne sont pas encore dessinés, commence par Paramètre Hermes », puis « section par section. on commence avec la section hermes ». Onze écrans restaient (dix dans Hermes, un dans System) ; le premier, la porte de la ligne Instructions, s'ouvre sur son écran.
+
+- **Où il vit** : `src/app/parametres-apercu/ecrans-hermes.tsx` (un composant par écran, table id → rendu), appelé par `ecranParDefaut` de page.tsx avant les données et les autres maîtres. Fonction de module : un `??` dans `ecranRendu` aurait fait grossir `ParametresApercu` (cliquet 41).
+- **L'écran** : titre « Personality & style », retour vers Instructions ; zone `SOUL.md` (exemple : le texte par défaut du moteur, identité comprise, 663 signes), compteur `663 / 12,000` ; `Cancel` + `Save` quand le texte diffère de l'enregistré, `Save` plein seulement alors ; « Reset to default » au repos, et seulement quand un texte personnalisé est enregistré : la question se pose sur place (`Cancel` / `Reset`) — un geste qui efface. `Save` et `Reset` marquent l'effet « session » : « Saved — applied in the next session. » sous l'écran, « Pending — 1 setting applied in the next session. » au pied du volet.
+- **La source** : `SOUL.md`, que le moteur lit et écrit (`GET/PUT /api/profiles/{name}/soul`, `default_soul.py`) ; un fichier vide rend l'identité par défaut. L'exemple est `DEFAULT_SOUL_MD`.
+- **Relevé sur le rendu servi** (1440 × 900, build `e25858f`, gestes réels au clavier : focus + Entrée, frappe par insertion) : porte → écran ; frappe → 683 / 12,000, `Cancel` + `Save` ; `Cancel` → 663, plus de bouton ; `Save` → « Reset to default », confirmation et note du bas ; la question sur place puis `Reset` → 663, plus de bouton ; Échap → entrée Hermes, pli Instructions ouvert, focus sur `porte-personnalite` ; 375 × 812 : zone 275 px de large, débord 0 ; loupe « soul » → « SOUL.md · Hermes · Instructions · Personality & style », le clic ouvre l'écran, la zone est en vue, surlignée une seconde et prend le focus. 0 erreur console.
+- **Couverture** : 252 cibles, 242 vues (Hermes 58 / 58, 0 absente) — même écart de 10 qu'avant le lot (noms divergents préexistants, hors Hermes).
+
+### Reste
+
+- Les neuf autres écrans d'Hermes (Permissions : Rules & blocklist, Saved logins ; Automation : Scheduled jobs, Goals & reminders ; Profiles : Agent profiles, Import & export ; Engine : Engine update, Engine connection, Engine steps) et System › Update history, section par section.
