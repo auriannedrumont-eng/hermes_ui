@@ -501,7 +501,7 @@ export function ResultatsRecherche({
                   {cible.nom}
                 </span>
                 {/* Le chemin et sa flèche ne se quittent pas : à l'étroit, ils prennent ensemble la ligne sous le nom. */}
-                <span className="flex min-w-0 max-w-[60%] shrink items-center gap-3 text-muted-foreground max-sm:basis-full max-sm:justify-end">
+                <span className="flex min-w-0 max-w-[60%] shrink items-center gap-3 text-muted-foreground max-sm:max-w-none max-sm:basis-full max-sm:justify-end">
                   <span className="min-w-0 truncate max-sm:whitespace-normal max-sm:text-right">
                     {cible.chemin.join(" · ")}
                   </span>
