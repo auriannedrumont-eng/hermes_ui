@@ -656,11 +656,27 @@ export const SYSTEME: EntreeDonnees = {
       titre: "Update history",
       groupes: [
         {
-          libelle: "Updates",
+          libelle: "1.4.2 · Installed on Dec 18",
           lignes: [
-            { kind: "valeur", nom: "1.4.2", valeur: "Installed on Dec 18" },
-            { kind: "valeur", nom: "1.4.1", valeur: "Installed on Dec 5" },
-            { kind: "valeur", nom: "1.4.0", valeur: "Installed on Nov 21" },
+            { kind: "valeur", nom: "Settings search finds settings inside screens", valeur: "New" },
+            { kind: "valeur", nom: "A failed provider test keeps the pasted key", valeur: "Fixed" },
+            { kind: "valeur", nom: "The chat keeps its place when a reply arrives", valeur: "Fixed" },
+          ],
+        },
+        {
+          libelle: "1.4.1 · Installed on Dec 5",
+          lignes: [
+            { kind: "valeur", nom: "Projects share one set of instructions", valeur: "New" },
+            { kind: "valeur", nom: "A mode can be duplicated", valeur: "New" },
+            { kind: "valeur", nom: "Long conversations summarize on time", valeur: "Fixed" },
+          ],
+        },
+        {
+          libelle: "1.4.0 · Installed on Nov 21",
+          lignes: [
+            { kind: "valeur", nom: "Skills show their topic and can be filtered", valeur: "New" },
+            { kind: "valeur", nom: "The settings rail groups sections by subject", valeur: "New" },
+            { kind: "valeur", nom: "Skill scripts accept paths with spaces", valeur: "Fixed" },
           ],
         },
       ],
