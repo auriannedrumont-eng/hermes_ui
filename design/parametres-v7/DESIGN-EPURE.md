@@ -2385,3 +2385,11 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 - **Index** : +1 cible (Secret redaction) ; Hermes 91 → 92, total 294.
 - **Relevé servi** (révision `aa155b1`, 1440 puis 375) : plis, Memory (Clear/Save grisés), Permissions, Rules (vides + groupe), Subagents (No cap, switch éteint) ; 375 : débord 0 ; 0 erreur console ; couverture Hermes 92 / 92.
 - **Chantiers à part (non faits)** : Time zone une vraie liste (source à décider) ; Terminal & files (lieu d'exécution : local, Docker, SSH) ; exemples chiffrés des écrans (0.7, 4,096 tokens) à confronter aux défauts du moteur.
+
+## 54. Chantiers restants de la critique Hermes : Time zone, Terminal & files (19/12, 349)
+
+- **Time zone** : liste IANA de la plateforme (445 fuseaux) dans `fuseaux-horaires.ts` ; le menu prend `System time zone` en tête (défaut du moteur : `timezone` vide = l'heure de la machine) puis les fuseaux ; valeur de repos Europe/Paris.
+- **Terminal & files** : la ligne du pli Capabilities devient une porte (valeur `Local`, `terminal.backend` par défaut) vers l'écran Terminal & files — *Terminal* : Terminal & files (interrupteur, déplacé du pli vers l'écran), `Where commands run` (Local | Docker | SSH ; Docker ajoute `Image`, défaut `nousresearch/hermes-sandbox:desktop` = `terminal.docker_image` ; SSH ajoute `Host`), `Command timeout` (1 min | 3 min | 10 min ; 3 min = `terminal.timeout`, 180 s). Sources : `config_defaults` (`terminal.backend`, `timeout`, `docker_image`, `DEFAULT_SANDBOX_IMAGE`).
+- **Index** : +2 cibles (Where commands run, Command timeout), +1 titre (`terminal-fichiers`) ; Hermes 92 → 94, total 294 → 296.
+- **Relevé servi** (révision `96542b4`, 1440 puis 375) : Capabilities « Terminal & files · Local » ; écran ouvert (switch on, Local, 3 min) ; Docker → Image « nousresearch/hermes-sandbox:desktop », SSH → Host ; menu Time zone 446 options (« System time zone » en tête, Europe/Paris présent) ; 375 : débord 0 ; 0 erreur console ; couverture Hermes 94 / 94.
+- **Laissé** : exemples chiffrés (Temperature 0.7, Max response tokens 4,096, Seed) — pas de défaut vérifiable dans le moteur de ce dépôt (paramètres omis = défaut du fournisseur).
