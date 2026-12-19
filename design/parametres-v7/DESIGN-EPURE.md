@@ -2312,3 +2312,11 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 - **Goals & reminders** (porte `objectifs`) : groupe *Goal* — au repos « No goal in this conversation. » — puis *New goal* : `Goal` (zone), `Turn limit` (20 par défaut, `goals.max_turns`), `Start` ; un objectif actif se lit « Active · N turns max » avec `Clear`. Source : `/goal` du moteur (relances jusqu'à la limite, pause, reprise, effacement).
 - **Index** : titres `Scheduled jobs`, `Goals & reminders` ; ancres Jobs, New job, Goal, New goal, Turn limit (5 cibles).
 - **Reste** : Profils (Agent profiles, Import & export), Engine (Engine update, Engine connection, Engine steps), System › Update history.
+
+## 46. Les écrans d'Hermes : section Profiles — Agent profiles, Import & export (19/12, 333)
+
+- **Agent profiles** (porte `autres-hermes`) : groupe *Profiles* — au repos `default` marqué `Active` ; un profil créé s'y ajoute avec un bouton `Use` qui le rend actif (les autres repassent inactifs, la note du bas dit « Profile research created. ») ; puis *New profile* : `Name` et `Create`. Note de pied « Switching profiles restarts the engine. ». Sources : `profiles.list`, `profiles.create`, bascule active (`/api/profiles/active`).
+- **Import & export** (porte `emporter`) : *Profile archive* — `Export profile` (`default`, bouton `Export` → note « Archive exported. ») et `Restore an archive` (« Choose a file… ») ; *Sessions from other agents* — `Codex CLI` (« Found on this machine · 1 session », `Preview` / `Import`) et `Claude Code` (« No sessions found »). Sources : commandes export / import, `session.foreign.list/preview/import`.
+- **Index** : titres `Agent profiles`, `Import & export` ; ancres Profiles, New profile, Profile archive, Restore an archive, Codex CLI, Claude Code (6 cibles ; Hermes 76 / 76 vues).
+- **Relevé servi** (1440 × 900, révision `99b55dc`) : création, Use, notes lues ; 375 × 812 : débord 0 ; 0 erreur console.
+- **Reste** : Engine (Engine update, Engine connection, Engine steps), System › Update history.
