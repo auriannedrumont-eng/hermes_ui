@@ -2345,3 +2345,14 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 - **Contenu** : 1.4.2 — Settings search finds settings inside screens (New), A failed provider test keeps the pasted key (Fixed), The chat keeps its place when a reply arrives (Fixed) ; 1.4.1 — Projects share one set of instructions (New), A mode can be duplicated (New), Long conversations summarize on time (Fixed) ; 1.4.0 — Skills show their topic and can be filtered (New), The settings rail groups sections by subject (New), Skill scripts accept paths with spaces (Fixed).
 - **Index** : les neuf lignes entrent seules dans la recherche (cibles dérivées des données) ; System 16 → 22 cibles ; total 289 (Hermes 86).
 - **Relevé servi** (1440 × 900 puis 375 × 812, révision `098a4e0`) : trois groupes et neuf lignes lues ; 375 : débord 0 ; 0 erreur console ; couverture System 22 / 22 (total 289 / 279).
+
+## 50. Critique de la section Hermes — première fournée (19/12, 341)
+
+- **Annonces des portes** : Agent profiles → `default` (le pli disait default, la porte None) ; Engine steps → `3 steps` ; Import & export → `1 session found`.
+- **Version du moteur, une seule maison** : la ligne Engine version affiche `0.21.0` au lieu d'un bouton (`Check` / `Checking…` / `Up to date`) ; l'état `verification`, son minuteur et `LIBELLE_VERIFICATION` sont retirés ; la vérification vit dans l'écran Engine update.
+- **Coût sous les réponses** : la ligne quitte le pli Model et rejoint l'écran Pricing (ancre `h-tarifs-cout-sous-les-reponses`).
+- **Culs-de-sac fermés** : Project instructions devient une porte vers un écran (`regles-dossier`, titre Project instructions) — groupe *Folders* : Hermes projects / Showcase site, `AGENTS.md` chacun, note « Loaded when a conversation works in the folder. /init writes one. » ; la ligne Context window (chiffre non réglable) sort du pli Memory & context.
+- **Mots alignés** : pli Permissions = `Ask` / `Auto` selon la commande ; `Europe/Londres` → `Europe/London` ; Goals & reminders = `None in this chat`.
+- **Index** : −1 cible (Context window), +3 (Folders, Hermes projects, Showcase site), +1 titre (`regles-dossier`) ; cost en cible d'écran (tarifs) ; Hermes 86 → 88 ; total 291.
+- **Relevé servi** (révision `a22ceae`, 1440 puis 375) : plis relus, Model sans le coût, Pricing avec la ligne, Project instructions ouvre l'écran, Memory sans Context window, 375 : débord 0, 0 erreur console, couverture Hermes 88 / 88 (total 291 / 281).
+- **Laissé de côté (chantiers à part)** : Loops & heartbeats (pas de maison), le mot Auto-summary / Compression threshold, le compte « 4 of 5 on ».
