@@ -209,7 +209,7 @@ function EcranRegles() {
           <LigneRegle key={r} nom={r} surRetrait={() => setPermis((l) => l.filter((x) => x !== r))} />
         ))}
         <LigneAjoutRegle
-          nom="Add a command"
+          nom="Add an allowed command"
           exemple="e.g. git status"
           libelle="Add"
           surAjout={(v) => setPermis((l) => [...l, v])}
@@ -220,7 +220,7 @@ function EcranRegles() {
           <LigneRegle key={r} nom={r} surRetrait={() => setRefuses((l) => l.filter((x) => x !== r))} />
         ))}
         <LigneAjoutRegle
-          nom="Add a command"
+          nom="Add a refused command"
           exemple="e.g. rm -rf"
           libelle="Add"
           surAjout={(v) => setRefuses((l) => [...l, v])}
@@ -231,7 +231,7 @@ function EcranRegles() {
           <LigneRegle key={s} nom={s} surRetrait={() => setSites((l) => l.filter((x) => x !== s))} />
         ))}
         <LigneAjoutRegle
-          nom="Add a site"
+          nom="Add a blocked site"
           exemple="A site or domain"
           libelle="Block"
           surAjout={(v) => setSites((l) => [...l, v])}
