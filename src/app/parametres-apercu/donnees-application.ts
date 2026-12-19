@@ -148,7 +148,7 @@ export const CONVERSATIONS: EntreeDonnees = {
     {
       id: "conversations:statistiques",
       titre: "Usage statistics",
-      valeur: "$0.42",
+      valeur: "148 messages",
       groupes: [
         {
           lignes: [
@@ -225,7 +225,6 @@ export const CONVERSATIONS: EntreeDonnees = {
           lignes: [
             { kind: "valeur", nom: "Sessions", valeur: "12" },
             { kind: "valeur", nom: "Messages", valeur: "148" },
-            { kind: "valeur", nom: "Cost", valeur: "$0.42" },
           ],
         },
       ],

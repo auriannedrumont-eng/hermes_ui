@@ -51,14 +51,6 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ENTREES_AJOUTS } from "./donnees-ajouts";
@@ -1660,11 +1652,6 @@ export default function ParametresApercu() {
   const [seuil, setSeuil] = useState([80]);
   const [approbation, setApprobation] = useState("demander");
   const [fuseau, setFuseau] = useState("Europe/Paris");
-  const [tarifs, setTarifs] = useState([
-    { modele: "hermes-4-70b", entree: "0.30", sortie: "1.20" },
-    { modele: "glm-5.4", entree: "0.05", sortie: "0.20" },
-  ]);
-  const [choixTarif, setChoixTarif] = useState<string | undefined>(undefined);
   const [repli, setRepli] = useState<string[]>([]);
   const [choixRepli, setChoixRepli] = useState<string | undefined>(undefined);
   const [temperature, setTemperature] = useState([EXPERTS_PAR_DEFAUT.temperature]);
@@ -1841,74 +1828,6 @@ export default function ParametresApercu() {
 
   function ecranRendu(id: string): { titre: string; corps: ReactNode; pied?: ReactNode } {
     switch (id) {
-      case "tarifs": {
-        const restants = MODELES.filter((m) => !tarifs.some((t) => t.modele === m));
-        return {
-          titre: "Pricing",
-          corps: (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="pl-0">Model</TableHead>
-                    <TableHead className="text-right">Input $/M</TableHead>
-                    <TableHead className="pr-0 text-right">Output $/M</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tarifs.map((t) => (
-                    <TableRow key={t.modele}>
-                      <TableCell className="pl-0">{t.modele}</TableCell>
-                      <TableCell className="text-right tabular-nums">{t.entree}</TableCell>
-                      <TableCell className="pr-0 text-right tabular-nums">{t.sortie}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <Liste>
-                <Ligne
-                  ancre="h-tarifs-ajouter-un-modele"
-                  nom="Add a model"
-                  commande={
-                    <div className="flex items-center gap-2">
-                      <Choix
-                        valeur={choixTarif}
-                        surChangement={setChoixTarif}
-                        options={restants}
-                        libelle="Model to price"
-                        placement={restants.length ? "Choose a model" : "All models are priced"}
-                      />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={!choixTarif}
-                        onClick={() => {
-                          if (choixTarif) {
-                            setTarifs((t) => [
-                              ...t,
-                              { modele: choixTarif, entree: "—", sortie: "—" },
-                            ]);
-                          }
-                          setChoixTarif(undefined);
-                        }}
-                      >
-                        Add
-                      </Button>
-                    </div>
-                  }
-                />
-              </Liste>
-              <Liste>
-                <Ligne
-                  ancre="h-tarifs-cout-sous-les-reponses"
-                  nom="Cost shown under responses"
-                  commande={<Switch defaultChecked aria-label="Cost shown under responses" />}
-                />
-              </Liste>
-            </>
-          ),
-        };
-      }
       case "experts":
         return {
           titre: "Advanced parameters",
@@ -2259,12 +2178,6 @@ export default function ParametresApercu() {
                     />
                   </Liste>
                   <Liste>
-                    <Ligne
-                      ancre="h-model-tarifs"
-                      {...porteVers("tarifs")}
-                      nom="Pricing"
-                      valeur={`${tarifs.length} models priced`}
-                    />
                     <Ligne
                       ancre="h-model-parametres-experts"
                       {...porteVers("experts")}

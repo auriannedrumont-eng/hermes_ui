@@ -21,7 +21,6 @@ export const PLIS_HERMES = [
 
 /** Les titres des écrans qu'Hermes dessine lui-même (page.tsx, `ecranRendu`). */
 export const TITRES_ECRANS_HERMES: Record<string, string> = {
-  tarifs: "Pricing",
   experts: "Advanced parameters",
   auxiliaires: "Auxiliary models",
   delegues: "Subagents",
@@ -43,13 +42,10 @@ export const CIBLES_HERMES: CibleHermes[] = [
   // ── Model ─────────────────────────────────────────────────────────────
   { nom: "Main model", pli: "model", ancre: "h-model-modele-de-conversation" },
   { nom: "Reasoning effort", pli: "model", ancre: "h-model-effort-de-raisonnement" },
-  { nom: "Cost shown under responses", pli: "model", ecran: "tarifs", ancre: "h-tarifs-cout-sous-les-reponses" },
-  { nom: "Pricing", pli: "model", ancre: "h-model-tarifs" },
   { nom: "Advanced parameters", pli: "model", ancre: "h-model-parametres-experts" },
   { nom: "Auxiliary models", pli: "model", ancre: "h-model-modeles-auxiliaires" },
   { nom: "Subagents", pli: "model", ancre: "h-model-agents-delegues" },
   { nom: "Fallback models", pli: "model", ancre: "h-model-modeles-de-repli" },
-  { nom: "Add a model", pli: "model", ecran: "tarifs", ancre: "h-tarifs-ajouter-un-modele" },
   { nom: "Temperature", pli: "model", ecran: "experts", ancre: "h-experts-temperature" },
   { nom: "Max response tokens", pli: "model", ecran: "experts", ancre: "h-experts-plafond-de-reponse" },
   { nom: "Seed", pli: "model", ecran: "experts", ancre: "h-experts-graine" },
