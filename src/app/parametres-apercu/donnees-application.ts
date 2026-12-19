@@ -650,10 +650,23 @@ export const SYSTEME: EntreeDonnees = {
       ],
     },
   ],
-  ecrans: [],
-  ecransNonDessines: {
-    "systeme:historique": "Update history",
-  },
+  ecrans: [
+    {
+      id: "systeme:historique",
+      titre: "Update history",
+      groupes: [
+        {
+          libelle: "Updates",
+          lignes: [
+            { kind: "valeur", nom: "1.4.2", valeur: "Installed on Dec 18" },
+            { kind: "valeur", nom: "1.4.1", valeur: "Installed on Dec 5" },
+            { kind: "valeur", nom: "1.4.0", valeur: "Installed on Nov 21" },
+          ],
+        },
+      ],
+    },
+  ],
+  ecransNonDessines: {},
 };
 
 export const ENTREES_APPLICATION = [CONVERSATIONS, MODES, APPEARANCE, GENERAL, DONNEES, SYSTEME];
