@@ -353,6 +353,115 @@ function EcranTaches() {
   );
 }
 
+
+/** Les rappels d'une conversation — les /loop du moteur (`LoopManager`) : un texte,
+ *  un intervalle facultatif (« 5m », « 1h30m » ; vide = au rythme du moteur : 1 min,
+ *  doublé jusqu'à 15 min tant que rien ne change), un nombre de fois (« --times »)
+ *  et une condition d'arrêt (« --until »). Au repos : aucun, comme la porte. */
+function EcranRappels() {
+  const [rappels, setRappels] = useState<
+    { texte: string; cadence: string; fois: string; jusqua: string }[]
+  >([]);
+  const [rappel, setRappel] = useState("");
+  const [cadence, setCadence] = useState("");
+  const [fois, setFois] = useState("");
+  const [jusqua, setJusqua] = useState("");
+  return (
+    <>
+      <GroupeRegles libelle="Reminders" ancre="h-objectifs-rappels">
+        {rappels.length === 0 ? (
+          <li className={CORPS_LIGNE}>
+            <span className="text-muted-foreground">No reminders in this conversation.</span>
+          </li>
+        ) : (
+          rappels.map((r) => (
+            <li key={r.texte} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+              <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{r.texte}</span>
+              <span className="text-muted-foreground">
+                {[
+                  r.cadence === "" ? "Own pace" : `Every ${r.cadence}`,
+                  r.fois === "" ? "" : `${r.fois} times`,
+                  r.jusqua === "" ? "" : `until ${r.jusqua}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setRappels((l) => l.filter((x) => x !== r))}
+              >
+                Stop
+              </Button>
+            </li>
+          ))
+        )}
+      </GroupeRegles>
+      <GroupeRegles libelle="New reminder" ancre="h-objectifs-nouveau-rappel">
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Reminder</span>
+          <Textarea
+            aria-label="Reminder"
+            rows={2}
+            placeholder="What Hermes does on each wake-up"
+            value={rappel}
+            onChange={(e) => setRappel(e.target.value)}
+            className="w-[420px] max-sm:basis-full max-sm:w-full"
+          />
+        </li>
+        <LigneChamp
+          nom="Every"
+          exemple="e.g. 5m · 1h30m — empty: Hermes picks the pace"
+          valeur={cadence}
+          ancre="h-objectifs-cadence"
+          surChangement={setCadence}
+        />
+        <LigneChamp
+          nom="Stop after"
+          exemple="e.g. 10 times"
+          valeur={fois}
+          ancre="h-objectifs-arret-fois"
+          surChangement={setFois}
+        />
+        <LigneChamp
+          nom="Stop when"
+          exemple="e.g. the tests pass"
+          valeur={jusqua}
+          ancre="h-objectifs-arret-quand"
+          surChangement={setJusqua}
+        />
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE} justify-end`}>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={rappel.trim() === ""}
+            onClick={() => {
+              setRappels((l) => [
+                ...l,
+                {
+                  texte: rappel.trim(),
+                  cadence: cadence.trim(),
+                  fois: fois.trim(),
+                  jusqua: jusqua.trim(),
+                },
+              ]);
+              setRappel("");
+              setCadence("");
+              setFois("");
+              setJusqua("");
+            }}
+          >
+            Start
+          </Button>
+        </li>
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Without an interval, Hermes starts at 1m and slows to 15m while nothing changes.
+      </p>
+    </>
+  );
+}
+
 /** Goals & reminders — l'objectif d'une conversation (`/goal` du moteur : relances jusqu'à
  *  la limite de tours, `goals.max_turns` = 20 par défaut) ; au repos aucun, comme la
  *  porte (« None »). L'objectif vit dans cette conversation. */
@@ -413,6 +522,7 @@ function EcranObjectifs() {
           </Button>
         </li>
       </GroupeRegles>
+      <EcranRappels />
     </div>
   );
 }

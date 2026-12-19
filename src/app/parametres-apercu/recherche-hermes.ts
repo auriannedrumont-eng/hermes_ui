@@ -78,6 +78,7 @@ export const CIBLES_HERMES: CibleHermes[] = [
   // ── Memory & context ──────────────────────────────────────────────────
   { nom: "Memory", pli: "memoire", ancre: "h-memoire-texte" },
   { nom: "Automatic learning", pli: "memoire", ancre: "h-memoire-apprentissage-automatique" },
+  { nom: "Automatic compression", pli: "memoire", ancre: "h-memoire-compression-automatique" },
   { nom: "Compression threshold", pli: "memoire", ancre: "h-memoire-seuil-du-resume" },
 
   // ── Capabilities ──────────────────────────────────────────────────────
@@ -109,6 +110,11 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Goal", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-goal" },
   { nom: "New goal", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-nouveau" },
   { nom: "Turn limit", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-limite" },
+  { nom: "Reminders", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-rappels" },
+  { nom: "New reminder", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-nouveau-rappel" },
+  { nom: "Every", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-cadence" },
+  { nom: "Stop after", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-arret-fois" },
+  { nom: "Stop when", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-arret-quand" },
   { nom: "Time zone", pli: "automation", ancre: "h-automation-fuseau-horaire" },
 
   // ── Profiles ──────────────────────────────────────────────────────────

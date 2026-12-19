@@ -2342,6 +2342,13 @@ export default function ParametresApercu() {
                       }
                     />
                     <Ligne
+                      ancre="h-memoire-compression-automatique"
+                      nom="Automatic compression"
+                      commande={
+                        <Switch defaultChecked aria-label="Automatic compression" />
+                      }
+                    />
+                    <Ligne
                       ancre="h-memoire-seuil-du-resume"
                       nom="Compression threshold"
                       commande={
@@ -2362,7 +2369,12 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Capabilities ───────────────────────────────────── */}
-                <Pli id="capabilities" ancre="pli-hermes:capabilities" titre="Capabilities" valeur="4 of 5 on">
+                <Pli
+                  id="capabilities"
+                  ancre="pli-hermes:capabilities"
+                  titre="Capabilities"
+                  valeur="4 on · 1 key missing"
+                >
 <Liste>
   <Ligne
     ancre="h-capabilities-recherche-web"
