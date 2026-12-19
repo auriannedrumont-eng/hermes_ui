@@ -2373,3 +2373,15 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 - **Gardé** : « Max response tokens » (plafond de génération, pas un coût).
 - **Index** : Hermes 94 → 91 cibles, conversations 54 → 53, total 297 → 293.
 - **Relevé servi** (révision `99c6180`) : pli Model sans Pricing, page sans « Pricing » ni « $ » ; Usage statistics « 148 messages » ; Usage figures sans Cost ; 0 erreur console ; couverture Hermes 91 / 91, total 293 / 283.
+
+## 53. Seconde critique de la section Hermes — première fournée (19/12, 347)
+
+- **Memory a ses gestes** : Clear / Save (grisés au repos) comme Custom instructions, compteur existant, effet « in the next session ».
+- **Auxiliary models** : annonce du pli `5 tasks` (les cinq tâches de l'écran : Conversation title, Automatic compression, Image description, Review, Skill curator) — avant : « Title, summary, vision ».
+- **Subagents aux valeurs du moteur** : Auto-approval éteint au repos (`subagent_auto_approve` = false) ; Timeout per agent `No cap`, menu No cap / 30 s / 1 min / 5 min (`child_timeout_seconds` = 0 par défaut, 30 s = plancher).
+- **Automation** : valeur du pli `Nothing scheduled` (couvre tâches et rappels).
+- **Rules & blocklist** : phrases du vide pour les trois listes (No allowed commands yet. / No refused commands yet. / No blocked sites yet.) par `GroupeListeRegles` ; `Redact secrets` rangé sous le groupe **Secret redaction**.
+- **Permissions** : `Engine requests in the conversation` → `Approval requests in the chat`.
+- **Index** : +1 cible (Secret redaction) ; Hermes 91 → 92, total 294.
+- **Relevé servi** (révision `aa155b1`, 1440 puis 375) : plis, Memory (Clear/Save grisés), Permissions, Rules (vides + groupe), Subagents (No cap, switch éteint) ; 375 : débord 0 ; 0 erreur console ; couverture Hermes 92 / 92.
+- **Chantiers à part (non faits)** : Time zone une vraie liste (source à décider) ; Terminal & files (lieu d'exécution : local, Docker, SSH) ; exemples chiffrés des écrans (0.7, 4,096 tokens) à confronter aux défauts du moteur.
