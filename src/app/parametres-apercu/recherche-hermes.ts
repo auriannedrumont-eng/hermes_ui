@@ -27,6 +27,8 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   delegues: "Subagents",
   repli: "Fallback models",
   personnalite: "Personality & style",
+  regles: "Rules & blocklist",
+  coffre: "Saved logins",
 };
 
 export const CIBLES_HERMES: CibleHermes[] = [
@@ -79,8 +81,15 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Command approval", pli: "permissions", ancre: "h-permissions-approbation-des-commandes" },
   { nom: "Engine requests in the conversation", pli: "permissions", ancre: "h-permissions-demandes-du-moteur-dans-le-fil" },
   { nom: "Rules & blocklist", pli: "permissions", ancre: "h-permissions-regles-et-blocs" },
+  { nom: "Always allow", pli: "permissions", ecran: "regles", ancre: "h-regles-toujours-autoriser" },
+  { nom: "Always refuse", pli: "permissions", ecran: "regles", ancre: "h-regles-toujours-refuser" },
+  { nom: "Blocked sites", pli: "permissions", ecran: "regles", ancre: "h-regles-sites-bloques" },
+  { nom: "Redact secrets", pli: "permissions", ecran: "regles", ancre: "h-regles-secrets-masques" },
   { nom: "Checkpoints", pli: "permissions", ancre: "h-permissions-points-de-retour" },
   { nom: "Saved logins", pli: "permissions", ancre: "h-permissions-connexions-enregistrees" },
+  { nom: "Hermes vault", pli: "permissions", ecran: "coffre", ancre: "h-coffre-vault-hermes" },
+  { nom: "1Password", pli: "permissions", ecran: "coffre", ancre: "h-coffre-onepassword" },
+  { nom: "Bitwarden", pli: "permissions", ecran: "coffre", ancre: "h-coffre-bitwarden" },
 
   // ── Automation ────────────────────────────────────────────────────────
   { nom: "Scheduled jobs", pli: "automation", ancre: "h-automation-taches-planifiees" },
