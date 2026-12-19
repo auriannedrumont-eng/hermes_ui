@@ -523,6 +523,175 @@ function EcranImportExport({ confirmer }: OutilsEcran) {
   );
 }
 
+
+/** Engine update — la version du moteur, la précédente gardée en réserve et la
+ *  vérification (l'application interroge `agent:motor-state` ; une mise à jour met
+ *  l'ancienne version de côté pour pouvoir revenir). Au repos : à jour, comme la
+ *  porte (« Up to date »). */
+function EcranMajMoteur({ confirmer }: OutilsEcran) {
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Version" ancre="h-maj-moteur-version">
+        <LigneValeur ancre="h-maj-moteur-installee" nom="Installed version" valeur="0.21.0" />
+        <li
+          id="h-maj-moteur-precedente"
+          tabIndex={-1}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
+        >
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Previous version</span>
+          <span className="text-muted-foreground">0.20.0</span>
+          <Button
+            id="h-maj-moteur-retour"
+            variant="outline"
+            size="sm"
+            onClick={() => confirmer("Roll back requested — the steps are on Engine steps.")}
+          >
+            Roll back
+          </Button>
+        </li>
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">
+            Check for an update
+          </span>
+          <Button
+            id="h-maj-moteur-verifier"
+            variant="outline"
+            size="sm"
+            onClick={() => confirmer("Up to date.")}
+          >
+            Check again
+          </Button>
+        </li>
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        The current version is set aside before any change: the rollback stays possible.
+      </p>
+    </div>
+  );
+}
+
+const ADRESSE_MOTEUR = "127.0.0.1:9140";
+
+/** Engine connection — où tourne le moteur (`gateway:set`) : ici 127.0.0.1:9140, ou
+ *  sur un autre poste (Engine address, Access code) ; rien ne change avant le geste,
+ *  la reconnexion est automatique. */
+function EcranConnexion({ confirmer }: OutilsEcran) {
+  const [adresse, setAdresse] = useState(ADRESSE_MOTEUR);
+  const [url, setUrl] = useState("");
+  const [code, setCode] = useState("");
+  const distante = adresse !== ADRESSE_MOTEUR;
+  const cible = url.trim();
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Connection" ancre="h-connexion-etat">
+        <li
+          id="h-connexion-adresse"
+          tabIndex={-1}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
+        >
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Address</span>
+          <span className="text-muted-foreground">{adresse}</span>
+          {distante ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAdresse(ADRESSE_MOTEUR);
+                confirmer("Gateway disconnected — back to the default (local agent).");
+              }}
+            >
+              Disconnect this gateway
+            </Button>
+          ) : null}
+        </li>
+        <LigneValeur nom="State" valeur="Connected" />
+      </GroupeRegles>
+      <GroupeRegles libelle="Another machine" ancre="h-connexion-autre-poste">
+        <LigneChamp
+          nom="Engine address"
+          exemple="https://machine-address"
+          valeur={url}
+          ancre="h-connexion-url"
+          surChangement={setUrl}
+        />
+        <li
+          id="h-connexion-code"
+          tabIndex={-1}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
+        >
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Access code</span>
+          <Input
+            type="password"
+            aria-label="Access code"
+            placeholder="••••••••"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="h-8 w-72 max-sm:basis-full max-sm:w-full"
+          />
+        </li>
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE} justify-end`}>
+          <Button
+            id="h-connexion-relier"
+            variant="primary"
+            size="sm"
+            disabled={cible === ""}
+            onClick={() => {
+              setAdresse(cible);
+              setUrl("");
+              setCode("");
+              confirmer(`Connected to ${cible}.`);
+            }}
+          >
+            Connect this gateway
+          </Button>
+        </li>
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Nothing changes until you confirm. Reconnection is automatic — nothing is lost.
+      </p>
+    </div>
+  );
+}
+
+/** Engine steps — l'historique des mises à jour et vérifications du moteur
+ *  (`agent:journal` : heure, libellé, version, verdict) et le message prêt à copier
+ *  pour décrire un problème. */
+function EcranEtapes({ confirmer }: OutilsEcran) {
+  const lignes = [
+    { heure: "14:02", libelle: "Update", version: "v0.21.0" },
+    { heure: "14:01", libelle: "Check", version: "" },
+    { heure: "13:40", libelle: "Update", version: "v0.20.0" },
+  ];
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="History" ancre="h-etapes-historique">
+        {lignes.map((l) => (
+          <li key={l.heure} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+            <span className="flex-none font-mono text-[11px] tabular-nums text-muted-foreground">
+              {l.heure}
+            </span>
+            <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">
+              {l.libelle}
+              {l.version ? (
+                <span className="font-mono text-[11px] tabular-nums"> {l.version}</span>
+              ) : null}
+            </span>
+            <span className="flex-none text-success">✓</span>
+          </li>
+        ))}
+      </GroupeRegles>
+      <GroupeRegles libelle="Diagnostic" ancre="h-etapes-diagnostic">
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Problem message</span>
+          <Button variant="outline" size="sm" onClick={() => confirmer("Message copied.")}>
+            Copy
+          </Button>
+        </li>
+      </GroupeRegles>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({
     titre: "Personality & style",
@@ -574,6 +743,18 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   emporter: (outils) => ({
     titre: "Import & export",
     corps: <EcranImportExport {...outils} />,
+  }),
+  "maj-moteur": (outils) => ({
+    titre: "Engine update",
+    corps: <EcranMajMoteur {...outils} />,
+  }),
+  connexion: (outils) => ({
+    titre: "Engine connection",
+    corps: <EcranConnexion {...outils} />,
+  }),
+  etapes: (outils) => ({
+    titre: "Engine steps",
+    corps: <EcranEtapes {...outils} />,
   }),
 };
 

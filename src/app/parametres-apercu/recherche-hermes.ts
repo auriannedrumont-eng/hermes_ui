@@ -33,6 +33,9 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   objectifs: "Goals & reminders",
   "autres-hermes": "Agent profiles",
   emporter: "Import & export",
+  "maj-moteur": "Engine update",
+  connexion: "Engine connection",
+  etapes: "Engine steps",
 };
 
 export const CIBLES_HERMES: CibleHermes[] = [
@@ -120,4 +123,14 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Engine update", pli: "engine", ancre: "h-engine-mise-a-jour-du-moteur" },
   { nom: "Engine connection", pli: "engine", ancre: "h-engine-connexion-au-moteur" },
   { nom: "Engine steps", pli: "engine", ancre: "h-engine-etapes-du-moteur" },
+  { nom: "Installed version", pli: "engine", ecran: "maj-moteur", ancre: "h-maj-moteur-installee" },
+  { nom: "Previous version", pli: "engine", ecran: "maj-moteur", ancre: "h-maj-moteur-precedente" },
+  { nom: "Roll back", pli: "engine", ecran: "maj-moteur", ancre: "h-maj-moteur-retour" },
+  { nom: "Check again", pli: "engine", ecran: "maj-moteur", ancre: "h-maj-moteur-verifier" },
+  { nom: "Address", pli: "engine", ecran: "connexion", ancre: "h-connexion-adresse" },
+  { nom: "Engine address", pli: "engine", ecran: "connexion", ancre: "h-connexion-url" },
+  { nom: "Access code", pli: "engine", ecran: "connexion", ancre: "h-connexion-code" },
+  { nom: "Connect this gateway", pli: "engine", ecran: "connexion", ancre: "h-connexion-relier" },
+  { nom: "History", pli: "engine", ecran: "etapes", ancre: "h-etapes-historique" },
+  { nom: "Diagnostic", pli: "engine", ecran: "etapes", ancre: "h-etapes-diagnostic" },
 ];
