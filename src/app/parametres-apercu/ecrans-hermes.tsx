@@ -692,6 +692,24 @@ function EcranEtapes({ confirmer }: OutilsEcran) {
   );
 }
 
+
+/** Project instructions — les fichiers de règles de dossier (AGENTS.md, lus par le
+ *  moteur au début de chaque conversation qui travaille dans ce dossier ; /init en
+ *  écrit un). Au repos : deux dossiers, comme la ligne du pli (« 2 rules files »). */
+function EcranReglesDossier() {
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Folders" ancre="h-regles-dossier-dossiers">
+        <LigneValeur ancre="h-regles-dossier-hermes" nom="Hermes projects" valeur="AGENTS.md" />
+        <LigneValeur ancre="h-regles-dossier-showcase" nom="Showcase site" valeur="AGENTS.md" />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Loaded when a conversation works in the folder. /init writes one.
+      </p>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({
     titre: "Personality & style",
@@ -755,6 +773,10 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   etapes: (outils) => ({
     titre: "Engine steps",
     corps: <EcranEtapes {...outils} />,
+  }),
+  "regles-dossier": () => ({
+    titre: "Project instructions",
+    corps: <EcranReglesDossier />,
   }),
 };
 

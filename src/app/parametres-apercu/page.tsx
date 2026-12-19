@@ -162,11 +162,6 @@ const ECRANS_A_DESSINER: Record<string, string> = {
   etapes: "Engine steps",
   "maj-moteur": "Engine update",
 };
-const LIBELLE_VERIFICATION = {
-  repos: "Check",
-  encours: "Checking…",
-  aJour: "Up to date",
-} as const;
 const HERMES = { icon: Cpu, id: "hermes", label: "Hermes" };
 const AJOUTS = [
   { icon: FileText, id: "skills", label: "Skills", alerte: true },
@@ -1665,8 +1660,6 @@ export default function ParametresApercu() {
   const [seuil, setSeuil] = useState([80]);
   const [approbation, setApprobation] = useState("demander");
   const [fuseau, setFuseau] = useState("Europe/Paris");
-  const [verification, setVerification] =
-    useState<keyof typeof LIBELLE_VERIFICATION>("repos");
   const [tarifs, setTarifs] = useState([
     { modele: "hermes-4-70b", entree: "0.30", sortie: "1.20" },
     { modele: "glm-5.4", entree: "0.05", sortie: "0.20" },
@@ -1841,16 +1834,6 @@ export default function ParametresApercu() {
   }, [ecran, recherche.vue, listeEcarts.ouverte]);
 
   useEffect(() => {
-    if (verification === "repos") return;
-    const delai = verification === "encours" ? 1200 : 4000;
-    const minuteur = setTimeout(
-      () => setVerification(verification === "encours" ? "aJour" : "repos"),
-      delai
-    );
-    return () => clearTimeout(minuteur);
-  }, [verification]);
-
-  useEffect(() => {
     if (!note) return;
     const minuteur = setTimeout(() => setNote(null), 6000);
     return () => clearTimeout(minuteur);
@@ -1913,6 +1896,13 @@ export default function ParametresApercu() {
                       </Button>
                     </div>
                   }
+                />
+              </Liste>
+              <Liste>
+                <Ligne
+                  ancre="h-tarifs-cout-sous-les-reponses"
+                  nom="Cost shown under responses"
+                  commande={<Switch defaultChecked aria-label="Cost shown under responses" />}
                 />
               </Liste>
             </>
@@ -2267,13 +2257,6 @@ export default function ParametresApercu() {
                         />
                       }
                     />
-                    <Ligne
-                      ancre="h-model-cout-affiche-sous-les-reponses"
-                      nom="Cost shown under responses"
-                      commande={
-                        <Switch defaultChecked aria-label="Cost shown under responses" />
-                      }
-                    />
                   </Liste>
                   <Liste>
                     <Ligne
@@ -2332,7 +2315,12 @@ export default function ParametresApercu() {
                       nom="Personality & style"
                       valeur="Default"
                     />
-                    <Ligne ancre="h-instructions-regles-du-dossier" nom="Project instructions" valeur="2 rules files" />
+                    <Ligne
+                      ancre="h-instructions-regles-du-dossier"
+                      {...porteVers("regles-dossier")}
+                      nom="Project instructions"
+                      valeur="2 rules files"
+                    />
                   </Liste>
                 </Pli>
 
@@ -2353,7 +2341,6 @@ export default function ParametresApercu() {
                         <Switch defaultChecked aria-label="Automatic learning" />
                       }
                     />
-                    <Ligne ancre="h-memoire-fenetre-du-modele" nom="Context window" valeur="128,000 tokens (estimated)" />
                     <Ligne
                       ancre="h-memoire-seuil-du-resume"
                       nom="Compression threshold"
@@ -2408,7 +2395,12 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Permissions ────────────────────────────────────── */}
-                <Pli id="permissions" ancre="pli-hermes:permissions" titre="Permissions" valeur="Ask every time">
+                <Pli
+                  id="permissions"
+                  ancre="pli-hermes:permissions"
+                  titre="Permissions"
+                  valeur={approbation === "demander" ? "Ask" : "Auto"}
+                >
                   <Liste>
                     <Ligne
                       ancre="h-permissions-approbation-des-commandes"
@@ -2474,7 +2466,7 @@ export default function ParametresApercu() {
                       ancre="h-automation-objectifs-et-rappels"
                       {...porteVers("objectifs")}
                       nom="Goals & reminders"
-                      valeur="None"
+                      valeur="None in this chat"
                     />
                     <Ligne
                       ancre="h-automation-fuseau-horaire"
@@ -2486,7 +2478,7 @@ export default function ParametresApercu() {
                             setFuseau(v);
                             marquer("redemarrage", "fuseau");
                           }}
-                          options={["Europe/Paris", "Europe/Londres"]}
+                          options={["Europe/Paris", "Europe/London"]}
                           libelle="Time zone"
                         />
                       }
@@ -2501,29 +2493,21 @@ export default function ParametresApercu() {
                       ancre="h-profiles-autres-hermes"
                       {...porteVers("autres-hermes")}
                       nom="Agent profiles"
-                      valeur="None"
+                      valeur="default"
                     />
-                    <Ligne ancre="h-profiles-emporter-ou-restaurer" {...porteVers("emporter")} nom="Import & export" />
+                    <Ligne
+                      ancre="h-profiles-emporter-ou-restaurer"
+                      {...porteVers("emporter")}
+                      nom="Import & export"
+                      valeur="1 session found"
+                    />
                   </Liste>
                 </Pli>
 
                 {/* ── Engine ─────────────────────────────────────────── */}
                 <Pli id="engine" ancre="pli-hermes:engine" titre="Engine" valeur="Connected">
                   <Liste>
-                    <Ligne
-                      ancre="h-engine-version-du-moteur"
-                      nom="Engine version"
-                      commande={
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={verification !== "repos"}
-                          onClick={() => setVerification("encours")}
-                        >
-                          {LIBELLE_VERIFICATION[verification]}
-                        </Button>
-                      }
-                    />
+                    <Ligne ancre="h-engine-version-du-moteur" nom="Engine version" valeur="0.21.0" />
                     <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...porteVers("maj-moteur")} nom="Engine update" valeur="Up to date" />
                     <Ligne
                       ancre="h-engine-connexion-au-moteur"
@@ -2531,7 +2515,12 @@ export default function ParametresApercu() {
                       nom="Engine connection"
                       valeur="127.0.0.1:9140"
                     />
-                    <Ligne ancre="h-engine-etapes-du-moteur" {...porteVers("etapes")} nom="Engine steps" />
+                    <Ligne
+                      ancre="h-engine-etapes-du-moteur"
+                      {...porteVers("etapes")}
+                      nom="Engine steps"
+                      valeur="3 steps"
+                    />
                   </Liste>
                   </Pli>
               </Accordion>

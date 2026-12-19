@@ -33,6 +33,7 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   objectifs: "Goals & reminders",
   "autres-hermes": "Agent profiles",
   emporter: "Import & export",
+  "regles-dossier": "Project instructions",
   "maj-moteur": "Engine update",
   connexion: "Engine connection",
   etapes: "Engine steps",
@@ -42,7 +43,7 @@ export const CIBLES_HERMES: CibleHermes[] = [
   // ── Model ─────────────────────────────────────────────────────────────
   { nom: "Main model", pli: "model", ancre: "h-model-modele-de-conversation" },
   { nom: "Reasoning effort", pli: "model", ancre: "h-model-effort-de-raisonnement" },
-  { nom: "Cost shown under responses", pli: "model", ancre: "h-model-cout-affiche-sous-les-reponses" },
+  { nom: "Cost shown under responses", pli: "model", ecran: "tarifs", ancre: "h-tarifs-cout-sous-les-reponses" },
   { nom: "Pricing", pli: "model", ancre: "h-model-tarifs" },
   { nom: "Advanced parameters", pli: "model", ancre: "h-model-parametres-experts" },
   { nom: "Auxiliary models", pli: "model", ancre: "h-model-modeles-auxiliaires" },
@@ -70,11 +71,13 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Personality & style", pli: "instructions", ancre: "h-instructions-personnalite-et-ton" },
   { nom: "SOUL.md", pli: "instructions", ecran: "personnalite", ancre: "h-personnalite-texte" },
   { nom: "Project instructions", pli: "instructions", ancre: "h-instructions-regles-du-dossier" },
+  { nom: "Folders", pli: "instructions", ecran: "regles-dossier", ancre: "h-regles-dossier-dossiers" },
+  { nom: "Hermes projects", pli: "instructions", ecran: "regles-dossier", ancre: "h-regles-dossier-hermes" },
+  { nom: "Showcase site", pli: "instructions", ecran: "regles-dossier", ancre: "h-regles-dossier-showcase" },
 
   // ── Memory & context ──────────────────────────────────────────────────
   { nom: "Memory", pli: "memoire", ancre: "h-memoire-texte" },
   { nom: "Automatic learning", pli: "memoire", ancre: "h-memoire-apprentissage-automatique" },
-  { nom: "Context window", pli: "memoire", ancre: "h-memoire-fenetre-du-modele" },
   { nom: "Compression threshold", pli: "memoire", ancre: "h-memoire-seuil-du-resume" },
 
   // ── Capabilities ──────────────────────────────────────────────────────
