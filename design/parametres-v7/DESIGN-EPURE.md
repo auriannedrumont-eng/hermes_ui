@@ -2364,3 +2364,12 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 - **Capacités** : la valeur du pli ne compte plus la clé manquante comme une capacité éteinte — `4 on · 1 key missing` (avant `4 of 5 on`).
 - **Index** : +6 cibles (Automatic compression ; Reminders, New reminder, Every, Stop after, Stop when) ; Hermes 88 → 94, total 297.
 - **Relevé servi** (révision `59b4f38`, 1440 puis 375) : valeur Capabilities, Memory avec Automatic compression, Goals & reminders avec rappels ; rappel créé (« Every 5m · 10 times · until the tests pass ») puis arrêté ; 375 : débord 0 ; 0 erreur console ; couverture Hermes 94 / 94 (total 297 / 287).
+
+## 52. Retrait du coût des tokens de la maquette (19/12, 345)
+
+- **Demande** : « pour l'instant, on va retirer tout ce qui concerne le coût des tokens dans la maquette ». Retrait temporaire de l'aperçu ; l'arborescence v4 (« Usage & pricing ») reste la référence d'origine.
+- **Hermes › Model** : la porte `Pricing` (« N models priced ») quitte le pli ; l'écran `tarifs` disparaît de `ecranRendu` (table Model / Input $/M / Output $/M, « Add a model », « Cost shown under responses »), avec l'état `tarifs` / `choixTarif` et les imports `Table*`. La loupe perd Cost shown under responses, Pricing, Add a model et le titre `tarifs`.
+- **Conversations › Usage statistics** : la valeur du pli passe de « $0.42 » à « 148 messages » ; l'écran Usage figures perd sa ligne Cost ($0.42) — restent Sessions (12) et Messages (148).
+- **Gardé** : « Max response tokens » (plafond de génération, pas un coût).
+- **Index** : Hermes 94 → 91 cibles, conversations 54 → 53, total 297 → 293.
+- **Relevé servi** (révision `99c6180`) : pli Model sans Pricing, page sans « Pricing » ni « $ » ; Usage statistics « 148 messages » ; Usage figures sans Cost ; 0 erreur console ; couverture Hermes 91 / 91, total 293 / 283.
