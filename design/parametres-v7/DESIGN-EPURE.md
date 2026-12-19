@@ -2305,3 +2305,10 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 ### Reste
 
 - Sections Automation (Scheduled jobs, Goals & reminders), Profiles (Agent profiles, Import & export), Engine (Engine update, Engine connection, Engine steps) et System › Update history.
+
+## 45. Les écrans d'Hermes : section Automation — Scheduled jobs, Goals & reminders (19/12, 331)
+
+- **Scheduled jobs** (porte `taches`) : groupe *Jobs* — au repos « No scheduled jobs. » ; une tâche créée s'y lit nom + quand + interrupteur — puis *New job* : `Name`, `When` (placeholder « every monday 9am · 30m · 0 9 * * * », les formes que le parseur du moteur accepte), `Do` (zone de texte) et `Create job`, allumé quand les trois champs sont remplis ; créer vide le formulaire et ajoute la ligne. Source : `cron.manage` (liste, ajout, pause, reprise ; RPC 5023).
+- **Goals & reminders** (porte `objectifs`) : groupe *Goal* — au repos « No goal in this conversation. » — puis *New goal* : `Goal` (zone), `Turn limit` (20 par défaut, `goals.max_turns`), `Start` ; un objectif actif se lit « Active · N turns max » avec `Clear`. Source : `/goal` du moteur (relances jusqu'à la limite, pause, reprise, effacement).
+- **Index** : titres `Scheduled jobs`, `Goals & reminders` ; ancres Jobs, New job, Goal, New goal, Turn limit (5 cibles).
+- **Reste** : Profils (Agent profiles, Import & export), Engine (Engine update, Engine connection, Engine steps), System › Update history.
