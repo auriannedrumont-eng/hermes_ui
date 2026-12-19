@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Confirmation } from "./explorateur-skills";
 
 export type EffetEcran = "redemarrage" | "conversation" | "session";
@@ -859,6 +860,76 @@ function EcranReglesDossier() {
   );
 }
 
+
+const LIEUX_TERMINAL = ["Local", "Docker", "SSH"];
+const DELAIS_COMMANDE = ["1 min", "3 min", "10 min"];
+
+/** Terminal & files — ou tournent les commandes (`terminal.backend` : local, Docker,
+ *  SSH), le delai d'une commande (`terminal.timeout`, 180 s par defaut) et l'image
+ *  Docker (`terminal.docker_image` : nousresearch/hermes-sandbox:desktop). */
+function EcranTerminalFichiers() {
+  const [lieu, setLieu] = useState("Local");
+  const [delai, setDelai] = useState("3 min");
+  const [image, setImage] = useState("nousresearch/hermes-sandbox:desktop");
+  const [hote, setHote] = useState("");
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Terminal" ancre="h-terminal-fichiers-groupe">
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Terminal & files</span>
+          <Switch defaultChecked aria-label="Terminal & files" />
+        </li>
+        <li
+          id="h-terminal-fichiers-lieu"
+          tabIndex={-1}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
+        >
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Where commands run</span>
+          <ToggleGroup
+            type="single"
+            size="sm"
+            value={lieu}
+            onValueChange={(v) => v && setLieu(v)}
+            aria-label="Where commands run"
+          >
+            {LIEUX_TERMINAL.map((o) => (
+              <ToggleGroupItem key={o} value={o}>
+                {o}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </li>
+        {lieu === "Docker" && (
+          <LigneChamp nom="Image" exemple="e.g. python:3.12" valeur={image} surChangement={setImage} />
+        )}
+        {lieu === "SSH" && (
+          <LigneChamp nom="Host" exemple="user@host" valeur={hote} surChangement={setHote} />
+        )}
+        <li
+          id="h-terminal-fichiers-delai"
+          tabIndex={-1}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
+        >
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Command timeout</span>
+          <ToggleGroup
+            type="single"
+            size="sm"
+            value={delai}
+            onValueChange={(v) => v && setDelai(v)}
+            aria-label="Command timeout"
+          >
+            {DELAIS_COMMANDE.map((o) => (
+              <ToggleGroupItem key={o} value={o}>
+                {o}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </li>
+      </GroupeRegles>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({
     titre: "Personality & style",
@@ -926,6 +997,10 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   "regles-dossier": () => ({
     titre: "Project instructions",
     corps: <EcranReglesDossier />,
+  }),
+  "terminal-fichiers": () => ({
+    titre: "Terminal & files",
+    corps: <EcranTerminalFichiers />,
   }),
 };
 

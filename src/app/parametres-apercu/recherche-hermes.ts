@@ -33,6 +33,7 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   "autres-hermes": "Agent profiles",
   emporter: "Import & export",
   "regles-dossier": "Project instructions",
+  "terminal-fichiers": "Terminal & files",
   "maj-moteur": "Engine update",
   connexion: "Engine connection",
   etapes: "Engine steps",
@@ -83,6 +84,8 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Image generation", pli: "capabilities", ancre: "h-capabilities-generation-d-images" },
   { nom: "Browser", pli: "capabilities", ancre: "h-capabilities-navigateur" },
   { nom: "Terminal & files", pli: "capabilities", ancre: "h-capabilities-terminal-et-fichiers" },
+  { nom: "Where commands run", pli: "capabilities", ecran: "terminal-fichiers", ancre: "h-terminal-fichiers-lieu" },
+  { nom: "Command timeout", pli: "capabilities", ecran: "terminal-fichiers", ancre: "h-terminal-fichiers-delai" },
 
   // ── Permissions ───────────────────────────────────────────────────────
   { nom: "Command approval", pli: "permissions", ancre: "h-permissions-approbation-des-commandes" },

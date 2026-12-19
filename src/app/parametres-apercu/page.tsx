@@ -57,6 +57,7 @@ import { ENTREES_AJOUTS } from "./donnees-ajouts";
 import { ENTREES_APPLICATION } from "./donnees-application";
 import { FicheSkill, GrilleSkills, cleEtatApercu, etatEcran, type EtatEcran } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
+import { FUSEAUX_HORAIRES } from "./fuseaux-horaires";
 import { ecranDeHermes } from "./ecrans-hermes";
 import { SKILLS_INSTALLES } from "./donnees-ajouts";
 import { CIBLES_HERMES, TITRES_ECRANS_HERMES } from "./recherche-hermes";
@@ -2316,8 +2317,9 @@ export default function ParametresApercu() {
   />
   <Ligne
     ancre="h-capabilities-terminal-et-fichiers"
+    {...porteVers("terminal-fichiers")}
     nom="Terminal & files"
-    commande={<Switch defaultChecked aria-label="Terminal & files" />}
+    valeur="Local"
   />
 </Liste>
                 </Pli>
@@ -2401,7 +2403,7 @@ export default function ParametresApercu() {
                             setFuseau(v);
                             marquer("redemarrage", "fuseau");
                           }}
-                          options={["Europe/Paris", "Europe/London"]}
+                          options={["System time zone", ...FUSEAUX_HORAIRES]}
                           libelle="Time zone"
                         />
                       }
