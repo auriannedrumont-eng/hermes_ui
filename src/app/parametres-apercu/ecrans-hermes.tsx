@@ -197,6 +197,37 @@ function LigneAjoutRegle({
   );
 }
 
+/** Un groupe de la liste des règles : ses entrées, ou la phrase du vide, puis sa
+ *  ligne d'ajout (un champ et un geste). */
+function GroupeListeRegles({
+  libelle,
+  ancre,
+  entrees,
+  vide,
+  surRetrait,
+  ajout,
+}: {
+  libelle: string;
+  ancre: string;
+  entrees: string[];
+  vide: string;
+  surRetrait: (valeur: string) => void;
+  ajout: ReactNode;
+}) {
+  return (
+    <GroupeRegles libelle={libelle} ancre={ancre}>
+      {entrees.length === 0 ? (
+        <li className={CORPS_LIGNE}>
+          <span className="text-muted-foreground">{vide}</span>
+        </li>
+      ) : (
+        entrees.map((r) => <LigneRegle key={r} nom={r} surRetrait={() => surRetrait(r)} />)
+      )}
+      {ajout}
+    </GroupeRegles>
+  );
+}
+
 /** Rules & blocklist — les listes du moteur (`command_allowlist`, `approvals.deny`,
  *  `security.website_blocklist`) et le masquage des secrets (`security.redact_secrets`).
  *  Au repos ce qu'une installation neuve a : aucune règle, secrets masqués ; l'effet
@@ -208,57 +239,65 @@ function EcranRegles() {
   const [masques, setMasques] = useState(true);
   return (
     <div className="max-w-[760px]">
-      <GroupeRegles libelle="Always allow" ancre="h-regles-toujours-autoriser">
-        {permis.map((r) => (
-          <LigneRegle key={r} nom={r} surRetrait={() => setPermis((l) => l.filter((x) => x !== r))} />
-        ))}
-        <LigneAjoutRegle
-          nom="Add an allowed command"
-          exemple="e.g. git status"
-          libelle="Add"
-          surAjout={(v) => setPermis((l) => [...l, v])}
-        />
+      <GroupeListeRegles
+        libelle="Always allow"
+        ancre="h-regles-toujours-autoriser"
+        entrees={permis}
+        vide="No allowed commands yet."
+        surRetrait={(v) => setPermis((l) => l.filter((x) => x !== v))}
+        ajout={
+          <LigneAjoutRegle
+            nom="Add an allowed command"
+            exemple="e.g. git status"
+            libelle="Add"
+            surAjout={(v) => setPermis((l) => [...l, v])}
+          />
+        }
+      />
+      <GroupeListeRegles
+        libelle="Always refuse"
+        ancre="h-regles-toujours-refuser"
+        entrees={refuses}
+        vide="No refused commands yet."
+        surRetrait={(v) => setRefuses((l) => l.filter((x) => x !== v))}
+        ajout={
+          <LigneAjoutRegle
+            nom="Add a refused command"
+            exemple="e.g. rm -rf"
+            libelle="Add"
+            surAjout={(v) => setRefuses((l) => [...l, v])}
+          />
+        }
+      />
+      <GroupeListeRegles
+        libelle="Blocked sites"
+        ancre="h-regles-sites-bloques"
+        entrees={sites}
+        vide="No blocked sites yet."
+        surRetrait={(v) => setSites((l) => l.filter((x) => x !== v))}
+        ajout={
+          <LigneAjoutRegle
+            nom="Add a blocked site"
+            exemple="A site or domain"
+            libelle="Block"
+            surAjout={(v) => setSites((l) => [...l, v])}
+          />
+        }
+      />
+      <GroupeRegles libelle="Secret redaction" ancre="h-regles-secret-redaction">
+        <li
+          id="h-regles-secrets-masques"
+          tabIndex={-1}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
+        >
+          <span className="min-w-0 flex-1">Redact secrets</span>
+          <Switch aria-label="Redact secrets" checked={masques} onCheckedChange={setMasques} />
+        </li>
       </GroupeRegles>
-      <GroupeRegles libelle="Always refuse" ancre="h-regles-toujours-refuser">
-        {refuses.map((r) => (
-          <LigneRegle key={r} nom={r} surRetrait={() => setRefuses((l) => l.filter((x) => x !== r))} />
-        ))}
-        <LigneAjoutRegle
-          nom="Add a refused command"
-          exemple="e.g. rm -rf"
-          libelle="Add"
-          surAjout={(v) => setRefuses((l) => [...l, v])}
-        />
-      </GroupeRegles>
-      <GroupeRegles libelle="Blocked sites" ancre="h-regles-sites-bloques">
-        {sites.map((s) => (
-          <LigneRegle key={s} nom={s} surRetrait={() => setSites((l) => l.filter((x) => x !== s))} />
-        ))}
-        <LigneAjoutRegle
-          nom="Add a blocked site"
-          exemple="A site or domain"
-          libelle="Block"
-          surAjout={(v) => setSites((l) => [...l, v])}
-        />
-      </GroupeRegles>
-      <section className="mt-6 first:mt-0">
-        <ul>
-          <li
-            id="h-regles-secrets-masques"
-            tabIndex={-1}
-            className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
-          >
-            <span className="min-w-0 flex-1">Redact secrets</span>
-            <Switch aria-label="Redact secrets" checked={masques} onCheckedChange={setMasques} />
-          </li>
-        </ul>
-      </section>
     </div>
   );
 }
 
-
-/** Une ligne avec un champ : son nom, et le champ à droite (idiome des écrans de données). */
 function LigneChamp({
   nom,
   exemple,

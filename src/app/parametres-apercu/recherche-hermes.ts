@@ -86,11 +86,12 @@ export const CIBLES_HERMES: CibleHermes[] = [
 
   // ── Permissions ───────────────────────────────────────────────────────
   { nom: "Command approval", pli: "permissions", ancre: "h-permissions-approbation-des-commandes" },
-  { nom: "Engine requests in the conversation", pli: "permissions", ancre: "h-permissions-demandes-du-moteur-dans-le-fil" },
+  { nom: "Approval requests in the chat", pli: "permissions", ancre: "h-permissions-demandes-d-approbation-dans-le-fil" },
   { nom: "Rules & blocklist", pli: "permissions", ancre: "h-permissions-regles-et-blocs" },
   { nom: "Always allow", pli: "permissions", ecran: "regles", ancre: "h-regles-toujours-autoriser" },
   { nom: "Always refuse", pli: "permissions", ecran: "regles", ancre: "h-regles-toujours-refuser" },
   { nom: "Blocked sites", pli: "permissions", ecran: "regles", ancre: "h-regles-sites-bloques" },
+  { nom: "Secret redaction", pli: "permissions", ecran: "regles", ancre: "h-regles-secret-redaction" },
   { nom: "Redact secrets", pli: "permissions", ecran: "regles", ancre: "h-regles-secrets-masques" },
   { nom: "Checkpoints", pli: "permissions", ancre: "h-permissions-points-de-retour" },
   { nom: "Saved logins", pli: "permissions", ancre: "h-permissions-connexions-enregistrees" },

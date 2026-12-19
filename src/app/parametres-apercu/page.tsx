@@ -1661,7 +1661,7 @@ export default function ParametresApercu() {
   const [modeleAgents, setModeleAgents] = useState(MODELES[0]);
   const [parallele, setParallele] = useState(10);
   const [niveaux, setNiveaux] = useState(1);
-  const [delaiAgent, setDelaiAgent] = useState("30 s");
+  const [delaiAgent, setDelaiAgent] = useState("No cap");
   const [attente, setAttente] = useState<Partial<Record<Effet, string[]>>>({});
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -1977,7 +1977,7 @@ export default function ParametresApercu() {
                   <Choix
                     valeur={delaiAgent}
                     surChangement={setDelaiAgent}
-                    options={["30 s", "1 min", "2 min"]}
+                    options={["No cap", "30 s", "1 min", "5 min"]}
                     libelle="Timeout per agent"
                   />
                 }
@@ -1985,7 +1985,7 @@ export default function ParametresApercu() {
               <Ligne
                 ancre="h-delegues-approbation-automatique"
                 nom="Auto-approval"
-                commande={<Switch defaultChecked aria-label="Auto-approval" />}
+                commande={<Switch aria-label="Auto-approval" />}
               />
             </Liste>
           ),
@@ -2188,7 +2188,7 @@ export default function ParametresApercu() {
                       ancre="h-model-modeles-auxiliaires"
                       {...porteVers("auxiliaires")}
                       nom="Auxiliary models"
-                      valeur="Title, summary, vision"
+                      valeur="5 tasks"
                     />
                     <Ligne
                       ancre="h-model-agents-delegues"
@@ -2245,6 +2245,9 @@ export default function ParametresApercu() {
                     lignes={3}
                     maximum={12000}
                     exemple="What Hermes remembers about you: tastes, projects, habits"
+                    avecBoutons
+                    message={confirmation}
+                    surEnregistrer={() => enregistrer("session", "memoire")}
                   />
                   <Liste>
                     <Ligne
@@ -2344,14 +2347,9 @@ export default function ParametresApercu() {
                       }
                     />
                     <Ligne
-                      ancre="h-permissions-demandes-du-moteur-dans-le-fil"
-                      nom="Engine requests in the conversation"
-                      commande={
-                        <Switch
-                          defaultChecked
-                          aria-label="Engine requests in the conversation"
-                        />
-                      }
+                      ancre="h-permissions-demandes-d-approbation-dans-le-fil"
+                      nom="Approval requests in the chat"
+                      commande={<Switch defaultChecked aria-label="Approval requests in the chat" />}
                     />
                     <Ligne
                       ancre="h-permissions-regles-et-blocs"
@@ -2379,7 +2377,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Automation ─────────────────────────────────────── */}
-                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur="No jobs">
+                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur="Nothing scheduled">
                   <Liste>
                     <Ligne
                       ancre="h-automation-taches-planifiees"
