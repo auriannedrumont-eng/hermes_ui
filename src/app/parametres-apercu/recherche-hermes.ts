@@ -29,6 +29,8 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   personnalite: "Personality & style",
   regles: "Rules & blocklist",
   coffre: "Saved logins",
+  taches: "Scheduled jobs",
+  objectifs: "Goals & reminders",
 };
 
 export const CIBLES_HERMES: CibleHermes[] = [
@@ -93,7 +95,12 @@ export const CIBLES_HERMES: CibleHermes[] = [
 
   // ── Automation ────────────────────────────────────────────────────────
   { nom: "Scheduled jobs", pli: "automation", ancre: "h-automation-taches-planifiees" },
+  { nom: "Jobs", pli: "automation", ecran: "taches", ancre: "h-taches-jobs" },
+  { nom: "New job", pli: "automation", ecran: "taches", ancre: "h-taches-nouvelle-tache" },
   { nom: "Goals & reminders", pli: "automation", ancre: "h-automation-objectifs-et-rappels" },
+  { nom: "Goal", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-goal" },
+  { nom: "New goal", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-nouveau" },
+  { nom: "Turn limit", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-limite" },
   { nom: "Time zone", pli: "automation", ancre: "h-automation-fuseau-horaire" },
 
   // ── Profiles ──────────────────────────────────────────────────────────

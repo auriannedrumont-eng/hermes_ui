@@ -253,6 +253,166 @@ function EcranRegles() {
   );
 }
 
+
+/** Une ligne avec un champ : son nom, et le champ à droite (idiome des écrans de données). */
+function LigneChamp({
+  nom,
+  exemple,
+  valeur,
+  ancre,
+  surChangement,
+}: {
+  nom: string;
+  exemple: string;
+  valeur: string;
+  ancre?: string;
+  surChangement: (valeur: string) => void;
+}) {
+  return (
+    <li id={ancre} tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
+      <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{nom}</span>
+      <Input
+        aria-label={nom}
+        placeholder={exemple}
+        value={valeur}
+        onChange={(e) => surChangement(e.target.value)}
+        className="h-8 w-72 max-sm:basis-full max-sm:w-full"
+      />
+    </li>
+  );
+}
+
+/** Scheduled jobs — les tâches planifiées du moteur (`cron.manage` liste, ajoute, met en
+ *  pause ; le programme accepte « every monday 9am », « 30m », « 0 9 * * * »). Au repos :
+ *  aucune tâche, comme la porte (« None »). La tâche créée vit ici (mémoire d'aperçu). */
+function EcranTaches() {
+  const [taches, setTaches] = useState<{ nom: string; quand: string; actif: boolean }[]>([]);
+  const [nom, setNom] = useState("");
+  const [quand, setQuand] = useState("");
+  const [quoi, setQuoi] = useState("");
+  const prete = nom.trim() !== "" && quand.trim() !== "" && quoi.trim() !== "";
+  function creer() {
+    if (!prete) return;
+    setTaches((l) => [...l, { nom: nom.trim(), quand: quand.trim(), actif: true }]);
+    setNom("");
+    setQuand("");
+    setQuoi("");
+  }
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Jobs" ancre="h-taches-jobs">
+        {taches.length === 0 && (
+          <li className={CORPS_LIGNE}>
+            <span className="text-muted-foreground">No scheduled jobs.</span>
+          </li>
+        )}
+        {taches.map((t) => (
+          <li key={t.nom} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+            <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{t.nom}</span>
+            <span className="text-muted-foreground">{t.quand}</span>
+            <Switch
+              aria-label={t.nom}
+              checked={t.actif}
+              onCheckedChange={(v) =>
+                setTaches((l) => l.map((x) => (x.nom === t.nom ? { ...x, actif: v } : x)))
+              }
+            />
+          </li>
+        ))}
+      </GroupeRegles>
+      <GroupeRegles libelle="New job" ancre="h-taches-nouvelle-tache">
+        <LigneChamp nom="Name" exemple="e.g. Weekly report" valeur={nom} surChangement={setNom} />
+        <LigneChamp
+          nom="When"
+          exemple="every monday 9am · 30m · 0 9 * * *"
+          valeur={quand}
+          surChangement={setQuand}
+        />
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Do</span>
+          <Textarea
+            aria-label="Do"
+            rows={2}
+            placeholder="What Hermes does each run"
+            value={quoi}
+            onChange={(e) => setQuoi(e.target.value)}
+            className="w-[420px] max-sm:basis-full max-sm:w-full"
+          />
+        </li>
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE} justify-end`}>
+          <Button variant="primary" size="sm" disabled={!prete} onClick={creer}>
+            Create job
+          </Button>
+        </li>
+      </GroupeRegles>
+    </div>
+  );
+}
+
+/** Goals & reminders — l'objectif d'une conversation (`/goal` du moteur : relances jusqu'à
+ *  la limite de tours, `goals.max_turns` = 20 par défaut) ; au repos aucun, comme la
+ *  porte (« None »). L'objectif vit dans cette conversation. */
+function EcranObjectifs() {
+  const [objectif, setObjectif] = useState<string | null>(null);
+  const [texte, setTexte] = useState("");
+  const [limite, setLimite] = useState("20");
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Goal" ancre="h-objectifs-goal">
+        {objectif === null ? (
+          <li className={CORPS_LIGNE}>
+            <span className="text-muted-foreground">No goal in this conversation.</span>
+          </li>
+        ) : (
+          <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+            <span className="min-w-0 flex-1 max-sm:break-words">{objectif}</span>
+            <span className="text-muted-foreground">Active · {limite} turns max</span>
+            <Button variant="outline" size="sm" onClick={() => setObjectif(null)}>
+              Clear
+            </Button>
+          </li>
+        )}
+      </GroupeRegles>
+      <GroupeRegles libelle="New goal" ancre="h-objectifs-nouveau">
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Goal</span>
+          <Textarea
+            aria-label="Goal"
+            rows={2}
+            placeholder="What Hermes must get done, verifiable"
+            value={texte}
+            onChange={(e) => setTexte(e.target.value)}
+            className="w-[420px] max-sm:basis-full max-sm:w-full"
+          />
+        </li>
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`} id="h-objectifs-limite" tabIndex={-1}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Turn limit</span>
+          <Input
+            aria-label="Turn limit"
+            inputMode="numeric"
+            value={limite}
+            onChange={(e) => setLimite(e.target.value.replace(/[^0-9]/g, ""))}
+            className="h-8 w-24 text-right tabular-nums"
+          />
+        </li>
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE} justify-end`}>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={texte.trim() === ""}
+            onClick={() => {
+              setObjectif(texte.trim());
+              setTexte("");
+            }}
+          >
+            Start
+          </Button>
+        </li>
+      </GroupeRegles>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({
     titre: "Personality & style",
@@ -288,6 +448,14 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
         </p>
       </div>
     ),
+  }),
+  taches: () => ({
+    titre: "Scheduled jobs",
+    corps: <EcranTaches />,
+  }),
+  objectifs: () => ({
+    titre: "Goals & reminders",
+    corps: <EcranObjectifs />,
   }),
 };
 
