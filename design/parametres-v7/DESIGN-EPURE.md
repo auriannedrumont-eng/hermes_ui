@@ -2291,3 +2291,17 @@ Demande : « quels écrans ne sont pas encore dessinés, commence par Paramètre
 ### Reste
 
 - Les neuf autres écrans d'Hermes (Permissions : Rules & blocklist, Saved logins ; Automation : Scheduled jobs, Goals & reminders ; Profiles : Agent profiles, Import & export ; Engine : Engine update, Engine connection, Engine steps) et System › Update history, section par section.
+
+## 44. Les écrans d'Hermes : section Permissions — Rules & blocklist, Saved logins (19/12, 329)
+
+Suite de « section par section » : les deux écrans de la section Permissions, dans `ecrans-hermes.tsx` (mêmes briques que les lignes de la page : nom + chose à droite, filet court, 44 px de haut).
+
+- **Rules & blocklist** (porte `regles`) : trois groupes — Always allow (`command_allowlist`), Always refuse (`approvals.deny`), Blocked sites (`security.website_blocklist`) — chacun une ligne d'ajout (champ + geste : `Add`, `Add`, `Block`) et le retrait sur la ligne ajoutée ; puis « Redact secrets » (`security.redact_secrets`, interrupteur allumé comme à l'installation). État de repos : aucune règle, comme la valeur de la porte (« No rules »). `Save` en pied : effet « redémarrage » — « Saved — applied on engine restart. » et « Pending — 1 setting applied on engine restart. ».
+- **Saved logins** (porte `coffre`) : Sources (Hermes vault · Local ; 1Password, Bitwarden · Not installed — `vault.sources`), Credentials vides (« No saved credentials — Hermes offers to save one the first time it fills a form. »), note « Passwords are never shown; a manager asks for its master password to unlock. ». Aucun bouton : rien ne promet ce que le coffre ne fait pas.
+- **Index** : titres `Rules & blocklist`, `Saved logins` ; ancres Always allow, Always refuse, Blocked sites, Redact secrets, Hermes vault, 1Password, Bitwarden (7 cibles).
+- **Relevé servi** (1440 × 900, révision `2e142be`, gestes réels au clavier) : porte `regles` → écran, retour « Permissions » ; frappe « git status » → `Add` actif → ligne « git status » + `Remove git status` ; retrait → ligne partie ; interrupteur basculé ; `Save` → confirmation et note du bas ; Échap → focus `porte-regles` ; porte `coffre` → texte lu tel quel ; 0 erreur console.
+- **Corrigé au contrôle** : les deux champs « Add a command » partageaient leur aria-label — renommés (Add an allowed command / Add a refused command / Add a blocked site).
+
+### Reste
+
+- Sections Automation (Scheduled jobs, Goals & reminders), Profiles (Agent profiles, Import & export), Engine (Engine update, Engine connection, Engine steps) et System › Update history.

@@ -73,6 +73,8 @@ Appearance, General, Data & Privacy, System.
 | approbation (des commandes, automatique) | (Command) approval, Auto-approval |
 | règles et blocs / points de retour / connexions enregistrées | Rules & blocklist / Checkpoints / Saved logins |
 | personnalité et ton / SOUL.md / remettre à l'origine | Personality & style / SOUL.md / Reset to default |
+| toujours autoriser / toujours refuser / sites bloqués | Always allow / Always refuse / Blocked sites |
+| masquer les secrets / coffre / source | Redact secrets / vault / source |
 | tâches planifiées / objectifs et rappels / fuseau horaire | Scheduled jobs / Goals & reminders / Time zone |
 | autres Hermes / emporter ou restaurer | Agent profiles / Import & export |
 | moteur / passerelle | engine / gateway |
