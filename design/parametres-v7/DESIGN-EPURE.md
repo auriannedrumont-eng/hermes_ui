@@ -2356,3 +2356,11 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 - **Index** : −1 cible (Context window), +3 (Folders, Hermes projects, Showcase site), +1 titre (`regles-dossier`) ; cost en cible d'écran (tarifs) ; Hermes 86 → 88 ; total 291.
 - **Relevé servi** (révision `a22ceae`, 1440 puis 375) : plis relus, Model sans le coût, Pricing avec la ligne, Project instructions ouvre l'écran, Memory sans Context window, 375 : débord 0, 0 erreur console, couverture Hermes 88 / 88 (total 291 / 281).
 - **Laissé de côté (chantiers à part)** : Loops & heartbeats (pas de maison), le mot Auto-summary / Compression threshold, le compte « 4 of 5 on ».
+
+## 51. Critique de la section Hermes — les chantiers laissés de côté (19/12, 343)
+
+- **Rappels (/loop) entrent dans Goals & reminders** (leur maison, mot du lexique : le jargon « Loops & heartbeats » reste hors écran) : groupe *Reminders* — au repos « No reminders in this conversation. » ; un rappel créé s'y lit avec sa cadence (« Every 5m » ou « Own pace »), son nombre de fois et sa condition, plus `Stop` — puis *New reminder* : `Reminder` (texte), `Every` (« e.g. 5m · 1h30m — empty: Hermes picks the pace »), `Stop after` (« e.g. 10 times »), `Stop when` (« e.g. the tests pass »), `Start`. Note « Without an interval, Hermes starts at 1m and slows to 15m while nothing changes. ». Sources : `hermes_cli/loops.py` — intervalle 30s / 5m / 2h / 1h30m, mode self-paced 60 s doublé jusqu'à 15 min, `--times N`, `--until`.
+- **Mot du résumé** : ligne `Automatic compression` (interrupteur, mot de l'application et du lexique) devant `Compression threshold` dans Memory & context.
+- **Capacités** : la valeur du pli ne compte plus la clé manquante comme une capacité éteinte — `4 on · 1 key missing` (avant `4 of 5 on`).
+- **Index** : +6 cibles (Automatic compression ; Reminders, New reminder, Every, Stop after, Stop when) ; Hermes 88 → 94, total 297.
+- **Relevé servi** (révision `59b4f38`, 1440 puis 375) : valeur Capabilities, Memory avec Automatic compression, Goals & reminders avec rappels ; rappel créé (« Every 5m · 10 times · until the tests pass ») puis arrêté ; 375 : débord 0 ; 0 erreur console ; couverture Hermes 94 / 94 (total 297 / 287).
