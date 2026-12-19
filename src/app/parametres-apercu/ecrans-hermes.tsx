@@ -15,8 +15,12 @@ import { Confirmation } from "./explorateur-skills";
 
 export type EffetEcran = "redemarrage" | "conversation" | "session";
 
-/** Ce que la page prête à un écran d'Hermes : marquer un réglage qui attend et dire son effet. */
-export type OutilsEcran = { enregistrer: (effet: EffetEcran, id: string) => void };
+/** Ce que la page prête à un écran d'Hermes : marquer un réglage qui attend et dire son
+ *  effet, ou dire un geste dans la note du bas du volet (`confirmer`). */
+export type OutilsEcran = {
+  enregistrer: (effet: EffetEcran, id: string) => void;
+  confirmer: (message: string) => void;
+};
 
 export type EcranApercu = { titre: string; corps: ReactNode; pied?: ReactNode };
 
@@ -413,6 +417,112 @@ function EcranObjectifs() {
   );
 }
 
+
+/** Agent profiles — les profils du moteur (`profiles.list`, `profiles.create`,
+ *  `/api/profiles/active`) : un Hermes par profil. Ici l'actif (`default`) et les
+ *  profils créés ; basculer relance le moteur (note du bas). */
+function EcranAgentProfiles({ confirmer }: OutilsEcran) {
+  const [profils, setProfils] = useState([{ nom: "default", actif: true }]);
+  const [nom, setNom] = useState("");
+  function creer() {
+    const propre = nom.trim();
+    if (propre === "") return;
+    setProfils((l) => [...l, { nom: propre, actif: false }]);
+    setNom("");
+    confirmer(`Profile ${propre} created.`);
+  }
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Profiles" ancre="h-profils-liste">
+        {profils.map((p) => (
+          <li key={p.nom} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+            <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{p.nom}</span>
+            {p.actif ? (
+              <span className="text-muted-foreground">Active</span>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setProfils((l) => l.map((x) => ({ ...x, actif: x.nom === p.nom })))
+                }
+              >
+                Use
+              </Button>
+            )}
+          </li>
+        ))}
+      </GroupeRegles>
+      <GroupeRegles libelle="New profile" ancre="h-profils-nouveau">
+        <LigneChamp nom="Name" exemple="e.g. research" valeur={nom} surChangement={setNom} />
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE} justify-end`}>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={nom.trim() === ""}
+            onClick={creer}
+          >
+            Create
+          </Button>
+        </li>
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Switching profiles restarts the engine.
+      </p>
+    </div>
+  );
+}
+
+/** Import & export — l'archive de profil (commandes export / import du moteur) et les
+ *  sessions des autres agents trouvées sur la machine (`session.foreign.list` :
+ *  Claude Code, Codex CLI). Les issues sont des exemples d'aperçu. */
+function EcranImportExport({ confirmer }: OutilsEcran) {
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Profile archive" ancre="h-emporter-archive">
+        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Export profile</span>
+          <span className="text-muted-foreground">default</span>
+          <Button variant="outline" size="sm" onClick={() => confirmer("Archive exported.")}>
+            Export
+          </Button>
+        </li>
+        <li
+          id="h-emporter-restaurer"
+          tabIndex={-1}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
+        >
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Restore an archive</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => confirmer("Pick a profile archive file.")}
+          >
+            Choose a file…
+          </Button>
+        </li>
+      </GroupeRegles>
+      <GroupeRegles libelle="Sessions from other agents" ancre="h-emporter-sessions">
+        <li
+          id="h-emporter-codex"
+          tabIndex={-1}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}
+        >
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Codex CLI</span>
+          <span className="text-muted-foreground">Found on this machine · 1 session</span>
+          <Button variant="outline" size="sm" onClick={() => confirmer("Session preview.")}>
+            Preview
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => confirmer("Session imported.")}>
+            Import
+          </Button>
+        </li>
+        <LigneValeur ancre="h-emporter-claude" nom="Claude Code" valeur="No sessions found" />
+      </GroupeRegles>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({
     titre: "Personality & style",
@@ -456,6 +566,14 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   objectifs: () => ({
     titre: "Goals & reminders",
     corps: <EcranObjectifs />,
+  }),
+  "autres-hermes": (outils) => ({
+    titre: "Agent profiles",
+    corps: <EcranAgentProfiles {...outils} />,
+  }),
+  emporter: (outils) => ({
+    titre: "Import & export",
+    corps: <EcranImportExport {...outils} />,
   }),
 };
 

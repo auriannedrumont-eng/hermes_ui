@@ -31,6 +31,8 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   coffre: "Saved logins",
   taches: "Scheduled jobs",
   objectifs: "Goals & reminders",
+  "autres-hermes": "Agent profiles",
+  emporter: "Import & export",
 };
 
 export const CIBLES_HERMES: CibleHermes[] = [
@@ -105,7 +107,13 @@ export const CIBLES_HERMES: CibleHermes[] = [
 
   // ── Profiles ──────────────────────────────────────────────────────────
   { nom: "Agent profiles", pli: "profiles", ancre: "h-profiles-autres-hermes" },
+  { nom: "Profiles", pli: "profiles", ecran: "autres-hermes", ancre: "h-profils-liste" },
+  { nom: "New profile", pli: "profiles", ecran: "autres-hermes", ancre: "h-profils-nouveau" },
   { nom: "Import & export", pli: "profiles", ancre: "h-profiles-emporter-ou-restaurer" },
+  { nom: "Profile archive", pli: "profiles", ecran: "emporter", ancre: "h-emporter-archive" },
+  { nom: "Restore an archive", pli: "profiles", ecran: "emporter", ancre: "h-emporter-restaurer" },
+  { nom: "Codex CLI", pli: "profiles", ecran: "emporter", ancre: "h-emporter-codex" },
+  { nom: "Claude Code", pli: "profiles", ecran: "emporter", ancre: "h-emporter-claude" },
 
   // ── Engine ────────────────────────────────────────────────────────────
   { nom: "Engine version", pli: "engine", ancre: "h-engine-version-du-moteur" },
