@@ -2329,3 +2329,11 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 - **Index** : titres `Engine update`, `Engine connection`, `Engine steps` ; 10 ancres (Installed version, Previous version, Roll back, Check again, Address, Engine address, Access code, Connect this gateway, History, Diagnostic) ; Hermes 86 / 86, total 280 / 270.
 - **Relevé servi** (1440 × 900 puis 375 × 812, révision `24796fe`) : Check again, Roll back, Connect, Disconnect, Copy lus en notes ; 375 : débord 0, champs 275 px ; 0 erreur console.
 - **Reste** : System › Update history (hors Hermes) — les dix écrans d'Hermes de l'arborescence v4 sont dessinés.
+
+## 48. System › Update history : le dernier écran « pas encore dessiné » (19/12, 337)
+
+- **Maison** : les données de l'entrée System (`donnees-application.ts`) — écran `systeme:historique`, titre `Update history`, derrière la porte « Update history · 3 updates » du pli Application (v4 : App updates — vérification automatique, installer en direct, historique). `ecransNonDessines` de l'entrée tombe à vide.
+- **Contenu** : groupe *Updates* — trois lignes de valeur : 1.4.2 « Installed on Dec 18 », 1.4.1 « Installed on Dec 5 », 1.4.0 « Installed on Nov 21 ». Cohérent avec la porte (3 updates) et le pli (1.4.2 installée, 1.4.3 proposée). Dates au format de l'aperçu (« Dec 2 » ailleurs).
+- **Index** : les trois lignes entrent seules dans la recherche (cibles dérivées des données) ; System 13 → 16 cibles ; total 283 (Hermes 86).
+- **Relevé servi** (1440 × 900 puis 375 × 812, révision `58d1b5b`) : porte → écran, trois lignes lues, « ‹ Retour » ramène à Application ; 375 : débord 0 ; 0 erreur console ; couverture System 16 / 16.
+- **Bilan** : plus aucun écran « pas encore dessiné » dans l'aperçu — les dix écrans d'Hermes (327 à 335) et Update history (337). Reste le report de la maquette dans l'application.
