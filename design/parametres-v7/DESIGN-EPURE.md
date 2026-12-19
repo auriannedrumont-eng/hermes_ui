@@ -2337,3 +2337,11 @@ Suite de « section par section » : les deux écrans de la section Permissions,
 - **Index** : les trois lignes entrent seules dans la recherche (cibles dérivées des données) ; System 13 → 16 cibles ; total 283 (Hermes 86).
 - **Relevé servi** (1440 × 900 puis 375 × 812, révision `58d1b5b`) : porte → écran, trois lignes lues, « ‹ Retour » ramène à Application ; 375 : débord 0 ; 0 erreur console ; couverture System 16 / 16.
 - **Bilan** : plus aucun écran « pas encore dessiné » dans l'aperçu — les dix écrans d'Hermes (327 à 335) et Update history (337). Reste le report de la maquette dans l'application.
+
+## 49. Update history : les modifications de chaque mise à jour (19/12, 339)
+
+- **Demande** : « dans update history, j'aimerais la liste des modifications faites par l'update ».
+- **Écran** (données, `systeme:historique`) : un groupe par version, son titre porte la date — « 1.4.2 · Installed on Dec 18 », « 1.4.1 · Installed on Dec 5 », « 1.4.0 · Installed on Nov 21 » — et sous chacun trois lignes : nom = la modification, valeur à droite = son genre (`New`, `Fixed`), comme la règle de la ligne (un nom, une chose à droite).
+- **Contenu** : 1.4.2 — Settings search finds settings inside screens (New), A failed provider test keeps the pasted key (Fixed), The chat keeps its place when a reply arrives (Fixed) ; 1.4.1 — Projects share one set of instructions (New), A mode can be duplicated (New), Long conversations summarize on time (Fixed) ; 1.4.0 — Skills show their topic and can be filtered (New), The settings rail groups sections by subject (New), Skill scripts accept paths with spaces (Fixed).
+- **Index** : les neuf lignes entrent seules dans la recherche (cibles dérivées des données) ; System 16 → 22 cibles ; total 289 (Hermes 86).
+- **Relevé servi** (1440 × 900 puis 375 × 812, révision `098a4e0`) : trois groupes et neuf lignes lues ; 375 : débord 0 ; 0 erreur console ; couverture System 22 / 22 (total 289 / 279).
