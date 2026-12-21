@@ -66,7 +66,7 @@ export const CIBLES_HERMES: CibleHermes[] = [
   // ── Instructions ──────────────────────────────────────────────────────
   { nom: "Custom instructions", pli: "instructions", ancre: "h-instructions-texte" },
   { nom: "Personality & style", pli: "instructions", ancre: "h-instructions-personnalite-et-ton" },
-  { nom: "SOUL.md", pli: "instructions", ecran: "personnalite", ancre: "h-personnalite-texte" },
+  { nom: "Personality", pli: "instructions", ecran: "personnalite", ancre: "h-personnalite-texte" },
   { nom: "Project instructions", pli: "instructions", ancre: "h-instructions-regles-du-dossier" },
   { nom: "Folders", pli: "instructions", ecran: "regles-dossier", ancre: "h-regles-dossier-dossiers" },
   { nom: "Hermes projects", pli: "instructions", ecran: "regles-dossier", ancre: "h-regles-dossier-hermes" },
@@ -89,7 +89,7 @@ export const CIBLES_HERMES: CibleHermes[] = [
 
   // ── Permissions ───────────────────────────────────────────────────────
   { nom: "Command approval", pli: "permissions", ancre: "h-permissions-approbation-des-commandes" },
-  { nom: "Approval requests in the chat", pli: "permissions", ancre: "h-permissions-demandes-d-approbation-dans-le-fil" },
+  { nom: "Approval requests in the conversation", pli: "permissions", ancre: "h-permissions-demandes-d-approbation-dans-le-fil" },
   { nom: "Rules & blocklist", pli: "permissions", ancre: "h-permissions-regles-et-blocs" },
   { nom: "Always allow", pli: "permissions", ecran: "regles", ancre: "h-regles-toujours-autoriser" },
   { nom: "Always refuse", pli: "permissions", ecran: "regles", ancre: "h-regles-toujours-refuser" },

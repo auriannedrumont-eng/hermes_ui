@@ -13,7 +13,7 @@
 // quand un réglage attend. Un réglage qui s'écarte de sa valeur d'origine porte un
 // point gris dans la marge de sa ligne ; la ligne du bas dit l'écart, ouvre leur liste
 // et les rétablit (ecarts-origine.tsx, DESIGN-EPURE §40).
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import {
   ArrowUpRight,
   Brain,
@@ -58,9 +58,29 @@ import { ENTREES_APPLICATION } from "./donnees-application";
 import { FicheSkill, GrilleSkills, cleEtatApercu, etatEcran, type EtatEcran } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
 import { FUSEAUX_HORAIRES } from "./fuseaux-horaires";
-import { ecranDeHermes } from "./ecrans-hermes";
+import { BoutonSave, ecranDeHermes, type OutilsEcran } from "./ecrans-hermes";
 import { SKILLS_INSTALLES } from "./donnees-ajouts";
 import { CIBLES_HERMES, TITRES_ECRANS_HERMES } from "./recherche-hermes";
+import {
+  ETAT_HERMES_VIDE,
+  annonceAutomation,
+  annonceCapacites,
+  annonceExperts,
+  annonceImport,
+  annonceInstructions,
+  annonceMemoire,
+  annonceMiseAJour,
+  annonceObjectifs,
+  annoncePersonnalite,
+  annonceProfilActif,
+  annonceRegles,
+  annonceSubagents,
+  annonceTaches,
+  annonceTerminal,
+  avecCapacite,
+  type EtatHermes,
+  type MajHermes,
+} from "./etat-hermes";
 import {
   LoupeRecherche,
   ResultatsRecherche,
@@ -519,6 +539,9 @@ function Compteur({
   );
 }
 
+/** Une zone de texte d'un pli : son texte vit dans l'état de la page (un pli refermé
+ *  démonte son contenu) ; « Save » ne s'allume que depuis un changement non enregistré,
+ *  « Clear » vide le champ — et laisse « Save » effacer ce qui était enregistré. */
 function ZoneTexte({
   id,
   ancre,
@@ -526,7 +549,9 @@ function ZoneTexte({
   lignes,
   maximum,
   exemple,
-  avecBoutons = false,
+  texte,
+  surTexte,
+  enAttente,
   message,
   surEnregistrer,
 }: {
@@ -536,11 +561,12 @@ function ZoneTexte({
   lignes: number;
   maximum: number;
   exemple: string;
-  avecBoutons?: boolean;
+  texte: string;
+  surTexte: (texte: string) => void;
+  enAttente: boolean;
   message?: string | null;
   surEnregistrer?: () => void;
 }) {
-  const [texte, setTexte] = useState("");
   return (
     <div id={ancre} className="mt-6 transition-colors duration-700">
       <label htmlFor={id} className="text-sm">
@@ -551,7 +577,7 @@ function ZoneTexte({
         rows={lignes}
         value={texte}
         maxLength={maximum}
-        onChange={(e) => setTexte(e.target.value)}
+        onChange={(e) => surTexte(e.target.value)}
         placeholder={exemple}
         className="mt-2"
       />
@@ -559,27 +585,15 @@ function ZoneTexte({
         <span className="text-[12.5px] text-muted-foreground tabular-nums">
           {nombre(texte.length)} / {nombre(maximum)}
         </span>
-        {avecBoutons && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!texte}
-              onClick={() => setTexte("")}
-            >
-              Clear
-            </Button>
-            {/* Plein seulement quand le texte a changé : discret et inactif sinon. */}
-            <Button
-              variant={texte ? "primary" : "outline"}
-              size="sm"
-              disabled={!texte}
-              onClick={surEnregistrer}
-            >
-              Save
-            </Button>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={!texte} onClick={() => surTexte("")}>
+            Clear
+          </Button>
+          {/* Plein seulement quand le texte a changé depuis l'enregistrement : discret et inactif sinon. */}
+          <Button variant={enAttente ? "primary" : "outline"} size="sm" disabled={!enAttente} onClick={surEnregistrer}>
+            Save
+          </Button>
+        </div>
       </div>
       {message && (
         <p role="status" className="mt-2 text-[12.5px] text-muted-foreground">
@@ -1231,8 +1245,8 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
 /** L'écran d'un id qui n'est pas l'un des cinq dessinés dans la page : un écran
  *  d'Hermes à la main (ecrans-hermes.tsx), sinon Providers, une fiche ou les données.
  *  Ici et pas dans le composant : un `??` dans `ecranRendu` grossirait ParametresApercu. */
-function ecranParDefaut(id: string, outils: OutilsEntree): EcranRendu {
-  return ecranDeHermes(id, outils) ?? ecranHorsHermes(id, outils);
+function ecranParDefaut(id: string, outils: OutilsEntree, hermes: OutilsEcran): EcranRendu {
+  return ecranDeHermes(id, hermes) ?? ecranHorsHermes(id, outils);
 }
 
 type PropsEntree = { entree: EntreeDonnees; pli: string; surPli: (valeur: string) => void } & OutilsEntree;
@@ -1638,6 +1652,19 @@ function titreDeEntree(entree: string): string {
 
 const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
 
+/** Les écrans dont un réglage a changé depuis leur dernier « Save » (DESIGN-EPURE §55). */
+type Attentes = Dispatch<SetStateAction<string[]>>;
+function entrerAttente(setAttentes: Attentes, id: string) {
+  setAttentes((a) => (a.includes(id) ? a : [...a, id]));
+}
+function quitterAttente(setAttentes: Attentes, id: string) {
+  setAttentes((a) => a.filter((x) => x !== id));
+}
+const nbModifies = (l: { modifie: boolean }[]) => l.filter((m) => m.modifie).length;
+/** Un réglage inerte garde sa place : gris, sourd au geste. */
+const classesDuSeuil = (actif: boolean) =>
+  `flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full ${actif ? "" : "pointer-events-none opacity-50"}`;
+
 export default function ParametresApercu() {
   const [pli, setPli] = useState("");
   const [ecran, setEcran] = useState<string | null>(null);
@@ -1663,6 +1690,10 @@ export default function ParametresApercu() {
   const [parallele, setParallele] = useState(10);
   const [niveaux, setNiveaux] = useState(1);
   const [delaiAgent, setDelaiAgent] = useState("No cap");
+  const [autoApprobation, setAutoApprobation] = useState(false);
+  // L'état des écrans d'Hermes dessinés à la main : une seule maison, lue par les portes du pli.
+  const [hermes, setHermes] = useState<EtatHermes>(ETAT_HERMES_VIDE);
+  const [attentes, setAttentes] = useState<string[]>([]);
   const [attente, setAttente] = useState<Partial<Record<Effet, string[]>>>({});
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -1765,6 +1796,7 @@ export default function ParametresApercu() {
   }
 
   function enregistrer(effet: Effet, id: string) {
+    quitterAttente(setAttentes, id);
     marquer(effet, id);
     setConfirmation(`Saved — applied ${EFFETS[effet]}.`);
   }
@@ -1786,6 +1818,18 @@ export default function ParametresApercu() {
     setAttente((a) => sansCles(a, cles));
     setNote(phraseRetablis(ecarts.length));
   }
+
+  const changerHermes = (maj: MajHermes) => setHermes((h) => ({ ...h, ...maj }));
+  /** Ce que la page prête aux écrans d'Hermes dessinés à la main (ecrans-hermes.tsx). */
+  const outilsHermes: OutilsEcran = {
+    etat: hermes,
+    changer: changerHermes,
+    enAttente: (id) => attentes.includes(id),
+    salir: (id) => entrerAttente(setAttentes, id),
+    enregistrer,
+    marquer,
+    confirmer: setNote,
+  };
 
   /** Un réglage modifié choisi dans sa liste : le voyage de la recherche mène à sa ligne. */
   function allerAuModifie(cible: Cible) {
@@ -1842,7 +1886,10 @@ export default function ParametresApercu() {
                   <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
                     <Slider
                       value={temperature}
-                      onValueChange={setTemperature}
+                      onValueChange={(v) => {
+                        setTemperature(v);
+                        entrerAttente(setAttentes, "experts");
+                      }}
                       min={0}
                       max={2}
                       step={0.1}
@@ -1868,7 +1915,10 @@ export default function ParametresApercu() {
                     max={32768}
                     pas={512}
                     libelle="Max response tokens"
-                    surChangement={setPlafond}
+                    surChangement={(v) => {
+                      setPlafond(v);
+                      entrerAttente(setAttentes, "experts");
+                    }}
                   />
                 }
               />
@@ -1881,7 +1931,10 @@ export default function ParametresApercu() {
                     aria-label="Seed"
                     placeholder="none"
                     value={graine}
-                    onChange={(e) => setGraine(e.target.value)}
+                    onChange={(e) => {
+                      setGraine(e.target.value);
+                      entrerAttente(setAttentes, "experts");
+                    }}
                     className="h-8 w-40"
                   />
                 }
@@ -1889,11 +1942,7 @@ export default function ParametresApercu() {
             </Liste>
           ),
           // Le retour à l'origine vit dans la ligne du bas du volet (§40) : une action, un seul endroit.
-          pied: (
-            <Button variant="primary" size="sm" onClick={() => enregistrer("session", "experts")}>
-              Save
-            </Button>
-          ),
+          pied: <BoutonSave enAttente={attentes.includes("experts")} surEnregistrement={() => enregistrer("session", "experts")} />,
         };
       case "auxiliaires":
         return {
@@ -1907,9 +1956,10 @@ export default function ParametresApercu() {
                   commande={
                     <Choix
                       valeur={auxiliaires[tache] ?? MODELES[1]}
-                      surChangement={(v) =>
-                        setAuxiliaires((a) => ({ ...a, [tache]: v }))
-                      }
+                      surChangement={(v) => {
+                        setAuxiliaires((a) => ({ ...a, [tache]: v }));
+                        entrerAttente(setAttentes, "auxiliaires");
+                      }}
                       options={MODELES}
                       libelle={tache}
                     />
@@ -1918,15 +1968,7 @@ export default function ParametresApercu() {
               ))}
             </Liste>
           ),
-          pied: (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => enregistrer("redemarrage", "auxiliaires")}
-            >
-              Save
-            </Button>
-          ),
+          pied: <BoutonSave enAttente={attentes.includes("auxiliaires")} surEnregistrement={() => enregistrer("redemarrage", "auxiliaires")} />,
         };
       case "delegues":
         return {
@@ -1939,7 +1981,10 @@ export default function ParametresApercu() {
                 commande={
                   <Choix
                     valeur={modeleAgents}
-                    surChangement={setModeleAgents}
+                    surChangement={(v) => {
+                      setModeleAgents(v);
+                      entrerAttente(setAttentes, "delegues");
+                    }}
                     options={MODELES}
                     libelle="Agent model"
                   />
@@ -1954,7 +1999,10 @@ export default function ParametresApercu() {
                     min={1}
                     max={10}
                     libelle="Parallel agents"
-                    surChangement={setParallele}
+                    surChangement={(v) => {
+                      setParallele(v);
+                      entrerAttente(setAttentes, "delegues");
+                    }}
                   />
                 }
               />
@@ -1967,7 +2015,10 @@ export default function ParametresApercu() {
                     min={1}
                     max={3}
                     libelle="Levels below Hermes"
-                    surChangement={setNiveaux}
+                    surChangement={(v) => {
+                      setNiveaux(v);
+                      entrerAttente(setAttentes, "delegues");
+                    }}
                   />
                 }
               />
@@ -1977,7 +2028,10 @@ export default function ParametresApercu() {
                 commande={
                   <Choix
                     valeur={delaiAgent}
-                    surChangement={setDelaiAgent}
+                    surChangement={(v) => {
+                      setDelaiAgent(v);
+                      entrerAttente(setAttentes, "delegues");
+                    }}
                     options={["No cap", "30 s", "1 min", "5 min"]}
                     libelle="Timeout per agent"
                   />
@@ -1986,19 +2040,20 @@ export default function ParametresApercu() {
               <Ligne
                 ancre="h-delegues-approbation-automatique"
                 nom="Auto-approval"
-                commande={<Switch aria-label="Auto-approval" />}
+                commande={
+                  <Switch
+                    aria-label="Auto-approval"
+                    checked={autoApprobation}
+                    onCheckedChange={(v) => {
+                      setAutoApprobation(v);
+                      entrerAttente(setAttentes, "delegues");
+                    }}
+                  />
+                }
               />
             </Liste>
           ),
-          pied: (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => enregistrer("redemarrage", "delegues")}
-            >
-              Save
-            </Button>
-          ),
+          pied: <BoutonSave enAttente={attentes.includes("delegues")} surEnregistrement={() => enregistrer("redemarrage", "delegues")} />,
         };
       case "repli": {
         const restants = MODELES.filter((m) => !repli.includes(m));
@@ -2022,7 +2077,10 @@ export default function ParametresApercu() {
                         variant="ghost"
                         size="sm"
                         aria-label={`Remove ${m}`}
-                        onClick={() => setRepli((r) => r.filter((x) => x !== m))}
+                        onClick={() => {
+                          setRepli((r) => r.filter((x) => x !== m));
+                          entrerAttente(setAttentes, "repli");
+                        }}
                       >
                         <X />
                       </Button>
@@ -2048,6 +2106,7 @@ export default function ParametresApercu() {
                         onClick={() => {
                           if (choixRepli) setRepli((r) => [...r, choixRepli]);
                           setChoixRepli(undefined);
+                          entrerAttente(setAttentes, "repli");
                         }}
                       >
                         Add
@@ -2058,6 +2117,7 @@ export default function ParametresApercu() {
               </Liste>
             </>
           ),
+          pied: <BoutonSave enAttente={attentes.includes("repli")} surEnregistrement={() => enregistrer("redemarrage", "repli")} />,
         };
       }
       default:
@@ -2070,7 +2130,7 @@ export default function ParametresApercu() {
           enregistrer,
           ouvrir: ouvrirSansPile,
           fermer: fermerEcran,
-        });
+        }, outilsHermes);
     }
   }
 
@@ -2183,7 +2243,7 @@ export default function ParametresApercu() {
                       ancre="h-model-parametres-experts"
                       {...porteVers("experts")}
                       nom="Advanced parameters"
-                      valeur="Temperature, max response tokens, seed"
+                      valeur={annonceExperts(nbModifies(expertsModifies))}
                     />
                     <Ligne
                       ancre="h-model-modeles-auxiliaires"
@@ -2195,7 +2255,7 @@ export default function ParametresApercu() {
                       ancre="h-model-agents-delegues"
                       {...porteVers("delegues")}
                       nom="Subagents"
-                      valeur="Up to 10 in parallel"
+                      valeur={annonceSubagents(parallele)}
                     />
                     <Ligne
                       ancre="h-model-modeles-de-repli"
@@ -2211,14 +2271,19 @@ export default function ParametresApercu() {
                   </Pli>
 
                 {/* ── Instructions ───────────────────────────────────── */}
-                <Pli id="instructions" ancre="pli-hermes:instructions" titre="Instructions" valeur="Default">
+                <Pli id="instructions" ancre="pli-hermes:instructions" titre="Instructions" valeur={annonceInstructions(hermes.instructions)}>
                   <ZoneTexte ancre="h-instructions-texte"
                     id="instructions-personnalisees"
                     libelle="Custom instructions"
                     lignes={4}
                     maximum={4000}
                     exemple="E.g. answer in English, short sentences, one idea per sentence"
-                    avecBoutons
+                    texte={hermes.instructions}
+                    surTexte={(t) => {
+                      changerHermes({ instructions: t });
+                      entrerAttente(setAttentes, "instructions");
+                    }}
+                    enAttente={attentes.includes("instructions")}
                     message={confirmation}
                     surEnregistrer={() => enregistrer("session", "instructions")}
                   />
@@ -2227,7 +2292,7 @@ export default function ParametresApercu() {
                       ancre="h-instructions-personnalite-et-ton"
                       {...porteVers("personnalite")}
                       nom="Personality & style"
-                      valeur="Default"
+                      valeur={annoncePersonnalite(hermes.personnalite)}
                     />
                     <Ligne
                       ancre="h-instructions-regles-du-dossier"
@@ -2239,14 +2304,19 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Memory & context ───────────────────────────────── */}
-                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur="Memory empty">
+                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur={annonceMemoire(hermes.memoire)}>
                   <ZoneTexte ancre="h-memoire-texte"
                     id="memoire"
                     libelle="Memory"
                     lignes={3}
                     maximum={12000}
                     exemple="What Hermes remembers about you: tastes, projects, habits"
-                    avecBoutons
+                    texte={hermes.memoire}
+                    surTexte={(t) => {
+                      changerHermes({ memoire: t });
+                      entrerAttente(setAttentes, "memoire");
+                    }}
+                    enAttente={attentes.includes("memoire")}
                     message={confirmation}
                     surEnregistrer={() => enregistrer("session", "memoire")}
                   />
@@ -2262,15 +2332,20 @@ export default function ParametresApercu() {
                       ancre="h-memoire-compression-automatique"
                       nom="Automatic compression"
                       commande={
-                        <Switch defaultChecked aria-label="Automatic compression" />
+                        <Switch
+                          aria-label="Automatic compression"
+                          checked={hermes.compression}
+                          onCheckedChange={(v) => changerHermes({ compression: v })}
+                        />
                       }
                     />
                     <Ligne
                       ancre="h-memoire-seuil-du-resume"
                       nom="Compression threshold"
                       commande={
-                        <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
+                        <div className={classesDuSeuil(hermes.compression)}>
                           <Slider
+                            disabled={!hermes.compression}
                             value={seuil}
                             onValueChange={(v) => {
                               setSeuil(v);
@@ -2290,18 +2365,18 @@ export default function ParametresApercu() {
                   id="capabilities"
                   ancre="pli-hermes:capabilities"
                   titre="Capabilities"
-                  valeur="4 on · 1 key missing"
+                  valeur={annonceCapacites(hermes.capacites, hermes.terminal)}
                 >
 <Liste>
   <Ligne
     ancre="h-capabilities-recherche-web"
     nom="Web search"
-    commande={<Switch defaultChecked aria-label="Web search" />}
+    commande={<Switch aria-label="Web search" checked={hermes.capacites.web} onCheckedChange={(v) => changerHermes(avecCapacite(hermes, "web", v))} />}
   />
   <Ligne
     ancre="h-capabilities-analyse-d-images"
     nom="Image analysis"
-    commande={<Switch defaultChecked aria-label="Image analysis" />}
+    commande={<Switch aria-label="Image analysis" checked={hermes.capacites.images} onCheckedChange={(v) => changerHermes(avecCapacite(hermes, "images", v))} />}
   />
   {/* Lien de secours : il ne paraît que quand l'ajout manque (DESIGN-EPURE §14). */}
   <Ligne
@@ -2313,13 +2388,13 @@ export default function ParametresApercu() {
   <Ligne
     ancre="h-capabilities-navigateur"
     nom="Browser"
-    commande={<Switch defaultChecked aria-label="Browser" />}
+    commande={<Switch aria-label="Browser" checked={hermes.capacites.navigateur} onCheckedChange={(v) => changerHermes(avecCapacite(hermes, "navigateur", v))} />}
   />
   <Ligne
     ancre="h-capabilities-terminal-et-fichiers"
     {...porteVers("terminal-fichiers")}
     nom="Terminal & files"
-    valeur="Local"
+    valeur={annonceTerminal(hermes.terminal)}
   />
 </Liste>
                 </Pli>
@@ -2350,14 +2425,14 @@ export default function ParametresApercu() {
                     />
                     <Ligne
                       ancre="h-permissions-demandes-d-approbation-dans-le-fil"
-                      nom="Approval requests in the chat"
-                      commande={<Switch defaultChecked aria-label="Approval requests in the chat" />}
+                      nom="Approval requests in the conversation"
+                      commande={<Switch defaultChecked aria-label="Approval requests in the conversation" />}
                     />
                     <Ligne
                       ancre="h-permissions-regles-et-blocs"
                       {...porteVers("regles")}
                       nom="Rules & blocklist"
-                      valeur="No rules"
+                      valeur={annonceRegles(hermes.regles)}
                     />
                     <Ligne
                       ancre="h-permissions-points-de-retour"
@@ -2379,19 +2454,19 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Automation ─────────────────────────────────────── */}
-                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur="Nothing scheduled">
+                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur={annonceAutomation(hermes.taches, hermes.rappels)}>
                   <Liste>
                     <Ligne
                       ancre="h-automation-taches-planifiees"
                       {...porteVers("taches")}
                       nom="Scheduled jobs"
-                      valeur="None"
+                      valeur={annonceTaches(hermes.taches)}
                     />
                     <Ligne
                       ancre="h-automation-objectifs-et-rappels"
                       {...porteVers("objectifs")}
                       nom="Goals & reminders"
-                      valeur="None in this chat"
+                      valeur={annonceObjectifs(hermes.objectif, hermes.rappels)}
                     />
                     <Ligne
                       ancre="h-automation-fuseau-horaire"
@@ -2412,19 +2487,19 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Profiles ───────────────────────────────────────── */}
-                <Pli id="profiles" ancre="pli-hermes:profiles" titre="Profiles" valeur="default">
+                <Pli id="profiles" ancre="pli-hermes:profiles" titre="Profiles" valeur={annonceProfilActif(hermes.profils)}>
                   <Liste>
                     <Ligne
                       ancre="h-profiles-autres-hermes"
                       {...porteVers("autres-hermes")}
                       nom="Agent profiles"
-                      valeur="default"
+                      valeur={annonceProfilActif(hermes.profils)}
                     />
                     <Ligne
                       ancre="h-profiles-emporter-ou-restaurer"
                       {...porteVers("emporter")}
                       nom="Import & export"
-                      valeur="1 session found"
+                      valeur={annonceImport(hermes.sessionsImportees)}
                     />
                   </Liste>
                 </Pli>
@@ -2432,13 +2507,13 @@ export default function ParametresApercu() {
                 {/* ── Engine ─────────────────────────────────────────── */}
                 <Pli id="engine" ancre="pli-hermes:engine" titre="Engine" valeur="Connected">
                   <Liste>
-                    <Ligne ancre="h-engine-version-du-moteur" nom="Engine version" valeur="0.21.0" />
-                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...porteVers("maj-moteur")} nom="Engine update" valeur="Up to date" />
+                    <Ligne ancre="h-engine-version-du-moteur" nom="Engine version" valeur={hermes.versions.installee} />
+                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...porteVers("maj-moteur")} nom="Engine update" valeur={annonceMiseAJour(hermes.versions)} />
                     <Ligne
                       ancre="h-engine-connexion-au-moteur"
                       {...porteVers("connexion")}
                       nom="Engine connection"
-                      valeur="127.0.0.1:9140"
+                      valeur={hermes.adresse}
                     />
                     <Ligne
                       ancre="h-engine-etapes-du-moteur"
