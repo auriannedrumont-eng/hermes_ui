@@ -34,6 +34,7 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   emporter: "Import & export",
   "regles-dossier": "Project instructions",
   "terminal-fichiers": "Terminal & files",
+  "recherche-web": "Web search",
   "maj-moteur": "Engine update",
   connexion: "Engine connection",
   etapes: "Engine steps",
@@ -80,6 +81,8 @@ export const CIBLES_HERMES: CibleHermes[] = [
 
   // ── Capabilities ──────────────────────────────────────────────────────
   { nom: "Web search", pli: "capabilities", ancre: "h-capabilities-recherche-web" },
+  { nom: "Read pages", pli: "capabilities", ecran: "recherche-web", ancre: "h-recherche-web-lecture" },
+  { nom: "Service key", pli: "capabilities", ecran: "recherche-web", ancre: "h-recherche-web-cle" },
   { nom: "Image analysis", pli: "capabilities", ancre: "h-capabilities-analyse-d-images" },
   { nom: "Image generation", pli: "capabilities", ancre: "h-capabilities-generation-d-images" },
   { nom: "Browser", pli: "capabilities", ancre: "h-capabilities-navigateur" },

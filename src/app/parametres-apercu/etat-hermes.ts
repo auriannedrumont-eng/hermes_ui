@@ -8,7 +8,10 @@ export type Rappel = { texte: string; cadence: string; fois: string; jusqua: str
 export type Objectif = { texte: string; limite: string };
 export type Profil = { nom: string; actif: boolean };
 export type Regles = { permis: string[]; refuses: string[]; sites: string[]; masques: boolean };
-export type Capacites = { web: boolean; images: boolean; navigateur: boolean };
+export type Capacites = { images: boolean; navigateur: boolean };
+/** La recherche web : deux toolsets du moteur — `search` (chercher seul) ou `web`
+ *  (chercher et lire les pages trouvées, `web_extract`). */
+export type RechercheWeb = { active: boolean; lirePages: boolean };
 export type Terminal = { actif: boolean; lieu: string; image: string; hote: string; delai: string };
 export type Versions = { installee: string; precedente: string | null };
 
@@ -22,6 +25,7 @@ export type EtatHermes = {
   /** SOUL.md enregistré : le texte d'origine tant que rien n'est personnalisé. */
   personnalite: string;
   capacites: Capacites;
+  web: RechercheWeb;
   terminal: Terminal;
   regles: Regles;
   taches: Tache[];
@@ -62,7 +66,8 @@ export const ETAT_HERMES_VIDE: EtatHermes = {
   memoire: "",
   compression: true,
   personnalite: SOUL_PAR_DEFAUT,
-  capacites: { web: true, images: true, navigateur: true },
+  capacites: { images: true, navigateur: true },
+  web: { active: true, lirePages: true },
   terminal: { actif: true, lieu: "Local", image: IMAGE_DOCKER, hote: "", delai: "3 min" },
   regles: REGLES_VIDES,
   taches: [],
@@ -98,9 +103,14 @@ export function annonceAutomation(taches: Tache[], rappels: Rappel[]): string {
 }
 
 /** La génération d'images n'a pas de clé dans l'aperçu : elle ne compte pas comme éteinte. */
-export function annonceCapacites(c: Capacites, t: Terminal): string {
-  const allumees = [c.web, c.images, c.navigateur, t.actif].filter(Boolean).length;
+export function annonceCapacites(h: EtatHermes): string {
+  const allumees = [h.web.active, h.capacites.images, h.capacites.navigateur, h.terminal.actif].filter(Boolean).length;
   return `${nombre(allumees)} on · 1 key missing`;
+}
+
+export function annonceWeb(w: RechercheWeb): string {
+  if (!w.active) return "Off";
+  return w.lirePages ? "Search & read pages" : "Search only";
 }
 
 export function annonceTerminal(t: Terminal): string {
@@ -156,6 +166,10 @@ export function messageDiagnostic(e: EtatHermes): string {
 
 export function avecCapacite(h: EtatHermes, cle: keyof Capacites, valeur: boolean): MajHermes {
   return { capacites: { ...h.capacites, [cle]: valeur } };
+}
+
+export function avecWeb(h: EtatHermes, maj: Partial<RechercheWeb>): MajHermes {
+  return { web: { ...h.web, ...maj } };
 }
 
 export function avecTerminal(h: EtatHermes, maj: Partial<Terminal>): MajHermes {

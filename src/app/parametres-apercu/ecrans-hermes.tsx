@@ -9,7 +9,7 @@
 // les outils de la page.
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -33,6 +33,7 @@ import {
   type ListeDeRegles,
   type MajHermes,
   type Rappel,
+  avecWeb,
 } from "./etat-hermes";
 
 export type EffetEcran = "redemarrage" | "conversation" | "session";
@@ -52,6 +53,8 @@ export type OutilsEcran = {
   marquer: (effet: EffetEcran, id: string) => void;
   /** Dit un geste dans une note du bas du volet, qui s'efface d'elle-même. */
   confirmer: (message: string) => void;
+  /** La ligne mène à une autre section : la cible n'est pas dessinée ici. */
+  renvoi: (ligne: string, cible: string) => void;
 };
 
 export type EcranApercu = { titre: string; corps: ReactNode; pied?: ReactNode };
@@ -97,6 +100,24 @@ function LigneValeur({ nom, valeur, sous, ancre }: { nom: string; valeur: string
         )}
       </div>
       <span className="text-muted-foreground">{valeur}</span>
+    </li>
+  );
+}
+
+/** Une ligne qui mène à une autre section (la clé d'un service vit dans Providers) :
+ *  la ligne entière est la porte, flèche ↗. */
+function LigneRenvoi({ nom, valeur, ancre, surRenvoi }: { nom: string; valeur: string; ancre?: string; surRenvoi: () => void }) {
+  return (
+    <li id={ancre} tabIndex={-1} className={`${FILET_LIGNE} ${ANCRE_LIGNE}`}>
+      <button
+        type="button"
+        onClick={surRenvoi}
+        className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5`}
+      >
+        <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{nom}</span>
+        <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground">{valeur}</span>
+        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      </button>
     </li>
   );
 }
@@ -832,6 +853,37 @@ function EcranEtapes({ outils }: { outils: OutilsEcran }) {
 
 // ── Capabilities ──────────────────────────────────────────────────────────────────
 
+/** Web search — deux toolsets du moteur : `search` (chercher seul) ou `web` (chercher
+ *  et lire les pages trouvées, `web_extract`). Les toolsets se choisissent à la
+ *  création d'une conversation : l'effet se dit « in the next conversation ». La clé du
+ *  service vit dans Providers : la ligne y renvoie. */
+function EcranRechercheWeb({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer, renvoi } = outils;
+  const w = etat.web;
+  const sur = (maj: Partial<typeof w>) => {
+    changer(avecWeb(etat, maj));
+    marquer("conversation", "recherche-web");
+  };
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Search" ancre="h-recherche-web-groupe">
+        <li id="h-recherche-web-interrupteur" tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
+          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Web search</span>
+          <Switch aria-label="Web search" checked={w.active} onCheckedChange={(v) => sur({ active: v })} />
+        </li>
+        <li id="h-recherche-web-lecture" tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE} ${w.active ? "" : "pointer-events-none opacity-50"}`}>
+          <span className={`min-w-0 flex-1 truncate max-sm:whitespace-normal ${w.active ? "" : "text-muted-foreground"}`}>Read pages</span>
+          <Switch aria-label="Read pages" checked={w.lirePages} disabled={!w.active} onCheckedChange={(v) => sur({ lirePages: v })} />
+        </li>
+      </GroupeRegles>
+      <GroupeRegles libelle="Key" ancre="h-recherche-web-cle-groupe">
+        <LigneRenvoi nom="Service key" valeur="Tavily · Set" ancre="h-recherche-web-cle" surRenvoi={() => renvoi("Service key", "Upload › Providers › Service keys")} />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">Changes apply in the next conversation.</p>
+    </div>
+  );
+}
+
 const LIEUX_TERMINAL = ["Local", "Docker", "SSH"];
 const DELAIS_COMMANDE = ["1 min", "3 min", "10 min"];
 
@@ -909,6 +961,7 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   connexion: (outils) => ({ titre: "Engine connection", corps: <EcranConnexion outils={outils} /> }),
   etapes: (outils) => ({ titre: "Engine steps", corps: <EcranEtapes outils={outils} /> }),
   "terminal-fichiers": (outils) => ({ titre: "Terminal & files", corps: <EcranTerminalFichiers outils={outils} /> }),
+  "recherche-web": (outils) => ({ titre: "Web search", corps: <EcranRechercheWeb outils={outils} /> }),
 };
 
 /** L'écran d'Hermes dessiné à la main pour cet id, sinon null (données et autres maîtres). */

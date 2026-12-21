@@ -77,6 +77,7 @@ import {
   annonceSubagents,
   annonceTaches,
   annonceTerminal,
+  annonceWeb,
   avecCapacite,
   type EtatHermes,
   type MajHermes,
@@ -1829,6 +1830,7 @@ export default function ParametresApercu() {
     enregistrer,
     marquer,
     confirmer: setNote,
+    renvoi: vers,
   };
 
   /** Un réglage modifié choisi dans sa liste : le voyage de la recherche mène à sa ligne. */
@@ -2365,13 +2367,14 @@ export default function ParametresApercu() {
                   id="capabilities"
                   ancre="pli-hermes:capabilities"
                   titre="Capabilities"
-                  valeur={annonceCapacites(hermes.capacites, hermes.terminal)}
+                  valeur={annonceCapacites(hermes)}
                 >
 <Liste>
   <Ligne
     ancre="h-capabilities-recherche-web"
+    {...porteVers("recherche-web")}
     nom="Web search"
-    commande={<Switch aria-label="Web search" checked={hermes.capacites.web} onCheckedChange={(v) => changerHermes(avecCapacite(hermes, "web", v))} />}
+    valeur={annonceWeb(hermes.web)}
   />
   <Ligne
     ancre="h-capabilities-analyse-d-images"
