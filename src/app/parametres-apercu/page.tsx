@@ -1830,7 +1830,7 @@ export default function ParametresApercu() {
     enregistrer,
     marquer,
     confirmer: setNote,
-    renvoi: vers,
+    renvoi: (ligne, cible) => vers(ligne, cible)(),
   };
 
   /** Un réglage modifié choisi dans sa liste : le voyage de la recherche mène à sa ligne. */
