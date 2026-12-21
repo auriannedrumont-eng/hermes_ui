@@ -46,7 +46,7 @@ procédure complète (inventaire, ordre des lots, pièges) vit dans la skill `he
 
 ## Familles et entrées du rail
 
-Paramètres → Settings · Ajouts → Add-ons · Hermes / Application inchangés.
+Paramètres → Settings · Ajouts → Upload (étiquette du rail depuis le 321 ; « add-on » ne survit que dans la note de renvoi « missing add-on » de l'aperçu) · Hermes / Application inchangés.
 Entrées déjà anglaises, inchangées : Model, Instructions, Memory & context, Capabilities,
 Permissions, Automation, Profiles, Engine, Skills, Connectors, Providers, Conversations, Modes,
 Appearance, General, Data & Privacy, System.
@@ -128,8 +128,51 @@ curator · Modèle des agents → Agent model · Agents en parallèle → Parall
 Hermes → Levels below Hermes · Délai par agent → Timeout per agent · Personnalité et ton →
 Personality & style · Règles du dossier (Instructions) → Project instructions · Recherche web →
 Web search · Analyse d'images → Image analysis · Génération d'images → Image generation ·
-Navigateur → Browser · Terminal et fichiers → Terminal & files · Demandes du moteur dans le fil →
-Engine requests in the conversation
+Navigateur → Browser · Terminal et fichiers → Terminal & files · Demandes d'approbation dans la
+conversation → Approval requests in the conversation (21/12 : « chat » retiré, l'entrée dit Conversations).
+
+## Écrans d'Hermes dessinés à la main (19/12 → 21/12, DESIGN-EPURE §43 à §56)
+
+Un concept = un seul mot, pli, porte et écran. Les valeurs des portes se déduisent de l'état (§55) :
+
+- Annonces des portes : 1 tâche → 1 job · en pause → paused · 1 objectif → 1 goal · 1 rappel → 1 reminder ·
+  rien de planifié → Nothing scheduled · aucun dans cette conversation → None in this conversation ·
+  éteint → Off · chercher et lire les pages / chercher seul → Search & read pages / Search only ·
+  aucune règle → No rules · N règles → N rules · secrets affichés → secrets shown · par défaut / personnalisé →
+  Default / Custom · mémoire vide / renseignée → Memory empty / Memory set · 1 session trouvée / importée →
+  1 session found / 1 session imported · à jour / mise à jour disponible → Up to date / Update available ·
+  N réglages modifiés → N settings changed · jusqu'à N en parallèle → Up to N in parallel.
+- Scheduled jobs : tâches → Jobs · aucune tâche planifiée → No scheduled jobs. · nouvelle tâche → New job ·
+  nom / quand / faire → Name / When / Do · créer la tâche → Create job.
+- Goals & reminders : objectif / nouvel objectif / limite de tours → Goal / New goal / Turn limit · lancer → Start ·
+  effacer → Clear · actif · N tours max → Active · N turns max · aucun objectif → No goal in this conversation. ·
+  rappels / nouveau rappel / rappel → Reminders / New reminder / Reminder · tous les / arrêter après / arrêter quand →
+  Every / Stop after / Stop when · à son rythme → Own pace · arrêter → Stop · sans intervalle → Without an interval.
+- Rules & blocklist : toujours autoriser / toujours refuser / sites bloqués → Always allow / Always refuse /
+  Blocked sites · ajouter une commande autorisée / refusée, un site → Add an allowed command / Add a refused
+  command / Add a blocked site · ajouter / bloquer → Add / Block · masquage des secrets / masquer les secrets →
+  Secret redaction / Redact secrets.
+- Saved logins : sources / coffre d'Hermes / identifiants → Sources / Hermes vault / Credentials ·
+  non installé → Not installed · aucun identifiant enregistré → No saved credentials.
+- Agent profiles : profils / nouveau profil / utiliser / créer → Profiles / New profile / Use / Create ·
+  basculer de profil relance le moteur → Switching profiles restarts the engine.
+- Import & export : archive du profil / exporter le profil / restaurer une archive / choisir un fichier… →
+  Profile archive / Export profile / Restore an archive / Choose a file… · sessions d'autres agents / trouvées
+  sur cette machine · 1 session / aucune session trouvée / aperçu / importer → Sessions from other agents /
+  Found on this machine · 1 session / No sessions found / Preview / Import.
+- Engine update : version / version installée / version précédente / revenir en arrière / vérifier une mise à
+  jour / revérifier → Version / Installed version / Previous version / Roll back / Check for an update /
+  Check again · revenue en arrière → Rolled back to X — the engine restarts.
+- Engine connection : connexion / état / autre machine / adresse du moteur / code d'accès / connecter cette
+  passerelle / déconnecter → Connection / State / Another machine / Engine address / Access code / Connect this
+  gateway / Disconnect this gateway.
+- Engine steps : historique / diagnostic / message de problème / copier → History / Diagnostic / Problem message / Copy.
+- Terminal & files : où tournent les commandes / image / hôte / délai d'une commande → Where commands run /
+  Image / Host / Command timeout · au redémarrage du moteur → applied on engine restart.
+- Web search : lire les pages / clé du service → Read pages / Service key · à la prochaine conversation →
+  Changes apply in the next conversation.
+- Project instructions : dossiers → Folders (le chemin du dossier s'écrit sous le nom).
+- Personality & style : la zone s'appelle Personality ; SOUL.md se nomme au compteur.
 
 ## Panneau réel de l'application (18/12)
 

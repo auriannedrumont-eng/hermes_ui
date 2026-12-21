@@ -40,7 +40,7 @@ Frontière : le cœur : ce qui existe dans Hermes avant tout ajout. Un réglage 
 #### Permissions — ce qu'il a le droit de faire
 
 - [P] Approval mode — demander ou approuver automatiquement (bouton du compositeur)
-- [+] Rules & blocklist — commandes autorisées ou refusées, sites bloqués, secrets masqués, écritures faites par l'agent (skills, mémoire)
+- [+] Rules & blocklist — commandes autorisées ou refusées, sites bloqués, secrets masqués (21/12 : « écritures faites par l'agent (skills, mémoire) » RAYÉ — le moteur n'a pas de réglage dédié, la section `approvals` de `config_defaults` porte le mode, les modes sans réponse et la liste de refus ; les écritures passent par le mode d'approbation)
 - [+] Checkpoints — snapshots avant une opération risquée, retour arrière
 - [+] Saved logins — coffre des mots de passe et connexions remplis par l'agent
 #### Automation — ce qu'il fait tout seul
