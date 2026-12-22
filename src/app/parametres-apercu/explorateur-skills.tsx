@@ -12,6 +12,10 @@
 // qui se replient (Importé, Intégrés), 50 tuiles à la fois, et l'en-tête — recherche et
 // pastilles — fixe en haut de la fenêtre pendant que les tuiles défilent.
 
+// Les gestes écrivent dans l'état de la page (DESIGN-EPURE §57) : installer ou créer un skill
+// ajoute sa carte (donnees-ajouts.ts), le moteur éteint laisse ses gestes d'écriture inertes,
+// « Uses » dit ce que le moteur connaît — un compte, pas une date.
+
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, Search, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,11 +36,19 @@ import {
   ORIGINES,
   PROVENANCES,
   SKILLS_INSTALLES,
+  ajoutes,
   cleActif,
+  cleEtatApercu,
   cleRetire,
-  depuis,
+  clesTexte,
+  enregistreDe,
+  etatEcran,
   nomSujet,
-  parDerniereUtilisation,
+  parUtilisation,
+  skillsTous,
+  texteSkill,
+  utilisationsDe,
+  type EtatEcran,
   type SkillApercu,
 } from "./donnees-ajouts";
 
@@ -44,19 +56,8 @@ const TOTAL = 236;
 /** Une grille de 236 objets se parcourt par 50 tuiles : la suite se demande d'un clic. */
 const PAR_PAGE = 50;
 
-/** L'état que l'aperçu montre des deux grilles — la passe des états (DESIGN-EPURE §24) : le
- *  sélecteur du pied de page le règle ; le vrai panneau, lui, le lira de ses appels. */
-export const cleEtatApercu = "apercu:etat";
-export type EtatEcran = "normal" | "chargement" | "vide" | "erreur" | "moteur-eteint" | "premier-demarrage";
-/** L'état d'écran en cours ; « normal » quand le sélecteur n'en a pas posé. */
-export const etatEcran = (etat: { lire(cle: string): unknown }): EtatEcran => {
-  const valeur = etat.lire(cleEtatApercu);
-  return typeof valeur === "string" ? (valeur as EtatEcran) : "normal";
-};
-/** Le moteur ne répond pas : la liste reste lisible, ses gestes de test attendent. */
-export const testsInactifs = (etat: { lire(cle: string): unknown }) => etatEcran(etat) === "moteur-eteint";
-/** Providers sans un seul fournisseur : le parcours guidé prend l'écran. */
-export const estParcours = (ecran: EtatEcran) => ecran === "vide" || ecran === "premier-demarrage";
+// L'état d'aperçu des grilles (cleEtatApercu, etatEcran, testsInactifs, estParcours) vit dans
+// donnees-ajouts.ts : la fiche d'un catalogue et le lien « Updates » le lisent sans passer par ici.
 /** L'état partagé de la page : ce qu'une ligne retient sous sa clé. */
 type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string | boolean | number): void };
 type PorteVers = (id: string) => { id: string; porte: () => void };
@@ -64,27 +65,6 @@ type PorteVers = (id: string) => { id: string; porte: () => void };
 // L'étiquette, la recherche et le filtre en pastille servent aussi à la grille de
 // Providers (explorateur-providers.tsx) : une seule forme pour les deux grilles.
 export const normaliser = (texte: string) => texte.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-
-/** Le texte d'un skill tel que l'éditeur le montre : un SKILL.md. */
-function texteSkill(s: SkillApercu): string {
-  return [
-    "---",
-    `name: ${s.nom}`,
-    `description: ${s.resume}`,
-    "---",
-    "",
-    `# ${s.nom}`,
-    "",
-    "## When to use it",
-    "",
-    s.resume,
-    "",
-    "## The steps",
-    "",
-    "1. Read what is asked.",
-    "2. …",
-  ].join("\n");
-}
 
 export const ETIQUETTE = "text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
 
@@ -128,11 +108,17 @@ export function Refus({ texte }: { texte: string }) {
 const desinstalle = (etat: EtatPartage, s: SkillApercu) => etat.lire(cleRetire(s.nom)) === true;
 
 /** Combien de skills sont partis : le compte « installés » en tient compte. */
-const partis = (etat: EtatPartage) => SKILLS_INSTALLES.filter((s) => desinstalle(etat, s)).length;
+const partis = (etat: EtatPartage) => skillsTous(etat).filter((s) => desinstalle(etat, s)).length;
 
-/** Le volume d'une maison à l'écran : son compte réel, diminué de ses désinstallations. */
+/** Le volume d'une maison à l'écran : son compte réel, ce que l'aperçu a ajouté chez elle,
+ *  diminué de ses désinstallations. */
 function volume(etat: EtatPartage, maison: { cle: string; compte: number }): number {
-  return maison.compte - SKILLS_INSTALLES.filter((s) => s.origine === maison.cle && desinstalle(etat, s)).length;
+  const deLaMaison = (s: SkillApercu) => s.origine === maison.cle;
+  return (
+    maison.compte +
+    ajoutes(etat).filter((s) => deLaMaison(s) && !desinstalle(etat, s)).length -
+    SKILLS_INSTALLES.filter((s) => deLaMaison(s) && desinstalle(etat, s)).length
+  );
 }
 
 /** Un filtre en pastille : un nom, son volume ; celui en cours prend la teinte de la marque. */
@@ -474,13 +460,18 @@ function sectionSkill(
   };
 }
 
-/** Ce que la grille de Skills reçoit : l'état de la page, les portes, et la note du bas
- *  (le « Réessayer » d'une erreur la dit là). */
-export type OutilsGrille = { etat: EtatPartage; porteVers: PorteVers; confirmer: (message: string) => void };
+/** Ce qu'une grille de skills reçoit : l'état de la page, les portes, la note du bas (le
+ *  « Réessayer » d'une erreur la dit là) — et le moteur éteint, qui laisse ses gestes attendre. */
+export type OutilsGrille = {
+  etat: EtatPartage;
+  porteVers: PorteVers;
+  confirmer: (message: string) => void;
+  moteurEteint: boolean;
+};
 
 /** L'en-tête de la grille des skills, selon l'état : complet — recherche, compte, « Upload »,
- *  pastilles —, sans compte pendant l'attente, ou réduit à « Upload » quand rien n'est
- *  installé (chercher dans le vide n'avance à rien). */
+ *  pastilles —, sans compte pendant l'attente ; rien quand rien n'est installé (chercher dans
+ *  le vide n'avance à rien, et la sortie vit alors à côté de la phrase du vide). */
 function EnTeteSkills({
   ecran,
   etat,
@@ -517,17 +508,11 @@ function EnTeteSkills({
       Upload
     </Button>
   );
-  if (ecran === "vide") {
-    return (
-      <EnTeteGrille>
-        <div className="flex justify-end">{porteUpload}</div>
-      </EnTeteGrille>
-    );
-  }
+  if (ecran === "vide") return null;
   return (
     <EnTeteGrille>
-      <div className="flex items-center gap-4">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="relative min-w-[200px] flex-1">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -598,7 +583,19 @@ function CorpsSkills({
   visibles: SkillApercu[];
   surReessai: () => void;
 }) {
-  if (ecran === "vide") return <p className="text-[12.5px] text-muted-foreground">No skills installed.</p>;
+  // Rien d'installé : la phrase et, à côté, la seule sortie — « Upload a skill » (même porte
+  // que le bouton d'en-tête), là où la question « comment j'ajoute » se pose.
+  if (ecran === "vide") {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-[12.5px] text-muted-foreground">No skills installed.</p>
+        <Button variant="outline" size="sm" onClick={() => porteVers("skills:decouvrir").porte()}>
+          <Upload aria-hidden="true" className="size-3.5" />
+          Upload a skill
+        </Button>
+      </div>
+    );
+  }
   if (ecran === "chargement") return <GrilleSquelette />;
   return (
     <>
@@ -627,14 +624,15 @@ export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
 
   const visibles = useMemo(() => {
     const terme = normaliser(recherche);
-    return SKILLS_INSTALLES.filter((s) => !desinstalle(etat, s))
+    return skillsTous(etat)
+      .filter((s) => !desinstalle(etat, s))
       .filter(
         (s) =>
           (origine === "Toutes" || s.origine === origine) &&
           (sujet === "Toutes" || s.categorie === sujet) &&
           (!terme || normaliser(`${s.nom} ${s.resume} ${s.categorie} ${nomSujet(s.categorie)}`).includes(terme))
       )
-      .sort(parDerniereUtilisation);
+      .sort(parUtilisation);
   }, [recherche, origine, sujet, etat]);
 
   /** Les sujets de l'échantillon, par volume réel. */
@@ -677,24 +675,18 @@ export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
   );
 }
 
-/** Les clés du texte d'un skill : le texte enregistré, et le brouillon en cours. */
-export function clesEditeur(nom: string) {
-  return { texte: `skills:texte:${nom}`, brouillon: `skills:brouillon:${nom}` };
-}
-
-/** Ce qu'une fiche de skill reçoit : l'état de la page, la note du bas du volet, et le
- *  geste qui referme la fiche sur la grille. */
-type OutilsSkill = { etat: EtatPartage; confirmer: (message: string) => void; fermer: () => void };
+// ── La fiche d'un skill et ses gestes (fin de explorateur-skills.tsx, DESIGN-EPURE §57) ──
+/** Ce qu'une fiche de skill reçoit : l'état de la page, la note du bas du volet, le geste
+ *  qui referme la fiche sur la grille — et le moteur éteint : ses gestes d'écriture attendent. */
+type OutilsSkill = { etat: EtatPartage; confirmer: (message: string) => void; fermer: () => void; moteurEteint: boolean };
 
 /** Le texte d'un skill, éditable SUR PLACE : le brouillon, ses gestes (GestesTexte), et
  *  la note du dernier geste — sous la zone, au ras des gestes, effacée à la frappe. */
-function TexteSkill({ skill, etat }: { skill: SkillApercu } & OutilsSkill) {
-  const cles = clesEditeur(skill.nom);
+function TexteSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
+  const cles = clesTexte(skill.nom);
   const originale = texteSkill(skill);
-  const enregistre =
-    (etat.lire(cles.texte) as string | undefined) ??
-    (skill.modifie ? `${originale}\n\n${skill.modifie}` : originale);
-  const brouillon = (etat.lire(cles.brouillon) as string | undefined) ?? enregistre;
+  const enregistre = enregistreDe(skill, outils.etat);
+  const brouillon = (outils.etat.lire(cles.brouillon) as string | undefined) ?? enregistre;
   const [note, setNote] = useState<string | null>(null);
   return (
     <div className="mt-6 border-t border-border pt-6">
@@ -708,7 +700,7 @@ function TexteSkill({ skill, etat }: { skill: SkillApercu } & OutilsSkill) {
         id="texte-du-skill"
         value={brouillon}
         onChange={(e) => {
-          etat.changer(cles.brouillon, e.target.value);
+          outils.etat.changer(cles.brouillon, e.target.value);
           setNote(null);
         }}
         spellCheck={false}
@@ -716,12 +708,13 @@ function TexteSkill({ skill, etat }: { skill: SkillApercu } & OutilsSkill) {
       />
       <GestesTexte
         skill={skill}
-        etat={etat}
+        etat={outils.etat}
         originale={originale}
         enregistre={enregistre}
         brouillon={brouillon}
         note={note}
         surNote={setNote}
+        inerte={outils.moteurEteint}
       />
     </div>
   );
@@ -731,7 +724,8 @@ function TexteSkill({ skill, etat }: { skill: SkillApercu } & OutilsSkill) {
  *  quand ils ont à faire — « Annuler » et « Enregistrer » (un brouillon à enregistrer),
  *  « Remettre d'origine » (au repos, quand une origine existe et que le texte en diffère).
  *  Remettre efface le texte enregistré : le geste se DEMANDE sur place, comme un retrait,
- *  et ne se montre pas pendant l'édition — « Annuler » est alors le seul à effacer. */
+ *  et ne se montre pas pendant l'édition — « Annuler » est alors le seul à effacer. Moteur
+ *  éteint, « Enregistrer » et « Remettre d'origine » attendent : le brouillon, lui, se corrige. */
 function GestesTexte({
   skill,
   etat,
@@ -740,6 +734,7 @@ function GestesTexte({
   brouillon,
   note,
   surNote,
+  inerte,
 }: {
   skill: SkillApercu;
   etat: EtatPartage;
@@ -748,8 +743,9 @@ function GestesTexte({
   brouillon: string;
   note: string | null;
   surNote: (note: string | null) => void;
+  inerte: boolean;
 }) {
-  const cles = clesEditeur(skill.nom);
+  const cles = clesTexte(skill.nom);
   const [demande, setDemande] = useState(false);
   const modifie = brouillon !== enregistre;
   const remettrePossible = Boolean(skill.moteur || skill.origine === "Catalogue") && brouillon !== originale;
@@ -778,7 +774,7 @@ function GestesTexte({
       </span>
       <div className="flex flex-wrap gap-2.5">
         {!modifie && remettrePossible && (
-          <Button variant="outline" onClick={() => setDemande(true)}>
+          <Button variant="outline" disabled={inerte} onClick={() => setDemande(true)}>
             Restore original
           </Button>
         )}
@@ -790,6 +786,7 @@ function GestesTexte({
         {modifie && (
           <Button
             variant="primary"
+            disabled={inerte}
             onClick={() => {
               etat.changer(cles.texte, brouillon);
               surNote("Saved — takes effect in the next conversation.");
@@ -806,7 +803,7 @@ function GestesTexte({
 /** Les gestes d'un skill, en bas de sa fiche : « Ouvrir le dossier », et « Désinstaller… »
  *  (pas pour le Moteur, qui se désactive seulement). Désinstaller efface : le geste se
  *  demande sur place, puis la fiche se referme sur la grille sans sa tuile — la note vient
- *  après, sinon le retour l'efface. */
+ *  après, sinon le retour l'efface. Moteur éteint, « Uninstall… » attend. */
 function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
   const [demande, setDemande] = useState(false);
   if (demande) {
@@ -834,7 +831,7 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
         Open folder
       </Button>
       {!skill.moteur && (
-        <Button variant="outline" onClick={() => setDemande(true)}>
+        <Button variant="outline" disabled={outils.moteurEteint} onClick={() => setDemande(true)}>
           Uninstall…
         </Button>
       )}
@@ -843,22 +840,23 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
 }
 
 /** La source d'un skill en une ligne : sa maison, le projet s'il en a un, la provenance de
- *  ce qui vient du catalogue (« Importé — Officiel »). */
+ *  ce qui vient du catalogue (« Imported — Official »). */
 function sourceDe(skill: SkillApercu): string {
   if (skill.projet) return `By project — ${skill.projet}`;
   if (skill.provenance) return `Imported — ${skill.provenance}`;
   return ORIGINES.find((o) => o.cle === skill.origine)?.source ?? skill.origine;
 }
 
-/** La fiche d'un skill : ce qu'il fait, d'où il vient, où il vit, son état — et son
- *  texte, éditable sur place. « Ouvrir le dossier », « Désinstaller… » (pas pour le
- *  Moteur, qui se désactive seulement). */
+/** La fiche d'un skill : ce qu'il fait, d'où il vient, où il vit, combien de fois il a servi —
+ *  et son texte, éditable sur place. « Ouvrir le dossier », « Désinstaller… » (pas pour le
+ *  Moteur, qui se désactive seulement). Le chemin du dossier s'écrit en entier : c'est la
+ *  chose qu'on vient lire. */
 export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
   const lignes = [
     ["Source", sourceDe(skill)],
     ["Topic", nomSujet(skill.categorie)],
     ["Folder", skill.dossier],
-    ["Last used", depuis(skill.utiliseJours)],
+    ["Uses", utilisationsDe(skill.utilisations)],
   ] as const;
   const actif = (outils.etat.lire(cleActif(skill.nom)) as boolean | undefined) ?? skill.actif;
   return (
@@ -868,7 +866,7 @@ export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & Outils
         {lignes.map(([nom, valeur]) => (
           <div key={nom} className="contents">
             <dt className="text-muted-foreground">{nom}</dt>
-            <dd className="min-w-0 truncate">{valeur}</dd>
+            <dd className="min-w-0 break-all">{valeur}</dd>
           </div>
         ))}
       </dl>
@@ -876,6 +874,7 @@ export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & Outils
         <span>Enabled</span>
         <Switch
           checked={actif}
+          disabled={outils.moteurEteint}
           onCheckedChange={(v) => outils.etat.changer(cleActif(skill.nom), v)}
           aria-label={actif ? `Disable ${skill.nom}` : `Enable ${skill.nom}`}
         />
@@ -884,7 +883,7 @@ export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & Outils
       <GestesSkill skill={skill} {...outils} />
       {skill.moteur && (
         <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
-          Bundled with Hermes: it can be disabled but not removed.
+          Built-in: it can be disabled but not removed.
         </p>
       )}
     </div>

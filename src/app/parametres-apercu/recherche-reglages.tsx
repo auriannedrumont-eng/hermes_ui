@@ -118,15 +118,18 @@ function ciblesDesPlis(entree: EntreeDonnees, cibles: Cible[]): void {
       });
     }
     pli.groupes.forEach((groupe, gi) => {
-      groupe.lignes.forEach((ligne, rang) => {
-        cibles.push({
-          nom: ligne.nom,
-          entree: entree.id,
-          pli: replie ? pli.id : undefined,
-          chemin: [entree.titre, pli.titre],
-          ancre: ancreLigne(cleDe(pli.id, gi, rang)),
+      groupe.lignes
+        .map((ligne, rang) => ({ ligne, rang }))
+        .filter(({ ligne }) => !ligne.formulaire)
+        .forEach(({ ligne, rang }) => {
+          cibles.push({
+            nom: ligne.nom,
+            entree: entree.id,
+            pli: replie ? pli.id : undefined,
+            chemin: [entree.titre, pli.titre],
+            ancre: ancreLigne(cleDe(pli.id, gi, rang)),
+          });
         });
-      });
     });
   });
 }
@@ -162,17 +165,23 @@ function ciblesDesEcrans(
         passage,
         chemin: [...avant, ecran.titre],
       };
-      groupe.lignes.forEach((ligne, indice) => {
-        cibles.push({ ...commun, nom: ligne.nom, ancre: ancreLigne(cleDe(ecran.id, gi, indice)) });
-      });
-      (groupe.sousGroupes ?? []).forEach((sous, si) => {
-        sous.lignes.forEach((ligne, indice) => {
-          cibles.push({
-            ...commun,
-            nom: ligne.nom,
-            ancre: ancreLigne(cleDe(ecran.id, gi, "sous", si, indice)),
-          });
+      groupe.lignes
+        .map((ligne, indice) => ({ ligne, indice }))
+        .filter(({ ligne }) => !ligne.formulaire)
+        .forEach(({ ligne, indice }) => {
+          cibles.push({ ...commun, nom: ligne.nom, ancre: ancreLigne(cleDe(ecran.id, gi, indice)) });
         });
+      (groupe.sousGroupes ?? []).forEach((sous, si) => {
+        sous.lignes
+          .map((ligne, indice) => ({ ligne, indice }))
+          .filter(({ ligne }) => !ligne.formulaire)
+          .forEach(({ ligne, indice }) => {
+            cibles.push({
+              ...commun,
+              nom: ligne.nom,
+              ancre: ancreLigne(cleDe(ecran.id, gi, "sous", si, indice)),
+            });
+          });
       });
     });
   });

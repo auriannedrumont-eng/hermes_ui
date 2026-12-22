@@ -53,13 +53,20 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ENTREES_AJOUTS } from "./donnees-ajouts";
+import {
+  ENTREES_AJOUTS,
+  cleEtatApercu,
+  etatEcran,
+  majDisponible,
+  skillDe,
+  testsInactifs,
+  type EtatEcran,
+} from "./donnees-ajouts";
 import { ENTREES_APPLICATION } from "./donnees-application";
-import { FicheSkill, GrilleSkills, cleEtatApercu, etatEcran, type EtatEcran } from "./explorateur-skills";
+import { FicheSkill, GrilleSkills } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
 import { FUSEAUX_HORAIRES } from "./fuseaux-horaires";
 import { BoutonSave, ecranDeHermes, type OutilsEcran } from "./ecrans-hermes";
-import { SKILLS_INSTALLES } from "./donnees-ajouts";
 import { CIBLES_HERMES, TITRES_ECRANS_HERMES } from "./recherche-hermes";
 import {
   ETAT_HERMES_VIDE,
@@ -101,6 +108,7 @@ import {
   cleEcart,
   ecartsDeLaPortee,
   estModifiee,
+  estReglee,
   phraseRetablis,
   regleursDesEntrees,
   remettreOrigine,
@@ -109,10 +117,10 @@ import {
 } from "./ecarts-origine";
 import type {
   BoutonPied,
-  EffetAttente,
   EcranDonnee,
   ElementListe,
   EntreeDonnees,
+  EtatLecture,
   Exception,
   GroupeDonnee,
   GroupeEcran,
@@ -121,6 +129,7 @@ import type {
   LigneEcran,
   PliDonnee,
   Valeur,
+  ValeurDerivee,
 } from "./donnees-types";
 
 const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
@@ -646,9 +655,14 @@ type OutilsEntree = {
   ouvrir: (id: string) => void;
   /** Referme l'écran ouvert, par le chemin du « ‹ Retour ». */
   fermer: () => void;
+  /** L'état d'aperçu « Engine off » d'une grille : ce qui écrit chez le moteur attend. */
+  moteurEteint: boolean;
+  /** L'écran a un réglage changé depuis son dernier « Save » (DESIGN-EPURE §55). */
+  enAttente: (id: string) => boolean;
+  salir: (id: string) => void;
 };
 
-type OutilsLigne = OutilsEntree & { cle: string };
+type OutilsLigne = OutilsEntree & { cle: string; ecran?: string };
 type EcranRendu = { titre: string; corps: ReactNode; pied?: ReactNode };
 
 
@@ -660,17 +674,33 @@ function libelleRetour(pile: PileEcrans, origine: Origine | null, titreEntree: s
   return TITRE_DU_PLI[origine?.pli ?? ""] ?? titreEntree;
 }
 
-/** Un réglage qui attend le dit en bas du volet ; la valeur se retient à sa clé. */
-function surChangement(outils: OutilsLigne, ligne: { attend?: EffetAttente }, valeur: Valeur) {
+/** Un réglage qui attend le dit en bas du volet ; la valeur se retient à sa clé. Dans un écran,
+ *  un réglage changé allume son « Save » (§55) — un champ de formulaire n'est pas un réglage. */
+function surChangement(outils: OutilsLigne, ligne: LigneEcran, valeur: Valeur) {
   if (ligne.attend) outils.marquer(ligne.attend, outils.cle);
   outils.etat.changer(outils.cle, valeur);
+  if (outils.ecran && estReglee(ligne)) outils.salir(outils.ecran);
 }
 
-/** La commande d'une ligne : après le geste, la ligne dit `apres`, le volet dit `confirme`. */
+/** La commande d'une ligne : après le geste, la ligne dit `apres`, le volet dit `confirme` ;
+ *  le geste peut poser la clé qu'une autre annonce lit (la mise à jour faite). */
 function surBouton(outils: OutilsLigne, ligne: Extract<LigneEcran, { kind: "bouton" }>) {
   if (ligne.apres) outils.etat.changer(`${outils.cle}:fait`, true);
+  if (ligne.marque) outils.etat.changer(ligne.marque, true);
   if (ligne.confirme) outils.confirmer(ligne.confirme);
 }
+
+/** La valeur d'une ligne : celle de sa donnée, ou ce que l'état en déduit. */
+function valeurDe(ligne: { valeur?: ValeurDerivee }, etat: EtatLecture): string | undefined {
+  return typeof ligne.valeur === "function" ? ligne.valeur(etat) : ligne.valeur;
+}
+
+/** Une commande de ligne : inerte par `selon`, ou parce que le moteur est éteint. */
+const commandeInerte = (inerte: boolean, outils: OutilsLigne) => inerte || outils.moteurEteint;
+/** Le nom d'une commande faite : celui d'après (« 2.4 »), sinon le sien. */
+const nomDeCommande = (ligne: Extract<LigneEcran, { kind: "bouton" }>) => ligne.nomApres ?? ligne.nom;
+/** Une liste dont l'ajout est bloqué : champ vide, ou moteur éteint. */
+const ajoutBloque = (rempli: string, moteurEteint: boolean) => !rempli || moteurEteint;
 
 /** La valeur d'une ligne : grise, sauf l'exception — qui a une couleur et toujours un mot. */
 function valeurTeintee(ligne: { valeur?: string; exception?: Exception }) {
@@ -689,7 +719,9 @@ function LigneReglage({
   const modifie = estModifiee(ligne, etat.lire(cle));
   switch (ligne.kind) {
     case "valeur":
-      return <Ligne ancre={ancre} nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />;
+      return (
+        <Ligne ancre={ancre} nom={ligne.nom} valeur={valeurTeintee({ ...ligne, valeur: valeurDe(ligne, etat) })} inerte={inerte} />
+      );
     case "interrupteur":
       return (
         <Ligne
@@ -842,14 +874,14 @@ function LigneReglage({
         />
       );
     case "bouton":
-      if (etat.lire(`${cle}:fait`)) return <Ligne ancre={ancre} nom={ligne.nom} valeur={ligne.apres} inerte={inerte} />;
+      if (etat.lire(`${cle}:fait`)) return <Ligne ancre={ancre} nom={nomDeCommande(ligne)} valeur={ligne.apres} inerte={inerte} />;
       return (
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={inerte}
+          inerte={commandeInerte(inerte, outils)}
           commande={
-            <Button variant="outline" size="sm" disabled={inerte} onClick={() => surBouton(outils, ligne)}>
+            <Button variant="outline" size="sm" disabled={commandeInerte(inerte, outils)} onClick={() => surBouton(outils, ligne)}>
               {ligne.libelle}
             </Button>
           }
@@ -870,7 +902,13 @@ function LigneReglage({
         );
       }
       return (
-        <Ligne ancre={ancre} {...outils.porteVers(ligne.ecran)} nom={ligne.nom} valeur={valeurTeintee(ligne)} inerte={inerte} />
+        <Ligne
+          ancre={ancre}
+          {...outils.porteVers(ligne.ecran)}
+          nom={ligne.nom}
+          valeur={valeurTeintee({ ...ligne, valeur: valeurDe(ligne, etat) })}
+          inerte={inerte}
+        />
       );
     case "renvoi":
       return (
@@ -915,19 +953,21 @@ function LigneAjout({ ligne, ancre, ...outils }: { ligne: LigneAjout; ancre?: st
       <Ligne
         ancre={ancre}
         nom={ligne.nom}
+        inerte={outils.moteurEteint}
         commande={
           <div className="flex items-center gap-2 max-sm:basis-full">
             <Input
               aria-label={ligne.nom}
               placeholder={ligne.placement}
               value={saisie}
+              disabled={outils.moteurEteint}
               onChange={(e) => setSaisie(e.target.value)}
               className="h-8 w-64 max-sm:w-auto max-sm:flex-1"
             />
             <Button
               variant="primary"
               size="sm"
-              disabled={!saisie}
+              disabled={ajoutBloque(saisie, outils.moteurEteint)}
               onClick={() => {
                 outils.etat.changer(`${outils.cle}:ajouts`, [...noms, saisie]);
                 if (ligne.attend) outils.marquer(ligne.attend, outils.cle);
@@ -944,10 +984,12 @@ function LigneAjout({ ligne, ancre, ...outils }: { ligne: LigneAjout; ancre?: st
 }
 
 /** Une recherche filtre les lignes sur leur nom, une catégorie sur leur sujet ;
- *  l'ajout d'une liste reste toujours. */
-function lignesFiltrees(lignes: LigneEcran[], terme: string, categorie: string) {
+ *  l'ajout d'une liste reste toujours ; une ligne conditionnelle (`si`) ne se montre que si sa
+ *  condition tient — cachée, elle garde son rang et sa clé. */
+function lignesFiltrees(lignes: LigneEcran[], terme: string, categorie: string, etat: EtatLecture) {
   return lignes
     .map((ligne, indice) => ({ ligne, indice }))
+    .filter(({ ligne }) => montree(ligne, etat))
     .filter(
       ({ ligne }) =>
         ligne.kind === "ajout" ||
@@ -955,6 +997,9 @@ function lignesFiltrees(lignes: LigneEcran[], terme: string, categorie: string) 
           (!categorie || ligne.categorie === categorie))
     );
 }
+
+/** Une ligne conditionnelle ne se montre que si sa condition tient. */
+const montree = (ligne: LigneEcran, etat: EtatLecture) => !ligne.si || ligne.si(etat);
 
 /** Un groupe d'un écran, après la recherche et le filtre. */
 type GroupeVisible = {
@@ -967,16 +1012,16 @@ type GroupeVisible = {
 };
 
 /** Les groupes encore visibles après la recherche et le filtre, et s'il reste un résultat. */
-function groupesFiltres(groupes: GroupeEcran[], terme: string, categorie: string) {
+function groupesFiltres(groupes: GroupeEcran[], terme: string, categorie: string, etat: EtatLecture) {
   const visibles: GroupeVisible[] = groupes.map((groupe, indice) => ({
     indice,
     libelle: groupe.libelle,
     ferme: groupe.ferme,
     valeur: groupe.valeur,
-    lignes: lignesFiltrees(groupe.lignes, terme, categorie),
+    lignes: lignesFiltrees(groupe.lignes, terme, categorie, etat),
     sousGroupes: (groupe.sousGroupes ?? []).map((sous) => ({
       libelle: sous.libelle,
-      lignes: lignesFiltrees(sous.lignes, terme, categorie),
+      lignes: lignesFiltrees(sous.lignes, terme, categorie, etat),
     })),
   }));
   const restants = visibles.filter(
@@ -994,15 +1039,17 @@ function groupesFiltres(groupes: GroupeEcran[], terme: string, categorie: string
 function LignesGroupe({
   lignes,
   prefixe,
+  ecran,
   ...outils
 }: {
   lignes: { ligne: LigneEcran; indice: number }[];
   prefixe: string;
+  ecran?: string;
 } & OutilsEntree) {
   return (
     <>
       {lignes.map(({ ligne, indice }) => (
-        <LigneReglage key={indice} ligne={ligne} cle={cleDe(prefixe, indice)} {...outils} />
+        <LigneReglage key={indice} ligne={ligne} cle={cleDe(prefixe, indice)} ecran={ecran} {...outils} />
       ))}
     </>
   );
@@ -1022,7 +1069,7 @@ function GroupeEcranVisible({
   if (groupe.sousGroupes.length === 0) {
     return (
       <Liste libelle={groupe.libelle}>
-        <LignesGroupe lignes={groupe.lignes} prefixe={cle} {...outils} />
+        <LignesGroupe lignes={groupe.lignes} prefixe={cle} ecran={ecran} {...outils} />
       </Liste>
     );
   }
@@ -1032,13 +1079,13 @@ function GroupeEcranVisible({
         {groupe.libelle && <Etiquette>{groupe.libelle}</Etiquette>}
         {groupe.lignes.length > 0 && (
           <ul>
-            <LignesGroupe lignes={groupe.lignes} prefixe={cle} {...outils} />
+            <LignesGroupe lignes={groupe.lignes} prefixe={cle} ecran={ecran} {...outils} />
           </ul>
         )}
       </div>
       {groupe.sousGroupes.map((sous, indice) => (
         <Liste key={sous.libelle} libelle={sous.libelle}>
-          <LignesGroupe lignes={sous.lignes} prefixe={cleDe(cle, "sous", indice)} {...outils} />
+          <LignesGroupe lignes={sous.lignes} prefixe={cleDe(cle, "sous", indice)} ecran={ecran} {...outils} />
         </Liste>
       ))}
     </>
@@ -1067,7 +1114,7 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
   const filtre = ecran.filtre;
   const choixFiltre = filtre ? lue(outils.etat, `${ecran.id}:categorie`, filtre.defaut) : "";
   const categorie = filtre && choixFiltre !== filtre.defaut ? choixFiltre : "";
-  const { groupes, vide } = groupesFiltres(ecran.groupes, terme, categorie);
+  const { groupes, vide } = groupesFiltres(ecran.groupes, terme, categorie, outils.etat);
   const affiches = groupes.reduce(
     (n, groupe) =>
       n +
@@ -1130,7 +1177,7 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
                 valeur={groupe.valeur ?? ""}
               >
                 <ul>
-                  <LignesGroupe lignes={groupe.lignes} prefixe={cleDe(ecran.id, groupe.indice)} {...outils} />
+                  <LignesGroupe lignes={groupe.lignes} prefixe={cleDe(ecran.id, groupe.indice)} ecran={ecran.id} {...outils} />
                 </ul>
               </Pli>
             ))}
@@ -1142,37 +1189,110 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
   );
 }
 
-/** « Tout mettre à jour » : chaque commande de l'écran a été faite. */
-function marquerFait(ecran: EcranDonnee, etat: EtatReglages) {
+/** « Update all » (ou « Roll back ») : chaque commande de l'écran est faite — ou revient — avec
+ *  la clé qu'elle pose. */
+function marquerFait(ecran: EcranDonnee, etat: EtatReglages, fait = true) {
   ecran.groupes.forEach((groupe, gi) => {
     groupe.lignes.forEach((ligne, li) => {
-      if (ligne.kind === "bouton" && ligne.apres) etat.changer(`${cleDe(ecran.id, gi, li)}:fait`, true);
+      if (ligne.kind !== "bouton" || !ligne.apres) return;
+      etat.changer(`${cleDe(ecran.id, gi, li)}:fait`, fait);
+      if (ligne.marque) etat.changer(ligne.marque, fait);
     });
   });
 }
 
-/** Une commande d'écran : elle vaut pour tout l'écran, dit ce qu'elle a fait, et son effet quand elle attend. */
-function surPied(bouton: BoutonPied, ecran: EcranDonnee, outils: OutilsEntree) {
+/** Ce que dit une commande après son geste : ses mots, ou ce que l'état en déduit (le nom
+ *  du skill créé — lu AVANT que le geste n'efface le champ). */
+const noteDe = (bouton: BoutonPied, etat: EtatLecture) =>
+  typeof bouton.apres === "function" ? bouton.apres(etat) : bouton.apres;
+
+/** Le geste d'une commande d'écran : tout l'écran, la clé qu'elle pose, ce qu'elle fait dans la
+ *  page, et l'effet qu'elle attend. */
+function fairePied(bouton: BoutonPied, ecran: EcranDonnee, outils: OutilsEntree) {
   if (bouton.tout) marquerFait(ecran, outils.etat);
+  if (bouton.marque) outils.etat.changer(bouton.marque, true);
+  bouton.action?.(outils.etat, ecran);
   if (bouton.attend) outils.enregistrer(bouton.attend, ecran.id);
-  if (bouton.apres) outils.confirmer(bouton.apres);
 }
 
-/** Les commandes d'un écran : un seul bouton plein par écran. */
-function PiedEcran({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) {
+/** Une commande d'écran : ce qu'elle refuse (le mot du refus, rien si elle passe), son geste,
+ *  puis sa note. */
+function surPied(bouton: BoutonPied, ecran: EcranDonnee, outils: OutilsEntree): string | null {
+  const refus = bouton.refus?.(outils.etat);
+  if (refus) return refus;
+  const apres = noteDe(bouton, outils.etat);
+  fairePied(bouton, ecran, outils);
+  if (apres) outils.confirmer(apres);
+  return null;
+}
+
+/** Ce que l'écran retient de ses lignes : dès que ça change, un refus s'efface. */
+function empreinteDe(ecran: EcranDonnee, etat: EtatReglages): string {
+  return JSON.stringify(
+    ecran.groupes.flatMap((groupe, gi) =>
+      groupe.lignes.map((_ligne, li) => etat.lire(cleDe(ecran.id, gi, li)))
+    )
+  );
+}
+
+/** Les commandes d'un écran que leur condition laisse voir. */
+const boutonsVisibles = (ecran: EcranDonnee, etat: EtatLecture) =>
+  (ecran.pied ?? []).filter((bouton) => !bouton.si || bouton.si(etat));
+
+/** Le refus d'une commande : dit sous les lignes, effacé dès que l'écran retient autre chose. */
+function useRefus(empreinte: string) {
+  const [vue, setVue] = useState(empreinte);
+  const [refus, setRefus] = useState<string | null>(null);
+  // « adjust state on prop change » : le refus appartient à l'état d'avant.
+  if (vue !== empreinte) {
+    setVue(empreinte);
+    setRefus(null);
+  }
+  return [refus, setRefus] as const;
+}
+
+/** Une commande d'écran : « Save » ne s'allume qu'à l'écart (§55) ; moteur éteint, elle attend. */
+function CommandeEcran({
+  bouton,
+  ecran,
+  surRefus,
+  ...outils
+}: { bouton: BoutonPied; ecran: EcranDonnee; surRefus: (refus: string | null) => void } & OutilsEntree) {
+  if (bouton.queSiEcart) {
+    return (
+      <BoutonSave
+        enAttente={outils.enAttente(ecran.id) && !outils.moteurEteint}
+        surEnregistrement={() => surPied(bouton, ecran, outils)}
+      />
+    );
+  }
   return (
-    <>
-      {(ecran.pied ?? []).map((bouton) => (
-        <Button
-          key={bouton.libelle}
-          variant={bouton.variante === "plein" ? "primary" : "outline"}
-          size="sm"
-          onClick={() => surPied(bouton, ecran, outils)}
-        >
-          {bouton.libelle}
-        </Button>
-      ))}
-    </>
+    <Button
+      variant={bouton.variante === "plein" ? "primary" : "outline"}
+      size="sm"
+      disabled={outils.moteurEteint}
+      onClick={() => surRefus(surPied(bouton, ecran, outils))}
+    >
+      {bouton.libelle}
+    </Button>
+  );
+}
+
+/** Les commandes d'un écran : un seul bouton plein par écran ; un refus se dit sous les lignes,
+ *  à la couleur d'erreur. */
+function PiedEcran({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) {
+  const boutons = boutonsVisibles(ecran, outils.etat);
+  const [refus, setRefus] = useRefus(empreinteDe(ecran, outils.etat));
+  if (boutons.length === 0) return null;
+  return (
+    <div className="mt-6 space-y-2">
+      {refus && <p className="text-[12.5px] text-destructive">{refus}</p>}
+      <div className="flex items-center justify-end gap-2">
+        {boutons.map((bouton) => (
+          <CommandeEcran key={bouton.libelle} bouton={bouton} ecran={ecran} surRefus={setRefus} {...outils} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -1203,13 +1323,19 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
   const providers = ecranProviders(id, outils);
   if (providers) return providers;
   if (id.startsWith("skills:fiche:")) {
-    const skill = SKILLS_INSTALLES.find((s) => s.nom === id.slice("skills:fiche:".length));
+    const skill = skillDe(id.slice("skills:fiche:".length), outils.etat);
     if (skill) {
       return {
         titre: skill.nom,
         corps: (
           <div className="max-w-[760px]">
-            <FicheSkill skill={skill} etat={outils.etat} confirmer={outils.confirmer} fermer={outils.fermer} />
+            <FicheSkill
+              skill={skill}
+              etat={outils.etat}
+              confirmer={outils.confirmer}
+              fermer={outils.fermer}
+              moteurEteint={outils.moteurEteint}
+            />
           </div>
         ),
       };
@@ -1233,11 +1359,7 @@ function ecranHorsHermes(id: string, outils: OutilsEntree): EcranRendu {
     corps: (
       <div className="max-w-[760px] [&>*:first-child]:mt-0">
         <EcranCorps ecran={donnee} {...outils} />
-        {donnee.pied?.length ? (
-          <div className="mt-6 flex items-center justify-end gap-2">
-            <PiedEcran ecran={donnee} {...outils} />
-          </div>
-        ) : null}
+        <PiedEcran ecran={donnee} {...outils} />
       </div>
     ),
   };
@@ -1369,17 +1491,32 @@ function EntreeGenerique({ entree, pli, surPli, ...outils }: PropsEntree) {
 
 /** Les entrées dont la GRILLE est l'entrée, en pleine largeur : Providers (DESIGN-EPURE §22)
  *  et Skills (§24) — un seul chemin pour le même genre d'entrée. */
-const GRILLE_ENTREE: Record<string, typeof GrilleProviders> = { providers: GrilleProviders, skills: GrilleSkills };
+// Le type est celui de la grille la plus demandante (Skills reçoit le moteur éteint) : Providers,
+// qui demande moins, s'y range.
+const GRILLE_ENTREE: Record<string, typeof GrilleSkills> = { providers: GrilleProviders, skills: GrilleSkills };
 
 /** Le titre d'une entrée, et — quand sa grille est l'entrée — ses autres écrans sur une
  *  ligne de liens, à droite (DESIGN-EPURE §24) : plus de liste devant la grille. */
-function EntreeTitre({ entree, porteVers }: { entree: EntreeDonnees; porteVers: OutilsEntree["porteVers"] }) {
+function EntreeTitre({
+  entree,
+  etat,
+  porteVers,
+}: {
+  entree: EntreeDonnees;
+  etat: OutilsEntree["etat"];
+  porteVers: OutilsEntree["porteVers"];
+}) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
       <h1 className="text-[19px] font-bold tracking-tight">{entree.titre}</h1>
-      {entree.liens && <LiensEcrans liens={entree.liens} titre={entree.titre} porteVers={porteVers} />}
+      {entree.liens && <LiensEcrans liens={entree.liens} titre={entree.titre} etat={etat} porteVers={porteVers} />}
     </div>
   );
+}
+
+/** La valeur et la couleur d'un lien : celles de sa donnée, ou ce que l'état en déduit. */
+function annonceDuLien(lien: LienEcran, etat: EtatLecture): { valeur?: string; exception?: Exception } {
+  return lien.annonce ? lien.annonce(etat) : { valeur: lien.valeur, exception: lien.exception };
 }
 
 /** Une ligne de liens : le nom de chaque écran, l'exception seule en couleur. Un lien est
@@ -1387,15 +1524,19 @@ function EntreeTitre({ entree, porteVers }: { entree: EntreeDonnees; porteVers: 
 function LiensEcrans({
   liens,
   titre,
+  etat,
   porteVers,
 }: {
   liens: LienEcran[];
   titre: string;
+  etat: OutilsEntree["etat"];
   porteVers: OutilsEntree["porteVers"];
 }) {
   return (
     <nav aria-label={`Other screens for ${titre}`} className="flex flex-wrap items-baseline gap-x-1 gap-y-1">
-      {liens.map((lien, i) => (
+      {liens.map((lien, i) => {
+        const { valeur, exception } = annonceDuLien(lien, etat);
+        return (
         <Fragment key={lien.ecran}>
           {i > 0 && (
             <span aria-hidden="true" className="text-[12.5px] text-muted-foreground/50">
@@ -1409,14 +1550,15 @@ function LiensEcrans({
             className="cursor-pointer rounded-md px-1.5 py-0.5 text-[12.5px] text-muted-foreground outline-none transition-colors hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             {lien.nom}
-            {lien.valeur && (
-              <span className={`ml-1.5 ${lien.exception ? COULEUR_EXCEPTION[lien.exception] : ""}`}>
-                {lien.valeur}
+            {valeur && (
+              <span className={`ml-1.5 ${exception ? COULEUR_EXCEPTION[exception] : ""}`}>
+                {valeur}
               </span>
             )}
           </button>
         </Fragment>
-      ))}
+        );
+      })}
     </nav>
   );
 }
@@ -1428,7 +1570,7 @@ function EntreeOuverte(props: PropsEntree) {
   if (Grille) {
     return (
       <div className="mt-4">
-        <Grille etat={props.etat} porteVers={props.porteVers} confirmer={props.confirmer} />
+        <Grille etat={props.etat} porteVers={props.porteVers} confirmer={props.confirmer} moteurEteint={props.moteurEteint} />
       </div>
     );
   }
@@ -1478,10 +1620,13 @@ function RailParametres({
   entree,
   choisir,
   loupe,
+  alerteDe,
 }: {
   entree: string;
   choisir: (id: string) => void;
   loupe: ReactNode;
+  /** Le point d'une entrée : ce qui demande une action, lu dans l'état quand l'entrée en a. */
+  alerteDe: (id: string) => boolean;
 }) {
   return (
     <nav
@@ -1501,6 +1646,7 @@ function RailParametres({
         <EntreeRailCliquable
           key={entreeDuRail.id}
           {...entreeDuRail}
+          alerte={alerteDe(entreeDuRail.id)}
           actif={entree === entreeDuRail.id}
           choisir={choisir}
         />
@@ -1650,6 +1796,15 @@ function classesDuCadre(pageLarge: boolean) {
 function titreDeEntree(entree: string): string {
   return ENTREE_PAR_ID[entree]?.titre ?? "Hermes";
 }
+
+/** Le point du rail (DESIGN-EPURE E5) : ce qui demande une action. Chez Skills, la mise à jour
+ *  disponible, lue dans l'état ; ailleurs, l'exception que l'échantillon porte. */
+const ALERTES_FIXES: Record<string, boolean> = { providers: true, systeme: true };
+const alerteDuRail = (id: string, etat: EtatLecture) =>
+  id === "skills" ? majDisponible(etat) : Boolean(ALERTES_FIXES[id]);
+
+/** L'état d'aperçu « Engine off » d'une grille : chez cette entrée, ce qui écrit au moteur attend. */
+const moteurEteintPour = (entree: string, etat: EtatLecture) => pageLargePour(entree) && testsInactifs(etat);
 
 const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
 
@@ -1832,6 +1987,11 @@ export default function ParametresApercu() {
     confirmer: setNote,
     renvoi: (ligne, cible) => vers(ligne, cible)(),
   };
+
+  /** L'état d'aperçu d'une grille : moteur éteint, ses gestes d'écriture attendent. */
+  const moteurEteint = moteurEteintPour(entree, etat);
+  /** Un réglage d'écran de données change : son « Save » ne s'allume qu'à l'écart (§55). */
+  const salirEcran = (id: string) => entrerAttente(setAttentes, id);
 
   /** Un réglage modifié choisi dans sa liste : le voyage de la recherche mène à sa ligne. */
   function allerAuModifie(cible: Cible) {
@@ -2123,16 +2283,23 @@ export default function ParametresApercu() {
         };
       }
       default:
-        return ecranParDefaut(id, {
-          etat,
-          porteVers,
-          vers,
-          marquer,
-          confirmer: setNote,
-          enregistrer,
-          ouvrir: ouvrirSansPile,
-          fermer: fermerEcran,
-        }, outilsHermes);
+        return ecranParDefaut(
+          id,
+          {
+            etat,
+            porteVers,
+            vers,
+            marquer,
+            confirmer: setNote,
+            enregistrer,
+            ouvrir: ouvrirSansPile,
+            fermer: fermerEcran,
+            moteurEteint,
+            enAttente: (idEcran) => attentes.includes(idEcran),
+            salir: salirEcran,
+          },
+          outilsHermes
+        );
     }
   }
 
@@ -2161,6 +2328,7 @@ export default function ParametresApercu() {
         <RailParametres
           entree={entree}
           choisir={choisirEntree}
+          alerteDe={(id) => alerteDuRail(id, etat)}
           loupe={<LoupeRecherche mots={recherche.mots} surMots={recherche.ecrire} />}
         />
 
@@ -2530,7 +2698,7 @@ export default function ParametresApercu() {
             </>
           ) : (
             <>
-              <EntreeTitre entree={ENTREE_PAR_ID[entree]} porteVers={porteVers} />
+              <EntreeTitre entree={ENTREE_PAR_ID[entree]} etat={etat} porteVers={porteVers} />
               <EntreeOuverte
                 entree={ENTREE_PAR_ID[entree]}
                 pli={pli}
@@ -2543,6 +2711,9 @@ export default function ParametresApercu() {
                 enregistrer={enregistrer}
                 ouvrir={ouvrirSansPile}
                 fermer={fermerEcran}
+                moteurEteint={moteurEteint}
+                enAttente={(idEcran) => attentes.includes(idEcran)}
+                salir={salirEcran}
               />
             </>
           )}

@@ -35,7 +35,10 @@ type Etat = { lire: (cle: string) => Valeur | undefined; changer: (cle: string, 
 /** Un réglage des données : la clé d'état de sa ligne et l'ancre où le voyage de la recherche s'arrête. */
 export type Regleur = { cle: string; ancre: string; ligne: LigneReglee };
 
-const estReglee = (ligne: LigneEcran): ligne is LigneReglee => KINDS_REGLAGES.has(ligne.kind);
+/** Un réglage retient une valeur ; un champ de formulaire (`formulaire`) n'en est pas un : pas de
+ *  point gris, pas de compte, « Restore » ne le touche pas. */
+export const estReglee = (ligne: LigneEcran): ligne is LigneReglee =>
+  KINDS_REGLAGES.has(ligne.kind) && !ligne.formulaire;
 
 /** Les réglages des entrées dessinées depuis leurs données, à la clé que leur ligne donne à
  *  leur état : `cleDe(pli.id, groupe, rang)` ; dans un écran `cleDe(ecran.id, groupe, rang)`,

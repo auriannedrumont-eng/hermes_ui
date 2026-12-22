@@ -73,13 +73,9 @@ import {
   GrilleSquelette,
   Refus,
   SectionsTuiles,
-  cleEtatApercu,
-  estParcours,
-  etatEcran,
   normaliser,
-  testsInactifs,
-  type EtatEcran,
 } from "./explorateur-skills";
+import { cleEtatApercu, estParcours, etatEcran, testsInactifs, type EtatEcran } from "./donnees-ajouts";
 
 type PorteVers = (id: string) => { id: string; porte: () => void };
 /** Ce qu'une fiche reçoit : l'état de la page, la note du bas du volet. */

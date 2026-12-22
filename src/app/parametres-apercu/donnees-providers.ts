@@ -7,7 +7,7 @@
 // maskSecret) ; l'état d'une clé reprend les mots de son test (statusLabel).
 // Seule exception, « Comptes » : le catalogue des 61 services est réel
 // (donnees-comptes.ts) ; ses comptes connectés sont fictifs.
-import type { Exception } from "./donnees-types";
+import type { EtatLecture, Exception } from "./donnees-types";
 import { CATALOGUE_COMPTES, COMPTES_EXEMPLES, MOTS_ETAT, type Compte } from "./donnees-comptes";
 
 /** L'ordre d'utilisation des clés d'un fournisseur (ProviderStrategy). */
@@ -280,8 +280,7 @@ export const MODELES_LOCAUX = ["Qwen 3 8B", "Gemma 3 12B", "Llama 3.1 8B"];
 // ── L'état de la page : ce que chaque geste retient ─────────────────────────────
 
 /** L'état partagé de la page : ce qu'un écran retient sous sa clé. */
-export type EtatPartage = {
-  lire(cle: string): unknown;
+export type EtatPartage = EtatLecture & {
   changer(cle: string, valeur: string | boolean | number | string[]): void;
 };
 
@@ -318,13 +317,13 @@ export const lueChaine = (etat: EtatPartage, cle: string, defaut: string) => {
   return typeof valeur === "string" ? valeur : defaut;
 };
 
-export const lueListe = (etat: EtatPartage, cle: string) => {
+export const lueListe = (etat: EtatLecture, cle: string) => {
   const valeur = etat.lire(cle);
   return Array.isArray(valeur) ? (valeur as string[]) : [];
 };
 
 /** Un objet rangé en JSON sous sa clé — ou rien. */
-export const lueJson = <T>(etat: EtatPartage, cle: string): T | undefined => {
+export const lueJson = <T>(etat: EtatLecture, cle: string): T | undefined => {
   const valeur = etat.lire(cle);
   return typeof valeur === "string" ? (JSON.parse(valeur) as T) : undefined;
 };

@@ -14,6 +14,15 @@ export type Exception = "erreur" | "action";
 /** Ce que retient l'état local d'une entrée, ligne par ligne. */
 export type Valeur = string | number | boolean | string[];
 
+/** Ce qu'une donnée lit de l'état de la page : ses clés, rien d'autre. */
+export type EtatLecture = { lire(cle: string): unknown };
+
+/** Une valeur qui se déduit de l'état, jamais recopiée à côté de lui (« Skills modified by you »). */
+export type ValeurDerivee = string | ((etat: EtatLecture) => string | undefined);
+
+/** Ce qu'un geste d'écran reçoit : les clés lues, et de quoi en poser une (installer, créer). */
+export type EtatPage = EtatLecture & { changer(cle: string, valeur: Valeur): void };
+
 type BaseLigne = {
   nom: string;
   attend?: EffetAttente;
@@ -21,6 +30,12 @@ type BaseLigne = {
    *  est inerte — grisée, sa commande désactivée (« Délai d'archivage » sans
    *  « Archivage automatique », 303). */
   selon?: string;
+  /** Un champ de formulaire, pas un réglage : ni point gris, ni compte « N settings changed », ni
+   *  « Restore », et la loupe ne le cherche pas (« Source » de « Create a skill »). */
+  formulaire?: boolean;
+  /** La ligne ne se montre que si sa condition tient — le dossier quand « Source » dit « A folder » ;
+   *  cachée, elle garde son rang et sa clé. */
+  si?: (etat: EtatLecture) => boolean;
   /** Une valeur qui demande l'œil : « erreur » prend la couleur d'erreur du dépôt, « action » l'orange de la marque. */
   exception?: Exception;
   /** Le sujet d'un skill (sa catégorie) : lu par le filtre d'un écran, jamais dessiné
@@ -35,7 +50,7 @@ type BaseLigne = {
 
 export type LigneDonnee =
   /** Un nom et une valeur grise, quatre mots au plus. */
-  | (BaseLigne & { kind: "valeur"; valeur: string })
+  | (BaseLigne & { kind: "valeur"; valeur: ValeurDerivee })
   | (BaseLigne & { kind: "interrupteur"; valeur: boolean })
   /** Un menu qui montre la valeur en cours. */
   | (BaseLigne & { kind: "choix"; valeur: string; options: string[]; placement?: string })
@@ -55,11 +70,20 @@ export type LigneDonnee =
       court?: boolean;
       lignes?: number;
     })
-  /** Une commande : après le geste, la ligne dit `apres` (valeur) ou le volet dit `confirme`. */
-  | (BaseLigne & { kind: "bouton"; libelle: string; apres?: string; confirme?: string })
+  /** Une commande : après le geste, la ligne dit `apres` (valeur) ou le volet dit `confirme` ;
+   *  son nom peut suivre (`nomApres` : « 2.3 → 2.4 » devient « 2.4 »), et le geste peut poser
+   *  une clé d'état (`marque`) qu'une autre annonce lit. */
+  | (BaseLigne & {
+      kind: "bouton";
+      libelle: string;
+      apres?: string;
+      confirme?: string;
+      nomApres?: string;
+      marque?: string;
+    })
   /** La ligne ouvre un écran à la place de la liste ; `actif` en fait une ligne
    *  d'objet : le nom ouvre la fiche, l'interrupteur active le skill. */
-  | (BaseLigne & { kind: "porte"; valeur?: string; ecran: string; actif?: boolean })
+  | (BaseLigne & { kind: "porte"; valeur?: ValeurDerivee; ecran: string; actif?: boolean })
   /** La ligne mène à une autre section : la cible se dit dans une note du bas du volet. */
   | (BaseLigne & { kind: "renvoi"; valeur?: string; cible: string });
 
@@ -108,12 +132,23 @@ export type PliDonnee = {
 export type BoutonPied = {
   libelle: string;
   variante: "plein" | "contour";
-  /** Message du bas du volet après le geste. */
-  apres?: string;
+  /** Message du bas du volet après le geste — ou ce qu'il dit de l'état (le nom du skill créé). */
+  apres?: string | ((etat: EtatLecture) => string);
   /** Le geste attend : « Enregistrer » le dit. */
   attend?: EffetAttente;
   /** Le geste vaut pour chaque commande de l'écran. */
   tout?: boolean;
+  /** Le geste pose une clé d'état qu'une autre annonce lit (la mise à jour faite). */
+  marque?: string;
+  /** La commande ne se montre que si sa condition tient : « Roll back » après une mise à jour. */
+  si?: (etat: EtatLecture) => boolean;
+  /** Ce que le geste fait dans la page — installe le skill, le crée — avant sa note. */
+  action?: (etat: EtatPage, ecran: EcranDonnee) => void;
+  /** Ce qui refuse le geste : le mot du refus sous les lignes, à la couleur d'erreur ; effacé à la frappe. */
+  refus?: (etat: EtatLecture) => string | null;
+  /** « Save » ne s'allume qu'à l'écart : gris au repos, plein après un changement, gris de nouveau
+   *  après l'enregistrement (DESIGN-EPURE §55). */
+  queSiEcart?: boolean;
 };
 
 /** Un écran derrière une porte : des lignes de réglage. Une liste simple n'a
@@ -139,7 +174,14 @@ export type EcranDonnee = {
 
 /** Les écrans d'une entrée dont la grille EST l'entrée (Skills, DESIGN-EPURE §24) : une ligne de liens
  *  à droite du titre, plus de liste devant la grille. `valeur` est l'exception — la seule en couleur. */
-export type LienEcran = { nom: string; valeur?: string; exception?: Exception; ecran: string };
+export type LienEcran = {
+  nom: string;
+  valeur?: string;
+  exception?: Exception;
+  ecran: string;
+  /** La valeur et sa couleur se déduisent de l'état (« Updates · 1 available », puis « Up to date »). */
+  annonce?: (etat: EtatLecture) => { valeur?: string; exception?: Exception };
+};
 
 export type EntreeDonnees = {
   id: string;

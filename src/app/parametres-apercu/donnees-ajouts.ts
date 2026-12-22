@@ -6,7 +6,11 @@
 // réglage perdu, mais sur la ligne « nom + une chose à droite ». Un réglage n'a
 // qu'une maison : les clés, les fournisseurs, les services et les chats du web
 // vivent dans Providers, nulle part ailleurs. Données fictives.
-import type { EcranDonnee, EntreeDonnees } from "./donnees-types";
+// Les gestes de Skills écrivent dans l'état de la page (DESIGN-EPURE §57) : installer ou créer
+// un skill ajoute sa carte à la grille, une mise à jour faite éteint « 1 available » et le point
+// du rail, le compte des skills modifiés se lit sur les textes enregistrés — rien n'est recopié.
+import type { EcranDonnee, EntreeDonnees, EtatLecture, EtatPage, Exception } from "./donnees-types";
+import { ecrireJson, lueJson, lueListe, type EtatPartage } from "./donnees-providers";
 
 // ── Skills ────────────────────────────────────────────────────────────────
 // Arbre : Installed, Upload (ex-Discover), Create, Updates, Maintenance, Sources & bundles.
@@ -16,6 +20,20 @@ import type { EcranDonnee, EntreeDonnees } from "./donnees-types";
 // devant 236 objets : « Installés » n'était qu'un clic de plus. Chaque tuile s'OUVRE
 // sur sa fiche (explorateur-skills.tsx). « Avancé » est un écran derrière son lien :
 // un pli sous soixante rangées de tuiles ne se trouve pas.
+
+/** L'état que l'aperçu montre des deux grilles — la passe des états (DESIGN-EPURE §24) : le
+ *  sélecteur du pied de page le règle ; le vrai panneau, lui, le lira de ses appels. */
+export const cleEtatApercu = "apercu:etat";
+export type EtatEcran = "normal" | "chargement" | "vide" | "erreur" | "moteur-eteint" | "premier-demarrage";
+/** L'état d'écran en cours ; « normal » quand le sélecteur n'en a pas posé. */
+export const etatEcran = (etat: EtatLecture): EtatEcran => {
+  const valeur = etat.lire(cleEtatApercu);
+  return typeof valeur === "string" ? (valeur as EtatEcran) : "normal";
+};
+/** Le moteur ne répond pas : la liste reste lisible, ses gestes d'écriture attendent. */
+export const testsInactifs = (etat: EtatLecture) => etatEcran(etat) === "moteur-eteint";
+/** Providers sans un seul fournisseur : le parcours guidé prend l'écran. */
+export const estParcours = (ecran: EtatEcran) => ecran === "vide" || ecran === "premier-demarrage";
 
 /** Un skill installé de l'aperçu : sa fiche se dessine depuis cette ligne. */
 export type SkillApercu = {
@@ -30,36 +48,36 @@ export type SkillApercu = {
   dossier: string;
   /** D'où il a été importé du catalogue (Skills Hub) : officiel ou communauté. */
   provenance?: Provenance;
-  /** Jours depuis la dernière utilisation — `null` : jamais utilisé. Sert au TRI de
-   *  la grille, et la fiche le dit en mots (« hier », « il y a 2 jours »). */
-  utiliseJours: number | null;
+  /** Combien de fois ce skill a servi — 0 : jamais (tout ce que le moteur connaît : un compte,
+   *  pas une date). Sert au TRI de la grille, et la fiche le dit (« 3 uses »). */
+  utilisations: number;
   actif: boolean;
   /** Fourni avec Hermes : il se désactive, ne se supprime pas. */
   moteur?: boolean;
-  /** Une modification déjà enregistrée : le texte diffère de l'origine — d'où « Remettre d'origine ». */
+  /** Une modification déjà enregistrée : le texte diffère de l'origine — d'où « Restore original ». */
   modifie?: string;
 };
 
 export const SKILLS_INSTALLES: SkillApercu[] = [
-  { nom: "revue-de-code", resume: "Review a diff before shipping: bugs, security, conventions.", origine: "À toi", categorie: "software-development", dossier: "software-development/revue-de-code", utiliseJours: 2, actif: true },
-  { nom: "resume-de-reunion", resume: "Turn meeting notes into decisions, owners and deadlines.", origine: "À toi", categorie: "productivity", dossier: "productivity/resume-de-reunion", utiliseJours: 1, actif: true },
-  { nom: "veille-actualites", resume: "Monitor a few sources and produce a dated summary.", origine: "À toi", categorie: "research", dossier: "research/veille-actualites", utiliseJours: 5, actif: true },
-  { nom: "plan-editorial", resume: "Maintain a publishing calendar and suggest topics.", origine: "À toi", categorie: "creative", dossier: "creative/plan-editorial", utiliseJours: 21, actif: false },
-  { nom: "brouillons", resume: "Rough notes dumped in as they come, to sort out someday.", origine: "À toi", categorie: "Sans catégorie", dossier: "brouillons", utiliseJours: 120, actif: true },
-  { nom: "suivi-des-taches", resume: "Keep a project's task list and its progress up to date.", origine: "Projets", projet: "Hermes projects", categorie: "productivity", dossier: "productivity/suivi-des-taches", utiliseJours: 1, actif: true },
-  { nom: "notes-de-version", resume: "Write a readable release note from the commits.", origine: "Projets", projet: "Hermes projects", categorie: "software-development", dossier: "software-development/notes-de-version", utiliseJours: 3, actif: true },
-  { nom: "pages-wordpress", resume: "Create and fix the pages of the showcase site.", origine: "Projets", projet: "Showcase site", categorie: "web", dossier: "web/pages-wordpress", utiliseJours: 7, actif: true },
-  { nom: "textes-du-site", resume: "Write the site copy in a single voice.", origine: "Projets", projet: "Showcase site", categorie: "creative", dossier: "creative/textes-du-site", utiliseJours: 7, actif: true },
-  { nom: "import-des-factures", resume: "Read PDF invoices and fill in the sales tracking.", origine: "Projets", projet: "Sales tracking", categorie: "productivity", dossier: "productivity/import-des-factures", utiliseJours: 14, actif: true },
-  { nom: "releve-des-prix", resume: "Record the prices of a product list and flag discrepancies.", origine: "Projets", projet: "Price monitoring", categorie: "research", dossier: "research/releve-des-prix", utiliseJours: 4, actif: true },
-  { nom: "excalidraw", resume: "Draw diagrams by hand.", origine: "Catalogue", provenance: "Official", categorie: "creative", dossier: "creative/excalidraw", utiliseJours: null, actif: true },
-  { nom: "llama-cpp", resume: "Run a local model in GGUF format.", origine: "Catalogue", provenance: "Official", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utiliseJours: 21, actif: true },
-  { nom: "huggingface-hub", resume: "Search, download and publish models.", origine: "Catalogue", provenance: "Community", categorie: "mlops", dossier: "mlops/huggingface-hub", utiliseJours: 30, actif: true },
-  { nom: "weights-and-biases", resume: "Track training experiments.", origine: "Catalogue", provenance: "Community", categorie: "mlops", dossier: "mlops/evaluation/weights-and-biases", utiliseJours: null, actif: false },
-  { nom: "docx", resume: "Create, read and edit Word documents.", origine: "Moteur", categorie: "productivity", dossier: "productivity/docx", utiliseJours: 1, actif: true, moteur: true, modifie: "Added: check the tables before saving." },
-  { nom: "pdf", resume: "Read, create, merge and fill in PDFs.", origine: "Moteur", categorie: "productivity", dossier: "productivity/pdf", utiliseJours: 1, actif: true, moteur: true },
-  { nom: "xlsx", resume: "Create, read and edit Excel workbooks.", origine: "Moteur", categorie: "productivity", dossier: "productivity/xlsx", utiliseJours: 2, actif: true, moteur: true },
-  { nom: "arxiv", resume: "Search papers on arXiv.", origine: "Moteur", categorie: "research", dossier: "research/arxiv", utiliseJours: 7, actif: true, moteur: true },
+  { nom: "revue-de-code", resume: "Review a diff before shipping: bugs, security, conventions.", origine: "À toi", categorie: "software-development", dossier: "software-development/revue-de-code", utilisations: 9, actif: true },
+  { nom: "resume-de-reunion", resume: "Turn meeting notes into decisions, owners and deadlines.", origine: "À toi", categorie: "productivity", dossier: "productivity/resume-de-reunion", utilisations: 12, actif: true },
+  { nom: "veille-actualites", resume: "Monitor a few sources and produce a dated summary.", origine: "À toi", categorie: "research", dossier: "research/veille-actualites", utilisations: 4, actif: true },
+  { nom: "plan-editorial", resume: "Maintain a publishing calendar and suggest topics.", origine: "À toi", categorie: "creative", dossier: "creative/plan-editorial", utilisations: 1, actif: false },
+  { nom: "brouillons", resume: "Rough notes dumped in as they come, to sort out someday.", origine: "À toi", categorie: "Sans catégorie", dossier: "brouillons", utilisations: 2, actif: true },
+  { nom: "suivi-des-taches", resume: "Keep a project's task list and its progress up to date.", origine: "Projets", projet: "Hermes projects", categorie: "productivity", dossier: "productivity/suivi-des-taches", utilisations: 15, actif: true },
+  { nom: "notes-de-version", resume: "Write a readable release note from the commits.", origine: "Projets", projet: "Hermes projects", categorie: "software-development", dossier: "software-development/notes-de-version", utilisations: 7, actif: true },
+  { nom: "pages-wordpress", resume: "Create and fix the pages of the showcase site.", origine: "Projets", projet: "Showcase site", categorie: "web", dossier: "web/pages-wordpress", utilisations: 3, actif: true },
+  { nom: "textes-du-site", resume: "Write the site copy in a single voice.", origine: "Projets", projet: "Showcase site", categorie: "creative", dossier: "creative/textes-du-site", utilisations: 3, actif: true },
+  { nom: "import-des-factures", resume: "Read PDF invoices and fill in the sales tracking.", origine: "Projets", projet: "Sales tracking", categorie: "productivity", dossier: "productivity/import-des-factures", utilisations: 2, actif: true },
+  { nom: "releve-des-prix", resume: "Record the prices of a product list and flag discrepancies.", origine: "Projets", projet: "Price monitoring", categorie: "research", dossier: "research/releve-des-prix", utilisations: 5, actif: true },
+  { nom: "excalidraw", resume: "Draw diagrams by hand.", origine: "Catalogue", provenance: "Official", categorie: "creative", dossier: "creative/excalidraw", utilisations: 0, actif: true },
+  { nom: "llama-cpp", resume: "Run a local model in GGUF format.", origine: "Catalogue", provenance: "Official", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utilisations: 1, actif: true },
+  { nom: "huggingface-hub", resume: "Search, download and publish models.", origine: "Catalogue", provenance: "Community", categorie: "mlops", dossier: "mlops/huggingface-hub", utilisations: 1, actif: true },
+  { nom: "weights-and-biases", resume: "Track training experiments.", origine: "Catalogue", provenance: "Community", categorie: "mlops", dossier: "mlops/evaluation/weights-and-biases", utilisations: 0, actif: false },
+  { nom: "docx", resume: "Create, read and edit Word documents.", origine: "Moteur", categorie: "productivity", dossier: "productivity/docx", utilisations: 20, actif: true, moteur: true, modifie: "Added: check the tables before saving." },
+  { nom: "pdf", resume: "Read, create, merge and fill in PDFs.", origine: "Moteur", categorie: "productivity", dossier: "productivity/pdf", utilisations: 18, actif: true, moteur: true },
+  { nom: "xlsx", resume: "Create, read and edit Excel workbooks.", origine: "Moteur", categorie: "productivity", dossier: "productivity/xlsx", utilisations: 11, actif: true, moteur: true },
+  { nom: "arxiv", resume: "Search papers on arXiv.", origine: "Moteur", categorie: "research", dossier: "research/arxiv", utilisations: 2, actif: true, moteur: true },
 ];
 
 /** La provenance d'un skill importé du catalogue — sa source au Skills Hub —, dans
@@ -82,14 +100,15 @@ export const CATEGORIES_SKILL = [
 ];
 
 /** Les quatre maisons d'un skill : leur nom À L'ÉCRAN (vocabulaire app friendly, 11/12),
- *  ce que dit la fiche, et leur volume réel. La clé reste celle des données. */
+ *  ce que dit la fiche, et leur volume réel. La clé reste celle des données. Un seul mot
+ *  pour ce que Hermes fournit : « Built-in » — le groupe, la fiche et sa note. */
 export const ORIGINES = [
   { cle: "À toi", nom: "My skills", source: "My skills", compte: 162, replie: false },
   { cle: "Projets", nom: "By project", source: "By project", compte: 6, replie: false },
   // « Importé » (le catalogue d'où l'on tire un skill) et « Intégrés » se regardent
   // rarement : leurs maisons s'ouvrent repliées sous « Tout » (DESIGN-EPURE §24, lot 3).
   { cle: "Catalogue", nom: "Imported", source: "Imported", compte: 4, replie: true },
-  { cle: "Moteur", nom: "Built-in", source: "Built into Hermes", compte: 64, replie: true },
+  { cle: "Moteur", nom: "Built-in", source: "Built-in", compte: 64, replie: true },
 ] as const;
 
 /** La clé de l'état d'un skill (activé, désactivé) : la fiche la règle, la grille la lit. */
@@ -97,6 +116,35 @@ export const cleActif = (nom: string) => `skills:actif:${nom}`;
 
 /** La clé d'un skill désinstallé depuis l'aperçu : sa tuile part, les comptes baissent. */
 export const cleRetire = (nom: string) => `skills:retire:${nom}`;
+
+// ── Les skills ajoutés depuis l'aperçu : installés du catalogue, créés ici ──────
+// Même rangement que les objets de Providers (donnees-providers.ts) : la liste des noms sous
+// une clé, chaque skill en JSON sous la sienne. La grille, les comptes et la fiche les lisent.
+
+/** Les skills ajoutés à l'aperçu (installés, créés) : leurs noms. */
+export const cleAjoutes = "skills:ajoutes";
+const cleAjout = (nom: string) => `skills:ajout:${nom}`;
+
+/** Les skills ajoutés et toujours là. */
+export const ajoutes = (etat: EtatLecture): SkillApercu[] =>
+  lueListe(etat, cleAjoutes)
+    .map((nom) => lueJson<SkillApercu>(etat, cleAjout(nom)))
+    .filter((skill): skill is SkillApercu => skill !== undefined);
+
+/** L'échantillon et les ajouts : tout ce que la grille peut montrer. */
+export const skillsTous = (etat: EtatLecture): SkillApercu[] => [...SKILLS_INSTALLES, ...ajoutes(etat)];
+
+/** Le skill de ce nom — de l'échantillon ou ajouté depuis l'aperçu. */
+export const skillDe = (nom: string, etat: EtatLecture) => skillsTous(etat).find((s) => s.nom === nom);
+
+/** Installe ou crée : la carte entre dans la grille sous sa maison. Un nom déjà là n'entre
+ *  pas deux fois. */
+export function ajouterSkill(etat: EtatPartage, skill: SkillApercu): boolean {
+  if (skillsTous(etat).some((s) => s.nom === skill.nom)) return false;
+  ecrireJson(etat, cleAjout(skill.nom), skill);
+  etat.changer(cleAjoutes, [...lueListe(etat, cleAjoutes), skill.nom]);
+  return true;
+}
 
 /** Les sujets à l'écran — le mot de l'utilisatrice, jamais la clé du dossier (DESIGN-EPURE
  *  §24, lot 4 : « Sujet : productivity », « mlops »). Les clés des données ne changent pas. */
@@ -117,28 +165,66 @@ export const NOMS_SUJETS: Record<string, string> = {
 /** Le nom d'un sujet à l'écran ; « Sans catégorie » (sans sujet) a le sien, une clé
  *  inconnue se dit telle quelle. */
 export const nomSujet = (cle: string) => NOMS_SUJETS[cle] ?? cle;
+/** La clé d'un sujet depuis son nom à l'écran ; sans sujet par défaut. */
+const cleSujet = (nom: string) => Object.entries(NOMS_SUJETS).find(([, n]) => n === nom)?.[0] ?? "Sans catégorie";
 
-/** La dernière utilisation en mots — « jamais », « hier », « il y a 3 semaines ». */
-export function depuis(jours: number | null): string {
-  if (jours === null) return "never";
-  if (jours === 0) return "today";
-  if (jours === 1) return "yesterday";
-  if (jours < 7) return `${jours} days ago`;
-  if (jours < 28) {
-    const semaines = Math.round(jours / 7);
-    return `${semaines} week${semaines > 1 ? "s" : ""} ago`;
-  }
-  return `${Math.round(jours / 30)} month${Math.round(jours / 30) > 1 ? "s" : ""} ago`;
+/** « 1 use », « 3 uses », « 1 skill » : en anglais, seul du nom compte. */
+export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+/** « never », « 1 use », « 3 uses » : ce que le moteur connaît d'un skill — un compte. */
+export const utilisationsDe = (n: number) => (n === 0 ? "never" : pluriel(n, "use"));
+
+/** L'ordre de la grille des skills : le plus utilisé d'abord (« never » en dernier), le nom
+ *  départage les ex æquo. */
+export function parUtilisation(a: SkillApercu, b: SkillApercu): number {
+  return b.utilisations - a.utilisations || a.nom.localeCompare(b.nom, "fr");
 }
 
-/** L'ordre de la grille des skills : la dernière utilisation d'abord (« jamais » en
- *  dernier), le nom départage les ex æquo. */
-export function parDerniereUtilisation(a: SkillApercu, b: SkillApercu): number {
-  const ja = a.utiliseJours ?? Infinity;
-  const jb = b.utiliseJours ?? Infinity;
-  return ja === jb ? a.nom.localeCompare(b.nom, "fr") : ja - jb;
-}
+// ── Le texte d'un skill : l'original, l'enregistré, le brouillon ────────────
+// Les clés vivent ici : la fiche écrit (explorateur-skills.tsx), l'écran Updates lit le compte
+// des skills modifiés — une seule règle pour les deux.
 
+/** Le texte d'un skill tel que l'éditeur le montre : un SKILL.md. */
+export const texteSkill = (s: SkillApercu): string =>
+  [
+    "---",
+    `name: ${s.nom}`,
+    `description: ${s.resume}`,
+    "---",
+    "",
+    `# ${s.nom}`,
+    "",
+    "## When to use it",
+    "",
+    s.resume,
+    "",
+    "## The steps",
+    "",
+    "1. Read what is asked.",
+    "2. …",
+  ].join("\n");
+
+/** Les clés du texte d'un skill : le texte enregistré, et le brouillon en cours. */
+export const clesTexte = (nom: string) => ({ texte: `skills:texte:${nom}`, brouillon: `skills:brouillon:${nom}` });
+
+/** Ce que la fiche montre comme texte enregistré : ce qui a été sauvegardé, sinon l'original —
+ *  ou l'exemple d'une modification déjà là (docx). */
+export const enregistreDe = (s: SkillApercu, etat: EtatLecture): string =>
+  (etat.lire(clesTexte(s.nom).texte) as string | undefined) ??
+  (s.modifie ? `${texteSkill(s)}\n\n${s.modifie}` : texteSkill(s));
+
+/** Modifié par l'utilisatrice : le texte enregistré diffère de l'original — la règle qui fait
+ *  paraître « Restore original » sur la fiche, et le compte d'Updates. */
+export const estModifieSkill = (s: SkillApercu, etat: EtatLecture) => enregistreDe(s, etat) !== texteSkill(s);
+export const compteModifies = (etat: EtatLecture) => skillsTous(etat).filter((s) => estModifieSkill(s, etat)).length;
+
+// ── Les clés d'un formulaire et d'une mise à jour ──────────────────────────
+
+/** Une clé d'état se lit `écran:groupe:rang`, comme celle que pose le rendu des lignes. */
+const cleDe = (...parts: (string | number)[]) => parts.join(":");
+const texte = (etat: EtatLecture, cle: string) => String(etat.lire(cle) ?? "").trim();
+
+// ── Upload : le catalogue ─────────────────────────────────────────────────
 /** Un skill du catalogue, pas encore installé : la fiche dit ce qu'il fait, sa
  *  source, et son sujet — demandé seulement quand il manque. */
 type SkillCatalogue = {
@@ -156,6 +242,24 @@ const CATALOGUE_SKILLS: SkillCatalogue[] = [
   { nom: "himalaya", resume: "Send and read your email from the terminal.", source: "Community", categorie: "", fichiers: "5 files" },
   { nom: "google-workspace", resume: "Gmail, Calendar and Drive from the command line.", source: "Official", categorie: "productivity", fichiers: "6 files" },
 ];
+
+/** Le sujet choisi sur la fiche du catalogue (la ligne « Topic », deuxième du groupe). */
+const sujetChoisi = (c: SkillCatalogue) => (etat: EtatLecture) => texte(etat, cleDe(`skills:catalogue:${c.nom}`, 0, 1));
+
+/** « Install » : la carte entre sous « Imported », avec le sujet choisi — sans sujet, « No topic ». */
+const installer = (c: SkillCatalogue) => (etat: EtatPage) => {
+  const categorie = cleSujet(sujetChoisi(c)(etat)) || c.categorie || "Sans catégorie";
+  ajouterSkill(etat, {
+    nom: c.nom,
+    resume: c.resume,
+    origine: "Catalogue",
+    provenance: c.source === "Official" ? "Official" : "Community",
+    categorie,
+    dossier: c.categorie ? `${c.categorie}/${c.nom}` : c.nom,
+    utilisations: 0,
+    actif: true,
+  });
+};
 
 function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
   return {
@@ -183,20 +287,80 @@ function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
       {
         libelle: "Install",
         variante: "plein",
+        action: installer(c),
+        refus: (etat) => (skillDe(c.nom, etat) ? "Already installed." : null),
         apres: `${c.nom} installed — its card is in "Imported".`,
       },
     ],
   };
 }
 
+// ── Create a skill : un formulaire ────────────────────────────────────────
+const CREER = "skills:creer";
+const CLE_SOURCE = cleDe(CREER, 0, 0);
+const CLE_DOSSIER = cleDe(CREER, 0, 1);
+const CLE_PAGE = cleDe(CREER, 0, 2);
+const CLE_DESCRIPTION = cleDe(CREER, 0, 3);
+const CLE_NOM = cleDe(CREER, 0, 4);
+const CLE_SUJET = cleDe(CREER, 0, 5);
+/** La source choisie : « A conversation » tant que le choix n'est pas fait. */
+const sourceChoisie = (etat: EtatLecture) => texte(etat, CLE_SOURCE) || "A conversation";
+
+/** Le refus d'une création : ce qui manque au formulaire, dans l'ordre de ses champs. */
+const refusCreer = (etat: EtatLecture) => {
+  if (!texte(etat, CLE_DESCRIPTION)) return "Describe the skill first.";
+  const nom = texte(etat, CLE_NOM);
+  if (!nom) return "Give the skill a name.";
+  return skillDe(nom, etat) ? "A skill with this name already exists." : null;
+};
+
+/** « Create the skill » : la carte entre sous « My skills », le formulaire se vide. Le nom
+ *  se dit dans la note AVANT que les champs ne s'effacent. */
+const creerSkill = (etat: EtatPage) => {
+  ajouterSkill(etat, {
+    nom: texte(etat, CLE_NOM),
+    resume: texte(etat, CLE_DESCRIPTION),
+    origine: "À toi",
+    categorie: cleSujet(texte(etat, CLE_SUJET)),
+    dossier: texte(etat, CLE_NOM),
+    utilisations: 0,
+    actif: true,
+  });
+  for (const cle of [CLE_DESCRIPTION, CLE_NOM, CLE_DOSSIER, CLE_PAGE, CLE_SUJET]) etat.changer(cle, "");
+};
+const nomCree = (etat: EtatLecture) => texte(etat, CLE_NOM);
+
+// ── Updates : ce que la mise à jour change ailleurs ────────────────────────
+/** La mise à jour a été faite (« Update », « Update all ») ; « Roll back » l'efface. */
+export const cleMajFaite = "skills:maj:faite";
+
+/** L'annonce du lien « Updates » : rien sans skill installé ; « Up to date » après la mise à
+ *  jour ; « 1 available » en orange sinon. Le point du rail suit la même lecture. */
+export function annonceUpdates(etat: EtatLecture): { valeur?: string; exception?: Exception } {
+  if (etatEcran(etat) === "vide") return {};
+  return etat.lire(cleMajFaite) === true ? { valeur: "Up to date" } : { valeur: "1 available", exception: "action" };
+}
+export const majDisponible = (etat: EtatLecture) => annonceUpdates(etat).exception === "action";
+
+/** « Roll back to the previous version » : la mise à jour redevient disponible, chaque
+ *  commande de l'écran revient. */
+const retablirMaj = (etat: EtatPage, ecran: EcranDonnee) => {
+  etat.changer(cleMajFaite, false);
+  ecran.groupes.forEach((groupe, gi) =>
+    groupe.lignes.forEach((ligne, li) => {
+      if (ligne.kind === "bouton" && ligne.apres) etat.changer(`${cleDe(ecran.id, gi, li)}:fait`, false);
+    })
+  );
+};
+
 export const SKILLS: EntreeDonnees = {
   id: "skills",
   titre: "Skills",
-  // La ligne du titre : les écrans autour de la grille, l'exception seule en couleur
-  // (le point orange du rail sur « Skills » dit « Mises à jour »).
+  // La ligne du titre : les écrans autour de la grille, l'exception seule en couleur —
+  // « Updates » dit l'état de la mise à jour, et le point orange du rail le suit.
   liens: [
     { nom: "Create a skill", ecran: "skills:creer" },
-    { nom: "Updates", valeur: "1 available", exception: "action", ecran: "skills:mises-a-jour" },
+    { nom: "Updates", ecran: "skills:mises-a-jour", annonce: annonceUpdates },
     { nom: "Maintenance", ecran: "skills:maintenance" },
     { nom: "Sources", ecran: "skills:sources" },
     { nom: "Advanced", ecran: "skills:avance" },
@@ -216,27 +380,32 @@ export const SKILLS: EntreeDonnees = {
           lignes: CATALOGUE_SKILLS.map((c) => ({
             kind: "porte" as const,
             nom: c.nom,
-            valeur: c.source,
+            valeur: (etat: EtatLecture) => (skillDe(c.nom, etat) ? "Installed" : c.source),
             ecran: `skills:catalogue:${c.nom}`,
           })),
         },
       ],
     },
     {
-      id: "skills:creer",
+      id: CREER,
       titre: "Create a skill",
+      // Un formulaire : ses champs ne sont pas des réglages (pas de point gris, pas de
+      // « N settings changed ») ; le dossier ou la page ne se demandent que selon la source.
       groupes: [
         {
           lignes: [
-            { kind: "segmente", nom: "Source", valeur: "A conversation", options: ["A conversation", "A folder", "A page"] },
-            { kind: "texte", nom: "Describe the skill", valeur: "", placement: "What it should do, when to use it, the steps", lignes: 3 },
-            { kind: "texte", nom: "Name", valeur: "", placement: "e.g. resume-de-reunion" },
+            { kind: "segmente", nom: "Source", valeur: "A conversation", options: ["A conversation", "A folder", "A page"], formulaire: true },
+            { kind: "texte", nom: "Folder", valeur: "", placement: "The folder to learn from", formulaire: true, si: (etat) => sourceChoisie(etat) === "A folder" },
+            { kind: "texte", nom: "Page address", valeur: "", placement: "https://…", formulaire: true, si: (etat) => sourceChoisie(etat) === "A page" },
+            { kind: "texte", nom: "Describe the skill", valeur: "", placement: "What it should do, when to use it, the steps", lignes: 3, formulaire: true },
+            { kind: "texte", nom: "Name", valeur: "", placement: "e.g. resume-de-reunion", formulaire: true },
             {
               kind: "choix",
               nom: "Topic",
               valeur: "",
               placement: "Choose a topic",
               options: [...CATEGORIES_SKILL.map(nomSujet), "New topic…"],
+              formulaire: true,
             },
           ],
         },
@@ -245,7 +414,9 @@ export const SKILLS: EntreeDonnees = {
         {
           libelle: "Create the skill",
           variante: "plein",
-          apres: "Draft written — review it before saving.",
+          action: creerSkill,
+          refus: refusCreer,
+          apres: (etat) => `${nomCree(etat)} created — its card is in "My skills".`,
         },
       ],
     },
@@ -274,33 +445,55 @@ export const SKILLS: EntreeDonnees = {
         {
           lignes: [
             { kind: "bouton", nom: "Check now", libelle: "Check", apres: "Checked just now" },
-            { kind: "bouton", nom: "veille-depots · 2.3 → 2.4", libelle: "Update", apres: "2.4" },
-            { kind: "valeur", nom: "Skills modified by you", valeur: "None" },
+            {
+              kind: "bouton",
+              nom: "veille-depots · 2.3 → 2.4",
+              libelle: "Update",
+              apres: "2.4",
+              nomApres: "veille-depots · 2.4",
+              marque: cleMajFaite,
+            },
+            {
+              kind: "valeur",
+              nom: "Skills modified by you",
+              valeur: (etat: EtatLecture) => {
+                const n = compteModifies(etat);
+                return n === 0 ? "None" : pluriel(n, "skill");
+              },
+            },
           ],
         },
       ],
       pied: [
-        { libelle: "Roll back to the previous version…", variante: "contour", apres: "Previous version restored." },
-        { libelle: "Update all", variante: "plein", tout: true, apres: "236 skills up to date." },
+        {
+          libelle: "Roll back to the previous version…",
+          variante: "contour",
+          si: (etat) => etat.lire(cleMajFaite) === true,
+          action: retablirMaj,
+          apres: "Previous version restored.",
+        },
+        { libelle: "Update all", variante: "plein", tout: true, marque: cleMajFaite, apres: "236 skills up to date." },
       ],
     },
     {
       id: "skills:maintenance",
       titre: "Maintenance",
+      // Les jours du curateur sont ceux du moteur (curator.stale_after_days 14,
+      // archive_after_days 30) ; éteinte, la maintenance laisse ses jours inertes.
       groupes: [
         {
           lignes: [
             { kind: "interrupteur", nom: "Automatic maintenance", valeur: true, attend: "redemarrage" },
-            { kind: "compteur", nom: "Days between runs", valeur: 7, min: 1, max: 30, attend: "redemarrage" },
-            { kind: "compteur", nom: "Days before stale", valeur: 30, min: 7, max: 180, attend: "redemarrage" },
-            { kind: "compteur", nom: "Days before archiving", valeur: 90, min: 30, max: 365, attend: "redemarrage" },
-            { kind: "interrupteur", nom: "Backup before each run", valeur: true },
+            { kind: "compteur", nom: "Days between runs", valeur: 7, min: 1, max: 30, attend: "redemarrage", selon: "Automatic maintenance" },
+            { kind: "compteur", nom: "Days before stale", valeur: 14, min: 7, max: 180, attend: "redemarrage", selon: "Automatic maintenance" },
+            { kind: "compteur", nom: "Days before archiving", valeur: 30, min: 30, max: 365, attend: "redemarrage", selon: "Automatic maintenance" },
+            { kind: "interrupteur", nom: "Backup before each run", valeur: true, selon: "Automatic maintenance" },
           ],
         },
       ],
       pied: [
         { libelle: "Run now", variante: "contour", apres: "Maintenance completed." },
-        { libelle: "Save", variante: "plein", attend: "redemarrage" },
+        { libelle: "Save", variante: "plein", attend: "redemarrage", queSiEcart: true },
       ],
     },
     {
