@@ -892,7 +892,7 @@ function LigneCle({
       <code className="w-[150px] flex-none truncate font-mono text-[12.5px] text-muted-foreground">
         {cle.masquee}
       </code>
-      <span className="w-[150px] flex-none truncate">{cle.etiquette}</span>
+      <span className="w-[150px] min-w-[90px] truncate">{cle.etiquette}</span>
       <span className={`min-w-[120px] flex-1 truncate text-[12.5px] ${COULEUR_CLE[cle.etat]}`}>{cle.mots}</span>
       {verbe && <BoutonTest verbe={verbe} enCours={enCours} desactive={inerte} surTest={surTest} />}
       {surRetrait && (
@@ -1173,7 +1173,12 @@ function AdresseFournisseur({ objet, etat, confirmer }: { objet: FournisseurDonn
   );
 }
 
-/** Ce que le moteur sert vraiment avec ce fournisseur — zéro modèle se dit, avec sa cause. */
+/** Ce que le moteur sert vraiment avec ce fournisseur — zéro modèle se dit, avec sa cause.
+ *  Un serveur local n'a pas de clé : ses modèles servis se lisent tels quels. */
+function sertModeles(objet: FournisseurDonnees, cles: CleFournisseur[]): boolean {
+  return objet.sansCle === true || cles.some((cle) => cle.etat === "ok");
+}
+
 function Modeles({
   objet,
   servies,
@@ -1261,7 +1266,7 @@ const avecSesCles = (n: number) => (n > 0 ? ` — its ${pluriel(n, "key")} were 
 function FicheFournisseur({ objet, etat, confirmer, fermer }: { objet: FournisseurDonnees } & OutilsFiche & { fermer: () => void }) {
   const cles = objet.sansCle ? [] : clesDe(objet, etat);
   const inerte = testsInactifs(etat);
-  const servies = cles.some((cle) => cle.etat === "ok");
+  const servies = sertModeles(objet, cles);
   const refusee = !servies && cles.some((cle) => cle.etat === "erreur" || cle.etat === "epuisee");
 
   return (
