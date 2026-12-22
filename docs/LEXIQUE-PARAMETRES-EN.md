@@ -92,10 +92,9 @@ Appearance, General, Data & Privacy, System.
 | colonne des conversations (registre : Sidebar width / Sidebar hidden) | Conversations column |
 | jauge de contexte (l'anneau du composeur) | Context gauge |
 | ~~police et taille / contraste renforcé / animations / verbosité des outils~~ | retirés de l'écran (DESIGN-EPURE §60) : réglages sans source |
-| langue de l'interface / démarrage | Interface language / Startup |
-| lancer avec Windows | Launch with Windows |
-| son de fin de réponse / fenêtre clignotante / alertes | End-of-response sound / Flashing window / Update alerts |
-| fonctions en essai | Experimental features |
+| ~~langue de l'interface / démarrage / lancer avec Windows / alertes de mise à jour / fonctions en essai~~ | retirés de l'écran (DESIGN-EPURE §61) : réglages sans source |
+| son de fin de réponse / titre de l'onglet clignotant / notifications | End-of-response sound / Flash the tab title / Notifications |
+| nouvelle conversation / palette de commandes / fermer le panneau / arrêter la réponse en cours (touches Ctrl+Maj+O, Ctrl+K, Échap) | New conversation / Open the command palette / Close the open panel / Stop the response in progress (keys Ctrl+Shift+O, Ctrl+K, Esc) |
 | palette de commande / volet | command palette / panel |
 | vos données / documents générés / épinglés | Your data / Generated documents / Pinned |
 | versions dépassées / nettoyage | Outdated versions / clean up |

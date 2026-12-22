@@ -2501,3 +2501,23 @@ Code : tsc 0, eslint 0, cliquet OK — donnée seule, aucune fonction changée ;
 ### Laissé pour décision
 
 Bâtir un jour « Fonts & size » et « Timestamps » dans l'application (alors ils reviennent à l'écran) ; « Steps in the conversation » et « Models in the steps » vivent dans le panneau Modes de l'application réelle, dans Appearance ici — le report les déplacera.
+
+## 61. Section General — critique et première fournée : rien de faux à l'écran, un raccourci se lit sur l'application (22/12, 369)
+
+Critique de la section General (22/12 soir, texte seul, six défauts) puis « go ». Ce qui tenait : tout en anglais ; moteur éteint, tout vif (réglages de l'écran seul, règle de §59) ; First startup et Empty identiques ; en écran étroit, rien ne sort ; le son et le clignotement ont une source dans l'application (`lib/notify.ts`). Ce qui ne tenait pas : « Open folders — Ctrl+Shift+O » était faux — ces touches démarrent une nouvelle conversation (`gesteClavier` → `handleNew`, la palette l'écrit) ; six réglages sans source (ni panneau réel, ni registre, ni moteur, ni lanceur) — « Interface language » (aucun choix de langue ; la tête disait « French » sur une page en anglais), « Reopen the last conversation », « Launch with Windows », « Update alerts » (le point de la molette renvoie à « open Settings → System »), « Open Settings — Ctrl+, » (aucune touche), « Experimental features » (le labo est une adresse `?labo=1` ; un pli d'une ligne qui répétait son titre) ; les têtes de pli recopiées (« French », « Sound and alerts on », « Off » ne suivaient pas le geste) ; quatre plis pour onze lignes (tout ouvert tenait en un écran) ; « Ctrl » et « Esc » ne trouvaient aucun raccourci ; « Flashing window » promettait la fenêtre quand l'application fait clignoter le titre de l'onglet, et seulement la page en arrière-plan.
+
+### Décisions
+
+- **Un réglage sans source ne se dessine pas** (même loi qu'en §60) : les six lignes et le pli « Experimental features » se retirent. L'arbre v4 garde « Language », « Launch with Windows » et « Ctrl+, » comme chantiers à bâtir ; ils reviennent à l'écran le jour où l'application les tient.
+- **Une liste de raccourcis se lit sur le gestionnaire de touches de l'application**, jamais sur l'arbre : « New conversation — Ctrl+Shift+O », « Open the command palette — Ctrl+K », « Close the open panel — Esc », « Stop the response in progress — Esc » (Échap ferme le panneau des artefacts, puis arrête la réponse en cours).
+- **Le vrai nom et la portée** : « Flash the tab title when a response ends » ; une note sous le groupe, « Sound and flash play when Hermes Web is in the background. » (`document.hidden` : le bip et le clignotement ne jouent que la page hors vue).
+- **Six lignes se lisent sans clic** : l'entrée est à plat comme Appearance (`plat: true`), deux groupes — Notifications, Keyboard shortcuts. Plus de tête à déduire.
+- **Les touches se cherchent** : la valeur d'une ligne ne s'indexe pas, la touche entre en `alias`.
+
+### Preuves
+
+Code : tsc ×3 0, eslint 0, cliquet OK — donnée seule (ParametresApercu 36, LigneReglage 20 inchangés) ; index General 15 → 6 cibles, total 290 → 281. Servi (révision `0af537e`, gestes réels) : NOTIFICATIONS (End-of-response sound, Flash the tab title when a response ends, la note), KEYBOARD SHORTCUTS (quatre valeurs, aucune commande), aucun pli ; son éteint → « 1 setting changed · Restore » ; moteur éteint : tout vif, le geste prend ; First startup et Empty : les six lignes ; loupe : « Ctrl » → New conversation et Open the command palette, « Esc » → Close the open panel et Stop the response in progress, « Experimental », « language », « Windows », « French », « Update alerts » → rien. 375 × 812 : le nom long et la note sur deux lignes, rien ne sort. Couverture : General 6/6, Hermes 96/96, total 281/271 (les dix écarts connus).
+
+### Laissé pour décision
+
+Bâtir un jour « Interface language » (le moteur connaît `display.language` pour son CLI et son TUI, jamais pour cette application), « Launch with Windows » (une entrée de démarrage écrite par le lanceur) et « Ctrl+, » (un cas dans `gesteClavier`) — alors ils reviennent à l'écran. La palette réelle écrit encore « Maj+Ctrl+O » en français : à aligner au report. General tient en six lignes : l'entrée du rail se garde (le rail est validé, ces réglages y rentreront). « Update alerts » : le sujet vit dans System (Automatic check, Update available) — la critique de System le reprendra.
