@@ -88,3 +88,6 @@ tools/
 # relevé brut de la sonde de la maquette 05 : titres de conversations de la
 # gateway locale — le dépôt est public, jamais versionné (09/12)
 /design/parametres-v6/05-trois-familles/sonde-donnees.json
+
+# POSITION.md : fiche de reprise du chantier, réécrite à chaque session — jamais versionné (22/12)
+/POSITION.md
