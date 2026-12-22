@@ -480,61 +480,49 @@ export const APPEARANCE: EntreeDonnees = {
 };
 
 // ── General ───────────────────────────────────────────────────────────────
-// Arbre : Language, Startup, Notifications, Keyboard shortcuts, Experimental features.
+// Arbre v4 : Notifications, Keyboard shortcuts — à plat comme Appearance : six
+// lignes se lisent sans clic. Un réglage sans source ne se dessine pas
+// (DESIGN-EPURE §61) : langue de l'interface (aucun choix de langue dans
+// l'application), rouvrir la dernière conversation, lancer avec Windows (le
+// lanceur n'écrit aucun démarrage), alertes de mise à jour (le point de la
+// molette renvoie à System), Ctrl+, (aucune touche n'ouvre les réglages),
+// fonctions en essai (le labo se rejoint par une adresse).
+// Sources du son et du clignotement : lib/notify.ts — les deux ne jouent que
+// la page en arrière-plan ; les raccourcis sont ceux de gesteClavier (page
+// d'accueil) : Ctrl+Maj+O démarre une conversation, Échap ferme le panneau des
+// artefacts, puis arrête la réponse en cours.
 export const GENERAL: EntreeDonnees = {
   id: "general",
   titre: "General",
+  plat: true,
   plis: [
-    {
-      id: "general:langue-et-demarrage",
-      titre: "Language & startup",
-      valeur: "French",
-      groupes: [
-        {
-          lignes: [
-            { kind: "choix", nom: "Interface language", valeur: "French", options: ["French", "English"] },
-            { kind: "interrupteur", nom: "Reopen the last conversation", valeur: true },
-            { kind: "interrupteur", nom: "Launch with Windows", valeur: false },
-          ],
-        },
-      ],
-    },
     {
       id: "general:notifications",
       titre: "Notifications",
-      valeur: "Sound and alerts on",
+      valeur: "Sound and flash on",
       groupes: [
         {
           lignes: [
             { kind: "interrupteur", nom: "End-of-response sound", valeur: true },
-            { kind: "interrupteur", nom: "Flashing window when a response ends", valeur: true },
-            { kind: "interrupteur", nom: "Update alerts", valeur: true },
+            { kind: "interrupteur", nom: "Flash the tab title when a response ends", valeur: true },
           ],
+          note: "Sound and flash play when Hermes Web is in the background.",
         },
       ],
     },
     {
       id: "general:raccourcis-clavier",
       titre: "Keyboard shortcuts",
-      valeur: "Ctrl+, opens Settings",
+      valeur: "4 shortcuts",
       groupes: [
         {
+          // Une valeur ne se cherche pas : la touche entre en alias pour la loupe.
           lignes: [
-            { kind: "valeur", nom: "Open Settings", valeur: "Ctrl+," },
-            { kind: "valeur", nom: "Open the command palette", valeur: "Ctrl+K" },
-            { kind: "valeur", nom: "Open folders", valeur: "Ctrl+Shift+O" },
-            { kind: "valeur", nom: "Close the open panel or menu", valeur: "Esc" },
+            { kind: "valeur", nom: "New conversation", valeur: "Ctrl+Shift+O", alias: ["Ctrl+Shift+O"] },
+            { kind: "valeur", nom: "Open the command palette", valeur: "Ctrl+K", alias: ["Ctrl+K"] },
+            { kind: "valeur", nom: "Close the open panel", valeur: "Esc", alias: ["Esc"] },
+            { kind: "valeur", nom: "Stop the response in progress", valeur: "Esc", alias: ["Esc"] },
           ],
-        },
-      ],
-    },
-    {
-      id: "general:fonctions-en-essai",
-      titre: "Experimental features",
-      valeur: "Off",
-      groupes: [
-        {
-          lignes: [{ kind: "interrupteur", nom: "Experimental features", valeur: false }],
         },
       ],
     },
