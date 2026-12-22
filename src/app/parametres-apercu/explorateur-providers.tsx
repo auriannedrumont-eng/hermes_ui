@@ -889,10 +889,13 @@ function LigneCle({
   // En étroit, l'état passe dessous AVEC ses gestes (la ligne s'enroule) : rien ne sort de l'écran.
   return (
     <li className={`${CORPS_LIGNE} ${FILET_LIGNE} flex-wrap`}>
-      <code className="w-[150px] flex-none truncate font-mono text-[12.5px] text-muted-foreground">
-        {cle.masquee}
-      </code>
-      <span className="w-[150px] min-w-[90px] truncate">{cle.etiquette}</span>
+      {/* La vue masquée et l'étiquette forment un bloc qui se resserre avant de s'enrouler. */}
+      <span className="flex min-w-0 basis-[312px] gap-3">
+        <code className="w-[150px] flex-none truncate font-mono text-[12.5px] text-muted-foreground">
+          {cle.masquee}
+        </code>
+        <span className="min-w-0 truncate">{cle.etiquette}</span>
+      </span>
       <span className={`min-w-[120px] flex-1 truncate text-[12.5px] ${COULEUR_CLE[cle.etat]}`}>{cle.mots}</span>
       {verbe && <BoutonTest verbe={verbe} enCours={enCours} desactive={inerte} surTest={surTest} />}
       {surRetrait && (
