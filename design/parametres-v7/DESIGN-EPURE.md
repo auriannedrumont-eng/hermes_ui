@@ -2481,3 +2481,23 @@ Code : tsc ×3 0, eslint 0, cliquet OK — aucune fonction existante n'a grossi 
 ### Laissé pour décision
 
 « Web AI chat » dans la liste des modèles (registre réel : `hermes.modes.models`) ; « Shared instructions » contre le « Instructions » du panneau réel ; les bornes des compteurs (tours 3 à 10, longueur 500 à 8 000 par 500, membres 2 à 5, tentatives 0 à 3) ; « Advisor angles » comme valeur sans réglage.
+
+## 60. Section Appearance — critique et première fournée : rien de faux à l'écran, le vrai nom d'un réglage, le maximum du curseur (22/12, 367)
+
+Critique de la section Appearance (22/12 soir, texte seul) puis « ok ». Ce qui tenait : l'entrée plate, trois groupes et un pli ; Theme en System / Light / Dark comme le panneau réel ; le curseur et les interrupteurs ; moteur éteint, tout vif (règle posée en §59) ; First startup et Empty identiques ; en écran étroit, les choix passent sous le nom. Ce qui ne tenait pas : cinq réglages sans source (ni panneau réel, ni registre, ni moteur) — « Fonts & size » (le geste ne change pas la taille du texte), « Increased contrast », « Animations », « Timestamp before each message » (le moteur connaît `display.timestamps` pour son CLI et son TUI, jamais pour cette application), « Tool verbosity » (une valeur sans commande, seule dans un pli « Advanced ») ; « Context space around the send button » nommait mal « Context gauge » (l'anneau du composeur, `fork.context.gauge` : usage du contexte en k et %) ; le curseur allait à 40 quand l'application s'arrête à 34 ; « sidebar » ne trouvait rien ; « Models in the steps » restait vif sans les étapes.
+
+### Décisions
+
+- **Un réglage sans source ne se dessine pas** : les cinq lignes et le pli « Advanced » sont retirés de l'écran. L'arbre v4 garde « Fonts & size » et « Timestamps » comme chantiers à bâtir ; « Contrast » et « Animations », jamais prévus, sortent aussi de l'arbre.
+- **Le vrai nom** : « Context gauge », à sa place dans In the conversation.
+- **Les bornes de l'application** : 12 à 34, 19 par défaut. Les mots du registre (« Sidebar width », « Sidebar hidden (desktop) ») sont des alias de recherche, jamais montrés.
+- **Une ligne qui dépend d'un interrupteur attend en gris** : « Models in the steps » suit « Steps in the conversation » (`selon`, déjà porté par `LignesPli`).
+- **Un groupe à une ligne dit son contenu** : « Theme ».
+
+### Preuves
+
+Code : tsc 0, eslint 0, cliquet OK — donnée seule, aucune fonction changée ; index Appearance 7 cibles, total 290. Servi (révision `f17c451`, gestes réels) : THEME (Theme), IN THE CONVERSATION (Show reasoning, Steps in the conversation, Models in the steps, Context gauge), COLUMNS (Conversations column width 19 %, Conversations column hidden), aucun pli ; Steps éteint → Models gris et sourd, « 1 setting changed · Restore », rallumé → vif ; flèche droite jusqu'au bout → « 34 % » ; moteur éteint : tout vif, le geste sur Context gauge écrit ; loupe : « gauge » → Context gauge, « sidebar » → les deux lignes de colonne, « font », « contrast », « animation », « verbosity » → rien d'Appearance, « timestamp » → plus rien d'Appearance. 375 × 812 : Theme en deux lignes (les choix sous le nom), rien ne sort. Couverture : Appearance 7/7, total 290 cibles / 280 vues (les dix écarts connus).
+
+### Laissé pour décision
+
+Bâtir un jour « Fonts & size » et « Timestamps » dans l'application (alors ils reviennent à l'écran) ; « Steps in the conversation » et « Models in the steps » vivent dans le panneau Modes de l'application réelle, dans Appearance ici — le report les déplacera.
