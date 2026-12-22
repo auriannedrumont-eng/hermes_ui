@@ -425,25 +425,24 @@ export const MODES: EntreeDonnees = {
   ecransNonDessines: {},
 };
 // ── Appearance ────────────────────────────────────────────────────────────
-// Arbre : Theme, Layout, Fonts & size, Reasoning blocks, Context gauge,
-// Timestamps (+ Animations, Contraste renforcé, Barre latérale de la passe A).
+// Plat : Theme, In the conversation, Columns. Un réglage sans source (panneau réel, registre,
+// moteur) ne se dessine pas (DESIGN-EPURE §60) : Fonts & size, Increased contrast, Animations,
+// Timestamp before each message et Tool verbosity sont retirés de l'écran — l'arbre v4 garde
+// les deux premiers comme chantiers. Le registre dit « Sidebar width » / « Sidebar hidden
+// (desktop) » : la loupe les cherche (alias), l'écran dit la colonne. « Models in the steps »
+// n'a rien à habiter sans « Steps in the conversation » (selon).
 export const APPEARANCE: EntreeDonnees = {
   id: "appearance",
   titre: "Appearance",
   plat: true,
   plis: [
     {
-      id: "appearance:theme-et-texte",
-      titre: "Theme & text",
+      id: "appearance:theme",
+      titre: "Theme",
       valeur: "Dark",
       groupes: [
         {
-          lignes: [
-            { kind: "segmente", nom: "Theme", valeur: "Dark", options: ["System", "Light", "Dark"] },
-            { kind: "choix", nom: "Fonts & size", valeur: "System · 14px", options: ["System · 14px", "System · 15px", "System · 16px"] },
-            { kind: "interrupteur", nom: "Increased contrast", valeur: false },
-            { kind: "segmente", nom: "Animations", valeur: "Follow the system", options: ["Follow the system", "Reduced", "Normal"] },
-          ],
+          lignes: [{ kind: "segmente", nom: "Theme", valeur: "Dark", options: ["System", "Light", "Dark"] }],
         },
       ],
     },
@@ -456,9 +455,8 @@ export const APPEARANCE: EntreeDonnees = {
           lignes: [
             { kind: "interrupteur", nom: "Show reasoning", valeur: true },
             { kind: "interrupteur", nom: "Steps in the conversation", valeur: true },
-            { kind: "interrupteur", nom: "Models in the steps", valeur: true },
-            { kind: "interrupteur", nom: "Context space around the send button", valeur: true },
-            { kind: "interrupteur", nom: "Timestamp before each message", valeur: false },
+            { kind: "interrupteur", nom: "Models in the steps", valeur: true, selon: "Steps in the conversation" },
+            { kind: "interrupteur", nom: "Context gauge", valeur: true },
           ],
         },
       ],
@@ -470,22 +468,9 @@ export const APPEARANCE: EntreeDonnees = {
       groupes: [
         {
           lignes: [
-            { kind: "curseur", nom: "Conversations column width", valeur: 19, min: 12, max: 40, unite: "%" },
-            { kind: "interrupteur", nom: "Conversations column hidden", valeur: false },
+            { kind: "curseur", nom: "Conversations column width", valeur: 19, min: 12, max: 34, unite: "%", alias: ["Sidebar width"] },
+            { kind: "interrupteur", nom: "Conversations column hidden", valeur: false, alias: ["Sidebar hidden", "Sidebar hidden (desktop)"] },
           ],
-        },
-      ],
-    },
-    {
-      id: "appearance:avance",
-      titre: "Advanced",
-      valeur: "1 advanced setting",
-      avance: true,
-      // Le nom vient de l'arbre v4 (passe A : « Avancé — 1 : verbosité des
-      // outils ») ; la maquette ne donne aucun choix : la valeur se lit.
-      groupes: [
-        {
-          lignes: [{ kind: "valeur", nom: "Tool verbosity", valeur: "Normal" }],
         },
       ],
     },
