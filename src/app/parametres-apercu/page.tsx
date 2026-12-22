@@ -882,6 +882,7 @@ function LigneReglage({
             nom={ligne.nom}
             inerte={sourd}
             modifie={modifie}
+            sous={ligne.note}
             commande={
               <Textarea
                 rows={ligne.lignes}
