@@ -446,10 +446,15 @@ const COULEUR_EXCEPTION: Record<Exception, string> = {
   action: "text-hermes-strong",
 };
 
-/** Un pli fermé : son titre et UNE valeur en gris, rien d'autre — sauf l'exception, qui a une couleur. */
 /** Ce qu'un pli lit quand aucune page ne lui passe d'état : sa valeur seule. */
 const ETAT_VIDE: EtatLecture = { lire: () => undefined };
 
+/** L'annonce d'un pli fermé : la valeur de l'état, déduite ou fixe — jamais vide. */
+function valeurAnnoncee(valeur: ValeurDerivee, etat: EtatLecture): string {
+  return valeurDe({ valeur }, etat) ?? "";
+}
+
+/** Un pli fermé : son titre et UNE valeur en gris, rien d'autre — sauf l'exception, qui a une couleur. */
 function Pli({
   id,
   titre,
@@ -484,7 +489,7 @@ function Pli({
               exception ? COULEUR_EXCEPTION[exception] : "text-muted-foreground"
             }`}
           >
-            {valeurDe({ valeur }, etat) ?? ""}
+            {valeurAnnoncee(valeur, etat)}
           </span>
         </span>
       </AccordionTrigger>
