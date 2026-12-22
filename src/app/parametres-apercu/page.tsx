@@ -62,6 +62,7 @@ import {
   testsInactifs,
   type EtatEcran,
 } from "./donnees-ajouts";
+import { alarmeProviders } from "./donnees-providers";
 import { ENTREES_APPLICATION } from "./donnees-application";
 import { FicheSkill, GrilleSkills } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
@@ -1326,13 +1327,7 @@ function ecranProviders(id: string, outils: OutilsEntree): EcranRendu | null {
     };
   }
   if (!id.startsWith("providers:fiche:")) return null;
-  return ficheProviders(
-    id.slice("providers:fiche:".length),
-    outils.etat,
-    outils.confirmer,
-    outils.fermer,
-    outils.porteVers
-  );
+  return ficheProviders(id.slice("providers:fiche:".length), outils.etat, outils.confirmer, outils.fermer);
 }
 
 /** L'écran d'une entrée dessinée depuis ses données ; sans données, l'écran
@@ -1817,11 +1812,16 @@ function titreDeEntree(entree: string): string {
   return ENTREE_PAR_ID[entree]?.titre ?? "Hermes";
 }
 
-/** Le point du rail (DESIGN-EPURE E5) : ce qui demande une action. Chez Skills, la mise à jour
- *  disponible, lue dans l'état ; ailleurs, l'exception que l'échantillon porte. */
-const ALERTES_FIXES: Record<string, boolean> = { providers: true, systeme: true };
-const alerteDuRail = (id: string, etat: EtatLecture) =>
-  id === "skills" ? majDisponible(etat) : Boolean(ALERTES_FIXES[id]);
+/** Le point du rail (DESIGN-EPURE E5) : ce qui demande une action — chez Skills, la mise à
+ *  jour disponible ; chez Providers, une clé qui attend (à tester, refusée, épuisée) ; lues
+ *  dans l'état. Ailleurs, l'exception que l'échantillon porte. */
+const ALARME_PAR_ENTREE: Record<string, (etat: EtatLecture) => boolean> = {
+  skills: majDisponible,
+  providers: alarmeProviders,
+};
+const ALERTES_FIXES: Record<string, boolean> = { systeme: true };
+const alerteFixe = (id: string) => Boolean(ALERTES_FIXES[id]);
+const alerteDuRail = (id: string, etat: EtatLecture) => (ALARME_PAR_ENTREE[id] ?? alerteFixe)(etat);
 
 /** L'état d'aperçu « Engine off » d'une grille : chez cette entrée, ce qui écrit au moteur attend. */
 const moteurEteintPour = (entree: string, etat: EtatLecture) => pageLargePour(entree) && testsInactifs(etat);
@@ -2574,7 +2574,7 @@ export default function ParametresApercu() {
     ancre="h-capabilities-generation-d-images"
     nom="Image generation"
     valeur="Missing key"
-    renvoi={vers("Image generation", "Upload › Providers › Service keys")}
+    renvoi={vers("Image generation", "Upload › Providers › Services")}
   />
   <Ligne
     ancre="h-capabilities-navigateur"

@@ -110,7 +110,7 @@ Appearance, General, Data & Privacy, System.
 | vérifier maintenant / tout mettre à jour / exécuter maintenant | Check now / Update all / Run now |
 | fournisseur / clé / compte | provider / key / account |
 | première disponible / la moins utilisée / tournante | First available / Least used / Round robin |
-| clés des services / chats du web / modèles locaux | Service keys / Web chats / Local models |
+| clés des services / chats du web / modèles locaux | Services / Web chats / Local models |
 | navigateur de pilotage | Automation browser |
 | à venir / connecté / à reconnecter / en attente | Coming soon / Connected / Needs reconnecting / Pending |
 | actif / arrêté / prêt | Active / Stopped / Ready |

@@ -223,11 +223,14 @@ export const OBJETS: ObjetDonnees[] = [
   {
     id: ID_LOCAUX,
     nom: "Models on this machine",
-    resume: "LM Studio, Ollama, or the local Hermes engine.",
+    resume: "The Hermes local engine — the models it runs on this machine.",
     sorte: "hub",
     famille: "local",
   },
 ];
+
+/** Ce que sert un serveur local (Ollama, LM Studio) : le service le lit dès l'ajout. */
+export const MODELES_SERVEUR_LOCAL = ["qwen3:8b", "gemma3:12b", "llama3.1:8b"];
 
 /** Le catalogue de « Upload » : ce que le vrai sélecteur offre (ProviderCatalogEntry). */
 export const CATALOGUE: {
@@ -265,7 +268,7 @@ export const CATALOGUE: {
     adresse: "http://localhost:11434/v1",
     sansCle: true,
     testOk: "",
-    modeles: [],
+    modeles: MODELES_SERVEUR_LOCAL,
   },
 ];
 /** La valeur du sélecteur pour « Autre » : une adresse personnalisée. */
@@ -273,6 +276,8 @@ export const AUTRE = "__autre__";
 export type EntreeCatalogue = (typeof CATALOGUE)[number];
 /** Ce que devient un fournisseur ajouté par son adresse : son nom est l'adresse. */
 export const MODELES_ADRESSE = ["glm-5.4", "glm-5.3-flash"];
+/** Le verdict du test d'une clé apportée par son adresse. */
+export const TEST_ADRESSE = "2 models — account active";
 
 /** Les modèles du catalogue local, ceux que le moteur de Hermes télécharge. */
 export const MODELES_LOCAUX = ["Qwen 3 8B", "Gemma 3 12B", "Llama 3.1 8B"];
@@ -310,9 +315,9 @@ export const K = {
   comptesDeplies: "providers:comptes:deplies",
 };
 
-export const lueVrai = (etat: EtatPartage, cle: string) => etat.lire(cle) === true;
+export const lueVrai = (etat: EtatLecture, cle: string) => etat.lire(cle) === true;
 
-export const lueChaine = (etat: EtatPartage, cle: string, defaut: string) => {
+export const lueChaine = (etat: EtatLecture, cle: string, defaut: string) => {
   const valeur = etat.lire(cle);
   return typeof valeur === "string" ? valeur : defaut;
 };
@@ -345,7 +350,7 @@ export const pluriel = (n: number, nom: string) => `${n} ${nom}${n > 1 ? "s" : "
 
 /** Les clés d'un objet : les siennes (moins les retirées, avec l'état de leur dernier
  *  test), puis celles ajoutées ici. */
-export function clesDe(objet: FournisseurDonnees | ServiceDonnees, etat: EtatPartage): CleFournisseur[] {
+export function clesDe(objet: FournisseurDonnees | ServiceDonnees, etat: EtatLecture): CleFournisseur[] {
   const ajoutees = lueListe(etat, K.clesAjoutees(objet.id)).map((id) => lueJson<CleFournisseur>(etat, K.cle(id)));
   return [...objet.cles, ...ajoutees]
     .filter((cle): cle is CleFournisseur => cle !== undefined && !lueVrai(etat, K.cleRetiree(cle.id)))
@@ -362,14 +367,14 @@ export function ajouterObjet(etat: EtatPartage, objet: ObjetDonnees) {
 export type Pilotes = { port: string; plafond: string; veilleur: string; dossier: string; chemin: string };
 export const PILOTES_DEFAUT: Pilotes = { port: "9222", plafond: "240", veilleur: "5", dossier: "", chemin: "" };
 
-export const lirePilotes = (etat: EtatPartage): Pilotes => ({
+export const lirePilotes = (etat: EtatLecture): Pilotes => ({
   ...PILOTES_DEFAUT,
   ...lueJson<Pilotes>(etat, K.navigateur),
 });
 
-export const navigateurOuvert = (etat: EtatPartage) => lueVrai(etat, K.navigateurOuvert);
+export const navigateurOuvert = (etat: EtatLecture) => lueVrai(etat, K.navigateurOuvert);
 
-export const pret = (objet: ChatDonnees, etat: EtatPartage) =>
+export const pret = (objet: ChatDonnees, etat: EtatLecture) =>
   lueChaine(etat, K.chat(objet.id), objet.pret ? "pret" : "a-faire") === "pret";
 
 /** L'état en mots, l'exception, et s'il est connecté — une tuile non connectée
@@ -386,9 +391,16 @@ function etatPorteCles(cles: CleFournisseur[], aTester: string, plusieurs: strin
     : { mots: plusieurs, exception: "erreur", connecte: false };
 }
 
-function etatFournisseur(objet: FournisseurDonnees, etat: EtatPartage): EtatVu {
+/** Un serveur local n'a pas de clé : ses modèles le disent connecté, ou rien encore. */
+function etatServeurLocal(objet: FournisseurDonnees): EtatVu {
+  return objet.modeles.length > 0
+    ? { mots: pluriel(objet.modeles.length, "model"), connecte: true }
+    : { mots: "No models yet", exception: "action", connecte: false };
+}
+
+function etatFournisseur(objet: FournisseurDonnees, etat: EtatLecture): EtatVu {
+  if (objet.sansCle) return etatServeurLocal(objet);
   const cles = clesDe(objet, etat);
-  if (objet.sansCle) return { mots: "No key needed", connecte: false };
   if (cles.some((cle) => cle.etat === "ok")) {
     return objet.modeles.length > 0
       ? { mots: `${pluriel(cles.length, "key")} · ${pluriel(objet.modeles.length, "model")}`, connecte: true }
@@ -397,8 +409,8 @@ function etatFournisseur(objet: FournisseurDonnees, etat: EtatPartage): EtatVu {
   return etatPorteCles(cles, "Untested", "Fix needed");
 }
 
-function etatModelesLocaux(etat: EtatPartage): EtatVu {
-  if (lueChaine(etat, K.moteurLocal, "absent") !== "installe") return { mots: "None", connecte: false };
+function etatModelesLocaux(etat: EtatLecture): EtatVu {
+  if (lueChaine(etat, K.moteurLocal, "absent") !== "installe") return { mots: "Not installed", connecte: false };
   const telecharges = MODELES_LOCAUX.filter((nom) => lueVrai(etat, K.modeleTelecharge(nom)));
   return telecharges.length === 0
     ? { mots: "Engine installed", connecte: false }
@@ -406,7 +418,7 @@ function etatModelesLocaux(etat: EtatPartage): EtatVu {
 }
 
 /** L'état d'un objet en mots — et sa couleur quand c'est une exception. */
-export function etatDe(objet: ObjetDonnees, etat: EtatPartage): EtatVu {
+export function etatDe(objet: ObjetDonnees, etat: EtatLecture): EtatVu {
   switch (objet.sorte) {
     case "fournisseur":
       return etatFournisseur(objet, etat);
@@ -436,13 +448,13 @@ export const idCompte = (slug: string) => `compte:${slug}`;
 
 /** Les comptes connectés : les trois d'exemple, tels que les gestes de l'aperçu les
  *  ont changés (connexion, reconnexion, retrait). */
-export const comptesDe = (etat: EtatPartage): Compte[] =>
+export const comptesDe = (etat: EtatLecture): Compte[] =>
   lueJson<Compte[]>(etat, K.comptes) ?? COMPTES_EXEMPLES;
 
 /** L'état d'un service du catalogue : celui de ses comptes — un actif le connecte ;
  *  sans compte, rien à dire (la teinte atténuée le dit, 285) ; sinon l'état du
  *  premier, en couleur d'exception. */
-function etatConnecteur(objet: ConnecteurDonnees, etat: EtatPartage): EtatVu {
+function etatConnecteur(objet: ConnecteurDonnees, etat: EtatLecture): EtatVu {
   const siens = comptesDe(etat).filter((compte) => compte.slug === objet.slug);
   if (siens.length === 0) return { mots: "", connecte: false };
   const actifs = siens.filter((compte) => compte.etat === "actif");
@@ -455,7 +467,7 @@ function etatConnecteur(objet: ConnecteurDonnees, etat: EtatPartage): EtatVu {
 /** Ce que la grille montre : les objets de l'aperçu et ceux ajoutés ici, moins les
  *  retirés, rangés par maison — chaque objet avec son état en mots —, puis les 61
  *  services du catalogue « Comptes ». */
-export function objetsProviders(etat: EtatPartage): ObjetVu[] {
+export function objetsProviders(etat: EtatLecture): ObjetVu[] {
   const ajoutes = lueListe(etat, K.ajouts).map((id) => lueJson<ObjetDonnees>(etat, K.objet(id)));
   const connecteurs: ObjetDonnees[] = CATALOGUE_COMPTES.map((service) => ({
     id: idCompte(service.slug),
@@ -471,3 +483,14 @@ export function objetsProviders(etat: EtatPartage): ObjetVu[] {
     .sort((a, b) => FAMILLES.findIndex((f) => f.cle === a.famille) - FAMILLES.findIndex((f) => f.cle === b.famille))
     .map((donnees) => ({ donnees, ...etatDe(donnees, etat) }));
 }
+
+const cleAttendue = (cle: CleFournisseur) => cle.etat !== "ok";
+/** Le point du rail de Providers : une clé attend — à tester, refusée ou épuisée. Un service
+ *  proposé sans clé ni un chat à connecter ne demande rien : rien ne les a encore demandés. */
+export const alarmeProviders = (etat: EtatLecture): boolean =>
+  objetsProviders(etat).some((objet) => {
+    const donnees = objet.donnees;
+    if (donnees.sorte === "fournisseur" && !donnees.sansCle) return clesDe(donnees, etat).some(cleAttendue);
+    if (donnees.sorte === "service") return clesDe(donnees, etat).some(cleAttendue);
+    return false;
+  });

@@ -8,9 +8,12 @@
 // saisie ne quitte pas le champ qui la reçoit — seules les vues masquées s'affichent.
 // « Comptes » (§36) : le catalogue RÉEL des 61 services que le moteur branche par un
 // compte, replié sous « Tout » ; ses comptes connectés sont fictifs.
+// Moteur éteint (§58) : tout ce qui écrit chez le moteur attend — clés, adresse, ordre,
+// retrait, ajouts, modèles locaux, comptes — la lecture reste ; le navigateur de pilotage
+// et les chats du web sont au service, ils n'attendent pas.
 
 import { useState, type ReactNode } from "react";
-import { ChevronRight, Search, Upload, X } from "lucide-react";
+import { Search, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -32,7 +35,9 @@ import {
   K,
   MODELES_ADRESSE,
   MODELES_LOCAUX,
+  MODELES_SERVEUR_LOCAL,
   STRATEGIES,
+  TEST_ADRESSE,
   ajouterObjet,
   clesDe,
   comptesDe,
@@ -96,7 +101,12 @@ const COULEUR_CLE: Record<EtatCle, string> = {
 
 const FILET_LIGNE = "relative -mx-2 px-2 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
 const CORPS_LIGNE = "flex min-h-11 items-center gap-3 py-1.5 text-sm";
-const ADRESSE_HTTP = /^https?:\/\//i;
+/** La règle du service : https, ou http sur cette machine seulement. */
+const ADRESSE_HTTPS = /^https:\/\/\S/i;
+/** Cette machine : localhost, 127.0.0.1, ::1 — un serveur local, avec ou sans https. */
+const HOTE_LOCAL = /^(https?:\/\/)(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/\S*)?$/i;
+const adresseValide = (valeur: string) => ADRESSE_HTTPS.test(valeur) || HOTE_LOCAL.test(valeur);
+const estServeurLocal = (valeur: string) => HOTE_LOCAL.test(valeur);
 const DELAI_GESTE = 900;
 
 /** Un geste qui dure : le bouton dit qu'il travaille, puis l'état change. */
@@ -113,10 +123,16 @@ function useGeste() {
 }
 
 /** Une ligne : un nom à gauche, UNE chose à droite — la ligne de réglage de l'aperçu. */
-function Ligne({ nom, children }: { nom: string; children: ReactNode }) {
+const ENROULEE: readonly [string, string] = ["", " flex-wrap"];
+const NOM_LIGNE: readonly [string, string] = ["min-w-0 flex-1 truncate", "min-w-[120px] flex-1 truncate"];
+
+/** Une ligne : un nom à gauche, UNE chose à droite — la ligne de réglage de l'aperçu.
+ *  « enroule » : en étroit, ses gestes passent dessous au lieu de sortir de l'écran. */
+function Ligne({ nom, enroule = false, children }: { nom: string; enroule?: boolean; children: ReactNode }) {
+  const e = Number(enroule);
   return (
-    <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-      <span className="min-w-0 flex-1 truncate">{nom}</span>
+    <li className={`${CORPS_LIGNE} ${FILET_LIGNE}${ENROULEE[e]}`}>
+      <span className={NOM_LIGNE[e]}>{nom}</span>
       {children}
     </li>
   );
@@ -267,8 +283,8 @@ function EnTeteProviders({
   const affichage = lueChaine(etat, K.afficher, "All");
   return (
     <EnTeteGrille>
-      <div className="flex items-center gap-4">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="relative min-w-[200px] flex-1">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -276,7 +292,7 @@ function EnTeteProviders({
           <Input
             value={recherche}
             onChange={(e) => surRecherche(e.target.value)}
-            placeholder="Provider or service name…"
+            placeholder="Search by name or description"
             aria-label="Search in Providers"
             className="h-10 border-border bg-background pl-9 text-sm"
           />
@@ -429,7 +445,7 @@ export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProv
   // Les cartes d'un bloc replié ne sont pas des affichées.
   const cachees = plieComptes ? visibles.filter(estConnecteur).length : 0;
 
-  if (estParcours(ecran)) return <ParcoursProviders etat={etat} confirmer={confirmer} />;
+  if (estParcours(ecran)) return <ParcoursProviders etat={etat} porteVers={porteVers} confirmer={confirmer} />;
   return (
     <div>
       <EnTeteProviders
@@ -517,38 +533,117 @@ function ChoixParcours({ surChoix }: { surChoix: (nom: string) => void }) {
           </button>
         </li>
       ))}
+      <li key={AUTRE}>
+        <button
+          type="button"
+          onClick={() => surChoix(AUTRE)}
+          className={`${CORPS_LIGNE} ${FILET_LIGNE} w-full cursor-pointer text-left transition-colors hover:bg-foreground/5`}
+        >
+          <span className="min-w-0 flex-1 truncate">Other — custom address</span>
+          <span className="min-w-0 max-w-[60%] truncate text-[12.5px] text-muted-foreground">
+            A provider not in this list.
+          </span>
+        </button>
+      </li>
     </ul>
   );
 }
 
-/** Pas 2 : la clé, masquée dans son champ ; « Tester » s'active à huit caractères. Un
- *  fournisseur de la machine n'a pas de clé à coller — « Continuer » suffit. */
+/** L'en-tête du pas 2 : le fournisseur choisi et son accroche, ou — apporté par son
+ *  adresse — son champ d'adresse, avec le refus de la règle du service. */
+function EnteteCleParcours({
+  entree,
+  autre,
+  adresse,
+  surAdresse,
+}: {
+  entree: EntreeCatalogue;
+  autre: boolean;
+  adresse: string;
+  surAdresse: (valeur: string) => void;
+}) {
+  if (!autre) {
+    return (
+      <p className="text-sm">
+        {entree.nom} — <span className="text-muted-foreground">{entree.accroche}</span>
+      </p>
+    );
+  }
+  return (
+    <>
+      <label htmlFor="adresse-premier-fournisseur" className="mt-4 block text-sm font-medium">
+        Provider address
+      </label>
+      <Input
+        id="adresse-premier-fournisseur"
+        value={adresse}
+        autoComplete="off"
+        spellCheck={false}
+        aria-label="Provider address"
+        placeholder="https://…"
+        onChange={(e) => surAdresse(e.target.value)}
+        className="mt-1.5 h-9 font-mono text-[12.5px]"
+      />
+      {adresse.trim() !== "" && !adresseValide(adresse.trim()) && (
+        <p className="mt-1.5 text-[12.5px] text-muted-foreground">https required (http on this machine only).</p>
+      )}
+    </>
+  );
+}
+
+/** Le pas 2 est prêt quand aucun test ne tourne, que l'adresse apportée valide, et que la clé
+ *  a huit caractères — sauf sans clé : l'adresse suffit alors. */
+function suitePrete(a: { cle: string; autre: boolean; adresse: string; sansCle: boolean; enCours: boolean }) {
+  if (a.enCours) return false;
+  if (a.autre && !adresseValide(a.adresse.trim())) return false;
+  return a.sansCle || a.cle.length >= 8;
+}
+
+/** Le geste du pas 2 : « Test », qui attend une clé prête. */
+function PiedTestParcours({ prete, enCours, surSuite }: { prete: boolean; enCours: boolean; surSuite: () => void }) {
+  return (
+    <Button variant="primary" size="sm" disabled={!prete} onClick={surSuite}>
+      {enCours ? "Test…" : "Test"}
+    </Button>
+  );
+}
+
+/** Pas 2 : la clé, masquée dans son champ ; « Test » s'active à huit caractères. Un
+ *  fournisseur de la machine n'a pas de clé à coller — « Continue » suffit. Un fournisseur
+ *  apporté par son adresse (hors catalogue) donne d'abord l'adresse ; si elle est celle
+ *  d'un serveur de cette machine, pas de clé non plus. */
 function CleParcours({
   entree,
+  autre,
   cle,
+  adresse,
+  sansCle,
   enCours,
   surCle,
+  surAdresse,
   surRetour,
   surSuite,
 }: {
   entree: EntreeCatalogue;
+  autre: boolean;
   cle: string;
+  adresse: string;
+  sansCle: boolean;
   enCours: boolean;
   surCle: (valeur: string) => void;
+  surAdresse: (valeur: string) => void;
   surRetour: () => void;
   surSuite: () => void;
 }) {
-  const assezLongue = cle.length >= 8;
+  const prete = suitePrete({ cle, autre, adresse, sansCle, enCours });
   return (
     <div className="mt-4 max-w-[560px]">
-      <p className="text-sm">
-        {entree.nom} — <span className="text-muted-foreground">{entree.accroche}</span>
-      </p>
-      {entree.sansCle ? (
+      <EnteteCleParcours entree={entree} autre={autre} adresse={adresse} surAdresse={surAdresse} />
+      {sansCle ? (
         <>
           <p className="mt-3 text-[12.5px] text-muted-foreground">On your machine — no key needed.</p>
           <div className="mt-4 flex justify-end">
-            <Button variant="primary" size="sm" onClick={surSuite}>
+            <Button variant="primary" size="sm" disabled={!prete} onClick={surSuite}>
               Continue
             </Button>
           </div>
@@ -568,14 +663,12 @@ function CleParcours({
             onChange={(e) => surCle(e.target.value)}
             className="mt-1.5 h-9 font-mono text-[12.5px]"
           />
-          {!assezLongue && <p className="mt-1.5 text-[12.5px] text-muted-foreground">At least 8 characters.</p>}
+          {cle.length < 8 && <p className="mt-1.5 text-[12.5px] text-muted-foreground">At least 8 characters.</p>}
           <div className="mt-4 flex items-center justify-between gap-3">
             <Button variant="ghost" size="sm" onClick={surRetour}>
               ‹ Change provider
             </Button>
-            <Button variant="primary" size="sm" disabled={!assezLongue || enCours} onClick={surSuite}>
-              {enCours ? "Test…" : "Test"}
-            </Button>
+            <PiedTestParcours prete={prete} enCours={enCours} surSuite={surSuite} />
           </div>
         </>
       )}
@@ -584,12 +677,22 @@ function CleParcours({
 }
 
 /** Pas 3 : le verdict du test, puis « Terminer » qui referme le parcours. */
-function TestParcours({ entree, surTerminer }: { entree: EntreeCatalogue; surTerminer: () => void }) {
+function TestParcours({
+  entree,
+  titre,
+  sansCle,
+  surTerminer,
+}: {
+  entree: EntreeCatalogue;
+  titre: string;
+  sansCle: boolean;
+  surTerminer: () => void;
+}) {
   return (
     <div className="mt-4 max-w-[560px]">
-      <p className="text-sm">{entree.nom}</p>
+      <p className="break-all text-sm">{titre}</p>
       <p className="mt-2 text-[12.5px] text-muted-foreground">
-        {entree.sansCle ? "No key needed — ready." : `Key tested — ${entree.testOk}.`}
+        {sansCle ? "No key needed — ready." : `Key tested — ${entree.testOk}.`}
       </p>
       <div className="mt-4 flex justify-end">
         <Button variant="primary" size="sm" onClick={surTerminer}>
@@ -600,60 +703,118 @@ function TestParcours({ entree, surTerminer }: { entree: EntreeCatalogue; surTer
   );
 }
 
+/** L'échantillon garde ses onze objets derrière l'état « vide » : celui du même nom
+ *  s'efface à l'ajout, sinon la grille montrerait deux fois le fournisseur qu'on vient de régler. */
+function retirerHomonyme(etat: EtatPartage, nom: string) {
+  for (const existant of objetsProviders(etat)) {
+    if (!estConnecteur(existant) && existant.donnees.nom === nom) etat.changer(K.retire(existant.donnees.id), true);
+  }
+}
+
+/** Un ajout pendant le parcours de premier démarrage : le parcours n'a plus de raison d'être. */
+function sortirDuParcours(etat: EtatPartage) {
+  if (estParcours(etatEcran(etat))) etat.changer(cleEtatApercu, "normal");
+}
+
+/** Le fournisseur apporté par son adresse : sa fiche dit l'adresse, pas « Other ». */
+const AUTRE_ENTREE: EntreeCatalogue = {
+  nom: "Other",
+  accroche: "A provider not in this list.",
+  adresse: "",
+  sansCle: false,
+  testOk: TEST_ADRESSE,
+  modeles: MODELES_ADRESSE,
+};
+
+/** La forme du fournisseur qu'ajoute le parcours : celle du catalogue, ou — apporté par son
+ *  adresse — l'adresse pour nom (comme dans « Upload »). Une adresse de cette machine fait
+ *  un serveur local : sans clé, ses modèles lus dès l'ajout. */
+function formeDuParcours(entree: EntreeCatalogue, adresse: string) {
+  const apportee = entree === AUTRE_ENTREE;
+  const sansCle = entree.sansCle === true || (apportee && estServeurLocal(adresse.trim()));
+  return {
+    sansCle,
+    nom: apportee ? adresse.trim() : entree.nom,
+    resume: apportee ? "Provider added by its address." : entree.accroche,
+    adresseDefaut: apportee ? adresse.trim() : entree.adresse,
+    modeles: apportee && sansCle ? MODELES_SERVEUR_LOCAL : entree.modeles,
+  };
+}
+
 /** Le geste par lequel le parcours s'achève : le fournisseur entre dans la liste avec sa clé
  *  déjà testée (sa vue masquée seule), et l'aperçu revient à la grille. */
 function ajouterDuParcours(
   etat: EtatPartage,
   entree: EntreeCatalogue,
   cle: string,
-  confirmer: (message: string) => void
+  confirmer: (message: string) => void,
+  adresse: string
 ) {
   const id = idNeuf();
-  // L'échantillon garde ses onze objets derrière l'état « vide » : celui du même nom
-  // s'efface, sinon la grille montrerait deux fois le fournisseur qu'on vient de régler.
-  for (const existant of objetsProviders(etat)) {
-    if (existant.donnees.nom === entree.nom) etat.changer(K.retire(existant.donnees.id), true);
-  }
-  const cleTestee: CleFournisseur[] = entree.sansCle
+  const forme = formeDuParcours(entree, adresse);
+  retirerHomonyme(etat, forme.nom);
+  const cleTestee: CleFournisseur[] = forme.sansCle
     ? []
     : [{ id: `${id}-cle`, masquee: masquer(cle), etiquette: "Key", etat: "ok", mots: entree.testOk, bref: "Accepted" }];
   ajouterObjet(etat, {
     id,
-    nom: entree.nom,
-    resume: entree.accroche,
+    nom: forme.nom,
+    resume: forme.resume,
     sorte: "fournisseur",
-    famille: entree.sansCle ? "local" : "fournisseur",
+    famille: forme.sansCle ? "local" : "fournisseur",
     cles: cleTestee,
     strategie: "fill_first",
-    adresseDefaut: entree.adresse,
+    adresseDefaut: forme.adresseDefaut,
     testOk: entree.testOk,
-    modeles: entree.modeles,
-    sansCle: entree.sansCle,
+    modeles: forme.modeles,
+    sansCle: forme.sansCle,
   });
   etat.changer(cleEtatApercu, "normal");
   confirmer(
-    entree.sansCle
-      ? `${entree.nom} added — no key needed.`
-      : `${entree.nom} added — key tested: ${entree.testOk}.`
+    forme.sansCle ? `${forme.nom} added — no key needed.` : `${forme.nom} added — key tested: ${entree.testOk}.`
   );
 }
 
 /** Le parcours, de son premier pas à son dernier : son pas en cours, son fournisseur, et sa
  *  clé (dans le champ seulement). */
-function ParcoursProviders({ etat, confirmer }: { etat: EtatPartage; confirmer: (message: string) => void }) {
+/** Ce que montre le parcours à son pas : la ligne choisie (ou « Other », apportée par son
+ *  adresse), si elle est sans clé, et le nom que le pas 3 affiche. */
+function parcoursVu(nom: string | null, adresse: string) {
+  const autre = nom === AUTRE;
+  const entree = nom === null ? undefined : autre ? AUTRE_ENTREE : CATALOGUE.find((c) => c.nom === nom);
+  const sansCle = sansCleDe(entree) || (autre && estServeurLocal(adresse.trim()));
+  return { entree, autre, sansCle, titre: autre ? adresse.trim() : (entree?.nom ?? "") };
+}
+
+function ParcoursProviders({
+  etat,
+  porteVers,
+  confirmer,
+}: {
+  etat: EtatPartage;
+  porteVers: PorteVers;
+  confirmer: (message: string) => void;
+}) {
   const [pas, setPas] = useState(1);
   const [nom, setNom] = useState<string | null>(null);
   const [cle, setCle] = useState("");
+  const [adresse, setAdresse] = useState("");
   const geste = useGeste();
-  const entree = CATALOGUE.find((c) => c.nom === nom);
+  const { entree, autre, sansCle, titre } = parcoursVu(nom, adresse);
 
   function finir() {
-    if (entree) ajouterDuParcours(etat, entree, cle, confirmer);
+    if (entree) ajouterDuParcours(etat, entree, cle, confirmer, adresse);
   }
 
   return (
     <div className="max-w-[760px]">
-      <PasParcours pas={pas} sansCle={sansCleDe(entree)} />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <PasParcours pas={pas} sansCle={sansCle} />
+        <Button variant="ghost" size="sm" onClick={() => porteVers("providers:upload").porte()}>
+          <Upload aria-hidden="true" className="size-3.5" />
+          Upload
+        </Button>
+      </div>
       {pas === 1 && (
         <ChoixParcours
           surChoix={(valeur) => {
@@ -666,14 +827,20 @@ function ParcoursProviders({ etat, confirmer }: { etat: EtatPartage; confirmer: 
       {pas === 2 && entree && (
         <CleParcours
           entree={entree}
+          autre={autre}
           cle={cle}
+          adresse={adresse}
+          sansCle={sansCle}
           enCours={geste.enCours}
           surCle={setCle}
+          surAdresse={setAdresse}
           surRetour={() => setPas(1)}
-          surSuite={() => (entree.sansCle ? setPas(3) : geste.lancer(() => setPas(3)))}
+          surSuite={() => (sansCle ? setPas(3) : geste.lancer(() => setPas(3)))}
         />
       )}
-      {pas === 3 && entree && <TestParcours entree={entree} surTerminer={finir} />}
+      {pas === 3 && entree && (
+        <TestParcours entree={entree} titre={titre} sansCle={sansCle} surTerminer={finir} />
+      )}
     </div>
   );
 }
@@ -706,7 +873,7 @@ function LigneCle({
   cle,
   enCours,
   verbe,
-  desactive,
+  inerte,
   surTest,
   surRetrait,
 }: {
@@ -714,24 +881,26 @@ function LigneCle({
   enCours: boolean;
   /** « Tester » pour un fournisseur, « Vérifier » pour un service ; rien pour une clé du moteur. */
   verbe: string | null;
-  /** Le moteur ne répond pas : le test attend. */
-  desactive?: boolean;
+  /** Le moteur ne répond pas : le test et le retrait attendent. */
+  inerte: boolean;
   surTest: () => void;
   surRetrait?: () => void;
 }) {
+  // En étroit, l'état passe dessous AVEC ses gestes (la ligne s'enroule) : rien ne sort de l'écran.
   return (
-    <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+    <li className={`${CORPS_LIGNE} ${FILET_LIGNE} flex-wrap`}>
       <code className="w-[150px] flex-none truncate font-mono text-[12.5px] text-muted-foreground">
         {cle.masquee}
       </code>
       <span className="w-[150px] flex-none truncate">{cle.etiquette}</span>
-      <span className={`min-w-0 flex-1 truncate text-[12.5px] ${COULEUR_CLE[cle.etat]}`}>{cle.mots}</span>
-      {verbe && <BoutonTest verbe={verbe} enCours={enCours} desactive={desactive} surTest={surTest} />}
+      <span className={`min-w-[120px] flex-1 truncate text-[12.5px] ${COULEUR_CLE[cle.etat]}`}>{cle.mots}</span>
+      {verbe && <BoutonTest verbe={verbe} enCours={enCours} desactive={inerte} surTest={surTest} />}
       {surRetrait && (
         <Button
           variant="ghost"
           size="sm"
           aria-label={`Remove key "${cle.etiquette}"`}
+          disabled={inerte}
           onClick={surRetrait}
         >
           <X />
@@ -744,22 +913,48 @@ function LigneCle({
 /** La ligne d'ajout, toujours visible : le geste ne paraît qu'avec une clé saisie, et
  *  reste sans effet en dessous de huit caractères (le refus du service). La clé saisie
  *  ne vit que dans ce champ : il ne garde que la vue masquée. */
+/** L'étiquette d'une nouvelle clé : son champ — « Replace » (une clé du moteur) n'y touche pas. */
+function EtiquetteNouvelleCle({
+  remplace,
+  etiquette,
+  surEtiquette,
+}: {
+  remplace: boolean;
+  etiquette: string;
+  surEtiquette: (valeur: string) => void;
+}) {
+  if (remplace) return <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground">New key</span>;
+  return (
+    <Input
+      aria-label="Key label"
+      placeholder="Label (e.g. Personal)"
+      value={etiquette}
+      onChange={(e) => surEtiquette(e.target.value)}
+      className="h-8 w-[150px] flex-none"
+    />
+  );
+}
+
 function LigneAjoutCle({
   libelle,
   remplace = false,
+  inerte,
   surAjout,
 }: {
   libelle: string;
   /** Une clé du moteur : la ligne demande la nouvelle clé, son étiquette ne change pas. */
   remplace?: boolean;
+  /** Le moteur ne répond pas : l'ajout attend. */
+  inerte: boolean;
   surAjout: (etiquette: string, masquee: string) => void;
 }) {
   const [etiquette, setEtiquette] = useState("");
   const [secret, setSecret] = useState("");
   const valide = secret.trim().length >= 8;
+  const prete = valide && !inerte;
 
   function ajouter() {
-    if (!valide) return;
+    if (!prete) return;
     surAjout(etiquette.trim() || "Key", masquer(secret.trim()));
     setEtiquette("");
     setSecret("");
@@ -767,18 +962,8 @@ function LigneAjoutCle({
 
   return (
     <>
-      <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-        {remplace ? (
-          <span className="w-[150px] flex-none text-[12.5px] text-muted-foreground">New key</span>
-        ) : (
-          <Input
-            aria-label="Key label"
-            placeholder="Label (e.g. Personal)"
-            value={etiquette}
-            onChange={(e) => setEtiquette(e.target.value)}
-            className="h-8 w-[150px] flex-none"
-          />
-        )}
+      <li className={`${CORPS_LIGNE} ${FILET_LIGNE} flex-wrap`}>
+        <EtiquetteNouvelleCle remplace={remplace} etiquette={etiquette} surEtiquette={setEtiquette} />
         <Input
           type="password"
           autoComplete="new-password"
@@ -790,10 +975,10 @@ function LigneAjoutCle({
           onKeyDown={(e) => {
             if (e.key === "Enter") ajouter();
           }}
-          className="h-8 min-w-0 flex-1 font-mono text-[12.5px]"
+          className="h-8 min-w-[140px] flex-1 font-mono text-[12.5px]"
         />
         {secret.trim() !== "" && (
-          <Button variant="primary" size="sm" disabled={!valide} onClick={ajouter}>
+          <Button variant="primary" size="sm" disabled={!prete} onClick={ajouter}>
             {libelle}
           </Button>
         )}
@@ -820,6 +1005,7 @@ function BlocCles({
   remplace?: boolean;
 } & OutilsFiche) {
   const cles = clesDe(objet, etat);
+  const inerte = testsInactifs(etat);
   const [enCours, setEnCours] = useState<string | null>(null);
   const [aRetirer, setARetirer] = useState<string | null>(null);
 
@@ -876,13 +1062,13 @@ function BlocCles({
             cle={cle}
             enCours={enCours === cle.id}
             verbe={verbe}
-            desactive={testsInactifs(etat)}
+            inerte={inerte}
             surTest={() => tester(cle)}
             surRetrait={verbe ? () => setARetirer(cle.id) : undefined}
           />
         )
       )}
-      <LigneAjoutCle libelle={remplace ? "Replace" : "Add"} remplace={remplace} surAjout={ajouter} />
+      <LigneAjoutCle libelle={remplace ? "Replace" : "Add"} remplace={remplace} inerte={inerte} surAjout={ajouter} />
     </ul>
   );
 }
@@ -892,12 +1078,52 @@ function BlocCles({
 /** L'adresse, sur place : le champ montre l'adresse en cours ; « Enregistrer » et
  *  « Annuler » paraissent avec une modification, le retour à l'adresse par défaut
  *  avec une adresse enregistrée. */
+/** Les gestes de l'adresse : « Cancel » et « Save » pendant la saisie, « Restore default
+ *  address » au repos quand une adresse personnelle est enregistrée. */
+function GestesAdresse({
+  modifie,
+  enregistree,
+  refusee,
+  inerte,
+  surAnnulation,
+  surEnregistrement,
+  surParDefaut,
+}: {
+  modifie: boolean;
+  enregistree: string;
+  refusee: boolean;
+  inerte: boolean;
+  surAnnulation: () => void;
+  surEnregistrement: () => void;
+  surParDefaut: () => void;
+}) {
+  if (modifie) {
+    return (
+      <>
+        <Button variant="outline" size="sm" onClick={surAnnulation}>
+          Cancel
+        </Button>
+        <Button variant="primary" size="sm" disabled={refusee || inerte} onClick={surEnregistrement}>
+          Save
+        </Button>
+      </>
+    );
+  }
+  if (enregistree === "") return null;
+  return (
+    <Button variant="outline" size="sm" disabled={inerte} onClick={surParDefaut}>
+      Restore default address
+    </Button>
+  );
+}
+
 function AdresseFournisseur({ objet, etat, confirmer }: { objet: FournisseurDonnees } & OutilsFiche) {
   const enregistree = lueChaine(etat, K.adresse(objet.id), "");
   const enCours = enregistree || objet.adresseDefaut;
   const brouillon = lueJson<string>(etat, K.adresseBrouillon(objet.id)) ?? enCours;
   const modifie = brouillon !== enCours;
-  const refusee = brouillon.trim() !== "" && !ADRESSE_HTTP.test(brouillon.trim());
+  const inerte = testsInactifs(etat);
+  const refusee = brouillon.trim() !== "" && !adresseValide(brouillon.trim());
 
   /** L'adresse enregistrée : vide = celle du catalogue. */
   function enregistrer() {
@@ -924,30 +1150,19 @@ function AdresseFournisseur({ objet, etat, confirmer }: { objet: FournisseurDonn
           placeholder={objet.adresseDefaut || "https://…"}
           onChange={(e) => ecrireJson(etat, K.adresseBrouillon(objet.id), e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && modifie && !refusee) enregistrer();
+            if (e.key === "Enter" && modifie && !refusee && !inerte) enregistrer();
           }}
           className="h-9 w-[400px] max-w-full font-mono text-[12.5px]"
         />
-        {modifie ? (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => ecrireJson(etat, K.adresseBrouillon(objet.id), enCours)}
-            >
-              Cancel
-            </Button>
-            <Button variant="primary" size="sm" disabled={refusee} onClick={enregistrer}>
-              Save
-            </Button>
-          </>
-        ) : (
-          enregistree !== "" && (
-            <Button variant="outline" size="sm" onClick={parDefaut}>
-              Restore default address
-            </Button>
-          )
-        )}
+        <GestesAdresse
+          modifie={modifie}
+          enregistree={enregistree}
+          refusee={refusee}
+          inerte={inerte}
+          surAnnulation={() => ecrireJson(etat, K.adresseBrouillon(objet.id), enCours)}
+          surEnregistrement={enregistrer}
+          surParDefaut={parDefaut}
+        />
       </div>
       {refusee && (
         <p className="mt-1.5 text-[12.5px] text-muted-foreground">
@@ -1000,11 +1215,14 @@ function Modeles({
 function Retrait({
   nom,
   suite,
+  inerte,
   surConfirmation,
 }: {
   nom: string;
   /** Ce qui part avec lui : « et ses 3 clés ». */
   suite: string;
+  /** Le moteur ne répond pas : le retrait attend. */
+  inerte: boolean;
   surConfirmation: () => void;
 }) {
   const [demande, setDemande] = useState(false);
@@ -1018,7 +1236,7 @@ function Retrait({
           surConfirmation={surConfirmation}
         />
       ) : (
-        <Button variant="outline" onClick={() => setDemande(true)}>
+        <Button variant="outline" disabled={inerte} onClick={() => setDemande(true)}>
           Remove {nom}…
         </Button>
       )}
@@ -1042,6 +1260,7 @@ const avecSesCles = (n: number) => (n > 0 ? ` — its ${pluriel(n, "key")} were 
  *  ses modèles — et son retrait. Une clé du moteur se remplace, elle ne se retire pas. */
 function FicheFournisseur({ objet, etat, confirmer, fermer }: { objet: FournisseurDonnees } & OutilsFiche & { fermer: () => void }) {
   const cles = objet.sansCle ? [] : clesDe(objet, etat);
+  const inerte = testsInactifs(etat);
   const servies = cles.some((cle) => cle.etat === "ok");
   const refusee = !servies && cles.some((cle) => cle.etat === "erreur" || cle.etat === "epuisee");
 
@@ -1058,6 +1277,7 @@ function FicheFournisseur({ objet, etat, confirmer, fermer }: { objet: Fournisse
           <ToggleGroup
             type="single"
             size="sm"
+            disabled={inerte}
             value={lueChaine(etat, K.strategie(objet.id), objet.strategie)}
             onValueChange={(valeur) => valeur && etat.changer(K.strategie(objet.id), valeur)}
             aria-label="Key usage order"
@@ -1079,6 +1299,7 @@ function FicheFournisseur({ objet, etat, confirmer, fermer }: { objet: Fournisse
         <Retrait
           nom={objet.nom}
           suite={cles.length > 0 ? ` and its ${pluriel(cles.length, "key")}` : ""}
+          inerte={inerte}
           surConfirmation={() => retirer(objet, avecSesCles(cles.length), etat, fermer, confirmer)}
         />
       )}
@@ -1089,6 +1310,7 @@ function FicheFournisseur({ objet, etat, confirmer, fermer }: { objet: Fournisse
 /** La fiche d'un service : ce qu'il sert, sa clé — « Vérifier » — et son retrait. */
 function FicheService({ objet, etat, confirmer, fermer }: { objet: ServiceDonnees } & OutilsFiche & { fermer: () => void }) {
   const cles = clesDe(objet, etat);
+  const inerte = testsInactifs(etat);
   return (
     <div>
       <Section libelle={libelleCles(cles.length)}>
@@ -1097,6 +1319,7 @@ function FicheService({ objet, etat, confirmer, fermer }: { objet: ServiceDonnee
       <Retrait
         nom={objet.nom}
         suite={cles.length > 0 ? ` and its ${pluriel(cles.length, "key")}` : ""}
+        inerte={inerte}
         surConfirmation={() => retirer(objet, avecSesCles(cles.length), etat, fermer, confirmer)}
       />
     </div>
@@ -1246,8 +1469,20 @@ function FicheChat({ objet, etat, confirmer }: { objet: ChatDonnees } & OutilsFi
 // ── Les modèles de cette machine, les comptes ────────────────────────────────────
 
 /** Un modèle du catalogue local : Télécharger, puis Utiliser — un seul en usage. */
+/** Un modèle du catalogue local, pas encore téléchargé : « Download » attend le moteur. */
+function LigneModeleATelecharger({ nom, bloque, surTelechargement }: { nom: string; bloque: boolean; surTelechargement: () => void }) {
+  return (
+    <Ligne nom={nom}>
+      <Button variant="outline" size="sm" disabled={bloque} onClick={surTelechargement}>
+        {bloque ? "Downloading…" : "Download"}
+      </Button>
+    </Ligne>
+  );
+}
+
 function LigneModele({ nom, etat, confirmer }: { nom: string } & OutilsFiche) {
   const geste = useGeste();
+  const inerte = testsInactifs(etat);
   if (lueChaine(etat, K.modeleUtilise, "") === nom) {
     return (
       <Ligne nom={nom}>
@@ -1257,21 +1492,16 @@ function LigneModele({ nom, etat, confirmer }: { nom: string } & OutilsFiche) {
   }
   if (!lueVrai(etat, K.modeleTelecharge(nom))) {
     return (
-      <Ligne nom={nom}>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={geste.enCours}
-          onClick={() =>
-            geste.lancer(() => {
-              etat.changer(K.modeleTelecharge(nom), true);
-              confirmer(`${nom} downloaded.`);
-            })
-          }
-        >
-          {geste.enCours ? "Downloading…" : "Download"}
-        </Button>
-      </Ligne>
+      <LigneModeleATelecharger
+        nom={nom}
+        bloque={geste.enCours || inerte}
+        surTelechargement={() =>
+          geste.lancer(() => {
+            etat.changer(K.modeleTelecharge(nom), true);
+            confirmer(`${nom} downloaded.`);
+          })
+        }
+      />
     );
   }
   return (
@@ -1280,6 +1510,7 @@ function LigneModele({ nom, etat, confirmer }: { nom: string } & OutilsFiche) {
       <Button
         variant="outline"
         size="sm"
+        disabled={inerte}
         onClick={() => {
           etat.changer(K.modeleUtilise, nom);
           confirmer(`${nom} used by new conversations.`);
@@ -1291,14 +1522,13 @@ function LigneModele({ nom, etat, confirmer }: { nom: string } & OutilsFiche) {
   );
 }
 
-/** « Modèles sur cette machine » : le moteur local de Hermes, ses modèles, et les
- *  serveurs locaux — qui sont des fournisseurs sans clé, chacun sur sa fiche. */
-function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { porteVers: PorteVers }) {
+/** « Models on this machine » : le moteur local de Hermes et ses modèles. Les serveurs
+ *  locaux (Ollama, LM Studio) sont des fournisseurs sans clé — chacun sa carte dans la
+ *  grille, ajouté par « Upload » comme tout fournisseur (§58). */
+function FicheModelesLocaux({ etat, confirmer }: OutilsFiche) {
   const geste = useGeste();
+  const inerte = testsInactifs(etat);
   const moteur = lueChaine(etat, K.moteurLocal, "absent");
-  const [adresse, setAdresse] = useState("");
-  const serveurs = objetsProviders(etat).filter((objet) => objet.donnees.sorte === "fournisseur" && objet.donnees.famille === "local");
-  const nomServeur = adresse.trim();
 
   return (
     <div>
@@ -1310,7 +1540,7 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
             <Button
               variant="primary"
               size="sm"
-              disabled={geste.enCours}
+              disabled={geste.enCours || inerte}
               onClick={() =>
                 geste.lancer(() => {
                   etat.changer(K.moteurLocal, "installe");
@@ -1336,65 +1566,6 @@ function FicheModelesLocaux({ etat, confirmer, porteVers }: OutilsFiche & { port
           </ul>
         </Section>
       )}
-
-      <Section libelle="Local servers">
-        <ul>
-          {serveurs.map((objet) => (
-            <li key={objet.donnees.id} className={FILET_LIGNE}>
-              <button
-                type="button"
-                onClick={() => porteVers(`providers:fiche:${objet.donnees.id}`).porte()}
-                className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5`}
-              >
-                <span className="min-w-0 flex-1 truncate">{objet.donnees.nom}</span>
-                <span
-                  className={`min-w-0 max-w-[60%] shrink truncate text-[12.5px] ${objet.exception ? COULEUR_EXCEPTION[objet.exception] : "text-muted-foreground"}`}
-                >
-                  {objet.mots}
-                </span>
-                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-              </button>
-            </li>
-          ))}
-          <Ligne nom="Local server address">
-            <Input
-              value={adresse}
-              spellCheck={false}
-              aria-label="Local server address"
-              placeholder="http://localhost:1234/v1"
-              onChange={(e) => setAdresse(e.target.value)}
-              className="h-8 w-[340px] font-mono text-[12.5px]"
-            />
-            {nomServeur !== "" && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!ADRESSE_HTTP.test(nomServeur)}
-                onClick={() => {
-                  const id = idNeuf();
-                  ajouterObjet(etat, {
-                    id,
-                    nom: nomServeur,
-                    resume: "Local server — no key needed.",
-                    sorte: "fournisseur",
-                    famille: "local",
-                    cles: [],
-                    strategie: "fill_first",
-                    adresseDefaut: nomServeur,
-                    testOk: "",
-                    modeles: [],
-                    sansCle: true,
-                  });
-                  setAdresse("");
-                  confirmer(`${nomServeur} added to local servers.`);
-                }}
-              >
-                Add
-              </Button>
-            )}
-          </Ligne>
-        </ul>
-      </Section>
     </div>
   );
 }
@@ -1405,9 +1576,40 @@ const memeCompte = (a: Compte, b: Compte) => a.slug === b.slug && a.libelle === 
 
 /** Une ligne de compte connecté : son libellé, son état, « Reconnecter » et « Retirer » —
  *  le retrait se demande sur la ligne, jamais dans une boîte. */
+/** Les gestes d'un compte : « Remove » toujours, « Reconnect » sauf en attente — la fiche la
+ *  relance par la fenêtre d'autorisation. Un geste, une place. */
+function GestesCompte({
+  compte,
+  enCours,
+  inerte,
+  surReconnexion,
+  surRetrait,
+}: {
+  compte: Compte;
+  enCours: boolean;
+  inerte: boolean;
+  surReconnexion: () => void;
+  surRetrait: () => void;
+}) {
+  const bloque = enCours || inerte;
+  return (
+    <>
+      {compte.etat !== "en-attente" && (
+        <Button variant="outline" size="sm" disabled={bloque} onClick={surReconnexion}>
+          Reconnect
+        </Button>
+      )}
+      <Button variant="outline" size="sm" disabled={bloque} onClick={surRetrait}>
+        Remove
+      </Button>
+    </>
+  );
+}
+
 function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFiche) {
   const [demande, setDemande] = useState(false);
   const geste = useGeste();
+  const inerte = testsInactifs(etat);
   const vue = MOTS_ETAT[compte.etat];
 
   function retirer() {
@@ -1442,27 +1644,70 @@ function LigneCompte({ compte, etat, confirmer }: { compte: Compte } & OutilsFic
     );
   }
   return (
-    <Ligne nom={compte.libelle}>
+    <Ligne nom={compte.libelle} enroule>
       <span
         className={`shrink-0 text-[12.5px] ${vue.exception ? COULEUR_EXCEPTION[vue.exception] : "text-muted-foreground"}`}
       >
         {vue.mots}
       </span>
-      <Button variant="outline" size="sm" disabled={geste.enCours} onClick={reconnecter}>
-        Reconnect
-      </Button>
-      <Button variant="outline" size="sm" disabled={geste.enCours} onClick={() => setDemande(true)}>
-        Remove
-      </Button>
+      <GestesCompte
+        compte={compte}
+        enCours={geste.enCours}
+        inerte={inerte}
+        surReconnexion={reconnecter}
+        surRetrait={() => setDemande(true)}
+      />
     </Ligne>
   );
 }
 
 /** La fiche d'un service du catalogue « Comptes » : ce qu'il fait (au-dessus), sa
- *  catégorie, son état, ses comptes, et « Connecter » — la validation se fait dans la
- *  fenêtre du service, jamais ici. */
+ *  catégorie, son état, ses comptes — et « Connect » tant qu'il n'a aucun compte. La
+ *  validation se fait dans la fenêtre du service, jamais ici : un compte en attente y
+ *  retourne par « Open the authorization window » (§58). */
+/** La section « Connection » : tant que le service n'a aucun compte, « Connect » ; quand un
+ *  compte attend, la fenêtre d'autorisation qui le fait approuver. Au repos (compte actif ou
+ *  à reconnecter), elle ne se montre pas : le geste vit sur la ligne du compte (§58). */
+function SectionConnexion({
+  sansCompte,
+  attente,
+  enCours,
+  inerte,
+  surConnexion,
+  surFenetre,
+}: {
+  sansCompte: boolean;
+  attente: boolean;
+  enCours: boolean;
+  inerte: boolean;
+  surConnexion: () => void;
+  surFenetre: () => void;
+}) {
+  if (!sansCompte && !attente) return null;
+  return (
+    <Section libelle="Connection">
+      {sansCompte ? (
+        <>
+          <p className="text-sm text-muted-foreground">This service isn't connected.</p>
+          <Button variant="primary" size="sm" className="mt-3" disabled={enCours || inerte} onClick={surConnexion}>
+            {enCours ? "Opening…" : "Connect"}
+          </Button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-hermes-strong">Approve the access in the service's window.</p>
+          <Button variant="outline" size="sm" className="mt-3" disabled={inerte} onClick={surFenetre}>
+            Open the authorization window
+          </Button>
+        </>
+      )}
+    </Section>
+  );
+}
+
 function FicheConnecteur({ objet, etat, confirmer }: { objet: ConnecteurDonnees } & OutilsFiche) {
   const geste = useGeste();
+  const inerte = testsInactifs(etat);
   const siens = comptesDe(etat).filter((compte) => compte.slug === objet.slug);
   const vue = etatDe(objet, etat);
   const attente = siens.some((compte) => compte.etat === "en-attente");
@@ -1489,7 +1734,7 @@ function FicheConnecteur({ objet, etat, confirmer }: { objet: ConnecteurDonnees 
         </ul>
       </Section>
       {siens.length > 0 && (
-        <Section libelle={siens.length > 1 ? `Connected accounts (${siens.length})` : "Connected account"}>
+        <Section libelle={siens.length > 1 ? `Accounts (${siens.length})` : "Account"}>
           <ul>
             {siens.map((compte) => (
               <LigneCompte key={compte.libelle} compte={compte} etat={etat} confirmer={confirmer} />
@@ -1497,30 +1742,14 @@ function FicheConnecteur({ objet, etat, confirmer }: { objet: ConnecteurDonnees 
           </ul>
         </Section>
       )}
-      <Section libelle="Connection">
-        {siens.length === 0 ? (
-          <>
-            <p className="text-sm text-muted-foreground">This service isn't connected.</p>
-            <Button variant="primary" size="sm" className="mt-3" disabled={geste.enCours} onClick={connecter}>
-              {geste.enCours ? "Opening…" : "Connect"}
-            </Button>
-          </>
-        ) : attente ? (
-          <>
-            <p className="text-sm text-hermes-strong">Waiting for authorization</p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              onClick={() => confirmer(`Authorization window for ${objet.nom} opened.`)}
-            >
-              Open the authorization window
-            </Button>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">Connected.</p>
-        )}
-      </Section>
+      <SectionConnexion
+        sansCompte={siens.length === 0}
+        attente={attente}
+        enCours={geste.enCours}
+        inerte={inerte}
+        surConnexion={connecter}
+        surFenetre={() => confirmer(`Authorization window for ${objet.nom} opened.`)}
+      />
     </>
   );
 }
@@ -1531,8 +1760,7 @@ export function ficheProviders(
   id: string,
   etat: EtatPartage,
   confirmer: (message: string) => void,
-  fermer: () => void,
-  porteVers: PorteVers
+  fermer: () => void
 ): { titre: string; corps: ReactNode } | null {
   const objet = objetsProviders(etat).find((o) => o.donnees.id === id)?.donnees;
   if (!objet) return null;
@@ -1541,7 +1769,7 @@ export function ficheProviders(
     corps: (
       <div className="max-w-[760px]">
         {objet.resume && <p className="text-sm leading-relaxed text-muted-foreground">{objet.resume}</p>}
-        <FicheObjet objet={objet} etat={etat} confirmer={confirmer} fermer={fermer} porteVers={porteVers} />
+        <FicheObjet objet={objet} etat={etat} confirmer={confirmer} fermer={fermer} />
       </div>
     ),
   };
@@ -1552,8 +1780,7 @@ function FicheObjet({
   etat,
   confirmer,
   fermer,
-  porteVers,
-}: { objet: ObjetDonnees } & OutilsFiche & { fermer: () => void; porteVers: PorteVers }) {
+}: { objet: ObjetDonnees } & OutilsFiche & { fermer: () => void }) {
   switch (objet.sorte) {
     case "fournisseur":
       return <FicheFournisseur objet={objet} etat={etat} confirmer={confirmer} fermer={fermer} />;
@@ -1568,7 +1795,7 @@ function FicheObjet({
     case "connecteur":
       return <FicheConnecteur objet={objet} etat={etat} confirmer={confirmer} />;
     default:
-      return <FicheModelesLocaux etat={etat} confirmer={confirmer} porteVers={porteVers} />;
+      return <FicheModelesLocaux etat={etat} confirmer={confirmer} />;
   }
 }
 
@@ -1588,15 +1815,26 @@ function PiedAjout({ bloque, surAjout }: { bloque: boolean; surAjout: () => void
 }
 
 /** Ce qu'il faut savoir avant d'ajouter : un doublon, une adresse sans https. */
+/** Le nom est-il déjà celui d'un fournisseur ou d'un service de la liste ? Les 61 services du
+ *  catalogue « Comptes » ne comptent pas : un fournisseur peut porter le même nom qu'un service
+ *  en ligne. Pendant le parcours de premier démarrage, l'échantillon reste derrière l'état
+ *  « vide » : seuls les objets ajoutés comptent. */
+function dejaListe(etat: EtatPartage, nom: string): boolean {
+  const ajoutes = lueListe(etat, K.ajouts);
+  const parcours = estParcours(etatEcran(etat));
+  return objetsProviders(etat).some(
+    (o) =>
+      !estConnecteur(o) &&
+      (!parcours || ajoutes.includes(o.donnees.id)) &&
+      o.donnees.nom.toLowerCase() === nom.toLowerCase()
+  );
+}
+
 function avisAjout(etat: EtatPartage, nom: string, adresse: string | null) {
-  // Les 61 services du catalogue « Comptes » ne comptent pas : un fournisseur peut
-  // porter le même nom qu'un service en ligne.
-  const dejaLa =
-    nom !== "" &&
-    objetsProviders(etat).some(
-      (o) => !estConnecteur(o) && o.donnees.nom.toLowerCase() === nom.toLowerCase()
-    );
-  return { dejaLa, adresseValide: adresse === null || ADRESSE_HTTP.test(adresse.trim()) };
+  return {
+    dejaLa: nom !== "" && dejaListe(etat, nom),
+    adresseValide: adresse === null || adresseValide(adresse.trim()),
+  };
 }
 
 /** Le choix par défaut de « Upload » : le premier fournisseur du catalogue qui n'est pas
@@ -1673,7 +1911,24 @@ function ChoixFournisseur({ valeur, surChoix }: { valeur: string; surChoix: (val
 }
 
 /** Le geste : la fiche du fournisseur naît, son adresse est la sienne — personnelle
- *  seulement si elle diffère de celle du catalogue — et s'ouvre. */
+ *  seulement si elle diffère de celle du catalogue — et s'ouvre. Une adresse de cette
+ *  machine fait un serveur local : sans clé, ses modèles lus dès l'ajout (§58). */
+/** La forme d'un fournisseur ajouté par « Upload » : celle du catalogue, ou — apporté par son
+ *  adresse — la sienne. Une adresse de cette machine fait un serveur local : sans clé, ses
+ *  modèles lus dès l'ajout (§58). */
+function formeAjoutee(entree: EntreeCatalogue | undefined, adresse: string) {
+  const serveurLocal = entree?.sansCle === true || (!entree && estServeurLocal(adresse.trim()));
+  return {
+    nom: entree?.nom ?? adresse.trim(),
+    serveurLocal,
+    resume: entree?.accroche ?? (serveurLocal ? "Local server — no key needed." : "Provider added by its address."),
+    adresseDefaut: entree?.adresse ?? adresse.trim(),
+    testOk: entree?.testOk ?? TEST_ADRESSE,
+    modeles: entree?.modeles ?? (serveurLocal ? MODELES_SERVEUR_LOCAL : MODELES_ADRESSE),
+    sansCle: serveurLocal || undefined,
+  };
+}
+
 function ajouterFournisseur(
   etat: EtatPartage,
   ouvrir: (id: string) => void,
@@ -1682,25 +1937,25 @@ function ajouterFournisseur(
   adresse: string
 ) {
   const id = idNeuf();
-  const nom = entree?.nom ?? adresse.trim();
+  const forme = formeAjoutee(entree, adresse);
+  retirerHomonyme(etat, forme.nom);
   ajouterObjet(etat, {
     id,
-    nom,
-    resume: entree?.accroche ?? "Provider added by its address.",
+    nom: forme.nom,
+    resume: forme.resume,
     sorte: "fournisseur",
-    famille: entree?.sansCle ? "local" : "fournisseur",
+    famille: forme.serveurLocal ? "local" : "fournisseur",
     cles: [],
     strategie: "fill_first",
-    adresseDefaut: entree?.adresse ?? adresse.trim(),
-    testOk: entree?.testOk ?? "Key accepted",
-    modeles: entree?.modeles ?? MODELES_ADRESSE,
-    sansCle: entree?.sansCle,
+    adresseDefaut: forme.adresseDefaut,
+    testOk: forme.testOk,
+    modeles: forme.modeles,
+    sansCle: forme.sansCle,
   });
   if (entree && adresse.trim() !== entree.adresse) etat.changer(K.adresse(id), adresse.trim());
+  sortirDuParcours(etat);
   ouvrir(`providers:fiche:${id}`);
-  confirmer(
-    entree?.sansCle ? `${nom} added — no key needed.` : `${nom} added — now add your key.`
-  );
+  confirmer(forme.serveurLocal ? `${forme.nom} added — no key needed.` : `${forme.nom} added — now add your key.`);
 }
 
 /** « Ajouter un fournisseur » : un fournisseur connu du catalogue, ou une adresse —
@@ -1721,6 +1976,7 @@ function AjoutFournisseur({
   const autre = !entree;
   const nom = entree?.nom ?? adresse.trim();
   const { dejaLa, adresseValide } = avisAjout(etat, nom, adresse);
+  const bloque = dejaLa || !adresseValide || testsInactifs(etat);
 
   function choisir(valeur: string) {
     setChoix(valeur);
@@ -1746,13 +2002,13 @@ function AjoutFournisseur({
           }
           surChangement={setAdresse}
           surValidation={() => {
-            if (!dejaLa && adresseValide) ajouterFournisseur(etat, ouvrir, confirmer, entree, adresse);
+            if (!bloque) ajouterFournisseur(etat, ouvrir, confirmer, entree, adresse);
           }}
         />
         {dejaLa && <Refus texte={`${nom} is already in the list.`} />}
       </ul>
       <PiedAjout
-        bloque={dejaLa || !adresseValide}
+        bloque={bloque}
         surAjout={() => ajouterFournisseur(etat, ouvrir, confirmer, entree, adresse)}
       />
     </>
@@ -1773,10 +2029,13 @@ function AjoutService({
   const [saisie, setSaisie] = useState("");
   const nom = saisie.trim();
   const dejaLa = avisAjout(etat, nom, null).dejaLa;
+  const bloque = nom === "" || dejaLa || testsInactifs(etat);
 
   function ajouter() {
     const id = idNeuf();
+    retirerHomonyme(etat, nom);
     ajouterObjet(etat, { id, nom, resume: "", sorte: "service", famille: "service", cles: [], testOk: "Key active" });
+    sortirDuParcours(etat);
     ouvrir(`providers:fiche:${id}`);
     confirmer(`${nom} added — add its key.`);
   }
@@ -1791,12 +2050,12 @@ function AjoutService({
           refuse={null}
           surChangement={setSaisie}
           surValidation={() => {
-            if (nom !== "" && !dejaLa) ajouter();
+            if (!bloque) ajouter();
           }}
         />
         {dejaLa && <Refus texte={`${nom} is already in the list.`} />}
       </ul>
-      <PiedAjout bloque={nom === "" || dejaLa} surAjout={ajouter} />
+      <PiedAjout bloque={bloque} surAjout={ajouter} />
     </>
   );
 }
