@@ -527,7 +527,7 @@ function EnTeteSkills({
         </div>
         {ecran !== "chargement" && (
           <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {affiches} shown · {TOTAL - partis(etat)} installed
+            {affiches} shown · {TOTAL + ajoutes(etat).length - partis(etat)} installed
           </span>
         )}
         {porteUpload}

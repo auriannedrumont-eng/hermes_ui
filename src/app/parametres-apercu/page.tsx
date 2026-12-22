@@ -677,10 +677,23 @@ function libelleRetour(pile: PileEcrans, origine: Origine | null, titreEntree: s
 /** Un réglage qui attend le dit en bas du volet ; la valeur se retient à sa clé. Dans un écran,
  *  un réglage changé allume son « Save » (§55) — un champ de formulaire n'est pas un réglage. */
 function surChangement(outils: OutilsLigne, ligne: LigneEcran, valeur: Valeur) {
-  if (ligne.attend) outils.marquer(ligne.attend, outils.cle);
+  const attente = attenteDe(outils, ligne);
+  if (attente) outils.marquer(attente, outils.cle);
   outils.etat.changer(outils.cle, valeur);
-  if (outils.ecran && estReglee(ligne)) outils.salir(outils.ecran);
+  salirSiRegle(outils, ligne);
 }
+
+/** L'écran a un « Save » qui n'allume qu'à l'écart : ses réglages n'attendent pas seuls,
+ *  c'est lui qui les applique — et l'attente dit un réglage, l'écran. */
+const aUnSave = (ecran: string | undefined) =>
+  Boolean(ecran && (ECRANS_PAR_ID[ecran]?.pied ?? []).some((bouton) => bouton.queSiEcart));
+/** Ce qu'un réglage attend, dit en bas du volet — sauf dans un écran à « Save ». */
+const attenteDe = (outils: OutilsLigne, ligne: LigneEcran) =>
+  ligne.attend && !aUnSave(outils.ecran) ? ligne.attend : undefined;
+/** Un réglage d'écran change : son « Save » ne s'allume qu'à l'écart (§55). */
+const salirSiRegle = (outils: OutilsLigne, ligne: LigneEcran) => {
+  if (outils.ecran && estReglee(ligne)) outils.salir(outils.ecran);
+};
 
 /** La commande d'une ligne : après le geste, la ligne dit `apres`, le volet dit `confirme` ;
  *  le geste peut poser la clé qu'une autre annonce lit (la mise à jour faite). */
@@ -1049,7 +1062,14 @@ function LignesGroupe({
   return (
     <>
       {lignes.map(({ ligne, indice }) => (
-        <LigneReglage key={indice} ligne={ligne} cle={cleDe(prefixe, indice)} ecran={ecran} {...outils} />
+        <LigneReglage
+          key={indice}
+          ligne={ligne}
+          cle={cleDe(prefixe, indice)}
+          ecran={ecran}
+          inerte={estInerte(lignes.map(({ ligne: l }) => l), ligne, prefixe, outils.etat, indice)}
+          {...outils}
+        />
       ))}
     </>
   );
@@ -1377,7 +1397,7 @@ type PropsEntree = { entree: EntreeDonnees; pli: string; surPli: (valeur: string
 /** Une ligne est inerte quand l'interrupteur qu'elle nomme (`selon`) est éteint :
  *  celui du même groupe, dont l'état vit à sa propre clé. */
 function estInerte(
-  lignes: GroupeDonnee["lignes"],
+  lignes: LigneEcran[],
   ligne: LigneEcran,
   prefixe: string,
   etat: EtatReglages,
