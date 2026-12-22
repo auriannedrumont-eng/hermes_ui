@@ -42,6 +42,11 @@ type BaseLigne = {
    *  sur la ligne. Un skill sans catégorie porte « Sans catégorie » — l'option du
    *  filtre qui les retrouve. */
   categorie?: string;
+  /** Les mots d'une autre maison qui désignent le même réglage (le registre réel dit « Debate rounds ») :
+   *  la loupe les cherche, jamais l'écran ne les montre. */
+  alias?: string[];
+  /** Un mot sous la ligne, pour ce qu'elle ne dit pas (« {tours} » d'une consigne). */
+  note?: string;
   /** La valeur d'origine du réglage (DESIGN-EPURE §40) : absente, la valeur de l'exemple EST
    *  l'origine ; présente, l'exemple s'en écarte — un point gris dans la marge de la ligne, et
    *  la ligne du bas dit l'écart. « Rétablir » rend l'origine. */
@@ -52,8 +57,9 @@ export type LigneDonnee =
   /** Un nom et une valeur grise, quatre mots au plus. */
   | (BaseLigne & { kind: "valeur"; valeur: ValeurDerivee })
   | (BaseLigne & { kind: "interrupteur"; valeur: boolean })
-  /** Un menu qui montre la valeur en cours. */
-  | (BaseLigne & { kind: "choix"; valeur: string; options: string[]; placement?: string })
+  /** Un menu qui montre la valeur en cours ; les options se déduisent de l'état quand une autre ligne
+   *  en retire (les deux voix de Compare ne prennent jamais le même modèle). */
+  | (BaseLigne & { kind: "choix"; valeur: string; options: string[] | ((etat: EtatLecture) => string[]); placement?: string })
   /** Deux ou trois choix qu'on bascule souvent. */
   | (BaseLigne & { kind: "segmente"; valeur: string; options: string[] })
   /** Valeur bornée, pas à pas : − la valeur +. L'unité vit dans le nom. */
@@ -106,7 +112,8 @@ export type LigneAjout = BaseLigne & {
 /** Une ligne d'écran : les mêmes lignes que dans un pli, plus l'ajout d'une liste simple. */
 export type LigneEcran = LigneDonnee | LigneAjout;
 
-export type GroupeDonnee = { libelle?: string; lignes: LigneDonnee[] };
+/** Un groupe de lignes d'un pli ; `note` se lit sous ses lignes (la règle du Conseil, qui n'est pas un réglage). */
+export type GroupeDonnee = { libelle?: string; lignes: LigneDonnee[]; note?: string };
 
 /** Un groupe d'écran ; `sousGroupes` range ses lignes par projet (skills créés
  *  pour un projet, DESIGN-EPURE §16) ; `ferme` en fait un pli fermé au repos,
@@ -122,7 +129,8 @@ export type GroupeEcran = {
 export type PliDonnee = {
   id: string;
   titre: string;
-  valeur: string;
+  /** Ce que le pli fermé annonce : une valeur, ou ce que l'état en déduit (« 4 turns », « Web AI chat »). */
+  valeur: ValeurDerivee;
   /** Dans une entrée à plat, reste un pli fermé, en bas de l'entrée. */
   avance?: boolean;
   exception?: Exception;

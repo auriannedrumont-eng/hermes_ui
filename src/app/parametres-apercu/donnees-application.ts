@@ -4,7 +4,7 @@
 // (design/parametres-v7/ARBORESCENCE-PARAMETRES-v4.md) : aucun réglage perdu,
 // mais sur la ligne « nom + une chose à droite ». Un réglage n'a qu'une maison,
 // celle que lui donne l'arbre v4. Données fictives.
-import type { EntreeDonnees } from "./donnees-types";
+import type { EntreeDonnees, EtatLecture } from "./donnees-types";
 
 const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
 
@@ -236,6 +236,47 @@ export const CONVERSATIONS: EntreeDonnees = {
 // ── Modes ─────────────────────────────────────────────────────────────────
 // Un pli par mode — Chat, Plan, Code, Compare, Debate, Council, Auto : modèle
 // et consigne. Le mode de départ vit dans Conversations (arbre : Defaults).
+// Ce qu'un pli fermé annonce se déduit de l'état, jamais d'une valeur recopiée.
+const MODELE_PAR_DEFAUT = "Main model";
+const OPTIONS_MODELE: string[] = [MODELE_PAR_DEFAUT, ...MODELES, "Web AI chat"];
+const OPTIONS_VOIX: string[] = [MODELE_PAR_DEFAUT, ...MODELES];
+const cleModele = (mode: string) => `modes:${mode}:0:0`;
+const cleConsigne = (mode: string) => `modes:${mode}:0:1`;
+const CONSIGNES: Record<"chat" | "plan" | "code", string> = {
+  chat: "",
+  plan: "Propose a numbered plan before any action. Wait for my approval before changing anything.",
+  code: "Read the file before editing it. Run the tests after each change and show the result.",
+};
+/** L'annonce d'un mode simple : son modèle, et « Custom instructions » quand une consigne existe —
+ *  la même règle pour Chat, Plan et Code (« Main model · Custom instructions », « Web AI chat »). */
+const annonceModeSimple =
+  (mode: "chat" | "plan" | "code") =>
+  (etat: EtatLecture): string => {
+    const modele = (etat.lire(cleModele(mode)) as string | undefined) ?? MODELE_PAR_DEFAUT;
+    const consigne = (etat.lire(cleConsigne(mode)) as string | undefined) ?? CONSIGNES[mode];
+    return [modele, consigne.trim() ? "Custom instructions" : ""].filter(Boolean).join(" · ");
+  };
+const nombre = (etat: EtatLecture, cle: string, defaut: number) =>
+  (etat.lire(cle) as number | undefined) ?? defaut;
+const CLE_TOURS = "modes:debat:0:0";
+const CLE_MEMBRES = "modes:conseil:0:0";
+const CLE_DEBAT_PREALABLE = "modes:auto:0:0";
+const membresDuConseil = (etat: EtatLecture) => nombre(etat, CLE_MEMBRES, 3);
+/** Une voix de Compare ne prend pas le modèle de l'autre : deux modèles distincts sont requis pour comparer. */
+const optionsVoixCompare =
+  (cleAutre: string, defautAutre: string) =>
+  (etat: EtatLecture): string[] =>
+    MODELES.filter((m) => m !== ((etat.lire(cleAutre) as string | undefined) ?? defautAutre));
+/** Le Conseil a un membre par lettre, A à E ; sa ligne se montre quand le compte le nomme. */
+const MEMBRES_DU_CONSEIL = ["A", "B", "C", "D", "E"].map((lettre, indice) => ({
+  kind: "choix" as const,
+  nom: `Member ${lettre}`,
+  valeur: MODELE_PAR_DEFAUT,
+  options: OPTIONS_VOIX,
+  alias: ["Default voice models"],
+  si: (etat: EtatLecture) => indice < membresDuConseil(etat),
+}));
+
 export const MODES: EntreeDonnees = {
   id: "modes",
   titre: "Modes",
@@ -243,12 +284,12 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:chat",
       titre: "Chat",
-      valeur: "Main model",
+      valeur: annonceModeSimple("chat"),
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Mode model", valeur: "Main model", options: ["Main model", ...MODELES.slice(1), "Web AI chat"] },
-            { kind: "texte", nom: "Mode instructions", valeur: "", placement: "E.g.: reply in French, briefly", lignes: 3 },
+            { kind: "choix", nom: "Mode model", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_MODELE, alias: ["Default mode models"] },
+            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.chat, placement: "E.g.: reply in French, briefly", lignes: 3 },
           ],
         },
       ],
@@ -256,12 +297,12 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:plan",
       titre: "Plan",
-      valeur: "Custom instructions",
+      valeur: annonceModeSimple("plan"),
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Mode model", valeur: "Main model", options: ["Main model", MODELES[1], MODELES[0]] },
-            { kind: "texte", nom: "Mode instructions", valeur: "Propose a numbered plan before any action. Wait for my approval before changing anything.", lignes: 3 },
+            { kind: "choix", nom: "Mode model", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_MODELE, alias: ["Default mode models"] },
+            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.plan, lignes: 3 },
           ],
         },
       ],
@@ -269,12 +310,12 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:code",
       titre: "Code",
-      valeur: "Custom instructions",
+      valeur: annonceModeSimple("code"),
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Mode model", valeur: "Main model", options: ["Main model", MODELES[2]] },
-            { kind: "texte", nom: "Mode instructions", valeur: "Read the file before editing it. Run the tests after each change and show the result.", lignes: 3 },
+            { kind: "choix", nom: "Mode model", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_MODELE, alias: ["Default mode models"] },
+            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.code, lignes: 3 },
           ],
         },
       ],
@@ -286,8 +327,8 @@ export const MODES: EntreeDonnees = {
       groupes: [
         {
           lignes: [
-            { kind: "choix", nom: "Voice A", valeur: MODELES[1], options: MODELES },
-            { kind: "choix", nom: "Voice B", valeur: MODELES[0], options: MODELES },
+            { kind: "choix", nom: "Voice A", valeur: "hermes-4-405b", options: optionsVoixCompare("modes:comparer:0:1", "hermes-4-70b"), alias: ["Models A and B", "Default voice models"] },
+            { kind: "choix", nom: "Voice B", valeur: "hermes-4-70b", options: optionsVoixCompare("modes:comparer:0:0", "hermes-4-405b"), alias: ["Default voice models"] },
             { kind: "texte", nom: "Shared instructions", valeur: "", placement: "Optional", lignes: 3 },
           ],
         },
@@ -296,27 +337,33 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:debat",
       titre: "Debate",
-      valeur: "3 turns",
+      valeur: (etat) => `${nombre(etat, CLE_TOURS, 3)} turns`,
       groupes: [
         {
           lignes: [
-            { kind: "compteur", nom: "Default turns", valeur: 3, min: 3, max: 10 },
-            { kind: "compteur", nom: "Length of a statement (characters)", valeur: 2000, min: 500, max: 8000, pas: 500 },
+            { kind: "compteur", nom: "Default turns", valeur: 3, min: 3, max: 10, alias: ["Debate rounds"] },
+            { kind: "compteur", nom: "Statement length (characters)", valeur: 2000, min: 500, max: 8000, pas: 500, alias: ["Length of a statement"] },
             { kind: "valeur", nom: "Advisor angles", valeur: "Skeptic, Pragmatist, Innovator" },
           ],
         },
         {
           libelle: "Voice models",
           lignes: [
-            { kind: "choix", nom: "Skeptic", valeur: "Main model", options: ["Main model", ...MODELES] },
-            { kind: "choix", nom: "Pragmatist", valeur: "Main model", options: ["Main model", ...MODELES] },
-            { kind: "choix", nom: "Innovator", valeur: "Main model", options: ["Main model", ...MODELES] },
-            { kind: "choix", nom: "Judge", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Skeptic", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, alias: ["Default voice models"] },
+            { kind: "choix", nom: "Pragmatist", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, alias: ["Default voice models"] },
+            { kind: "choix", nom: "Innovator", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, alias: ["Default voice models"] },
+            { kind: "choix", nom: "Judge", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, alias: ["Default voice models"] },
           ],
         },
         {
           lignes: [
-            { kind: "texte", nom: "Voice instructions", valeur: "One statement per turn, {angle}, {tours} turns in total.", lignes: 3 },
+            {
+              kind: "texte",
+              nom: "Voice instructions",
+              valeur: "One statement per turn, {angle}, {tours} turns in total.",
+              lignes: 3,
+              note: "{angle} = the advisor's stance · {tours} = the number of debate turns",
+            },
           ],
         },
       ],
@@ -324,20 +371,17 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:conseil",
       titre: "Council",
-      valeur: "3 members",
+      valeur: (etat) => `${membresDuConseil(etat)} members`,
       groupes: [
         {
-          lignes: [
-            { kind: "compteur", nom: "Default members", valeur: 3, min: 2, max: 5 },
-            { kind: "valeur", nom: "Read-only", valeur: "Always on" },
-          ],
+          lignes: [{ kind: "compteur", nom: "Default members", valeur: 3, min: 2, max: 5, alias: ["Council members"] }],
+          note: "Read-only: members answer without being able to change anything — only the chair writes the final response.",
         },
         {
           libelle: "Voice models",
           lignes: [
-            { kind: "choix", nom: "Member A", valeur: "Main model", options: ["Main model", ...MODELES] },
-            { kind: "choix", nom: "Member B", valeur: "Main model", options: ["Main model", ...MODELES] },
-            { kind: "choix", nom: "Chair", valeur: "Main model", options: ["Main model", ...MODELES] },
+            ...MEMBRES_DU_CONSEIL,
+            { kind: "choix", nom: "Chair", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, alias: ["Default voice models"] },
           ],
         },
         {
@@ -348,27 +392,27 @@ export const MODES: EntreeDonnees = {
     {
       id: "modes:auto",
       titre: "Auto",
-      valeur: "4 steps",
+      valeur: (etat) => `${((etat.lire(CLE_DEBAT_PREALABLE) as boolean | undefined) ?? true) ? 4 : 3} steps`,
       groupes: [
         {
           lignes: [
             { kind: "interrupteur", nom: "Preliminary debate", valeur: true },
-            { kind: "compteur", nom: "Retries after failure", valeur: 2, min: 0, max: 3 },
+            { kind: "compteur", nom: "Retries after failure", valeur: 2, min: 0, max: 3, alias: ["Auto retries"] },
           ],
         },
         {
           libelle: "Step models",
           lignes: [
-            { kind: "choix", nom: "Debate", valeur: "Main model", options: ["Main model", ...MODELES] },
-            { kind: "choix", nom: "Plan", valeur: "Main model", options: ["Main model", ...MODELES] },
-            { kind: "choix", nom: "Code", valeur: "Main model", options: ["Main model", ...MODELES] },
-            { kind: "choix", nom: "Test", valeur: "Main model", options: ["Main model", ...MODELES] },
+            { kind: "choix", nom: "Debate", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, selon: "Preliminary debate", alias: ["Default voice models"] },
+            { kind: "choix", nom: "Plan", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, alias: ["Default voice models"] },
+            { kind: "choix", nom: "Code", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, alias: ["Default voice models"] },
+            { kind: "choix", nom: "Test", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_VOIX, alias: ["Default voice models"] },
           ],
         },
         {
           libelle: "Step instructions",
           lignes: [
-            { kind: "texte", nom: "Debate", valeur: "Frame the need in three short questions before proposing.", lignes: 3 },
+            { kind: "texte", nom: "Debate", valeur: "Frame the need in three short questions before proposing.", lignes: 3, selon: "Preliminary debate" },
             { kind: "texte", nom: "Plan", valeur: "", placement: "Optional", lignes: 3 },
             { kind: "texte", nom: "Code", valeur: "", placement: "Optional", lignes: 3 },
             { kind: "texte", nom: "Test", valeur: "", placement: "Optional", lignes: 3 },
@@ -380,7 +424,6 @@ export const MODES: EntreeDonnees = {
   ecrans: [],
   ecransNonDessines: {},
 };
-
 // ── Appearance ────────────────────────────────────────────────────────────
 // Arbre : Theme, Layout, Fonts & size, Reasoning blocks, Context gauge,
 // Timestamps (+ Animations, Contraste renforcé, Barre latérale de la passe A).
@@ -412,6 +455,8 @@ export const APPEARANCE: EntreeDonnees = {
         {
           lignes: [
             { kind: "interrupteur", nom: "Show reasoning", valeur: true },
+            { kind: "interrupteur", nom: "Steps in the conversation", valeur: true },
+            { kind: "interrupteur", nom: "Models in the steps", valeur: true },
             { kind: "interrupteur", nom: "Context space around the send button", valeur: true },
             { kind: "interrupteur", nom: "Timestamp before each message", valeur: false },
           ],

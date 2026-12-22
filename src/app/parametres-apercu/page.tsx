@@ -263,17 +263,12 @@ function EntreeRail({
 }
 
 /** Un groupe de lignes : 24 px au-dessus, un filet court entre les lignes. */
-function Liste({
-  libelle,
-  children,
-}: {
-  libelle?: string;
-  children: ReactNode;
-}) {
+function Liste({ libelle, note, children }: { libelle?: string; note?: string; children: ReactNode }) {
   return (
     <div className="mt-6">
       {libelle && <Etiquette>{libelle}</Etiquette>}
       <ul>{children}</ul>
+      <NoteDeListe note={note} />
     </div>
   );
 }
@@ -302,7 +297,26 @@ type LigneProps = {
   /** Modifié : la valeur n'est pas celle d'origine — un point gris dans la marge,
    *  le nom ne bouge pas (DESIGN-EPURE §40). */
   modifie?: boolean;
+  /** Un mot sous la ligne, sur toute sa largeur : ce qu'elle ne dit pas (DESIGN-EPURE §59). */
+  sous?: ReactNode;
 };
+
+/** Le mot sous une ligne : absent, rien — la ligne garde sa hauteur (DESIGN-EPURE §59). */
+function SousLigne({ sous }: { sous?: ReactNode }) {
+  if (!sous) return null;
+  return <div className="basis-full pb-1.5 text-[12.5px] text-muted-foreground">{sous}</div>;
+}
+
+/** La note d'un groupe de pli : absente, rien (la règle du Conseil n'est pas un réglage). */
+function NoteDeListe({ note }: { note?: string }) {
+  if (!note) return null;
+  return <p className="mt-2 text-[12.5px] text-muted-foreground">{note}</p>;
+}
+
+/** Les options d'un menu : une liste, ou ce que l'état en laisse (une voix sans le modèle de l'autre). */
+function optionsDe(ligne: Extract<LigneEcran, { kind: "choix" }>, etat: EtatLecture): string[] {
+  return typeof ligne.options === "function" ? ligne.options(etat) : ligne.options;
+}
 
 /** Le point d'un réglage modifié : dans la marge de la ligne (8 px), à la hauteur de la PREMIÈRE
  *  ligne du nom — en écran étroit la commande passe sous le nom, et le centre de la ligne
@@ -324,7 +338,7 @@ function MarqueModifie({ modifie }: { modifie: boolean }) {
 
 /** Une ligne de réglage : un nom, et UNE chose à droite — une valeur, une
  *  commande ou une flèche. */
-function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false, modifie = false }: LigneProps) {
+function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false, modifie = false, sous }: LigneProps) {
   const corps = (
     <>
       {/* Le nom et sa marque vivent dans une même boîte `relative` : le point se cale sur la
@@ -345,6 +359,7 @@ function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false
       {renvoi && (
         <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       )}
+      <SousLigne sous={sous} />
     </>
   );
   if (porte ?? renvoi) {
@@ -432,19 +447,25 @@ const COULEUR_EXCEPTION: Record<Exception, string> = {
 };
 
 /** Un pli fermé : son titre et UNE valeur en gris, rien d'autre — sauf l'exception, qui a une couleur. */
+/** Ce qu'un pli lit quand aucune page ne lui passe d'état : sa valeur seule. */
+const ETAT_VIDE: EtatLecture = { lire: () => undefined };
+
 function Pli({
   id,
   titre,
   valeur,
   exception,
   ancre,
+  etat = ETAT_VIDE,
   children,
 }: {
   id: string;
   titre: string;
-  valeur: string;
+  valeur: ValeurDerivee;
   exception?: Exception;
   ancre?: string;
+  /** L'état de la page : la valeur annoncée s'en déduit (« 4 turns », « Web AI chat ») ; absent, la valeur seule. */
+  etat?: EtatLecture;
   children: ReactNode;
 }) {
   return (
@@ -463,7 +484,7 @@ function Pli({
               exception ? COULEUR_EXCEPTION[exception] : "text-muted-foreground"
             }`}
           >
-            {valeur}
+            {valeurDe({ valeur }, etat) ?? ""}
           </span>
         </span>
       </AccordionTrigger>
@@ -731,23 +752,26 @@ function LigneReglage({
   const { cle, etat } = outils;
   const ancre = ancreLigne(cle);
   const modifie = estModifiee(ligne, etat.lire(cle));
+  // Ce qui écrit chez le moteur attend, moteur éteint : gris et sourd, sa place gardée (DESIGN-EPURE §59).
+  const sourd = commandeInerte(inerte, outils);
   switch (ligne.kind) {
     case "valeur":
       return (
-        <Ligne ancre={ancre} nom={ligne.nom} valeur={valeurTeintee({ ...ligne, valeur: valeurDe(ligne, etat) })} inerte={inerte} />
+        <Ligne ancre={ancre} nom={ligne.nom} valeur={valeurTeintee({ ...ligne, valeur: valeurDe(ligne, etat) })} inerte={sourd} />
       );
     case "interrupteur":
       return (
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={inerte}
+          inerte={sourd}
           modifie={modifie}
+          sous={ligne.note}
           commande={
             <Switch
               checked={lue(etat, cle, ligne.valeur)}
               aria-label={ligne.nom}
-              disabled={inerte}
+              disabled={sourd}
               onCheckedChange={(v) => surChangement(outils, ligne, v)}
             />
           }
@@ -758,16 +782,17 @@ function LigneReglage({
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={inerte}
+          inerte={sourd}
           modifie={modifie}
+          sous={ligne.note}
           commande={
             <Choix
               valeur={lue(etat, cle, ligne.valeur)}
               surChangement={(v) => surChangement(outils, ligne, v)}
-              options={ligne.options}
+              options={optionsDe(ligne, outils.etat)}
               libelle={ligne.nom}
               placement={ligne.placement}
-              desactive={inerte}
+              desactive={sourd}
             />
           }
         />
@@ -777,13 +802,14 @@ function LigneReglage({
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={inerte}
+          inerte={sourd}
           modifie={modifie}
+          sous={ligne.note}
           commande={
             <ToggleGroup
               type="single"
               size="sm"
-              disabled={inerte}
+              disabled={sourd}
               className="flex-wrap max-sm:basis-full"
               value={lue(etat, cle, ligne.valeur)}
               onValueChange={(v) => v && surChangement(outils, ligne, v)}
@@ -803,8 +829,9 @@ function LigneReglage({
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={inerte}
+          inerte={sourd}
           modifie={modifie}
+          sous={ligne.note}
           commande={
             <Compteur
               valeur={lue(etat, cle, ligne.valeur)}
@@ -813,7 +840,7 @@ function LigneReglage({
               pas={ligne.pas}
               libelle={ligne.nom}
               surChangement={(v) => surChangement(outils, ligne, v)}
-              desactive={inerte}
+              desactive={sourd}
             />
           }
         />
@@ -824,8 +851,9 @@ function LigneReglage({
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={inerte}
+          inerte={sourd}
           modifie={modifie}
+          sous={ligne.note}
           commande={
             <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
               <Slider
@@ -835,7 +863,7 @@ function LigneReglage({
                 max={ligne.max}
                 step={ligne.pas}
                 aria-label={ligne.nom}
-                disabled={inerte}
+                disabled={sourd}
               />
               <span className="w-10 text-right tabular-nums">
                 {n} {ligne.unite}
@@ -852,7 +880,7 @@ function LigneReglage({
           <Ligne
             ancre={ancre}
             nom={ligne.nom}
-            inerte={inerte}
+            inerte={sourd}
             modifie={modifie}
             commande={
               <Textarea
@@ -861,7 +889,7 @@ function LigneReglage({
                 onChange={(e) => surChangement(outils, ligne, e.target.value)}
                 placeholder={ligne.placement}
                 aria-label={ligne.nom}
-                disabled={inerte}
+                disabled={sourd}
                 className="w-[420px] max-sm:basis-full max-sm:w-full"
               />
             }
@@ -872,15 +900,16 @@ function LigneReglage({
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={inerte}
+          inerte={sourd}
           modifie={modifie}
+          sous={ligne.note}
           commande={
             <Input
               type={ligne.masque ? "password" : "text"}
               aria-label={ligne.nom}
               placeholder={ligne.placement}
               value={lue(etat, cle, ligne.valeur)}
-              disabled={inerte}
+              disabled={sourd}
               onChange={(e) => surChangement(outils, ligne, e.target.value)}
               className={ligne.court ? "h-8 w-24 text-right tabular-nums" : "h-8 w-72 max-sm:basis-full max-sm:w-full"}
             />
@@ -888,7 +917,7 @@ function LigneReglage({
         />
       );
     case "bouton":
-      if (etat.lire(`${cle}:fait`)) return <Ligne ancre={ancre} nom={nomDeCommande(ligne)} valeur={ligne.apres} inerte={inerte} />;
+      if (etat.lire(`${cle}:fait`)) return <Ligne ancre={ancre} nom={nomDeCommande(ligne)} valeur={ligne.apres} inerte={sourd} />;
       return (
         <Ligne
           ancre={ancre}
@@ -921,7 +950,7 @@ function LigneReglage({
           {...outils.porteVers(ligne.ecran)}
           nom={ligne.nom}
           valeur={valeurTeintee({ ...ligne, valeur: valeurDe(ligne, etat) })}
-          inerte={inerte}
+          inerte={sourd}
         />
       );
     case "renvoi":
@@ -929,7 +958,7 @@ function LigneReglage({
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={inerte}
+          inerte={sourd}
           valeur={valeurTeintee(ligne)}
           renvoi={outils.vers(ligne.nom, ligne.cible)}
         />
@@ -1405,25 +1434,43 @@ function estInerte(
   return !lue(etat, cleDe(prefixe, rangGouverneur), gouverneur.valeur);
 }
 
+/** Toutes les lignes d'un pli avec leur clé, groupes compris : l'interrupteur qui règne sur une ligne
+ *  peut vivre dans un autre groupe (« Debate », étape d'Auto, sans « Preliminary debate »). */
+function freresDuPli(pli: PliDonnee) {
+  return pli.groupes.flatMap((groupe, gi) =>
+    groupe.lignes.map((ligne, rang) => ({ ligne, cle: cleDe(pli.id, gi, rang) }))
+  );
+}
+/** Les lignes d'un groupe visibles dans l'état : une ligne conditionnelle (`si`) cachée garde son rang et sa clé. */
+function lignesVisibles(lignes: GroupeDonnee["lignes"], prefixe: string, etat: EtatLecture) {
+  return lignes.map((ligne, rang) => ({ ligne, cle: cleDe(prefixe, rang) })).filter(({ ligne }) => montree(ligne, etat));
+}
+/** L'interrupteur nommé, s'il vit dans le pli : sa clé et sa valeur d'origine. */
+function gouverneurDe(freres: { ligne: LigneEcran; cle: string }[], nom: string) {
+  const trouve = freres.find((f) => f.ligne.nom === nom && f.ligne.kind === "interrupteur");
+  return trouve && trouve.ligne.kind === "interrupteur" ? { cle: trouve.cle, defaut: trouve.ligne.valeur } : null;
+}
+/** Une ligne de pli est inerte quand l'interrupteur qu'elle nomme (`selon`) est éteint, dans tout le pli. */
+function inerteDansLePli(freres: { ligne: LigneEcran; cle: string }[], ligne: LigneEcran, etat: EtatReglages): boolean {
+  const gouverneur = ligne.selon ? gouverneurDe(freres, ligne.selon) : null;
+  return Boolean(gouverneur && !lue(etat, gouverneur.cle, gouverneur.defaut));
+}
+
 /** Les lignes d'un pli : chacune à sa clé, avec l'inertie que lui donne `selon`. */
 function LignesPli({
   lignes,
   prefixe,
+  freres,
   ...outils
 }: {
   lignes: GroupeDonnee["lignes"];
   prefixe: string;
+  freres: { ligne: LigneEcran; cle: string }[];
 } & OutilsEntree) {
   return (
     <>
-      {lignes.map((ligne, rang) => (
-        <LigneReglage
-          key={rang}
-          ligne={ligne}
-          cle={cleDe(prefixe, rang)}
-          inerte={estInerte(lignes, ligne, prefixe, outils.etat, rang)}
-          {...outils}
-        />
+      {lignesVisibles(lignes, prefixe, outils.etat).map(({ ligne, cle }) => (
+        <LigneReglage key={cle} ligne={ligne} cle={cle} inerte={inerteDansLePli(freres, ligne, outils.etat)} {...outils} />
       ))}
     </>
   );
@@ -1431,11 +1478,12 @@ function LignesPli({
 
 /** Les groupes d'un pli, dans l'ordre des données. */
 function GroupesDuPli({ pli, ...outils }: { pli: PliDonnee } & OutilsEntree) {
+  const freres = freresDuPli(pli);
   return (
     <>
       {pli.groupes.map((groupe, gi) => (
-        <Liste key={gi} libelle={groupe.libelle}>
-          <LignesPli lignes={groupe.lignes} prefixe={cleDe(pli.id, gi)} {...outils} />
+        <Liste key={gi} libelle={groupe.libelle} note={groupe.note}>
+          <LignesPli lignes={groupe.lignes} prefixe={cleDe(pli.id, gi)} freres={freres} {...outils} />
         </Liste>
       ))}
     </>
@@ -1454,8 +1502,8 @@ function EntreePlat({ entree, pli, surPli, ...outils }: PropsEntree) {
         .map((pliDonnee) => (
           <Fragment key={pliDonnee.id}>
             {pliDonnee.groupes.map((groupe, gi) => (
-              <Liste key={gi} libelle={gi === 0 ? pliDonnee.titre : groupe.libelle}>
-                <LignesPli lignes={groupe.lignes} prefixe={cleDe(pliDonnee.id, gi)} {...outils} />
+              <Liste key={gi} libelle={gi === 0 ? pliDonnee.titre : groupe.libelle} note={groupe.note}>
+                <LignesPli lignes={groupe.lignes} prefixe={cleDe(pliDonnee.id, gi)} freres={freresDuPli(pliDonnee)} {...outils} />
               </Liste>
             ))}
           </Fragment>
@@ -1471,6 +1519,7 @@ function EntreePlat({ entree, pli, surPli, ...outils }: PropsEntree) {
                 titre={pliDonnee.titre}
                 valeur={pliDonnee.valeur}
                 exception={pliDonnee.exception}
+                etat={outils.etat}
               >
                 <GroupesDuPli pli={pliDonnee} {...outils} />
               </Pli>
@@ -1496,6 +1545,7 @@ function EntreeGenerique({ entree, pli, surPli, ...outils }: PropsEntree) {
           titre={pliDonnee.titre}
           valeur={pliDonnee.valeur}
           exception={pliDonnee.exception}
+          etat={outils.etat}
         >
           <GroupesDuPli pli={pliDonnee} {...outils} />
         </Pli>
@@ -1823,8 +1873,12 @@ const ALERTES_FIXES: Record<string, boolean> = { systeme: true };
 const alerteFixe = (id: string) => Boolean(ALERTES_FIXES[id]);
 const alerteDuRail = (id: string, etat: EtatLecture) => (ALARME_PAR_ENTREE[id] ?? alerteFixe)(etat);
 
-/** L'état d'aperçu « Engine off » d'une grille : chez cette entrée, ce qui écrit au moteur attend. */
-const moteurEteintPour = (entree: string, etat: EtatLecture) => pageLargePour(entree) && testsInactifs(etat);
+/** Les entrées dont un réglage n'a d'effet que par le moteur (chaque mode agit à la prochaine réponse) :
+ *  moteur éteint, leurs lignes attendent. Appearance et General restent vives — réglages de l'écran seul. */
+const REGLAGES_DU_MOTEUR: Record<string, boolean> = { modes: true };
+const ecritAuMoteur = (entree: string) => pageLargePour(entree) || Boolean(REGLAGES_DU_MOTEUR[entree]);
+/** L'état d'aperçu « Engine off » d'une entrée : chez elle, ce qui écrit au moteur attend. */
+const moteurEteintPour = (entree: string, etat: EtatLecture) => ecritAuMoteur(entree) && testsInactifs(etat);
 
 const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
 

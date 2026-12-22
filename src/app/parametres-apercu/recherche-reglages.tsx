@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ToucheReact } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { EntreeDonnees, GroupeEcran, LigneEcran } from "./donnees-types";
+import type { EntreeDonnees, EtatLecture, GroupeEcran, LigneDonnee, LigneEcran } from "./donnees-types";
 import { normaliser } from "./explorateur-skills";
 import { PLIS_HERMES, type CibleHermes } from "./recherche-hermes";
 
@@ -36,6 +36,8 @@ export type Cible = {
   passage?: { pli: string; avant: string[] };
   /** Où vit le réglage, en mots : « Conversations · Historique ». */
   chemin: string[];
+  /** Les mots d'une autre maison pour le même réglage : cherchés, jamais montrés. */
+  alias?: string[];
   /** L'id de l'élément à mettre en vue ; un écran entier n'en a pas. */
   ancre?: string;
 };
@@ -104,6 +106,12 @@ function passageDe(
   };
 }
 
+/** Une ligne que la loupe cherche : pas un formulaire, et montrée au repos (une ligne conditionnelle cachée
+ *  par défaut n'a pas d'ancre à atteindre). */
+const ETAT_VIDE: EtatLecture = { lire: () => undefined };
+const indexable = (ligne: LigneDonnee) => !ligne.formulaire && montree(ligne, ETAT_VIDE);
+const montree = (ligne: LigneDonnee, etat: EtatLecture) => !ligne.si || ligne.si(etat);
+
 /** Les plis d'une entrée : le titre d'un pli fermé au repos, puis ses lignes. */
 function ciblesDesPlis(entree: EntreeDonnees, cibles: Cible[]): void {
   entree.plis.forEach((pli) => {
@@ -120,10 +128,11 @@ function ciblesDesPlis(entree: EntreeDonnees, cibles: Cible[]): void {
     pli.groupes.forEach((groupe, gi) => {
       groupe.lignes
         .map((ligne, rang) => ({ ligne, rang }))
-        .filter(({ ligne }) => !ligne.formulaire)
+        .filter(({ ligne }) => indexable(ligne))
         .forEach(({ ligne, rang }) => {
           cibles.push({
             nom: ligne.nom,
+            alias: ligne.alias,
             entree: entree.id,
             pli: replie ? pli.id : undefined,
             chemin: [entree.titre, pli.titre],
@@ -249,13 +258,16 @@ function motsProches(a: string, b: string): boolean {
   );
 }
 
+/** Le texte où la loupe cherche un réglage : son nom, ses alias, l'endroit où il vit. */
+const texteDeCible = (cible: Cible) => [cible.nom, ...(cible.alias ?? []), ...cible.chemin].join(" ");
+
 /** Tous les mots demandés, sans casse ni accent, dans le nom du réglage ou dans l'endroit
  *  où il vit : au milieu d'un mot, ou par sa forme voisine. */
 export function chercher(cibles: Cible[], mots: string): Cible[] {
   if (!assezDeLettres(mots)) return [];
   const attendus = normaliser(mots).trim().split(/\s+/);
   return cibles.filter((cible) => {
-    const texte = normaliser([cible.nom, ...cible.chemin].join(" "));
+    const texte = normaliser(texteDeCible(cible));
     const motsDuTexte = texte.split(/[^a-z0-9]+/);
     return attendus.every(
       (mot) => texte.includes(mot) || motsDuTexte.some((candidat) => motsProches(mot, candidat))
