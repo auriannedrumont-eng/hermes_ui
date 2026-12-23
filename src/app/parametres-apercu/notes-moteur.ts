@@ -35,3 +35,34 @@ export const NOTES_PUBLIEE: string[] = [
   "> Published with auto-waived test: `Full CI pipeline / Desktop core E2E / Desktop core E2E (Linux, 6/10)` (failed in [the release run](https://github.com/NousResearch/hermes-agent/actions/runs/50592565099); accepted at publish)",
   "> Published with auto-waived test: `Full CI pipeline / Desktop core E2E / Desktop core E2E (Linux, 9/10)` (failed in [the release run](https://github.com/NousResearch/hermes-agent/actions/runs/50592565099); accepted at publish)",
 ];
+
+/** Une ligne de notes, dite proprement : plus de marques Markdown — un titre perd son « # », un gras ses
+ *  astérisques, un lien son adresse, une ligne de tableau ses barres ; les marqueurs (commentaire HTML,
+ *  ligne de séparation, « [!NOTE] ») ne disent rien. C'est ce que l'application devra rendre au report
+ *  (DESIGN-EPURE §66) : aujourd'hui sa carte montre le Markdown brut. */
+export function sansMarkdown(ligne: string): string {
+  if (/^(<!--.*-->|\|?[\s|:-]+\|?|\[![A-Z]+\])$/.test(ligne.trim())) return "";
+  if (ligne.startsWith("|")) {
+    return ligne
+      .trim()
+      .replace(/^\||\|$/g, "")
+      .split("|")
+      .map((cellule) => sansMarkdown(cellule.trim()))
+      .filter(Boolean)
+      .join(" — ");
+  }
+  return ligne
+    .replace(/^>\s?/, "")
+    .replace(/^#+\s*/, "")
+    .replace(/^- /, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
+}
+
+/** Les notes telles que l'écran les montre : le titre de la release, sa date, son résumé (entier), la suite. */
+export const NOTES_PUBLIEES_PROPRES = (() => {
+  const [, date, resume, ...suite] = NOTES_PUBLIEE.map(sansMarkdown);
+  return { date: date.replace(/^Release Date:\s*/, "Released "), resume: resume ?? "", reste: suite.filter(Boolean) };
+})();
