@@ -97,9 +97,13 @@ Appearance, General, Data & Privacy, System.
 | nouvelle conversation / palette de commandes / fermer le panneau / arrêter la réponse en cours (touches Ctrl+Maj+O, Ctrl+K, Échap) | New conversation / Open the command palette / Close the open panel / Stop the response in progress (keys Ctrl+Shift+O, Ctrl+K, Esc) |
 | palette de commande / volet | command palette / panel |
 | vos données / documents générés / épinglés | Your data / Generated documents / Pinned |
-| versions dépassées / nettoyage | Outdated versions / clean up |
-| préférences de l'application / export / import | App preferences / Export / Import |
-| partage de diagnostic et télémétrie / envoyer un diagnostic | Diagnostics and telemetry sharing / Send diagnostics |
+| versions dépassées / nettoyage par projet / annulation | Outdated versions / Clean up / Undo · Undo done |
+| ~~préférences de l'application / export / import / remise à zéro~~ | retirés de l'écran (DESIGN-EPURE §62) : réglages sans source |
+| ~~partage de diagnostic et télémétrie / envoyer un diagnostic~~ | retirés de l'écran (DESIGN-EPURE §62) : réglages sans source |
+| inventaire / N versions · X au total · Y récupérable en nettoyant | Inventory / N versions · X in total · Y recoverable by cleaning up |
+| pas encore de documents / conversation exportée / conversation supprimée / plus aucune conversation à supprimer | No documents yet / Conversation exported. / Conversation deleted. / No conversation left to delete. |
+| liens publics / depuis l'en-tête d'une conversation / format | Public links / From a conversation's header / Format (Markdown · JSON · PDF) |
+| page Stockage du panneau réel | Storage — alias de « Generated documents », cherché par la loupe, jamais montré |
 | version installée / à jour / mise à jour disponible | Installed version / Up to date / Update available |
 | vérification automatique / fréquence / historique des mises à jour | Automatic check / Check frequency / Update history |
 | dernier démarrage / service de chat / fichiers de clés | Last startup / Chat service / Key files |
