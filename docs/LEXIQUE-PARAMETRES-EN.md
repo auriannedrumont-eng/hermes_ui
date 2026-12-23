@@ -97,10 +97,14 @@ Appearance, General, Data & Privacy, System.
 | nouvelle conversation / palette de commandes / fermer le panneau / arrêter la réponse en cours (touches Ctrl+Maj+O, Ctrl+K, Échap) | New conversation / Open the command palette / Close the open panel / Stop the response in progress (keys Ctrl+Shift+O, Ctrl+K, Esc) |
 | palette de commande / volet | command palette / panel |
 | vos données / documents générés / épinglés | Your data / Generated documents / Pinned |
-| versions dépassées / nettoyage par projet / annulation | Outdated versions / Clean up / Undo · Undo done |
+| versions dépassées / nettoyage par projet / annulation | Outdated versions / Clean up · Cleaning up… / Undo |
 | ~~préférences de l'application / export / import / remise à zéro~~ | retirés de l'écran (DESIGN-EPURE §62) : réglages sans source |
 | ~~partage de diagnostic et télémétrie / envoyer un diagnostic~~ | retirés de l'écran (DESIGN-EPURE §62) : réglages sans source |
-| inventaire / N versions · X au total · Y récupérable en nettoyant | Inventory / N versions · X in total · Y recoverable by cleaning up |
+| inventaire / N documents · X / Y récupérable en nettoyant | Inventory / N documents · X / Y recoverable by cleaning up |
+| tous les documents générés par vos conversations, groupés par projet. Supprimez un fichier, ou nettoyez les versions dépassées d'un projet — toute suppression peut être annulée pendant 7 secondes. | Every file your conversations generated, grouped by project. Delete one file, or clean up a project's outdated versions — every deletion can be undone for 7 seconds. |
+| hors projet / depuis « conversation » / supprimer nom v1 | No project / from “conversation” / Delete name v1 |
+| « nom » (v1) supprimé — X libérés — l'annulation reste possible pendant 7 secondes. / rien à nettoyer dans « projet » / aucune version — ce projet a été entièrement nettoyé. | "name" (v1) deleted — X freed — undo is available for 7 seconds. / Nothing to clean up in "project" / No versions — this project was fully cleaned up. |
+| ✓ N fichiers supprimés · X libérés (mesuré) | ✓ N files deleted · X freed (measured) |
 | pas encore de documents / conversation exportée / conversation supprimée / plus aucune conversation à supprimer | No documents yet / Conversation exported. / Conversation deleted. / No conversation left to delete. |
 | liens publics / depuis l'en-tête d'une conversation / format | Public links / From a conversation's header / Format (Markdown · JSON · PDF) |
 | page Stockage du panneau réel | Storage — alias de « Generated documents », cherché par la loupe, jamais montré |
