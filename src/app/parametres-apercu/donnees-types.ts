@@ -47,6 +47,9 @@ type BaseLigne = {
   alias?: string[];
   /** Un mot sous la ligne, pour ce qu'elle ne dit pas (« {tours} » d'une consigne). */
   note?: string;
+  /** La commande écrit chez le service ou le moteur (effacer, nettoyer) : aperçu « Engine off », elle attend —
+   *  grisée et sourde comme chez Skills ; l'export, lecture du poste, reste vif. */
+  ecrit?: boolean;
   /** La valeur d'origine du réglage (DESIGN-EPURE §40) : absente, la valeur de l'exemple EST
    *  l'origine ; présente, l'exemple s'en écarte — un point gris dans la marge de la ligne, et
    *  la ligne du bas dit l'écart. « Rétablir » rend l'origine. */
@@ -157,6 +160,8 @@ export type BoutonPied = {
   /** « Save » ne s'allume qu'à l'écart : gris au repos, plein après un changement, gris de nouveau
    *  après l'enregistrement (DESIGN-EPURE §55). */
   queSiEcart?: boolean;
+  /** Le geste écrit chez le service ou le moteur : aperçu « Engine off », il attend. */
+  ecrit?: boolean;
 };
 
 /** Un écran derrière une porte : des lignes de réglage. Une liste simple n'a

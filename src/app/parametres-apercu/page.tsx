@@ -684,6 +684,8 @@ type OutilsEntree = {
   fermer: () => void;
   /** L'état d'aperçu « Engine off » d'une grille : ce qui écrit chez le moteur attend. */
   moteurEteint: boolean;
+  /** Le même état, en nu : une ligne qui écrit (`ecrit`) hors d'une entrée à lui l'attend. */
+  moteurArrete: boolean;
   /** L'écran a un réglage changé depuis son dernier « Save » (DESIGN-EPURE §55). */
   enAttente: (id: string) => boolean;
   salir: (id: string) => void;
@@ -737,6 +739,8 @@ function valeurDe(ligne: { valeur?: ValeurDerivee }, etat: EtatLecture): string 
 
 /** Une commande de ligne : inerte par `selon`, ou parce que le moteur est éteint. */
 const commandeInerte = (inerte: boolean, outils: OutilsLigne) => inerte || outils.moteurEteint;
+/** Une ligne qui écrit (`ecrit`) attend quand l'aperçu dit le moteur éteint, hors d'une entrée à lui. */
+const attendLeMoteur = (ligne: { ecrit?: boolean }, outils: { moteurArrete: boolean }) => ligne.ecrit === true && outils.moteurArrete;
 /** Le nom d'une commande faite : celui d'après (« 2.4 »), sinon le sien. */
 const nomDeCommande = (ligne: Extract<LigneEcran, { kind: "bouton" }>) => ligne.nomApres ?? ligne.nom;
 /** Une liste dont l'ajout est bloqué : champ vide, ou moteur éteint. */
@@ -928,6 +932,7 @@ function LigneReglage({
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
+          sous={ligne.note}
           inerte={commandeInerte(inerte, outils)}
           commande={
             <Button variant="outline" size="sm" disabled={commandeInerte(inerte, outils)} onClick={() => surBouton(outils, ligne)}>
@@ -1103,7 +1108,7 @@ function LignesGroupe({
           ligne={ligne}
           cle={cleDe(prefixe, indice)}
           ecran={ecran}
-          inerte={estInerte(lignes.map(({ ligne: l }) => l), ligne, prefixe, outils.etat, indice)}
+          inerte={estInerte(lignes.map(({ ligne: l }) => l), ligne, prefixe, outils.etat, indice) || attendLeMoteur(ligne, outils)}
           {...outils}
         />
       ))}
@@ -1326,7 +1331,7 @@ function CommandeEcran({
     <Button
       variant={bouton.variante === "plein" ? "primary" : "outline"}
       size="sm"
-      disabled={outils.moteurEteint}
+      disabled={outils.moteurEteint || attendLeMoteur(bouton, outils)}
       onClick={() => surRefus(surPied(bouton, ecran, outils))}
     >
       {bouton.libelle}
@@ -1476,7 +1481,7 @@ function LignesPli({
   return (
     <>
       {lignesVisibles(lignes, prefixe, outils.etat).map(({ ligne, cle }) => (
-        <LigneReglage key={cle} ligne={ligne} cle={cle} inerte={inerteDansLePli(freres, ligne, outils.etat)} {...outils} />
+        <LigneReglage key={cle} ligne={ligne} cle={cle} inerte={inerteDansLePli(freres, ligne, outils.etat) || attendLeMoteur(ligne, outils)} {...outils} />
       ))}
     </>
   );
@@ -2070,6 +2075,7 @@ export default function ParametresApercu() {
 
   /** L'état d'aperçu d'une grille : moteur éteint, ses gestes d'écriture attendent. */
   const moteurEteint = moteurEteintPour(entree, etat);
+  const moteurArrete = testsInactifs(etat);
   /** Un réglage d'écran de données change : son « Save » ne s'allume qu'à l'écart (§55). */
   const salirEcran = (id: string) => entrerAttente(setAttentes, id);
 
@@ -2375,6 +2381,7 @@ export default function ParametresApercu() {
             ouvrir: ouvrirSansPile,
             fermer: fermerEcran,
             moteurEteint,
+            moteurArrete,
             enAttente: (idEcran) => attentes.includes(idEcran),
             salir: salirEcran,
           },
@@ -2792,6 +2799,7 @@ export default function ParametresApercu() {
                 ouvrir={ouvrirSansPile}
                 fermer={fermerEcran}
                 moteurEteint={moteurEteint}
+                moteurArrete={moteurArrete}
                 enAttente={(idEcran) => attentes.includes(idEcran)}
                 salir={salirEcran}
               />

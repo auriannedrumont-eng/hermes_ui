@@ -4,7 +4,8 @@
 // (design/parametres-v7/ARBORESCENCE-PARAMETRES-v4.md) : aucun réglage perdu,
 // mais sur la ligne « nom + une chose à droite ». Un réglage n'a qu'une maison,
 // celle que lui donne l'arbre v4. Données fictives.
-import type { EntreeDonnees, EtatLecture } from "./donnees-types";
+import type { EntreeDonnees, EtatLecture, LigneEcran } from "./donnees-types";
+import { etatEcran } from "./donnees-ajouts";
 
 const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
 
@@ -531,27 +532,63 @@ export const GENERAL: EntreeDonnees = {
   ecransNonDessines: {},
 };
 
-// ── Data & Privacy ────────────────────────────────────────────────────────
-// Arbre : Storage, Export & delete, Shared links, Data sharing (+ les
-// préférences de l'application, passe A). Le partage de diagnostic —
-// l'autorisation et le geste — vit ici et nulle part ailleurs (DESIGN-EPURE §14).
+// ── Data & Privacy ──────────────────────────────────────────────────────
+// Arbre v4 : Storage, Export & delete, Shared links, Data sharing. À plat
+// comme Appearance et General : trois lignes se lisent sans clic. Un réglage
+// sans source ne se dessine pas (DESIGN-EPURE §62) : le partage de diagnostic
+// et la télémétrie (le diagnostic de l'application se copie, rien ne s'envoie),
+// les préférences de l'application (aucun export, import ou remise à zéro), la
+// liste des liens publics (un lien se crée et se révoque depuis l'en-tête d'une
+// conversation ; aucune liste n'existe). Sources : la page Storage réelle (les
+// versions par projet, le nettoyage PAR projet, l'annulation de 7 secondes), et
+// l'export d'une conversation — Markdown, JSON ou PDF — dans son menu.
+const sansDocuments = (etat: EtatLecture) => {
+  const ecran = etatEcran(etat);
+  return ecran === "vide" || ecran === "premier-demarrage";
+};
+/** Les tailles en Mo, comme les écrit la page Storage (« 12 MB », « 7.4 MB »). */
+const mo = (n: number) => (n === 0 ? "0 B" : Number.isInteger(n) ? `${n} MB` : `${n.toFixed(1)} MB`);
+const PROJETS = [
+  { nom: "Hermes projects", versions: 21, taille: 7.4, vieilles: 6, recup: 1.2 },
+  { nom: "Showcase site", versions: 11, taille: 3.1, vieilles: 4, recup: 0.6 },
+  { nom: "Sales tracking", versions: 6, taille: 1.5, vieilles: 2, recup: 0.3 },
+];
+const nettoyes = (etat: EtatLecture) => PROJETS.filter((_, i) => etat.lire(`donnees:documents:1:${i}:fait`) === true);
+/** Ce qu'un nettoyage a déjà libéré. */
+const recupFait = (etat: EtatLecture) => nettoyes(etat).reduce((n, p) => n + p.recup, 0);
+/** L'inventaire suit le geste : chaque projet nettoyé retire ses versions dépassées. */
+const inventaire = (etat: EtatLecture) => {
+  if (sansDocuments(etat)) return "No documents yet";
+  const faits = nettoyes(etat);
+  const versions = PROJETS.reduce((n, p) => n + p.versions, 0) - faits.reduce((n, p) => n + p.vieilles, 0);
+  return `${versions} versions · ${mo(PROJETS.reduce((n, p) => n + p.taille, 0) - recupFait(etat))}`;
+};
+/** Ce que le nettoyage peut encore libérer : nul quand tout est nettoyé. */
+const recuperable = (etat: EtatLecture) => mo(PROJETS.reduce((n, p) => n + p.recup, 0) - recupFait(etat));
+const CONVERSATIONS_EXEMPLES = ["Pricing page rewrite", "Roadmap draft", "Support macro", "Release notes"];
+const supprimee = (etat: EtatLecture, titre: string) => etat.lire(`donnees:supprime:${titre}`) === true;
+/** Sans conversation à montrer : premier démarrage, vide, ou tout a été supprimé par le geste. */
+const aucune = (etat: EtatLecture) => sansDocuments(etat) || CONVERSATIONS_EXEMPLES.every((titre) => supprimee(etat, titre));
+const desConversations = (etat: EtatLecture) => !aucune(etat);
+/** Ce que montre la liste tant qu'aucun geste ne l'a pas déplacée. */
+const PREMIERE = CONVERSATIONS_EXEMPLES[0];
+
 export const DONNEES: EntreeDonnees = {
   id: "donnees",
   titre: "Data & Privacy",
+  plat: true,
   plis: [
     {
       id: "donnees:vos-donnees",
       titre: "Your data",
-      valeur: "38 files · 12 MB",
+      valeur: inventaire,
       groupes: [
         {
           lignes: [
-            { kind: "porte", nom: "Generated documents", valeur: "38 files · 12 MB", ecran: "donnees:documents" },
-            { kind: "porte", nom: "Export or delete", ecran: "donnees:exporter-ou-supprimer" },
-            { kind: "porte", nom: "App preferences", ecran: "donnees:preferences" },
-            { kind: "porte", nom: "Public links", valeur: "None", ecran: "donnees:liens-publics" },
-            { kind: "interrupteur", nom: "Diagnostics and telemetry sharing", valeur: false },
-            { kind: "bouton", nom: "Send diagnostics", libelle: "Share…", confirme: "Diagnostics shared." },
+            // « Storage » est le nom de la page réelle : la loupe le cherche, l'écran garde le sien.
+            { kind: "porte", nom: "Generated documents", alias: ["Storage"], valeur: inventaire, ecran: "donnees:documents" },
+            { kind: "porte", nom: "Export or delete", alias: ["Export a conversation", "Delete a conversation"], valeur: (etat) => (aucune(etat) ? "No conversations yet" : undefined), ecran: "donnees:exporter-ou-supprimer" },
+            { kind: "valeur", nom: "Public links", valeur: "From a conversation's header", alias: ["Public link", "Revoke"] },
           ],
         },
       ],
@@ -561,23 +598,45 @@ export const DONNEES: EntreeDonnees = {
     {
       id: "donnees:documents",
       titre: "Generated documents",
+      resume:
+        "All documents generated by your conversations, grouped by project. Outdated versions can be cleaned up; pinned documents are always kept.",
+      note: "Clean up runs project by project; every deletion can be undone for 7 seconds.",
       groupes: [
         {
-          libelle: "By project",
           lignes: [
-            { kind: "valeur", nom: "Hermes projects", valeur: "21 files · 7.4 MB" },
-            { kind: "valeur", nom: "Showcase site", valeur: "11 files · 3.1 MB" },
-            { kind: "valeur", nom: "Sales tracking", valeur: "6 files · 1.5 MB" },
+            { kind: "valeur", nom: "Inventory", valeur: inventaire },
+            { kind: "valeur", nom: "Recoverable by cleaning up", valeur: recuperable, si: (etat) => !sansDocuments(etat) },
           ],
         },
         {
-          lignes: [
-            { kind: "valeur", nom: "Pinned documents", valeur: "3 files" },
-            { kind: "valeur", nom: "Outdated versions", valeur: "6 to clean up" },
-          ],
+          libelle: "By project",
+          lignes: PROJETS.map((p): LigneEcran => ({
+            kind: "bouton",
+            nom: p.nom,
+            note: `${p.versions} versions · ${mo(p.taille)} · ${p.vieilles} outdated`,
+            libelle: "Clean up",
+            apres: `${p.vieilles} versions deleted · ${mo(p.recup)} freed`,
+            marque: "donnees:documents:nettoyage",
+            // Le geste se cherche par son nom (« Clean up »), pas par celui du projet.
+            alias: ["Clean up"],
+            ecrit: true,
+            si: (etat) => !sansDocuments(etat),
+          })),
         },
       ],
-      pied: [{ libelle: "Clean up outdated versions", variante: "contour", apres: "6 outdated versions deleted." }],
+      pied: [
+        {
+          libelle: "Undo",
+          variante: "contour",
+          ecrit: true,
+          apres: "Undo done.",
+          si: (etat) => etat.lire("donnees:documents:nettoyage") === true,
+          action: (etat) => {
+            PROJETS.forEach((_, i) => etat.changer(`donnees:documents:1:${i}:fait`, false));
+            etat.changer("donnees:documents:nettoyage", false);
+          },
+        },
+      ],
     },
     {
       id: "donnees:exporter-ou-supprimer",
@@ -585,31 +644,38 @@ export const DONNEES: EntreeDonnees = {
       groupes: [
         {
           lignes: [
-            { kind: "bouton", nom: "Export a conversation", libelle: "Export…", confirme: "Conversation exported as Markdown." },
-            { kind: "bouton", nom: "Delete a conversation", libelle: "Delete…", confirme: "Conversation deleted." },
+            // Sans conversation (premier démarrage, vide), l'écran le dit : la liste d'exemples ne se montre pas.
+            { kind: "valeur", nom: "Conversations", valeur: "None yet", si: aucune },
+            {
+              kind: "choix",
+              nom: "Conversation",
+              valeur: PREMIERE,
+              options: (etat) => CONVERSATIONS_EXEMPLES.filter((titre) => !supprimee(etat, titre)),
+              si: desConversations,
+              formulaire: true,
+            },
+            { kind: "segmente", nom: "Format", valeur: "Markdown", options: ["Markdown", "JSON", "PDF"], si: desConversations, formulaire: true },
+            // L'export télécharge depuis le navigateur : il n'attend pas le moteur.
+            { kind: "bouton", nom: "Export", libelle: "Export…", confirme: "Conversation exported.", si: desConversations },
           ],
         },
       ],
-    },
-    {
-      id: "donnees:preferences",
-      titre: "App preferences",
-      groupes: [
+      pied: [
         {
-          lignes: [
-            { kind: "bouton", nom: "Export preferences", libelle: "Export…", confirme: "Preferences exported." },
-            { kind: "bouton", nom: "Restore preferences", libelle: "Import…", confirme: "Preferences restored." },
-            { kind: "bouton", nom: "Reset preferences", libelle: "Reset…", confirme: "Preferences reset." },
-          ],
-        },
-      ],
-    },
-    {
-      id: "donnees:liens-publics",
-      titre: "Public links",
-      groupes: [
-        {
-          lignes: [{ kind: "valeur", nom: "Links created from the header", valeur: "None" }],
+          libelle: "Delete…",
+          variante: "contour",
+          ecrit: true,
+          apres: "Conversation deleted.",
+          si: desConversations,
+          action: (etat, ecran) => {
+            // La liste ne retient son choix qu'après un geste : sans lui, c'est la première conversation.
+            const cle = `${ecran.id}:0:1`;
+            const titre = etat.lire(cle) ?? PREMIERE;
+            if (typeof titre !== "string") return;
+            etat.changer(`donnees:supprime:${titre}`, true);
+            const reste = CONVERSATIONS_EXEMPLES.filter((t) => t !== titre && !supprimee(etat, t));
+            if (reste.length > 0) etat.changer(cle, reste[0]);
+          },
         },
       ],
     },

@@ -106,11 +106,12 @@ function passageDe(
   };
 }
 
-/** Une ligne que la loupe cherche : pas un formulaire, et montrée au repos (une ligne conditionnelle cachée
- *  par défaut n'a pas d'ancre à atteindre). */
+/** Une ligne que la loupe cherche, dans un pli comme dans un écran : pas un formulaire, et montrée au repos
+ *  (une ligne conditionnelle cachée par défaut n'a pas d'ancre à atteindre). */
 const ETAT_VIDE: EtatLecture = { lire: () => undefined };
-const indexable = (ligne: LigneDonnee) => !ligne.formulaire && montree(ligne, ETAT_VIDE);
-const montree = (ligne: LigneDonnee, etat: EtatLecture) => !ligne.si || ligne.si(etat);
+type LigneCherchable = Pick<LigneDonnee, "formulaire"> & { si?: (etat: EtatLecture) => boolean };
+const indexable = (ligne: LigneCherchable) => !ligne.formulaire && montree(ligne, ETAT_VIDE);
+const montree = (ligne: LigneCherchable, etat: EtatLecture) => !ligne.si || ligne.si(etat);
 
 /** Les plis d'une entrée : le titre d'un pli fermé au repos, puis ses lignes. */
 function ciblesDesPlis(entree: EntreeDonnees, cibles: Cible[]): void {
@@ -176,18 +177,19 @@ function ciblesDesEcrans(
       };
       groupe.lignes
         .map((ligne, indice) => ({ ligne, indice }))
-        .filter(({ ligne }) => !ligne.formulaire)
+        .filter(({ ligne }) => indexable(ligne))
         .forEach(({ ligne, indice }) => {
-          cibles.push({ ...commun, nom: ligne.nom, ancre: ancreLigne(cleDe(ecran.id, gi, indice)) });
+          cibles.push({ ...commun, nom: ligne.nom, alias: ligne.alias, ancre: ancreLigne(cleDe(ecran.id, gi, indice)) });
         });
       (groupe.sousGroupes ?? []).forEach((sous, si) => {
         sous.lignes
           .map((ligne, indice) => ({ ligne, indice }))
-          .filter(({ ligne }) => !ligne.formulaire)
+          .filter(({ ligne }) => indexable(ligne))
           .forEach(({ ligne, indice }) => {
             cibles.push({
               ...commun,
               nom: ligne.nom,
+              alias: ligne.alias,
               ancre: ancreLigne(cleDe(ecran.id, gi, "sous", si, indice)),
             });
           });
