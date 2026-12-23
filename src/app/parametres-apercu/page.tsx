@@ -103,6 +103,7 @@ import {
   type Origine,
   type PileEcrans,
 } from "./recherche-reglages";
+import { ciblesCherchables, ouvrirLaVoie } from "./recherche-tuiles";
 import {
   LigneEcart,
   ancresModifiees,
@@ -200,6 +201,8 @@ const APPLICATION = [
   { icon: ShieldCheck, id: "donnees", label: "Data & Privacy" },
   { icon: HardDrive, id: "systeme", label: "System", alerte: true },
 ];
+/** Les entrées dans l'ordre du rail : la loupe range ses résultats par entrée, dans cet ordre. */
+const ORDRE_RAIL = [HERMES, ...AJOUTS, ...APPLICATION].map((entree) => entree.id);
 
 // Les neuf entrées dessinées depuis leurs données, et ce qu'il en faut pour le
 // « ‹ Retour » et le titre des écrans restés à dessiner.
@@ -1963,7 +1966,7 @@ export default function ParametresApercu() {
   const [entree, setEntree] = useState(HERMES.id);
   const etat = useEtatReglages();
   // La recherche d'un réglage : ses mots et sa liste ; le voyage vers un réglage choisi.
-  const recherche = useRechercheReglages(CIBLES);
+  const recherche = useRechercheReglages(ciblesCherchables(CIBLES, ORDRE_RAIL, etat));
   const voyage = useAllerA({
     setEntree,
     setPli,
@@ -1973,6 +1976,7 @@ export default function ParametresApercu() {
     setConfirmation,
     setNote,
     effacerRecherche: recherche.effacer,
+    ouvrirLaVoie: (cible) => ouvrirLaVoie(cible, etat),
   });
   // La liste des réglages modifiés (§40) : ouverte depuis la ligne du bas ; les trois
   // réglages experts, écrits à la main, déclarent leur écart à la page.

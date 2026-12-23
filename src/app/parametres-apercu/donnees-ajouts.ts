@@ -116,6 +116,17 @@ export const cleActif = (nom: string) => `skills:actif:${nom}`;
 
 /** La clé d'un skill désinstallé depuis l'aperçu : sa tuile part, les comptes baissent. */
 export const cleRetire = (nom: string) => `skills:retire:${nom}`;
+/** Les deux filtres de la grille, dans l'état de la page : la maison choisie sous « Show » et
+ *  le sujet. La loupe du rail les remet quand elle mène à une tuile qu'ils cacheraient. */
+export const cleFiltreOrigine = "skills:origine";
+export const cleFiltreSujet = "skills:sujet";
+/** Une grille se parcourt par 50 tuiles : la suite se demande d'un clic. */
+export const PAR_PAGE = 50;
+/** Les deux clés d'une maison de la grille, dans l'état de la page : dépliée (Imported et
+ *  Built-in partent repliées), et combien de tuiles elle montre. Aller voir une fiche et
+ *  revenir les rend telles quelles. */
+export const cleDepliee = (maison: string) => `skills:deplie:${maison}`;
+export const cleLimite = (maison: string) => `skills:limite:${maison}`;
 
 // ── Les skills ajoutés depuis l'aperçu : installés du catalogue, créés ici ──────
 // Même rangement que les objets de Providers (donnees-providers.ts) : la liste des noms sous

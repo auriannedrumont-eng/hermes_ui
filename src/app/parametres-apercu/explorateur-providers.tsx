@@ -2,7 +2,8 @@
 
 // Providers — les clés, les fournisseurs, les services et les chats du web, en DEUX TEMPS
 // et pleine largeur, comme les skills (DESIGN-EPURE §20 et §22). L'entrée s'ouvre sur sa
-// GRILLE : une recherche, des pastilles « Afficher », les objets en tuiles. Puis la FICHE
+// GRILLE : des pastilles « Afficher », les objets en tuiles — la recherche est celle du rail
+// (§39), elle voit les tuiles (recherche-tuiles.ts). Puis la FICHE
 // de l'objet, un écran, où tout se fait SUR PLACE : les gestes ne se montrent que quand
 // ils ont à faire. « Upload » est la porte des ajouts. Données de l'aperçu ; une clé
 // saisie ne quitte pas le champ qui la reçoit — seules les vues masquées s'affichent.
@@ -13,7 +14,7 @@
 // et les chats du web sont au service, ils n'attendent pas.
 
 import { useState, type ReactNode } from "react";
-import { Search, Upload, X } from "lucide-react";
+import { Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -78,7 +79,6 @@ import {
   GrilleSquelette,
   Refus,
   SectionsTuiles,
-  normaliser,
 } from "./explorateur-skills";
 import { cleEtatApercu, estParcours, etatEcran, testsInactifs, type EtatEcran } from "./donnees-ajouts";
 
@@ -219,9 +219,9 @@ const estConnecteur = (objet: ObjetVu): objet is ConnecteurVu => objet.donnees.s
 
 /** Sous « Tout », le bloc « Comptes » arrive replié sur son étiquette (293) : 61
  *  cartes ne noient pas la grille. Il s'ouvre d'un clic, reste ouvert tant que la
- *  page vit, et s'ouvre tout seul sous une recherche. Derrière sa pastille, pas de pli. */
-const blocComptesPlie = (affichage: string, deplies: boolean, terme: string) =>
-  affichage === "All" && !deplies && terme === "";
+ *  page vit, et la loupe du rail l'ouvre quand elle y mène (recherche-tuiles.ts).
+ *  Derrière sa pastille, pas de pli. */
+const blocComptesPlie = (affichage: string, deplies: boolean) => affichage === "All" && !deplies;
 
 /** Le bloc « Comptes » : les services qui ont un compte en tête (« Connectés »), puis
  *  le catalogue par catégorie, en français. */
@@ -267,16 +267,12 @@ function EnTeteProviders({
   ecran,
   etat,
   porteVers,
-  recherche,
-  surRecherche,
   objets,
   affiches,
 }: {
   ecran: EtatEcran;
   etat: EtatPartage;
   porteVers: PorteVers;
-  recherche: string;
-  surRecherche: (valeur: string) => void;
   objets: ObjetVu[];
   affiches: number;
 }) {
@@ -284,24 +280,9 @@ function EnTeteProviders({
   return (
     <EnTeteGrille>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={recherche}
-            onChange={(e) => surRecherche(e.target.value)}
-            placeholder="Search by name or description"
-            aria-label="Search in Providers"
-            className="h-10 border-border bg-background pl-9 text-sm"
-          />
-        </div>
-        {ecran !== "chargement" && (
-          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {affiches} shown · {objets.length} in total
-          </span>
-        )}
+        <span className="min-w-0 flex-1 text-[12.5px] text-muted-foreground tabular-nums">
+          {ecran !== "chargement" && `${affiches} shown · ${objets.length} in total`}
+        </span>
         <Button
           id="porte-providers:upload"
           variant="outline"
@@ -418,30 +399,23 @@ function CorpsProviders({
   );
 }
 
-/** Les objets que la pastille et la recherche laissent : de quoi peindre la grille.
- *  La recherche d'un service du catalogue porte aussi sur sa catégorie. */
-const filtrerObjets = (objets: ObjetVu[], affichage: string, terme: string) =>
-  objets.filter((objet) => {
-    if (affichage !== "All" && objet.donnees.famille !== affichage) return false;
-    if (!terme) return true;
-    const categorie = estConnecteur(objet) ? (CATEGORIES[objet.donnees.categorie] ?? "") : "";
-    return normaliser(`${objet.donnees.nom} ${objet.donnees.resume} ${categorie}`).includes(terme);
-  });
+/** Les objets que la pastille laisse : de quoi peindre la grille. */
+const filtrerObjets = (objets: ObjetVu[], affichage: string) =>
+  objets.filter((objet) => affichage === "All" || objet.donnees.famille === affichage);
 
-/** La grille de Providers : recherche, pastilles « Afficher », tuiles sur toute la
- *  largeur — et la porte « Upload ». Elle est l'entrée même : les objets n'ont pas
- *  besoin d'un menu devant eux. Sans un seul fournisseur (état vide, premier démarrage),
- *  le parcours guidé prend l'écran. */
+/** La grille de Providers : pastilles « Afficher », tuiles sur toute la largeur — et la
+ *  porte « Upload ». Elle est l'entrée même : les objets n'ont pas besoin d'un menu devant
+ *  eux ; la loupe du rail voit ses tuiles (recherche-tuiles.ts). Sans un seul fournisseur
+ *  (état vide, premier démarrage), le parcours guidé prend l'écran. */
 export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProviders) {
-  const [recherche, setRecherche] = useState("");
   const ecran = etatEcran(etat);
   const affichage = lueChaine(etat, K.afficher, "All");
   // Sans service (erreur) ni moteur (éteint), le catalogue des comptes ne se lit pas :
   // ses cartes ne se dessinent pas, sa ligne dit pourquoi.
   const lisible = ecran !== "erreur" && ecran !== "moteur-eteint";
   const objets = objetsProviders(etat).filter((objet) => lisible || !estConnecteur(objet));
-  const visibles = filtrerObjets(objets, affichage, normaliser(recherche));
-  const plieComptes = blocComptesPlie(affichage, lueVrai(etat, K.comptesDeplies), normaliser(recherche));
+  const visibles = filtrerObjets(objets, affichage);
+  const plieComptes = blocComptesPlie(affichage, lueVrai(etat, K.comptesDeplies));
   // Les cartes d'un bloc replié ne sont pas des affichées.
   const cachees = plieComptes ? visibles.filter(estConnecteur).length : 0;
 
@@ -452,8 +426,6 @@ export function GrilleProviders({ etat, porteVers, confirmer }: OutilsGrilleProv
         ecran={ecran}
         etat={etat}
         porteVers={porteVers}
-        recherche={recherche}
-        surRecherche={setRecherche}
         objets={objets}
         affiches={visibles.length - cachees}
       />

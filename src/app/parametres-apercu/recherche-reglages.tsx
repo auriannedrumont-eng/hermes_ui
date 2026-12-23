@@ -2,19 +2,24 @@
 
 // La recherche d'un réglage dans le volet (DESIGN-EPURE §39). La loupe vit dans le
 // rail, sans cadre — il vient au clic (E9) ; en écran étroit, au-dessus du menu des
-// sections. Ses résultats prennent la place de la page : une ligne par réglage, son
-// nom et l'endroit où il vit. Un résultat choisi mène au réglage là où il vit
+// sections. Ses résultats prennent la place de la page : un groupe par entrée — le
+// titre de l'entrée, puis une ligne par réglage, son nom et l'endroit où il vit sous
+// elle ; l'entrée la plus exacte d'abord, à égalité l'ordre du rail. Un résultat choisi
+// mène au réglage là où il vit
 // (`useAllerA`) : le pli s'ouvre ou l'écran prend la place de la liste, la ligne se met
 // en vue et s'éclaire une seconde. Rien ne s'efface de la page d'en dessous.
 // La liste cherchée se bâtit des données des entrées (`ciblesDesEntrees`) ; Hermes,
-// écrit à la main dans page.tsx, a la sienne (recherche-hermes.ts). Les accents et la
-// casse ne comptent pas ; tous les mots demandés doivent se trouver, dans le nom du
-// réglage ou dans l'endroit où il vit.
+// écrit à la main dans page.tsx, a la sienne (recherche-hermes.ts), les tuiles des
+// grilles la leur (recherche-tuiles.ts). Les accents et la casse ne comptent pas ;
+// tous les mots demandés doivent se trouver dans le NOM du réglage ou dans ses alias —
+// l'endroit où il vit ne le fait pas sortir : son pli et son écran ont leur ligne.
+// L'exact d'abord (retouche du 23/12) : le nom entier, un mot du nom, le début d'un
+// mot, le milieu d'un mot ou sa forme voisine, puis un alias.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ToucheReact } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { EntreeDonnees, EtatLecture, GroupeEcran, LigneDonnee, LigneEcran } from "./donnees-types";
-import { normaliser } from "./explorateur-skills";
+import { ETIQUETTE, normaliser } from "./explorateur-skills";
 import { PLIS_HERMES, type CibleHermes } from "./recherche-hermes";
 
 /** L'écran d'où l'on vient quand une porte s'ouvre depuis un écran. */
@@ -34,7 +39,7 @@ export type Cible = {
   ecran?: string;
   /** Un écran : le pli d'où il s'ouvre, et les écrans avant lui, du premier au dernier. */
   passage?: { pli: string; avant: string[] };
-  /** Où vit le réglage, en mots : « Conversations · Historique ». */
+  /** Où vit le réglage, en mots : l'entrée, puis sa maison — « Conversations », « Historique ». */
   chemin: string[];
   /** Les mots d'une autre maison pour le même réglage : cherchés, jamais montrés. */
   alias?: string[];
@@ -260,21 +265,74 @@ function motsProches(a: string, b: string): boolean {
   );
 }
 
-/** Le texte où la loupe cherche un réglage : son nom, ses alias, l'endroit où il vit. */
-const texteDeCible = (cible: Cible) => [cible.nom, ...(cible.alias ?? []), ...cible.chemin].join(" ");
+const ALIAS = 0;
+const MILIEU_DU_MOT = 1;
+const DEBUT_DU_MOT = 2;
+const MOT_DU_NOM = 3;
+/** Le nom entier, mots demandés compris. */
+const NOM_ENTIER = 4;
 
-/** Tous les mots demandés, sans casse ni accent, dans le nom du réglage ou dans l'endroit
- *  où il vit : au milieu d'un mot, ou par sa forme voisine. */
+/** Le rang d'un mot demandé dans une cible : un mot du nom, le début d'un mot du nom, le
+ *  milieu d'un mot du nom ou sa forme voisine, puis un alias. `null` : rien ne le porte. */
+function rangDuMot(mot: string, nom: string, motsDuNom: string[], alias: string[]): number | null {
+  if (motsDuNom.includes(mot)) return MOT_DU_NOM;
+  if (motsDuNom.some((candidat) => candidat.startsWith(mot))) return DEBUT_DU_MOT;
+  if (nom.includes(mot) || motsDuNom.some((candidat) => motsProches(mot, candidat))) return MILIEU_DU_MOT;
+  return alias.some((texte) => texte.includes(mot) || texte.split(/[^a-z0-9]+/).some((candidat) => motsProches(mot, candidat)))
+    ? ALIAS
+    : null;
+}
+
+/** Le rang d'une cible pour des mots demandés : le plus bas de ses mots — tous doivent se
+ *  trouver dans son nom ou dans ses alias ; le nom entier demandé passe devant tout. */
+function rangDeCible(cible: Cible, attendus: string[], demande: string): number | null {
+  const nom = normaliser(cible.nom);
+  const motsDuNom = nom.split(/[^a-z0-9]+/);
+  const alias = (cible.alias ?? []).map(normaliser);
+  let rang = NOM_ENTIER;
+  for (const mot of attendus) {
+    const rangDuMotTrouve = rangDuMot(mot, nom, motsDuNom, alias);
+    if (rangDuMotTrouve === null) return null;
+    rang = Math.min(rang, rangDuMotTrouve);
+  }
+  return nom === demande ? NOM_ENTIER : rang;
+}
+
+type Rang = { cible: Cible; rang: number; ordre: number };
+
+/** Les cibles que les mots demandés trouvent, avec leur rang, dans l'ordre de la liste. */
+function rangesDe(cibles: Cible[], attendus: string[], demande: string): Rang[] {
+  const ranges: Rang[] = [];
+  cibles.forEach((cible, ordre) => {
+    const rang = rangDeCible(cible, attendus, demande);
+    if (rang !== null) ranges.push({ cible, rang, ordre });
+  });
+  return ranges;
+}
+
+/** Les rangs rangés par entrée — l'entrée dont le meilleur résultat est le plus exact
+ *  d'abord, à égalité l'ordre où la liste la donne (celui du rail) — et, dans une entrée,
+ *  l'exact d'abord puis l'ordre de la liste. */
+function rangesParEntree(ranges: Rang[]): Rang[][] {
+  const parEntree = new Map<string, Rang[]>();
+  ranges.forEach((range) => {
+    const groupe = parEntree.get(range.cible.entree);
+    if (groupe) groupe.push(range);
+    else parEntree.set(range.cible.entree, [range]);
+  });
+  return [...parEntree.values()]
+    .map((groupe, ordre) => ({ groupe: [...groupe].sort((a, b) => b.rang - a.rang || a.ordre - b.ordre), ordre }))
+    .sort((a, b) => Math.max(...b.groupe.map((r) => r.rang)) - Math.max(...a.groupe.map((r) => r.rang)) || a.ordre - b.ordre)
+    .map((g) => g.groupe);
+}
+
+/** Tout ce que les mots demandés trouvent : par entrée, l'entrée la plus exacte d'abord. */
 export function chercher(cibles: Cible[], mots: string): Cible[] {
   if (!assezDeLettres(mots)) return [];
-  const attendus = normaliser(mots).trim().split(/\s+/);
-  return cibles.filter((cible) => {
-    const texte = normaliser(texteDeCible(cible));
-    const motsDuTexte = texte.split(/[^a-z0-9]+/);
-    return attendus.every(
-      (mot) => texte.includes(mot) || motsDuTexte.some((candidat) => motsProches(mot, candidat))
-    );
-  });
+  const demande = normaliser(mots).trim();
+  return rangesParEntree(rangesDe(cibles, demande.split(/\s+/), demande)).flatMap((groupe) =>
+    groupe.map((range) => range.cible)
+  );
 }
 
 /** Le champ de la loupe qui est à l'écran : celui du rail, ou celui du haut en écran étroit. */
@@ -326,6 +384,8 @@ type Navigation = {
   setConfirmation: (message: string | null) => void;
   setNote: (note: string | null) => void;
   effacerRecherche: () => void;
+  /** La voie d'une tuile (recherche-tuiles.ts) : ce qui la cachait se remet avant le voyage. */
+  ouvrirLaVoie: (cible: Cible) => void;
 };
 
 /** La teinte d'arrivée : un voile neutre, visible sur la teinte du pli ouvert, qui
@@ -346,9 +406,9 @@ function mettreEnVue(ancre: string): HTMLElement | null {
   return element;
 }
 
-/** Un réglage choisi dans la recherche : on va à sa ligne. L'entrée s'ouvre, son pli se
- *  déplie — ou l'écran prend la place de la liste, et « ‹ Retour » ramène au pli de sa
- *  porte. La ligne se met en vue et s'éclaire une seconde. */
+/** Un réglage choisi dans la recherche — une ligne ou une tuile : sa voie s'ouvre, puis on
+ *  va à lui. L'entrée s'ouvre, son pli se déplie — ou l'écran prend la place de la liste,
+ *  et « ‹ Retour » ramène au pli de sa porte. La ligne se met en vue et s'éclaire une seconde. */
 export function useAllerA(nav: Navigation) {
   const [arrivee, setArrivee] = useState<{ ancre: string } | null>(null);
   const surligne = useRef<HTMLElement | null>(null);
@@ -376,6 +436,7 @@ export function useAllerA(nav: Navigation) {
     nav.effacerRecherche();
     nav.setConfirmation(null);
     nav.setNote(null);
+    nav.ouvrirLaVoie(cible);
     nav.setEntree(cible.entree);
     if (!cible.ecran) {
       nav.setEcran(null);
@@ -443,6 +504,58 @@ const FILET_LIGNE =
   "relative -mx-2 px-2 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
 const CORPS_LIGNE = "flex min-h-11 flex-wrap items-center gap-3 py-1.5 text-sm";
 
+/** Les résultats d'une même entrée, consécutifs (`chercher` les range ainsi) : le titre de
+ *  l'entrée, ses résultats, et le rang du premier — les flèches parcourent `resultat-<rang>`
+ *  d'un groupe à l'autre sans trou. */
+function groupesConsecutifs(resultats: Cible[]): { entree: string; cibles: Cible[]; premier: number }[] {
+  const groupes: { entree: string; cibles: Cible[]; premier: number }[] = [];
+  resultats.forEach((cible, rang) => {
+    const dernier = groupes[groupes.length - 1];
+    if (dernier && dernier.entree === cible.chemin[0]) dernier.cibles.push(cible);
+    else groupes.push({ entree: cible.chemin[0], cibles: [cible], premier: rang });
+  });
+  return groupes;
+}
+
+/** Une ligne de résultat : le nom, et en gris l'endroit où il vit SOUS son entrée — le titre
+ *  du groupe la dit ; un pli d'Hermes (« Model ») n'a rien de plus à répéter. Le chemin et
+ *  sa flèche ne se quittent pas : à l'étroit, ils prennent ensemble la ligne sous le nom. */
+function LigneResultat({
+  cible,
+  indice,
+  surChoix,
+  surHaut,
+}: {
+  cible: Cible;
+  indice: number;
+  surChoix: (cible: Cible) => void;
+  surHaut: () => void;
+}) {
+  const endroit = cible.chemin.slice(1).join(" · ");
+  return (
+    <li className={FILET_LIGNE}>
+      <button
+        type="button"
+        id={`resultat-${indice}`}
+        data-ancre={cible.ancre}
+        onClick={() => surChoix(cible)}
+        onKeyDown={(e) => toucheResultat(e, surHaut)}
+        className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50`}
+      >
+        <span className="min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal">{cible.nom}</span>
+        <span className="flex min-w-0 max-w-[60%] shrink items-center gap-3 text-muted-foreground max-sm:max-w-none max-sm:basis-full max-sm:justify-end">
+          {endroit && (
+            <span className="min-w-0 truncate max-sm:whitespace-normal max-sm:text-right">
+              {endroit}
+            </span>
+          )}
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+        </span>
+      </button>
+    </li>
+  );
+}
+
 const versLoupe = () => champLoupeVisible()?.focus();
 
 /** Dans la liste des résultats, les flèches parcourent ; depuis le premier, la flèche du
@@ -462,10 +575,11 @@ function toucheResultat(e: ToucheReact<HTMLButtonElement>, surHaut: () => void) 
 const BOUTON_RETOUR =
   "-ml-2 mb-3 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:hover:bg-muted/60";
 
-/** Les résultats, à la place de la page : le retour en haut, le titre et le compte, puis
- *  une ligne par réglage — son nom, et en gris l'endroit où il vit. Le vide dit ce qui
- *  a été cherché et propose d'effacer. Une liste imposée (les réglages modifiés, §40)
- *  donne son `titre` et sa porte de remontée `surHaut` : elle n'a jamais de vide. */
+/** Les résultats, à la place de la page : le retour en haut, le titre et le compte, puis un
+ *  groupe par entrée — son titre, et une ligne par réglage : son nom, et en gris l'endroit où
+ *  il vit sous elle. Le vide dit ce qui a été cherché et propose d'effacer. Une liste imposée
+ *  (les réglages modifiés, §40) donne son `titre` et sa porte de remontée `surHaut` : elle
+ *  n'a jamais de vide. */
 export function ResultatsRecherche({
   titre = "Search",
   mots,
@@ -518,27 +632,22 @@ export function ResultatsRecherche({
         </ul>
       ) : (
         <ul className="mt-2">
-          {resultats.map((cible, indice) => (
-            <li key={`${indice}-${cible.ancre ?? cible.ecran ?? ""}`} className={FILET_LIGNE}>
-              <button
-                type="button"
-                id={`resultat-${indice}`}
-                data-ancre={cible.ancre}
-                onClick={() => surChoix(cible)}
-                onKeyDown={(e) => toucheResultat(e, surHaut)}
-                className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50`}
-              >
-                <span className="min-w-0 flex-1 truncate max-sm:min-w-[45%] max-sm:whitespace-normal">
-                  {cible.nom}
-                </span>
-                {/* Le chemin et sa flèche ne se quittent pas : à l'étroit, ils prennent ensemble la ligne sous le nom. */}
-                <span className="flex min-w-0 max-w-[60%] shrink items-center gap-3 text-muted-foreground max-sm:max-w-none max-sm:basis-full max-sm:justify-end">
-                  <span className="min-w-0 truncate max-sm:whitespace-normal max-sm:text-right">
-                    {cible.chemin.join(" · ")}
-                  </span>
-                  <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-                </span>
-              </button>
+          {groupesConsecutifs(resultats).map(({ entree, cibles, premier }) => (
+            <li key={premier} className="mt-4 first:mt-1">
+              <p id={`groupe-recherche-${premier}`} className={`${ETIQUETTE} mb-1`}>
+                {entree}
+              </p>
+              <ul aria-labelledby={`groupe-recherche-${premier}`}>
+                {cibles.map((cible, rang) => (
+                  <LigneResultat
+                    key={premier + rang}
+                    cible={cible}
+                    indice={premier + rang}
+                    surChoix={surChoix}
+                    surHaut={surHaut}
+                  />
+                ))}
+              </ul>
             </li>
           ))}
         </ul>

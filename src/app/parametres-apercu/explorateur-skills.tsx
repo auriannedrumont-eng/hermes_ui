@@ -2,25 +2,26 @@
 
 // Les skills installés, en DEUX TEMPS et pleine largeur (DESIGN-EPURE §20) — plus
 // de trois panneaux côte à côte. La GRILLE est l'ENTRÉE, comme celle de Providers —
-// un seul chemin pour le même genre d'entrée (§24) : même en-tête (recherche, compte,
-// « Upload » en haut à droite), les filtres en ligne (Afficher, Sujet), les skills en
-// tuiles. Puis la FICHE du skill, un écran, où son texte s'édite SUR PLACE et se remet
-// à son origine. « ‹ » et Échap reviennent, comme sur tout l'aperçu. Données de l'aperçu.
+// un seul chemin pour le même genre d'entrée (§24) : même en-tête (compte, « Upload » en
+// haut à droite), les filtres en ligne (Afficher, Sujet), les skills en tuiles. Puis la
+// FICHE du skill, un écran, où son texte s'édite SUR PLACE et se remet à son origine.
+// « ‹ » et Échap reviennent, comme sur tout l'aperçu. Données de l'aperçu.
 // Les gestes qui effacent — remettre le texte d'origine, désinstaller — se demandent
 // sur place (DESIGN-EPURE §24), comme le retrait d'un provider.
 // La grille aux bonnes dimensions (§24, lot 3) : dernière utilisation d'abord, maisons
-// qui se replient (Importé, Intégrés), 50 tuiles à la fois, et l'en-tête — recherche et
-// pastilles — fixe en haut de la fenêtre pendant que les tuiles défilent.
+// qui se replient (Importé, Intégrés), 50 tuiles à la fois, et l'en-tête — compte et
+// pastilles — fixe en haut de la fenêtre pendant que les tuiles défilent. Une seule
+// recherche sur l'aperçu, celle du rail (§39, retouche du 23/12) : elle voit les tuiles
+// (recherche-tuiles.ts), la grille n'a plus son champ.
 
 // Les gestes écrivent dans l'état de la page (DESIGN-EPURE §57) : installer ou créer un skill
 // ajoute sa carte (donnees-ajouts.ts), le moteur éteint laisse ses gestes d'écriture inertes,
 // « Uses » dit ce que le moteur connaît — un compte, pas une date.
 
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronRight, Search, Upload } from "lucide-react";
+import { ChevronRight, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -34,12 +35,17 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   CATEGORIES_SKILL,
   ORIGINES,
+  PAR_PAGE,
   PROVENANCES,
   SKILLS_INSTALLES,
   ajoutes,
   cleActif,
+  cleDepliee,
   cleEtatApercu,
+  cleLimite,
+  cleFiltreOrigine,
   cleRetire,
+  cleFiltreSujet,
   clesTexte,
   enregistreDe,
   etatEcran,
@@ -51,10 +57,9 @@ import {
   type EtatEcran,
   type SkillApercu,
 } from "./donnees-ajouts";
+import { lueChaine } from "./donnees-providers";
 
 const TOTAL = 236;
-/** Une grille de 236 objets se parcourt par 50 tuiles : la suite se demande d'un clic. */
-const PAR_PAGE = 50;
 
 // L'état d'aperçu des grilles (cleEtatApercu, etatEcran, testsInactifs, estParcours) vit dans
 // donnees-ajouts.ts : la fiche d'un catalogue et le lien « Updates » le lisent sans passer par ici.
@@ -62,8 +67,8 @@ const PAR_PAGE = 50;
 type EtatPartage = { lire(cle: string): unknown; changer(cle: string, valeur: string | boolean | number): void };
 type PorteVers = (id: string) => { id: string; porte: () => void };
 
-// L'étiquette, la recherche et le filtre en pastille servent aussi à la grille de
-// Providers (explorateur-providers.tsx) : une seule forme pour les deux grilles.
+// L'étiquette, la normalisation des textes et le filtre en pastille servent aussi à la
+// grille de Providers (explorateur-providers.tsx) et à la loupe : une seule forme.
 export const normaliser = (texte: string) => texte.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
 export const ETIQUETTE = "text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
@@ -376,14 +381,8 @@ export function SectionsTuiles({
   );
 }
 
-/** Un filtre en cours — une recherche tapée ou un sujet choisi : la grille déplie tout. */
-const filtreEnCours = (recherche: string, sujet: string) => recherche.trim() !== "" || sujet !== "Toutes";
-
-/** Les deux clés de la grille des skills, dans l'état de la page : une maison dépliée
- *  (Importé et Intégrés partent repliés), et combien de tuiles elle montre. Aller voir
- *  une fiche et revenir les rend telles quelles. */
-export const cleDepliee = (maison: string) => `skills:deplie:${maison}`;
-export const cleLimite = (maison: string) => `skills:limite:${maison}`;
+/** Un filtre en cours — un sujet choisi : la grille déplie tout. */
+const filtreEnCours = (sujet: string) => sujet !== "Toutes";
 
 /** Les tuiles d'une liste de skills, dans l'ordre de la grille. */
 function tuilesDe(liste: SkillApercu[], etat: EtatPartage, porteVers: PorteVers) {
@@ -432,7 +431,7 @@ function groupesDe(
 
 /** Une maison de la grille des skills : ses tuiles dans l'ordre de la grille, son pli
  *  (Importé et Intégrés partent repliés), et sa limite de 50 tuiles. Un filtre en
- *  cours (recherche ou sujet) déplie tout : une maison repliée cacherait ce qu'il trouve. */
+ *  cours (un sujet choisi) déplie tout : une maison repliée cacherait ce qu'il trouve. */
 function sectionSkill(
   maison: (typeof ORIGINES)[number],
   visibles: SkillApercu[],
@@ -450,7 +449,7 @@ function sectionSkill(
     groupes,
     // Le compte à côté de l'étiquette : ce qu'une maison repliée cache se sait sans
     // l'ouvrir, comme un pli de l'onglet Hermes dit sa valeur (298) — le même nombre
-    // que sa pastille ; sous une recherche, celui des résultats.
+    // que sa pastille ; sous un filtre, celui des résultats.
     compte: filtre ? deLaMaison.length : volume(etat, maison),
     plie,
     // Repliée, le clic la déplie ; dépliée, le clic la replie.
@@ -469,15 +468,13 @@ export type OutilsGrille = {
   moteurEteint: boolean;
 };
 
-/** L'en-tête de la grille des skills, selon l'état : complet — recherche, compte, « Upload »,
- *  pastilles —, sans compte pendant l'attente ; rien quand rien n'est installé (chercher dans
- *  le vide n'avance à rien, et la sortie vit alors à côté de la phrase du vide). */
+/** L'en-tête de la grille des skills, selon l'état : complet — compte, « Upload », pastilles —,
+ *  sans compte pendant l'attente ; rien quand rien n'est installé (la sortie vit alors à côté
+ *  de la phrase du vide). */
 function EnTeteSkills({
   ecran,
   etat,
   porteVers,
-  recherche,
-  surRecherche,
   origine,
   surOrigine,
   sujet,
@@ -488,8 +485,6 @@ function EnTeteSkills({
   ecran: EtatEcran;
   etat: EtatPartage;
   porteVers: PorteVers;
-  recherche: string;
-  surRecherche: (valeur: string) => void;
   origine: string;
   surOrigine: (valeur: string) => void;
   sujet: string;
@@ -512,24 +507,9 @@ function EnTeteSkills({
   return (
     <EnTeteGrille>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={recherche}
-            onChange={(e) => surRecherche(e.target.value)}
-            placeholder="Skill name or topic"
-            aria-label="Search skills"
-            className="h-10 border-border bg-background pl-9 text-sm"
-          />
-        </div>
-        {ecran !== "chargement" && (
-          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {affiches} shown · {TOTAL + ajoutes(etat).length - partis(etat)} installed
-          </span>
-        )}
+        <span className="min-w-0 flex-1 text-[12.5px] text-muted-foreground tabular-nums">
+          {ecran !== "chargement" && `${affiches} shown · ${TOTAL + ajoutes(etat).length - partis(etat)} installed`}
+        </span>
         {porteUpload}
       </div>
 
@@ -568,7 +548,6 @@ function CorpsSkills({
   ecran,
   etat,
   porteVers,
-  recherche,
   sujet,
   origine,
   visibles,
@@ -577,7 +556,6 @@ function CorpsSkills({
   ecran: EtatEcran;
   etat: EtatPartage;
   porteVers: PorteVers;
-  recherche: string;
   sujet: string;
   origine: string;
   visibles: SkillApercu[];
@@ -605,35 +583,31 @@ function CorpsSkills({
         titres={origine === "Toutes"}
         vide="No matching skills."
         sections={ORIGINES.map((maison) =>
-          sectionSkill(maison, visibles, etat, porteVers, filtreEnCours(recherche, sujet))
+          sectionSkill(maison, visibles, etat, porteVers, filtreEnCours(sujet))
         )}
       />
     </>
   );
 }
 
-/** La grille des skills : l'entrée même — recherche, compte, « Upload » en haut à
- *  droite (la porte des ajouts), filtres en ligne, tuiles sur toute la largeur, en
- *  sections par maison sous « Tout ». Une grille d'ENTRÉE ne prend pas le focus pour
- *  sa recherche : à l'ouverture, le focus reste au rail. */
+/** La grille des skills : l'entrée même — compte, « Upload » en haut à droite (la porte des
+ *  ajouts), filtres en ligne, tuiles sur toute la largeur, en sections par maison sous
+ *  « All ». Ses filtres vivent dans l'état de la page : la loupe du rail les remet quand
+ *  elle mène à une tuile (recherche-tuiles.ts), et ils tiennent d'une fiche à l'autre. Une
+ *  grille d'ENTRÉE ne prend pas le focus à l'ouverture : il reste au rail. */
 export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
-  const [recherche, setRecherche] = useState("");
-  const [origine, setOrigine] = useState("Toutes");
-  const [sujet, setSujet] = useState("Toutes");
+  const origine = lueChaine(etat, cleFiltreOrigine, "Toutes");
+  const sujet = lueChaine(etat, cleFiltreSujet, "Toutes");
   const ecran = etatEcran(etat);
 
-  const visibles = useMemo(() => {
-    const terme = normaliser(recherche);
-    return skillsTous(etat)
-      .filter((s) => !desinstalle(etat, s))
-      .filter(
-        (s) =>
-          (origine === "Toutes" || s.origine === origine) &&
-          (sujet === "Toutes" || s.categorie === sujet) &&
-          (!terme || normaliser(`${s.nom} ${s.resume} ${s.categorie} ${nomSujet(s.categorie)}`).includes(terme))
-      )
-      .sort(parUtilisation);
-  }, [recherche, origine, sujet, etat]);
+  const visibles = useMemo(
+    () =>
+      skillsTous(etat)
+        .filter((s) => !desinstalle(etat, s))
+        .filter((s) => (origine === "Toutes" || s.origine === origine) && (sujet === "Toutes" || s.categorie === sujet))
+        .sort(parUtilisation),
+    [origine, sujet, etat]
+  );
 
   /** Les sujets de l'échantillon, par volume réel. */
   const sujets = useMemo(() => {
@@ -647,12 +621,10 @@ export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
         ecran={ecran}
         etat={etat}
         porteVers={porteVers}
-        recherche={recherche}
-        surRecherche={setRecherche}
         origine={origine}
-        surOrigine={setOrigine}
+        surOrigine={(valeur) => etat.changer(cleFiltreOrigine, valeur)}
         sujet={sujet}
-        surSujet={setSujet}
+        surSujet={(valeur) => etat.changer(cleFiltreSujet, valeur)}
         sujets={sujets}
         affiches={visibles.length}
       />
@@ -661,7 +633,6 @@ export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
           ecran={ecran}
           etat={etat}
           porteVers={porteVers}
-          recherche={recherche}
           sujet={sujet}
           origine={origine}
           visibles={visibles}
