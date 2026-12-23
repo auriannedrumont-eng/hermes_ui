@@ -719,6 +719,19 @@ const CONTROLES: [string, string][] = [
   ["Checks responding", "4/4"],
 ];
 
+/** Ce que la mise à jour apporte : les commits entre les deux révisions — le lanceur connaît
+ *  `$before` et `$upstream` (hermes-ui.ps1), l'application lit `git log` entre les deux. Ici les
+ *  quatre vrais envois du 23/12 (371 à 374), sujets traduits de leur français d'origine. */
+const CHANGEMENTS: [string, string][] = [
+  ["Settings preview — Data & Privacy: first pass — nothing fake on screen, flat entry on the real Storage, what writes waits (371)", "Dec 23, 01:32"],
+  ["Docs — Data & Privacy: critique and first pass, journal 371 and 372, section 62, lexicon, POSITION.md (372)", "Dec 23, 02:00"],
+  ["Settings preview — System: first pass — the two real cards, one state and one button per state, nothing fake on screen (373)", "Dec 23, 02:20"],
+  ["Docs — System: critique and first pass, journal 373 and 374, section 63, lexicon, POSITION.md (374)", "Dec 23, 02:26"],
+];
+/** Une mise à jour a été installée dans cet aperçu (le fil a fini) : la carte dit ce qui est entré.
+ *  Au premier démarrage, rien ne l'a été aujourd'hui — le changelog parle de « cette version ». */
+const installeAujourdhui = (etat: EtatLecture) => etat.lire(TERMINEE) === true;
+
 export const SYSTEME: EntreeDonnees = {
   id: "systeme",
   titre: "System",
@@ -765,6 +778,22 @@ export const SYSTEME: EntreeDonnees = {
               marque: VERIFIEE,
               si: aJour,
             },
+            // Le changelog : les commits entre les deux révisions, avant et après l'installation (DESIGN-EPURE §65).
+            {
+              kind: "porte",
+              nom: "What's new",
+              valeur: (etat) => (installeAujourdhui(etat) ? "4 changes installed today at 09:13" : aJour(etat) ? "4 changes in this version" : "4 changes to install"),
+              ecran: "systeme:nouveautes",
+              si: (etat) => !enCours(etat),
+            },
+            {
+              kind: "porte",
+              nom: "Update history",
+              alias: ["changelog", "versions"],
+              valeur: (etat) => (installeAujourdhui(etat) ? "2 updates" : "1 update"),
+              ecran: "systeme:historique",
+              si: (etat) => !enCours(etat),
+            },
           ],
           // Le fil en direct : sous la ligne « Update », de la demande au verdict (DESIGN-EPURE §64).
           complement: FilUpdate,
@@ -789,7 +818,31 @@ export const SYSTEME: EntreeDonnees = {
       ],
     },
   ],
-  ecrans: [],
+  ecrans: [
+    {
+      id: "systeme:nouveautes",
+      titre: "What's new in this update",
+      resume: "One line per change this update brings, oldest first.",
+      groupes: [
+        { lignes: CHANGEMENTS.map(([texte, date]): LigneEcran => ({ kind: "valeur", nom: texte, valeur: date, entier: true })) },
+      ],
+    },
+    {
+      id: "systeme:historique",
+      titre: "Update history",
+      resume: "Each update the little program installed on this machine.",
+      groupes: [
+        {
+          lignes: [
+            // La seule mise à jour datée que le lanceur a gardée (desktop/runtime/maj-sauvegarde-20261123-173402).
+            // Pas de « · » dans un nom : la couverture le lit comme un diacritique (U+00B7) et le retire.
+            { kind: "valeur", nom: "Update installed — your local changes were set aside, changes not recorded", valeur: "Nov 23, 17:34", entier: true },
+            { kind: "valeur", nom: "Update installed — 4 changes, see What's new", valeur: "Today at 09:13", entier: true, si: installeAujourdhui },
+          ],
+        },
+      ],
+    },
+  ],
   ecransNonDessines: {},
 };
 

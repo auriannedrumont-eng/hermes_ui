@@ -42,6 +42,9 @@ type BaseLigne = {
   /** Un champ de formulaire, pas un réglage : ni point gris, ni compte « N settings changed », ni
    *  « Restore », et la loupe ne le cherche pas (« Source » de « Create a skill »). */
   formulaire?: boolean;
+  /** Le nom se dit en entier : il se replie au lieu d'être coupé d'une ellipse — la phrase d'un
+   *  changement dans un changelog, pas un libellé de réglage (DESIGN-EPURE §65). */
+  entier?: boolean;
   /** La ligne ne se montre que si sa condition tient — le dossier quand « Source » dit « A folder » ;
    *  cachée, elle garde son rang et sa clé. */
   si?: (etat: EtatLecture) => boolean;

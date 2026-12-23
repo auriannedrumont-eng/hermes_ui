@@ -295,6 +295,8 @@ type LigneProps = {
   ancre?: string;
   /** Inerte : le nom passe en gris, la commande est désactivée (`selon`). */
   inerte?: boolean;
+  /** Le nom se replie au lieu d'être coupé : une phrase entière (changelog). */
+  entier?: boolean;
   /** Modifié : la valeur n'est pas celle d'origine — un point gris dans la marge,
    *  le nom ne bouge pas (DESIGN-EPURE §40). */
   modifie?: boolean;
@@ -339,13 +341,13 @@ function MarqueModifie({ modifie }: { modifie: boolean }) {
 
 /** Une ligne de réglage : un nom, et UNE chose à droite — une valeur, une
  *  commande ou une flèche. */
-function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false, modifie = false, sous }: LigneProps) {
+function Ligne({ nom, valeur, commande, porte, renvoi, id, ancre, inerte = false, entier = false, modifie = false, sous }: LigneProps) {
   const corps = (
     <>
       {/* Le nom et sa marque vivent dans une même boîte `relative` : le point se cale sur la
           première ligne du nom ; les points de suite restent au nom (bloc interne). */}
       <span className={`relative min-w-0 flex-1 max-sm:min-w-[45%] ${inerte ? "text-muted-foreground" : ""}`}>
-        <span className="block truncate max-sm:whitespace-normal">{nom}</span>
+        <span className={`block ${entier ? "whitespace-normal break-words" : "truncate max-sm:whitespace-normal"}`}>{nom}</span>
         <MarqueModifie modifie={modifie} />
       </span>
       {valeur !== undefined && (
@@ -768,7 +770,7 @@ function LigneReglage({
   switch (ligne.kind) {
     case "valeur":
       return (
-        <Ligne ancre={ancre} nom={ligne.nom} valeur={valeurTeintee({ ...ligne, valeur: valeurDe(ligne, etat) })} inerte={sourd} />
+        <Ligne ancre={ancre} nom={ligne.nom} valeur={valeurTeintee({ ...ligne, valeur: valeurDe(ligne, etat) })} inerte={sourd} entier={ligne.entier} />
       );
     case "interrupteur":
       return (
@@ -964,6 +966,7 @@ function LigneReglage({
           nom={ligne.nom}
           valeur={valeurTeintee({ ...ligne, valeur: valeurDe(ligne, etat) })}
           inerte={sourd}
+          entier={ligne.entier}
         />
       );
     case "renvoi":
