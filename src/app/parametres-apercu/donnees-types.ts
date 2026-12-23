@@ -5,6 +5,8 @@
 // d'un réglage (`attend`) ne s'écrit jamais sur la ligne : il se dit en bas du
 // volet quand le réglage est touché.
 
+import type { ComponentType } from "react";
+
 /** Ce qu'un réglage attend : dit en bas du volet, jamais sur la ligne. */
 export type EffetAttente = "redemarrage" | "conversation" | "session";
 
@@ -19,6 +21,10 @@ export type Valeur = string | number | boolean | string[];
 
 /** Ce qu'une donnée lit de l'état de la page : ses clés, rien d'autre. */
 export type EtatLecture = { lire(cle: string): unknown };
+
+/** L'état lu par un bloc dessiné à la main sous les lignes d'un groupe (le fil d'une mise à jour) :
+ *  il y pose la fin de son geste, le reste de l'entrée en déduit. */
+export type EtatComplement = EtatLecture & { changer(cle: string, valeur: boolean): void };
 
 /** Une valeur qui se déduit de l'état, jamais recopiée à côté de lui (« Skills modified by you »). */
 export type ValeurDerivee = string | ((etat: EtatLecture) => string | undefined);
@@ -119,7 +125,13 @@ export type LigneAjout = BaseLigne & {
 export type LigneEcran = LigneDonnee | LigneAjout;
 
 /** Un groupe de lignes d'un pli ; `note` se lit sous ses lignes (la règle du Conseil, qui n'est pas un réglage). */
-export type GroupeDonnee = { libelle?: string; lignes: LigneDonnee[]; note?: string };
+export type GroupeDonnee = {
+  libelle?: string;
+  lignes: LigneDonnee[];
+  note?: string;
+  /** Un bloc dessiné à la main sous les lignes (une séquence minutée que le modèle de données ne dit pas). */
+  complement?: ComponentType<{ etat: EtatComplement }>;
+};
 
 /** Un groupe d'écran ; `sousGroupes` range ses lignes par projet (skills créés
  *  pour un projet, DESIGN-EPURE §16) ; `ferme` en fait un pli fermé au repos,

@@ -5,6 +5,7 @@
 // mais sur la ligne « nom + une chose à droite ». Un réglage n'a qu'une maison,
 // celle que lui donne l'arbre v4. Données fictives.
 import type { EntreeDonnees, EtatLecture, Exception, LigneDonnee, LigneEcran } from "./donnees-types";
+import { DEMANDEE, FilUpdate, RECHARGEE, TERMINEE } from "./fil-update";
 import { etatEcran } from "./donnees-ajouts";
 
 const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
@@ -694,15 +695,15 @@ export const DONNEES: EntreeDonnees = {
 // 6 h est celle du MOTEUR, déjà dans Hermes › Engine), « Update history »
 // (aucun journal de versions n'existe). Le fil en direct d'une mise à jour et
 // l'état « Interrupted » restent à bâtir (§63).
-const FAIT_UPDATE = "systeme:application:0:1:fait";
-const RECHARGEE = "systeme:application:rechargee";
 const VERIFIEE = "systeme:application:verifiee";
 /** À jour : au premier démarrage, ou après « Reload the page ». */
 const aJour = (etat: EtatLecture) => etat.lire(RECHARGEE) === true || etatEcran(etat) === "premier-demarrage";
-const installee = (etat: EtatLecture) => !aJour(etat) && etat.lire(FAIT_UPDATE) === true;
+/** « Update » posé, le fil court (fil-update.tsx) : il pose TERMINEE quand la mise à jour est finie. */
+const enCours = (etat: EtatLecture) => !aJour(etat) && etat.lire(DEMANDEE) === true && etat.lire(TERMINEE) !== true;
+const installee = (etat: EtatLecture) => !aJour(etat) && etat.lire(TERMINEE) === true;
 /** La pastille de la carte Application : un état et un seul, comme la vraie. */
 const etatApplication = (etat: EtatLecture) =>
-  aJour(etat) ? "Up to date" : installee(etat) ? "Update installed" : "Update available";
+  aJour(etat) ? "Up to date" : enCours(etat) ? "Updating…" : installee(etat) ? "Update installed" : "Update available";
 /** L'orange ne va qu'aux deux états qui attendent un geste. */
 const exceptionApplication = (etat: EtatLecture): Exception | undefined => (aJour(etat) ? undefined : "action");
 /** Ce que le lanceur a vérifié au dernier démarrage : ses sept contrôles, puis son verdict. */
@@ -743,8 +744,8 @@ export const SYSTEME: EntreeDonnees = {
               // La phrase de la vraie carte, mot pour mot.
               note: 'Installed by the little program "Hermes Web" that launched the app: it picks up the request within 15 seconds, updates everything, then restarts on its own. If you had modified any of the app\'s files, they are set aside in a dated backup — never lost.',
               libelle: "Update",
-              apres: "Update installed — done at 09:12. Reload the page to see the new version. Your conversations and settings are untouched.",
-              si: (etat) => !aJour(etat) && !installee(etat),
+              apres: "Request sent.",
+              si: (etat) => !aJour(etat) && etat.lire(DEMANDEE) !== true,
             },
             {
               kind: "bouton",
@@ -752,6 +753,8 @@ export const SYSTEME: EntreeDonnees = {
               libelle: "Reload",
               apres: "Up to date — last check today at 09:12. Your version is the latest.",
               marque: RECHARGEE,
+              // La phrase de la vraie carte une fois la mise à jour finie.
+              note: "Done at 09:13 — your conversations and settings are untouched.",
               si: installee,
             },
             {
@@ -763,6 +766,8 @@ export const SYSTEME: EntreeDonnees = {
               si: aJour,
             },
           ],
+          // Le fil en direct : sous la ligne « Update », de la demande au verdict (DESIGN-EPURE §64).
+          complement: FilUpdate,
         },
       ],
     },

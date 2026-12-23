@@ -1497,6 +1497,7 @@ function GroupesDuPli({ pli, ...outils }: { pli: PliDonnee } & OutilsEntree) {
       {pli.groupes.map((groupe, gi) => (
         <Liste key={gi} libelle={groupe.libelle} note={groupe.note}>
           <LignesPli lignes={groupe.lignes} prefixe={cleDe(pli.id, gi)} freres={freres} {...outils} />
+          {groupe.complement ? <groupe.complement etat={outils.etat} /> : null}
         </Liste>
       ))}
     </>
