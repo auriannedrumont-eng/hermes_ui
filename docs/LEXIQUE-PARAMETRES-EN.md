@@ -104,9 +104,12 @@ Appearance, General, Data & Privacy, System.
 | pas encore de documents / conversation exportée / conversation supprimée / plus aucune conversation à supprimer | No documents yet / Conversation exported. / Conversation deleted. / No conversation left to delete. |
 | liens publics / depuis l'en-tête d'une conversation / format | Public links / From a conversation's header / Format (Markdown · JSON · PDF) |
 | page Stockage du panneau réel | Storage — alias de « Generated documents », cherché par la loupe, jamais montré |
-| version installée / à jour / mise à jour disponible | Installed version / Up to date / Update available |
-| vérification automatique / fréquence / historique des mises à jour | Automatic check / Check frequency / Update history |
-| dernier démarrage / service de chat / fichiers de clés | Last startup / Chat service / Key files |
+| à jour / mise à jour disponible / mise à jour installée | Up to date / Update available / Update installed |
+| ~~vérification automatique / fréquence / historique des mises à jour~~ | retirés de l'écran (DESIGN-EPURE §63) : réglages sans source — la vérification des 6 h est celle du moteur (Hermes › Engine) |
+| dernier démarrage / tout est allumé / en cours / interrompu | Last startup / All on / In progress / Interrupted |
+| contrôles du lanceur : Git (dans le dossier) / Python portable / pip / runtime de l'interface / passerelle / droits d'écriture / espace disque | Git (in the folder) / Portable Python (in the folder) / pip (in the portable) / Interface runtime (bun) / Gateway (caddy) / Write permission on the folder / Disk space |
+| agent Hermes certifié / contrôles qui répondent | Hermes agent: certified / Checks responding: 4/4 |
+| recharger la page / dernière vérification | Reload the page / Last check |
 | skill : créer, décrire, intégré, importé, par projet | Create a skill, Describe the skill, Built-in, Imported, By project |
 | sujet d'un skill / tous les sujets | Topic / All topics |
 | registre des modifications de skills | Skill change log |
