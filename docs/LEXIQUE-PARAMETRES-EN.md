@@ -110,6 +110,9 @@ Appearance, General, Data & Privacy, System.
 | contrôles du lanceur : Git (dans le dossier) / Python portable / pip / runtime de l'interface / passerelle / droits d'écriture / espace disque | Git (in the folder) / Portable Python (in the folder) / pip (in the portable) / Interface runtime (bun) / Gateway (caddy) / Write permission on the folder / Disk space |
 | agent Hermes certifié / contrôles qui répondent | Hermes agent: certified / Checks responding: 4/4 |
 | recharger la page / dernière vérification | Reload the page / Last check |
+| étapes du fil : demande envoyée / téléchargement / installation / contrôle | Request sent / Download / Install / Check |
+| mise à jour en cours / fermeture de l'application en douceur / recherche de la nouvelle version / nouvelle version téléchargée / code de l'interface modifié — reconstruction (1 à 3 minutes) / redémarrage de l'application / la connexion coupe et revient — c'est attendu pendant le redémarrage / tout est fait — la nouvelle version est installée | Updating… / Request sent — shutting the app down gracefully (about ten seconds)… / Looking for the new version… / New version downloaded. / The app code changed — rebuilding (1 to 3 minutes, the longest part)… / Restarting the app (the connection drops for about ten seconds, that's normal)… / The connection drops and comes back — this is expected during the restart. / All done — the new version is installed. Reload the page to see it. |
+| l'histoire complète vit dans la fenêtre « Hermes Web » — ici, l'essentiel, en direct | The full story lives in the "Hermes Web" window — here, just the essentials, live. |
 | skill : créer, décrire, intégré, importé, par projet | Create a skill, Describe the skill, Built-in, Imported, By project |
 | sujet d'un skill / tous les sujets | Topic / All topics |
 | registre des modifications de skills | Skill change log |
