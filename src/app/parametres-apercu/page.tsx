@@ -1066,9 +1066,21 @@ type GroupeVisible = {
   libelle?: string;
   ferme?: boolean;
   valeur?: string;
+  complement?: GroupeEcran["complement"];
   lignes: { ligne: LigneEcran; indice: number }[];
   sousGroupes: { libelle: string; lignes: { ligne: LigneEcran; indice: number }[] }[];
 };
+
+/** Un groupe reste à l'écran quand une de ses lignes passe le filtre, ou qu'il porte un bloc dessiné à la main. */
+const aDuContenu = (groupe: GroupeVisible) =>
+  Boolean(groupe.complement) || groupe.lignes.length > 0 || groupe.sousGroupes.some((sous) => sous.lignes.length > 0);
+
+/** Le bloc dessiné à la main d'un groupe d'écran (la liste des documents générés), sous ses lignes. */
+function ComplementDe({ groupe, etat }: { groupe: GroupeVisible; etat: EtatReglages }) {
+  const Bloc = groupe.complement;
+  if (!Bloc) return null;
+  return <Bloc etat={etat} />;
+}
 
 /** Les groupes encore visibles après la recherche et le filtre, et s'il reste un résultat. */
 function groupesFiltres(groupes: GroupeEcran[], terme: string, categorie: string, etat: EtatLecture) {
@@ -1077,15 +1089,14 @@ function groupesFiltres(groupes: GroupeEcran[], terme: string, categorie: string
     libelle: groupe.libelle,
     ferme: groupe.ferme,
     valeur: groupe.valeur,
+    complement: groupe.complement,
     lignes: lignesFiltrees(groupe.lignes, terme, categorie, etat),
     sousGroupes: (groupe.sousGroupes ?? []).map((sous) => ({
       libelle: sous.libelle,
       lignes: lignesFiltrees(sous.lignes, terme, categorie, etat),
     })),
   }));
-  const restants = visibles.filter(
-    (groupe) => groupe.lignes.length > 0 || groupe.sousGroupes.some((sous) => sous.lignes.length > 0)
-  );
+  const restants = visibles.filter(aDuContenu);
   const resultat = restants.some((groupe) =>
     [...groupe.lignes, ...groupe.sousGroupes.flatMap((sous) => sous.lignes)].some(
       ({ ligne }) => ligne.kind !== "ajout"
@@ -1230,7 +1241,10 @@ function EcranCorps({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree)
       )}
       {vide && <p className="mt-6 text-[12.5px] text-muted-foreground">No results.</p>}
       {ouverts.map((groupe) => (
-        <GroupeEcranVisible key={groupe.indice} groupe={groupe} ecran={ecran.id} {...outils} />
+        <Fragment key={groupe.indice}>
+          <GroupeEcranVisible groupe={groupe} ecran={ecran.id} {...outils} />
+          <ComplementDe groupe={groupe} etat={outils.etat} />
+        </Fragment>
       ))}
       {fermes.length > 0 && (
         <div className="mt-6">

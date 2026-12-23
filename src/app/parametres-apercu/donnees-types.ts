@@ -145,6 +145,9 @@ export type GroupeEcran = {
   sousGroupes?: { libelle: string; lignes: LigneEcran[] }[];
   ferme?: boolean;
   valeur?: string;
+  /** Un bloc dessiné à la main sous les lignes (la liste des documents générés par projet,
+   *  DESIGN-EPURE §67) ; un groupe qui n'a que lui se montre quand même. */
+  complement?: ComponentType<{ etat: EtatComplement }>;
 };
 
 export type PliDonnee = {

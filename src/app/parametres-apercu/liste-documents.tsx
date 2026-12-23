@@ -1,0 +1,197 @@
+"use client";
+// La liste des documents générés, par projet — sous les lignes de l'écran « Generated documents »
+// (Data & Privacy). La structure et les mots sont ceux de la vraie page Storage
+// (src/components/settings/storage-section.tsx) : un en-tête par projet (« N documents · taille »,
+// « Clean up »), une rangée par version (sigle du type, nom, « v1 » verte quand c'est la dernière,
+// taille · date, corbeille), l'annulation de 7 secondes. Ajout du dessin (DESIGN-EPURE §67) : la
+// conversation d'où vient le fichier, sous son nom, et la phrase du haut qui dit la suppression
+// à l'unité. La liste n'existe que dans la vraie page : la maquette ne montrait que des synthèses.
+import { useEffect, useState } from "react";
+import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { EtatComplement } from "./donnees-types";
+import {
+  HORS_PROJET,
+  cleSuppression,
+  depassees,
+  groupesVisibles,
+  marquerVide,
+  nomDe,
+  octets,
+  sansDocuments,
+  type DocumentGenere,
+  type GroupeDocuments,
+} from "./documents-generes";
+
+/** STORAGE_UNDO_MS : la fenêtre d'annulation de la vraie page. */
+const UNDO_MS = 7000;
+const DATE = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric" });
+const SIGLE: Record<string, string> = { html: "HTML", svg: "SVG", image: "IMG", markdown: "MD", code: "CODE", csv: "CSV", json: "JSON", pdf: "PDF" };
+const libelleDate = (iso: string) => DATE.format(new Date(iso));
+
+type Message = { titre: string; description?: string; annuler?: () => void };
+
+/** La version : « v1 », verte quand c'est la dernière de son nom, grise quand elle est dépassée. */
+function PastilleVersion({ document: d, derniere }: { document: DocumentGenere; derniere: boolean }) {
+  return (
+    <span className={cn("flex-none rounded-full px-[7px] py-px text-[11px] font-bold", derniere ? "bg-success/10 text-success" : "bg-muted text-muted-foreground")}>
+      v{d.version}
+    </span>
+  );
+}
+
+function LigneDocument({ document: d, derniere, surSuppression }: { document: DocumentGenere; derniere: boolean; surSuppression: () => void }) {
+  return (
+    <div className="group flex items-center gap-2 rounded-sm px-1.5 py-1.5 text-[12.5px] hover:bg-muted">
+      <span className="grid h-[22px] w-[34px] flex-none place-items-center rounded-[4px] bg-muted text-[11px] font-bold tracking-[0.03em] text-muted-foreground">
+        {SIGLE[d.kind] ?? d.kind.toUpperCase().slice(0, 4)}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-medium">{d.nom}</span>
+          <PastilleVersion document={d} derniere={derniere} />
+        </span>
+        <span className="truncate text-[11px] text-muted-foreground">from “{d.conversation}”</span>
+        {/* Étroit : la taille et la date passent sous le nom, le nom garde sa place. */}
+        <span className="truncate text-[11px] text-muted-foreground tabular-nums sm:hidden">
+          {octets(d.octets)} · {libelleDate(d.date)}
+        </span>
+      </span>
+      <span className="flex-none text-[11px] whitespace-nowrap text-muted-foreground tabular-nums max-sm:hidden">
+        {octets(d.octets)} · {libelleDate(d.date)}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={surSuppression}
+        title={`Delete ${d.nom} v${d.version}`}
+        aria-label={`Delete ${d.nom} v${d.version}`}
+        className="grid size-6 flex-none place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 className="size-[13px]" strokeWidth={2} />
+      </Button>
+    </div>
+  );
+}
+
+/** Un projet : son en-tête (déroulé, compte, « Clean up ») et, déroulé, ses documents. */
+function GroupeDocument({
+  groupe,
+  deroule,
+  surDeroule,
+  surSuppression,
+  surNettoyage,
+}: {
+  groupe: GroupeDocuments;
+  deroule: boolean;
+  surDeroule: () => void;
+  surSuppression: (d: DocumentGenere) => void;
+  surNettoyage: () => void;
+}) {
+  const nom = nomDe(groupe);
+  const poids = octets(groupe.documents.reduce((n, d) => n + d.octets, 0));
+  const derniereDe = new Map<string, number>();
+  groupe.documents.forEach((d) => derniereDe.set(d.nom, Math.max(derniereDe.get(d.nom) ?? 0, d.version)));
+  return (
+    <section aria-label={groupe.projet === null ? nom : `Project ${nom}`} className="border-t border-border first:border-t-0">
+      <div className="flex items-center gap-2.5 px-3 py-2 hover:bg-muted">
+        <button
+          type="button"
+          aria-expanded={deroule}
+          aria-label={`${nom} — ${groupe.documents.length} documents, ${poids}`}
+          onClick={surDeroule}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm text-left hover:bg-transparent"
+        >
+          {deroule ? <ChevronDown aria-hidden className="size-3.5 flex-none text-muted-foreground" /> : <ChevronRight aria-hidden className="size-3.5 flex-none text-muted-foreground" />}
+          <span className={cn("min-w-0 flex-1 truncate text-[12.5px] font-bold", groupe.projet === null && "font-semibold text-muted-foreground")}>{nom}</span>
+          {/* Étroit : le compte reste dans le nom accessible, l'en-tête ne garde que le nom du projet. */}
+          <span className="flex-none text-[11px] whitespace-nowrap text-muted-foreground tabular-nums max-sm:hidden">
+            {groupe.documents.length} document{groupe.documents.length === 1 ? "" : "s"} · {poids}
+          </span>
+        </button>
+        <Button type="button" variant="outline" size="sm" onClick={surNettoyage} className="flex-none text-[11px]">
+          Clean up
+        </Button>
+      </div>
+      {deroule && (
+        <div className="pb-2.5 pl-[22px] pr-1.5">
+          {groupe.documents.length === 0 && (
+            <p className="px-1.5 py-2 text-center text-[12.5px] text-muted-foreground">No versions — this project was fully cleaned up.</p>
+          )}
+          {groupe.documents.map((d) => (
+            <LigneDocument key={`${d.nom}:v${d.version}`} document={d} derniere={d.version === derniereDe.get(d.nom)} surSuppression={() => surSuppression(d)} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** La liste par projet, avec la suppression à l'unité, le nettoyage par projet et l'annulation de 7 s. */
+export function ListeDocuments({ etat }: { etat: EtatComplement }) {
+  const [ouvert, setOuvert] = useState<string | null>(HORS_PROJET);
+  const [message, setMessage] = useState<Message | null>(null);
+  useEffect(() => {
+    if (!message?.annuler) return;
+    const minuteur = setTimeout(() => setMessage(null), UNDO_MS);
+    return () => clearTimeout(minuteur);
+  }, [message]);
+  if (sansDocuments(etat)) return null;
+
+  const groupes = groupesVisibles(etat);
+  const retirer = (documents: DocumentGenere[]) => documents.forEach((d) => etat.changer(cleSuppression(d), true));
+  const restaurer = (documents: DocumentGenere[]) => documents.forEach((d) => etat.changer(cleSuppression(d), false));
+  const supprimer = (g: GroupeDocuments, d: DocumentGenere) => {
+    retirer([d]);
+    if (g.documents.length === 1) marquerVide(etat, g);
+    setMessage({
+      titre: `"${d.nom}" (v${d.version}) deleted`,
+      description: `${octets(d.octets)} freed — undo is available for 7 seconds.`,
+      annuler: () => restaurer([d]),
+    });
+  };
+  const nettoyer = (g: GroupeDocuments) => {
+    const vieilles = depassees(g.documents);
+    if (vieilles.length === 0) {
+      setMessage({ titre: `Nothing to clean up in "${nomDe(g)}"` });
+      return;
+    }
+    retirer(vieilles);
+    if (g.documents.length === vieilles.length) marquerVide(etat, g);
+    setMessage({
+      titre: `✓ ${vieilles.length} files deleted · ${octets(vieilles.reduce((n, d) => n + d.octets, 0))} freed (measured)`,
+      annuler: () => restaurer(vieilles),
+    });
+  };
+
+  return (
+    <div className="mt-6" data-slot="liste-documents">
+      <div className="overflow-hidden rounded-xl border border-border">
+        {groupes.map((g) => (
+          <GroupeDocument
+            key={nomDe(g)}
+            groupe={g}
+            deroule={ouvert === nomDe(g)}
+            surDeroule={() => setOuvert((v) => (v === nomDe(g) ? null : nomDe(g)))}
+            surSuppression={(d) => supprimer(g, d)}
+            surNettoyage={() => nettoyer(g)}
+          />
+        ))}
+      </div>
+      {message && (
+        <div role="status" className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-[12.5px]">
+          <div className="min-w-0">
+            <p className="font-semibold">{message.titre}</p>
+            {message.description && <p className="text-muted-foreground">{message.description}</p>}
+          </div>
+          {message.annuler && (
+            <Button type="button" variant="link" onClick={message.annuler} className="h-auto flex-none px-0 py-0 text-[12.5px] font-semibold">
+              Undo
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
