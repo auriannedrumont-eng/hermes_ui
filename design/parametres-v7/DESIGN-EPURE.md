@@ -2585,3 +2585,23 @@ Code : tsc ×3 0, eslint 0 (react-hooks/refs : l'état se lit au moment du verdi
 ### Laissé pour décision
 
 Les incidents du vrai fil (« The update did not complete. Nothing changed — the current app keeps working… », « GitHub can't be reached (connection?)… », « Turns out everything was already up to date… », « The rebuild did not complete — the app will start in development mode… ») : ils demandent un état d'échec dans l'aperçu ; les phrases conditionnelles (« Your local changes are set aside… ») ; le « No news for 30 seconds… » d'un fil muet ; le vert du verdict et des étapes ; le changelog de la mise à jour (ce qu'elle apporte) — source proposée : les commits entre les deux révisions, que le lanceur connaît déjà (`$before`, `$upstream`).
+
+## 65. Le changelog de la mise à jour — ce qu'elle apporte, lu dans les commits entre les deux révisions (23/12, 377)
+
+Suite du détail de l'update demandé le 23/12 : « le fil en direct, mais aussi le changelog ». La §63 avait retiré « Update history » et son écran de trois versions datées parce qu'aucun journal de versions n'existe. Une source existe pourtant, que personne ne lisait : le lanceur connaît la révision d'avant et celle d'après une mise à jour (`$before` et `$upstream` dans `hermes-ui.ps1`, qu'il écrit déjà dans son journal : « vérifié : branche main · dossier 7f2b4fd · dépôt … »). Les commits entre les deux SONT le changelog de cette mise à jour.
+
+### Décisions
+
+- **Option A, décidée par l'utilisatrice** : le changelog vient des commits entre les deux révisions — pas d'un CHANGELOG.md. Au report, le lanceur enregistre `avant` et `après` à chaque mise à jour ; l'application lit `git log` entre les deux : avant l'installation, ce qui se propose ; après, ce qui est entré.
+- **La langue des sujets est une décision de report**, pas de la maquette : les sujets réels sont en français (convention du dépôt) ; la maquette en montre la traduction (les quatre envois du 23/12, 371 à 374, avec leur date réelle). Au report, soit les sujets s'écrivent en anglais, soit l'interface anglaise montre des données en français.
+- **Deux portes sous la carte Application**, cachées pendant « Updating… » (le fil occupe la carte) : « What's new » — « 4 changes to install », puis « 4 changes installed today at 09:13 » ; « Update history » — « 1 update », puis « 2 updates ». Au premier démarrage, rien n'a été installé aujourd'hui : « 4 changes in this version », « 1 update ».
+- **Écran « What's new in this update »** : une ligne par changement, la plus ancienne d'abord — la phrase à gauche, la date à droite. **Écran « Update history »** : chaque mise à jour que le petit programme a installée sur cette machine — « Update installed — your local changes were set aside, changes not recorded — Nov 23, 17:34 » (la seule mise à jour datée que le lanceur a gardée : `desktop/runtime/maj-sauvegarde-20261123-173402`), puis « Update installed — 4 changes, see What's new — Today at 09:13 ». Aucune autre entrée : elle serait inventée.
+- **Une phrase se dit en entier** (`entier` sur une ligne) : le nom se replie au lieu d'être coupé d'une ellipse — un libellé de réglage reste d'une ligne, la phrase d'un changelog non. Les autres lignes ne changent pas.
+
+### Preuves
+
+Code : tsc 0, eslint 0, cliquet OK — Ligne 9 → 10 (le repli du nom), installeAujourdhui 1 ; index systeme 12 → 19 cibles, total 262 → 269. Servi (révision `31e30f4`, gestes réels) : les deux portes et les deux écrans avant l'installation, cachées pendant « Updating… », « 4 changes installed today at 09:13 » et « 2 updates » après, inchangés après « Reload » ; premier démarrage sur page neuve : « 4 changes in this version », « 1 update », une seule entrée d'historique ; les quatre phrases entières sur deux lignes à 1440, la date à droite ; 375 : débord 0 ; loupe « changelog » → « Skill change log » et « Update history », « versions », « What's new » (les quatre changements se cherchent) ; aucun « settings changed » ; couverture systeme 19/19, total 269/259, 0 erreur console. Premier envoi : les phrases étaient coupées d'une ellipse et le premier démarrage prétendait à une installation d'aujourd'hui — lus sur le servi, corrigés avant la livraison.
+
+### Report et laissé pour décision
+
+Au report : le lanceur écrit `avant`/`après` à chaque mise à jour (un petit fichier daté, comme ses sauvegardes) ; l'application lit `git log` entre les deux ; la langue des sujets se décide. Laissé : les incidents du fil (§64) ; une entrée d'historique qui OUVRIRAIT ses changements (aujourd'hui l'entrée dit « see What's new » — un écran ouvert depuis un écran revient à l'entrée, pas à l'écran précédent) ; le « · » dans un nom est évité (la couverture le lit comme un diacritique).
