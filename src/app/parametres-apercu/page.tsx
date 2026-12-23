@@ -123,6 +123,7 @@ import type {
   EntreeDonnees,
   EtatLecture,
   Exception,
+  ExceptionDerivee,
   GroupeDonnee,
   GroupeEcran,
   LienEcran,
@@ -467,12 +468,13 @@ function Pli({
   id: string;
   titre: string;
   valeur: ValeurDerivee;
-  exception?: Exception;
+  exception?: ExceptionDerivee;
   ancre?: string;
   /** L'état de la page : la valeur annoncée s'en déduit (« 4 turns », « Web AI chat ») ; absent, la valeur seule. */
   etat?: EtatLecture;
   children: ReactNode;
 }) {
+  const teinte = typeof exception === "function" ? exception(etat) : exception;
   return (
     <AccordionItem value={id} className={PLI_OUVERT}>
       <AccordionTrigger
@@ -486,7 +488,7 @@ function Pli({
           <span className="min-w-0 flex-1 truncate max-sm:basis-auto">{titre}</span>
           <span
             className={`min-w-0 max-w-[60%] shrink truncate font-normal max-sm:ml-auto max-sm:max-w-none max-sm:shrink-0 max-sm:text-right ${
-              exception ? COULEUR_EXCEPTION[exception] : "text-muted-foreground"
+              teinte ? COULEUR_EXCEPTION[teinte] : "text-muted-foreground"
             }`}
           >
             {valeurAnnoncee(valeur, etat)}

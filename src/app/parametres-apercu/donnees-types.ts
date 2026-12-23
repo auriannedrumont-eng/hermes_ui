@@ -10,6 +10,9 @@ export type EffetAttente = "redemarrage" | "conversation" | "session";
 
 /** L'exception, et elle seule, a une couleur — toujours avec un mot (DESIGN-EPURE E5). */
 export type Exception = "erreur" | "action";
+/** L'exception d'un pli, fixe ou déduite de l'état : « Update available » prend l'orange, « Up to date »
+ *  après « Reload the page » ne le garde pas. */
+export type ExceptionDerivee = Exception | ((etat: EtatLecture) => Exception | undefined);
 
 /** Ce que retient l'état local d'une entrée, ligne par ligne. */
 export type Valeur = string | number | boolean | string[];
@@ -136,7 +139,7 @@ export type PliDonnee = {
   valeur: ValeurDerivee;
   /** Dans une entrée à plat, reste un pli fermé, en bas de l'entrée. */
   avance?: boolean;
-  exception?: Exception;
+  exception?: ExceptionDerivee;
   groupes: GroupeDonnee[];
 };
 

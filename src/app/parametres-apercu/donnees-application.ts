@@ -4,7 +4,7 @@
 // (design/parametres-v7/ARBORESCENCE-PARAMETRES-v4.md) : aucun réglage perdu,
 // mais sur la ligne « nom + une chose à droite ». Un réglage n'a qu'une maison,
 // celle que lui donne l'arbre v4. Données fictives.
-import type { EntreeDonnees, EtatLecture, LigneEcran } from "./donnees-types";
+import type { EntreeDonnees, EtatLecture, Exception, LigneDonnee, LigneEcran } from "./donnees-types";
 import { etatEcran } from "./donnees-ajouts";
 
 const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
@@ -685,9 +685,39 @@ export const DONNEES: EntreeDonnees = {
 
 // ── System ────────────────────────────────────────────────────────────────
 // Arbre : App updates, Health check — l'application et son service ; le moteur
-// vit dans Hermes › Engine. La liste d'états du dernier démarrage a le droit de
-// dire l'état d'une autre maison (DESIGN-EPURE §14) : ce sont des états, pas
-// des réglages.
+// vit dans Hermes › Engine. Les deux cartes de la page System réelle
+// (system-section.tsx, sante-card.tsx) : un état en pastille et UN bouton par
+// état ; la liste des contrôles que le lanceur écrit au démarrage
+// (desktop/runtime/sante.json). Sans source, retirés (DESIGN-EPURE §63) :
+// « Installed version » (l'application ne montre pas sa version),
+// « Automatic check » et « Check frequency » (la vérification automatique des
+// 6 h est celle du MOTEUR, déjà dans Hermes › Engine), « Update history »
+// (aucun journal de versions n'existe). Le fil en direct d'une mise à jour et
+// l'état « Interrupted » restent à bâtir (§63).
+const FAIT_UPDATE = "systeme:application:0:1:fait";
+const RECHARGEE = "systeme:application:rechargee";
+const VERIFIEE = "systeme:application:verifiee";
+/** À jour : au premier démarrage, ou après « Reload the page ». */
+const aJour = (etat: EtatLecture) => etat.lire(RECHARGEE) === true || etatEcran(etat) === "premier-demarrage";
+const installee = (etat: EtatLecture) => !aJour(etat) && etat.lire(FAIT_UPDATE) === true;
+/** La pastille de la carte Application : un état et un seul, comme la vraie. */
+const etatApplication = (etat: EtatLecture) =>
+  aJour(etat) ? "Up to date" : installee(etat) ? "Update installed" : "Update available";
+/** L'orange ne va qu'aux deux états qui attendent un geste. */
+const exceptionApplication = (etat: EtatLecture): Exception | undefined => (aJour(etat) ? undefined : "action");
+/** Ce que le lanceur a vérifié au dernier démarrage : ses sept contrôles, puis son verdict. */
+const CONTROLES: [string, string][] = [
+  ["Git (in the folder)", "2.51.0 — updates and agent install active"],
+  ["Portable Python (in the folder)", "3.14.3 — no dependency on Windows' Python"],
+  ["pip (in the portable)", "OK"],
+  ["Interface runtime (bun)", "OK"],
+  ["Gateway (caddy)", "OK"],
+  ["Write permission on the folder", "OK"],
+  ["Disk space", "355.6 GB free"],
+  ["Hermes agent", "certified"],
+  ["Checks responding", "4/4"],
+];
+
 export const SYSTEME: EntreeDonnees = {
   id: "systeme",
   titre: "System",
@@ -695,16 +725,43 @@ export const SYSTEME: EntreeDonnees = {
     {
       id: "systeme:application",
       titre: "Application",
-      valeur: "Update available",
-      exception: "action",
+      valeur: etatApplication,
+      exception: exceptionApplication,
       groupes: [
         {
           lignes: [
-            { kind: "valeur", nom: "Installed version", valeur: "1.4.2" },
-            { kind: "bouton", nom: "Install update 1.4.3", libelle: "Update", apres: "Installed" },
-            { kind: "interrupteur", nom: "Automatic check", valeur: true },
-            { kind: "choix", nom: "Check frequency", valeur: "Every 6 hours", options: ["Every 6 hours", "Once a day", "At startup"] },
-            { kind: "porte", nom: "Update history", valeur: "3 updates", ecran: "systeme:historique" },
+            {
+              kind: "valeur",
+              nom: "Last check",
+              valeur: (etat) => (etat.lire(VERIFIEE) === true ? "Just now. Your version is the latest." : "Today at 09:12. Your version is the latest."),
+              si: aJour,
+            },
+            {
+              kind: "bouton",
+              nom: "Update",
+              alias: ["Updating", "Checking"],
+              // La phrase de la vraie carte, mot pour mot.
+              note: 'Installed by the little program "Hermes Web" that launched the app: it picks up the request within 15 seconds, updates everything, then restarts on its own. If you had modified any of the app\'s files, they are set aside in a dated backup — never lost.',
+              libelle: "Update",
+              apres: "Update installed — done at 09:12. Reload the page to see the new version. Your conversations and settings are untouched.",
+              si: (etat) => !aJour(etat) && !installee(etat),
+            },
+            {
+              kind: "bouton",
+              nom: "Reload the page",
+              libelle: "Reload",
+              apres: "Up to date — last check today at 09:12. Your version is the latest.",
+              marque: RECHARGEE,
+              si: installee,
+            },
+            {
+              kind: "bouton",
+              nom: "Check now",
+              libelle: "Check now",
+              apres: "Checked just now — your version is the latest.",
+              marque: VERIFIEE,
+              si: aJour,
+            },
           ],
         },
       ],
@@ -712,59 +769,22 @@ export const SYSTEME: EntreeDonnees = {
     {
       id: "systeme:demarrage",
       titre: "Last startup",
-      valeur: "Today at 09:10",
+      valeur: "All on · today at 09:10",
       groupes: [
         {
-          libelle: "Application",
-          lignes: [
-            { kind: "valeur", nom: "Portable Python", valeur: "3.12.4" },
-            { kind: "valeur", nom: "Bun", valeur: "1.2.21" },
-            { kind: "valeur", nom: "Interface", valeur: "Up to date" },
-          ],
-        },
-        {
-          libelle: "Service and engine",
-          lignes: [
-            { kind: "valeur", nom: "Chat service", valeur: "4 out of 4 checks" },
-            { kind: "valeur", nom: "Hermes engine", valeur: "Connected · 4 out of 4" },
-            { kind: "valeur", nom: "Key files", valeur: "3 providers read" },
-          ],
+          note: "What the launcher checked before turning anything on — the same list as in its window.",
+          lignes: CONTROLES.map(([nom, valeur], i): LigneDonnee => ({
+            kind: "valeur",
+            nom,
+            valeur,
+            // Les états de la carte se cherchent par son verdict.
+            alias: i === CONTROLES.length - 2 ? ["All on", "In progress", "Interrupted", "Startup stopped"] : undefined,
+          })),
         },
       ],
     },
   ],
-  ecrans: [
-    {
-      id: "systeme:historique",
-      titre: "Update history",
-      groupes: [
-        {
-          libelle: "1.4.2 · Installed on Dec 18",
-          lignes: [
-            { kind: "valeur", nom: "Settings search finds settings inside screens", valeur: "New" },
-            { kind: "valeur", nom: "A failed provider test keeps the pasted key", valeur: "Fixed" },
-            { kind: "valeur", nom: "The chat keeps its place when a reply arrives", valeur: "Fixed" },
-          ],
-        },
-        {
-          libelle: "1.4.1 · Installed on Dec 5",
-          lignes: [
-            { kind: "valeur", nom: "Projects share one set of instructions", valeur: "New" },
-            { kind: "valeur", nom: "A mode can be duplicated", valeur: "New" },
-            { kind: "valeur", nom: "Long conversations summarize on time", valeur: "Fixed" },
-          ],
-        },
-        {
-          libelle: "1.4.0 · Installed on Nov 21",
-          lignes: [
-            { kind: "valeur", nom: "Skills show their topic and can be filtered", valeur: "New" },
-            { kind: "valeur", nom: "The settings rail groups sections by subject", valeur: "New" },
-            { kind: "valeur", nom: "Skill scripts accept paths with spaces", valeur: "Fixed" },
-          ],
-        },
-      ],
-    },
-  ],
+  ecrans: [],
   ecransNonDessines: {},
 };
 
