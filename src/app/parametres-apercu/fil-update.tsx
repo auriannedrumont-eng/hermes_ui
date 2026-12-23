@@ -41,11 +41,12 @@ const PHRASES: Phrase[] = [
 /** Le verdict posé une seconde après la dernière phrase : le pli lit « Update installed ». */
 const FIN = 9.0;
 
-/** Les quatre étapes : atteinte = plein, à venir = estompée ; la barre suit l'étape d'après. */
-function Jalons({ atteint }: { atteint: number }) {
+/** Les étapes d'un fil (celles du lanceur ou celles du moteur) : atteinte = plein, à venir = estompée ;
+ *  la barre suit l'étape d'après. */
+export function Jalons({ etapes, atteint }: { etapes: string[]; atteint: number }) {
   return (
     <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] uppercase tracking-wide text-muted-foreground">
-      {ETAPES.map((etape, i) => (
+      {etapes.map((etape, i) => (
         <li key={etape} className="flex items-center gap-2">
           {i > 0 && (
             <span aria-hidden className={`h-px w-5 ${i <= atteint ? "bg-foreground" : "bg-border"}`} />
@@ -79,7 +80,7 @@ export function FilUpdate({ etat }: { etat: EtatFil }) {
   const atteint = visibles === 0 ? -1 : PHRASES[visibles - 1].jalon;
   return (
     <div className="flex flex-col gap-2 py-2" data-slot="fil-update">
-      <Jalons atteint={atteint} />
+      <Jalons etapes={ETAPES} atteint={atteint} />
       <ol className="flex flex-col gap-1.5">
         {PHRASES.slice(0, visibles).map((p) => (
           <li key={p.texte} className="grid grid-cols-[3.25rem_1fr] gap-x-2 text-sm">

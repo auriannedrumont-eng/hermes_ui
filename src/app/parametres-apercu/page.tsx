@@ -77,7 +77,7 @@ import {
   annonceImport,
   annonceInstructions,
   annonceMemoire,
-  annonceMiseAJour,
+  annonceMoteur,
   annonceObjectifs,
   annoncePersonnalite,
   annonceProfilActif,
@@ -2076,6 +2076,7 @@ export default function ParametresApercu() {
     enregistrer,
     marquer,
     confirmer: setNote,
+    moteurEteint: testsInactifs(etat),
     renvoi: (ligne, cible) => vers(ligne, cible)(),
   };
 
@@ -2772,7 +2773,7 @@ export default function ParametresApercu() {
                 <Pli id="engine" ancre="pli-hermes:engine" titre="Engine" valeur="Connected">
                   <Liste>
                     <Ligne ancre="h-engine-version-du-moteur" nom="Engine version" valeur={hermes.versions.installee} />
-                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...porteVers("maj-moteur")} nom="Engine update" valeur={annonceMiseAJour(hermes.versions)} />
+                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...porteVers("maj-moteur")} nom="Engine update" valeur={annonceMoteur(hermes)} />
                     <Ligne
                       ancre="h-engine-connexion-au-moteur"
                       {...porteVers("connexion")}

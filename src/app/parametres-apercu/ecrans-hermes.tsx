@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Confirmation } from "./explorateur-skills";
+import { PanneauMoteur } from "./panneau-moteur";
 import {
   ADRESSE_MOTEUR,
   ETAPES,
@@ -53,6 +54,8 @@ export type OutilsEcran = {
   marquer: (effet: EffetEcran, id: string) => void;
   /** Dit un geste dans une note du bas du volet, qui s'efface d'elle-même. */
   confirmer: (message: string) => void;
+  /** L'état d'aperçu « Engine off » : la carte moteur dit « Reconnecting », comme la vraie. */
+  moteurEteint: boolean;
   /** La ligne mène à une autre section : la cible n'est pas dessinée ici. */
   renvoi: (ligne: string, cible: string) => void;
 };
@@ -708,43 +711,17 @@ function EcranImportExport({ outils }: { outils: OutilsEcran }) {
 
 // ── Engine ────────────────────────────────────────────────────────────────────────
 
-/** Engine update — la version du moteur, la précédente gardée en réserve et la
- *  vérification (l'application interroge `agent:motor-state` ; une mise à jour met
- *  l'ancienne version de côté pour pouvoir revenir). */
+/** Engine update — le panneau de mise à jour du moteur : la vraie carte moteur (pastille d'état,
+ *  une phrase par état, « Update Hermes », « Check again », les notes de la version publiée, le fil
+ *  pendant l'opération) — panneau-moteur.tsx, piloté par `versions`, `majMoteur`, `verifieeLe`. */
 function EcranMajMoteur({ outils }: { outils: OutilsEcran }) {
-  const { etat, changer, confirmer } = outils;
-  const v = etat.versions;
   return (
-    <div className="max-w-[760px]">
-      <GroupeRegles libelle="Version" ancre="h-maj-moteur-version">
-        <LigneValeur ancre="h-maj-moteur-installee" nom="Installed version" valeur={v.installee} />
-        <li id="h-maj-moteur-precedente" tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
-          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Previous version</span>
-          <span className="text-muted-foreground">{v.precedente ?? "None"}</span>
-          <Button
-            id="h-maj-moteur-retour"
-            variant="outline"
-            size="sm"
-            disabled={v.precedente === null}
-            onClick={() => {
-              changer({ versions: { installee: v.precedente ?? v.installee, precedente: v.installee } });
-              confirmer(`Rolled back to ${v.precedente} — the engine restarts.`);
-            }}
-          >
-            Roll back
-          </Button>
-        </li>
-        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Check for an update</span>
-          <Button id="h-maj-moteur-verifier" variant="outline" size="sm" onClick={() => confirmer("Up to date.")}>
-            Check again
-          </Button>
-        </li>
-      </GroupeRegles>
-      <p className="mt-6 text-[12.5px] text-muted-foreground">
-        The current version is set aside before any change: the rollback stays possible.
-      </p>
-    </div>
+    <PanneauMoteur
+      etat={outils.etat}
+      changer={outils.changer}
+      confirmer={outils.confirmer}
+      moteurEteint={outils.moteurEteint}
+    />
   );
 }
 

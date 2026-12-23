@@ -14,6 +14,9 @@ export type Capacites = { images: boolean; navigateur: boolean };
 export type RechercheWeb = { active: boolean; lirePages: boolean };
 export type Terminal = { actif: boolean; lieu: string; image: string; hote: string; delai: string };
 export type Versions = { installee: string; precedente: string | null };
+/** La mise à jour du moteur : au repos (une version publiée ou non), ou son fil en cours —
+ *  mise à jour ou retour arrière ; le fil joue, puis rend la main. */
+export type MajMoteur = "repos" | "miseAJour" | "retour";
 
 export type EtatHermes = {
   /** « Custom instructions » : le texte du pli, enregistré à la session suivante. */
@@ -35,15 +38,22 @@ export type EtatHermes = {
   sessionsImportees: number;
   adresse: string;
   versions: Versions;
+  majMoteur: MajMoteur;
+  /** La dernière vérification, comme la vraie carte la dit (« checked today at 09:37 ») ; null avant toute vérification. */
+  verifieeLe: string | null;
 };
 
 /** Ce qu'un geste écrit : une part de l'état (un groupe s'écrit entier). */
 export type MajHermes = Partial<EtatHermes>;
 
 export const ADRESSE_MOTEUR = "127.0.0.1:9140";
-export const VERSION_INSTALLEE = "0.21.0";
-export const VERSION_PRECEDENTE = "0.20.0";
+/** Les versions réelles du moteur, lues le 23/12/2026 : `hermes --version` sur cette machine
+ *  (0.23.6, du 23/09) et la dernière release publiée sur GitHub (1.0.8, du 19/12). */
+export const VERSION_INSTALLEE = "0.23.6";
+export const VERSION_PUBLIEE = "1.0.8";
 export const VERSION_APP = "1.4.2";
+const HEURE_VERIF_MISE_A_JOUR = "checked today at 09:37";
+const HEURE_VERIF_RETOUR = "checked today at 09:45";
 export const IMAGE_DOCKER = "nousresearch/hermes-sandbox:desktop";
 export const REGLES_VIDES: Regles = { permis: [], refuses: [], sites: [], masques: true };
 
@@ -76,7 +86,9 @@ export const ETAT_HERMES_VIDE: EtatHermes = {
   profils: [{ nom: "default", actif: true }],
   sessionsImportees: 0,
   adresse: ADRESSE_MOTEUR,
-  versions: { installee: VERSION_INSTALLEE, precedente: VERSION_PRECEDENTE },
+  versions: { installee: VERSION_INSTALLEE, precedente: null },
+  majMoteur: "repos",
+  verifieeLe: null,
 };
 
 const nombre = (n: number) => n.toLocaleString("en-US");
@@ -145,8 +157,37 @@ export function annonceImport(importees: number): string {
 }
 
 export function annonceMiseAJour(v: Versions): string {
-  return v.installee === VERSION_INSTALLEE ? "Up to date" : "Update available";
+  return v.installee === VERSION_PUBLIEE ? "Up to date" : "Update available";
 }
+
+/** La porte « Engine update » : le fil en cours d'abord (« Updating… », « Rolling back… »), sinon ce que
+ *  les versions dissent. */
+const FIL_EN_COURS: Record<MajMoteur, string | null> = { repos: null, miseAJour: "Updating…", retour: "Rolling back…" };
+export function annonceMoteur(e: Pick<EtatHermes, "versions" | "majMoteur">): string {
+  return FIL_EN_COURS[e.majMoteur] ?? annonceMiseAJour(e.versions);
+}
+
+/** « Check again » : la vérification est notée une minute après la précédente (09:21 avant toute mise à jour),
+ *  comme la vraie carte lit son `checkedAt` — l'horloge de l'aperçu ne recule pas. */
+export const avecVerification = (e: EtatHermes): MajHermes => {
+  const [h, m] = (e.verifieeLe ?? "checked today at 09:20").slice(-5).split(":").map(Number);
+  const totale = h * 60 + m + 1;
+  return { verifieeLe: `checked today at ${String(Math.floor(totale / 60)).padStart(2, "0")}:${String(totale % 60).padStart(2, "0")}` };
+};
+
+/** La fin du fil « Update Hermes » : la version publiée est installée, l'ancienne est en réserve. */
+export const avecMoteurInstalle = (e: EtatHermes): MajHermes => ({
+  versions: { installee: VERSION_PUBLIEE, precedente: e.versions.installee },
+  majMoteur: "repos",
+  verifieeLe: HEURE_VERIF_MISE_A_JOUR,
+});
+
+/** La fin du fil « roll back » : la version de réserve revient, l'autre prend sa place. */
+export const avecRetourMoteur = (e: EtatHermes): MajHermes => ({
+  versions: { installee: e.versions.precedente ?? e.versions.installee, precedente: e.versions.installee },
+  majMoteur: "repos",
+  verifieeLe: HEURE_VERIF_RETOUR,
+});
 
 export function annonceExperts(modifies: number): string {
   return modifies === 0 ? "Default" : `${pluriel(modifies, "setting")} changed`;
