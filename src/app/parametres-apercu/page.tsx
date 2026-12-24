@@ -2069,7 +2069,9 @@ export default function ParametresApercu() {
   const [entree, setEntree] = useState(HERMES.id);
   const etat = useEtatReglages();
   // La recherche d'un réglage : ses mots et sa liste ; le voyage vers un réglage choisi.
-  const recherche = useRechercheReglages(ciblesCherchables(CIBLES, ORDRE_RAIL, etat));
+  // La même liste pour la loupe et pour les renvois : elle porte aussi les tuiles des grilles.
+  const cherchables = ciblesCherchables(CIBLES, ORDRE_RAIL, etat);
+  const recherche = useRechercheReglages(cherchables);
   const voyage = useAllerA({
     setEntree,
     setPli,
@@ -2117,10 +2119,11 @@ export default function ParametresApercu() {
   }
 
   /** Un renvoi mène à son réglage dans une autre entrée, par le voyage de la recherche : la voie
-   *  s'ouvre, la ligne se met en vue et s'éclaire. Une ancre que l'index ne connaît pas, ou
-   *  pas d'ancre : l'entrée seule s'ouvre. */
+   *  s'ouvre, la ligne se met en vue et s'éclaire. La liste cherchée est celle de la loupe —
+   *  tuiles des grilles comprises : un renvoi vers une tuile l'allume comme une ligne. Une ancre
+   *  inconnue de cette liste, ou pas d'ancre : l'entrée seule s'ouvre. */
   function vers(ligne: string, cible: CibleRenvoi) {
-    const connue = cible.ancre ? CIBLES.find((c) => c.ancre === cible.ancre) : undefined;
+    const connue = cible.ancre ? cherchables.find((c) => c.ancre === cible.ancre) : undefined;
     const allee: Cible = connue ?? { nom: ligne, entree: cible.entree, chemin: [] };
     return () => voyage.allerA(allee);
   }
