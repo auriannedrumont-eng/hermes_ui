@@ -1,10 +1,12 @@
 // Tools & extensions — l'entrée « outils » du panneau réel (un nom ou une adresse :
 // Hermes trouve et installe), rouverte dans l'aperçu pour que le report ne la perde
 // pas (retirée au lot 281 : « ça vit dans Outils et extensions »). À plat comme
-// General : ce que Hermes sait faire et où ça se règle, puis la porte des dépôts et
-// serveurs ajoutés ; fermés en bas, les réglages du moteur que le panneau réel ne
-// montre pas encore — serveurs MCP, plugins, hooks — lus dans
-// hermes_cli/config_defaults.py du moteur cloné dans l'app, et hooks.md.
+// General : la porte des dépôts et serveurs ajoutés ; fermés en bas, les réglages du
+// moteur que le panneau réel ne montre pas encore — serveurs MCP, plugins, hooks —
+// lus dans hermes_cli/config_defaults.py du moteur cloné dans l'app, et hooks.md.
+// Le bloc « What Hermes can do » du panneau réel ne se dessine pas (389) : Web search
+// et Image analysis vivent dans Hermes, la voix dans Appearance, Skills a son entrée —
+// un réglage a une maison (DESIGN-EPURE §14).
 // État réel de l'app le 24/12 : aucun dépôt ni serveur ajouté (table des extensions
 // vide), config.yaml sans mcp, plugins ni hooks — tout au défaut du moteur. Rien
 // d'autre ne se dessine : la liste se remplit par le geste.
@@ -197,28 +199,6 @@ export const OUTILS: EntreeDonnees = {
   titre: "Tools & extensions",
   plat: true,
   plis: [
-    {
-      id: "outils:capacites",
-      titre: "What Hermes can do",
-      valeur: "3 tools",
-      groupes: [
-        {
-          lignes: [
-            // Le réglage vit dans Hermes : la ligne y mène, elle ne le répète pas.
-            { kind: "porte", nom: "Web search", valeur: "Ready", ecran: "recherche-web" },
-            { kind: "renvoi", nom: "Image analysis", valeur: "Depends on the model", cible: "Hermes › Capabilities" },
-            {
-              kind: "renvoi",
-              nom: "Voice — dictation and read-aloud",
-              valeur: "Present",
-              cible: "Conversations › Voice",
-              entier: true,
-            },
-            { kind: "renvoi", nom: "Skills", valeur: "Open", cible: "Skills" },
-          ],
-        },
-      ],
-    },
     {
       id: "outils:depots",
       titre: "Repositories & servers",
