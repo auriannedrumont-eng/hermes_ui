@@ -233,7 +233,7 @@ permissions, modèle et coût ; l'app s'y raccorde (COMPOSANTS.md, règle 0).
 | Hermes › Model | Modèles de repli ; Paramètres experts « prochaine session » (transmis à la nouvelle conversation) | 9 : mode rapide, effort par modèle, verbosité, Daybreak, cache de prompt, OpenRouter, routage, catalogue, pool de clés |
 | Hermes › Instructions | Règles du dossier dépend du dossier de travail | — |
 | Hermes › Memory & context | Apprentissage automatique [E] ; Seuil du résumé [E] (curseur, au redémarrage) ; Mémoire propre au projet (à venir) | — |
-| Hermes › Capabilities | Liste dynamique des toolsets du moteur : 30 lignes en 5 groupes, 18 activées ; 30 toolsets hors application repliés | 1 pli |
+| Hermes › Capabilities | Écran « Tool access » (397) : 25 groupes d'outils en 5 familles, 18 allumés, 11 liens vers leur réglage ; repliés : Not for this app (6), Profiles & toolkits (25) | 1 pli |
 | Hermes › Permissions | Demandes du moteur dans le fil (4 formes) ; Permissions d'actions = `approvals.mode`, immédiat | 4 |
 | Hermes › Automation | Fuseau horaire | 3 |
 | Hermes › Engine | Partage de diagnostic | 8 (limites et délais) |
