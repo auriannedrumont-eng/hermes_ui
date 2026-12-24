@@ -9,12 +9,13 @@
 // les outils de la page.
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { FAMILLES_OUTILS, GROUPES_OUTILS, HORS_APPLICATION, PROFILS_OUTILS, PROFIL_EN_USAGE } from "./donnees-acces-outils";
 import type { CibleRenvoi } from "./donnees-types";
 import { Confirmation } from "./explorateur-skills";
 import { PanneauMoteur } from "./panneau-moteur";
@@ -59,6 +60,8 @@ export type OutilsEcran = {
   moteurEteint: boolean;
   /** La ligne mène à un réglage d'une autre entrée — un lien, jamais un réglage répété (§14). */
   renvoi: (ligne: string, cible: CibleRenvoi) => void;
+  /** Ouvre un autre écran d'Hermes depuis celui-ci : « ‹ Retour » ramène à l'écran d'où l'on vient. */
+  ouvrir: (id: string) => void;
 };
 
 export type EcranApercu = { titre: string; corps: ReactNode; pied?: ReactNode };
@@ -110,11 +113,13 @@ function LigneValeur({ nom, valeur, sous, ancre }: { nom: string; valeur: string
 
 /** Une ligne qui mène à une autre section (la clé d'un service vit dans Providers) :
  *  la ligne entière est la porte, flèche ↗. */
-function LigneRenvoi({ nom, valeur, ancre, surRenvoi }: { nom: string; valeur: string; ancre?: string; surRenvoi: () => void }) {
+/** `porte` : l'id de l'écran que la ligne ouvre — un retour d'écran rend le focus au lien. */
+function LigneRenvoi({ nom, valeur, ancre, porte, surRenvoi }: { nom: string; valeur: string; ancre?: string; porte?: string; surRenvoi: () => void }) {
   return (
     <li id={ancre} tabIndex={-1} className={`${FILET_LIGNE} ${ANCRE_LIGNE}`}>
       <button
         type="button"
+        id={porte ? `porte-${porte}` : undefined}
         onClick={surRenvoi}
         className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5`}
       >
@@ -922,6 +927,64 @@ function EcranTerminalFichiers({ outils }: { outils: OutilsEcran }) {
   );
 }
 
+// ── Tool access ──────────────────────────────────────────────────────────────────
+
+/** Un pli fermé DANS un écran, replié au repos : son titre a le rang d'un titre de groupe
+ *  (DESIGN-EPURE §68) ; l'ancre de la recherche porte sur la boîte. */
+function PliEcran({ resume, ancre, note, children }: { resume: string; ancre: string; note?: string; children: ReactNode }) {
+  return (
+    <details id={ancre} tabIndex={-1} className="mt-6 border-b outline-none [&[open]>summary>svg]:rotate-90">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md py-1.5 text-left text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{resume}</span>
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform duration-700" />
+      </summary>
+      {note && <p className="mb-1 text-[12.5px] text-muted-foreground">{note}</p>}
+      <ul>{children}</ul>
+    </details>
+  );
+}
+
+/** « Tool access » : ce que le jeu d'outils en service allume, groupe par groupe — lu, jamais
+ *  réglé ici (un jeu se choisit par surface). Un groupe qui a déjà son réglage y mène par un
+ *  lien (§14) : un écran d'Hermes s'ouvre au-dessus de celui-ci, une ligne de pli par le voyage
+ *  de la recherche. Les autres lignes disent leur état. */
+function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
+  const { renvoi, ouvrir } = outils;
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Profile">
+        <LigneValeur nom="Profile in use" valeur={PROFIL_EN_USAGE} ancre="h-acces-outils-profil" />
+      </GroupeRegles>
+      {FAMILLES_OUTILS.map((famille) => (
+        <GroupeRegles key={famille} libelle={famille}>
+          {GROUPES_OUTILS.filter((g) => g.famille === famille).map((groupe) => {
+            const maison = groupe.maison;
+            if (maison?.ecran) {
+              const ecran = maison.ecran;
+              return <LigneRenvoi key={groupe.id} nom={groupe.nom} valeur={maison.libelle} ancre={groupe.ancre} porte={ecran} surRenvoi={() => ouvrir(ecran)} />;
+            }
+            if (maison) {
+              const cible = { entree: maison.entree, ancre: maison.ancre };
+              return <LigneRenvoi key={groupe.id} nom={groupe.nom} valeur={maison.libelle} ancre={groupe.ancre} surRenvoi={() => renvoi(groupe.nom, cible)} />;
+            }
+            return <LigneValeur key={groupe.id} nom={groupe.nom} valeur={groupe.allume ? "On" : "Off"} ancre={groupe.ancre} />;
+          })}
+        </GroupeRegles>
+      ))}
+      <PliEcran resume={`Not for this app (${HORS_APPLICATION.length})`} ancre="h-acces-outils-hors-application">
+        {HORS_APPLICATION.map((groupe) => (
+          <LigneValeur key={groupe.id} nom={groupe.nom} valeur="Off" />
+        ))}
+      </PliEcran>
+      <PliEcran resume={`Profiles & toolkits (${PROFILS_OUTILS.length})`} ancre="h-acces-outils-profils" note="Chosen per surface, not here.">
+        {PROFILS_OUTILS.map((profil) => (
+          <LigneValeur key={profil.id} nom={profil.nom} valeur={profil.enUsage ? "In use" : profil.id} />
+        ))}
+      </PliEcran>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({ titre: "Personality & style", corps: <EcranPersonnalite outils={outils} /> }),
   "regles-dossier": () => ({ titre: "Project instructions", corps: <EcranReglesDossier /> }),
@@ -940,6 +1003,7 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   etapes: (outils) => ({ titre: "Engine steps", corps: <EcranEtapes outils={outils} /> }),
   "terminal-fichiers": (outils) => ({ titre: "Terminal & files", corps: <EcranTerminalFichiers outils={outils} /> }),
   "recherche-web": (outils) => ({ titre: "Web search", corps: <EcranRechercheWeb outils={outils} /> }),
+  "acces-outils": (outils) => ({ titre: "Tool access", corps: <EcranAccesOutils outils={outils} /> }),
 };
 
 /** L'écran d'Hermes dessiné à la main pour cet id, sinon null (données et autres maîtres). */

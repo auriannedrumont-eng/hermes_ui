@@ -70,6 +70,7 @@ import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-
 import { FUSEAUX_HORAIRES } from "./fuseaux-horaires";
 import { BoutonSave, ecranDeHermes, type OutilsEcran } from "./ecrans-hermes";
 import { CIBLES_HERMES, TITRES_ECRANS_HERMES } from "./recherche-hermes";
+import { annonceAccesOutils } from "./donnees-acces-outils";
 import {
   ETAT_HERMES_VIDE,
   annonceAutomation,
@@ -2205,6 +2206,7 @@ export default function ParametresApercu() {
     confirmer: setNote,
     moteurEteint: testsInactifs(etat),
     renvoi: (ligne, cible) => vers(ligne, cible)(),
+    ouvrir: (id) => porteVers(id).porte(),
   };
 
   /** L'état d'aperçu d'une grille : moteur éteint, ses gestes d'écriture attendent. */
@@ -2787,6 +2789,12 @@ export default function ParametresApercu() {
     {...porteVers("terminal-fichiers")}
     nom="Terminal & files"
     valeur={annonceTerminal(hermes.terminal)}
+  />
+  <Ligne
+    ancre="h-capabilities-tool-access"
+    {...porteVers("acces-outils")}
+    nom="Tool access"
+    valeur={annonceAccesOutils()}
   />
 </Liste>
                 </Pli>

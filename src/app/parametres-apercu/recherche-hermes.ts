@@ -3,6 +3,7 @@
 // derrière une porte, et l'ancre de sa ligne — le voyage de la recherche s'y arrête.
 // L'ancre (`ancre` de la ligne, dans page.tsx) et le nom se lisent ensemble : une
 // sonde compare, pli par pli sur la maquette servie, les noms rendus à ceux d'ici.
+import { GROUPES_OUTILS } from "./donnees-acces-outils";
 
 /** Un réglage d'Hermes : la ligne porte son ancre, le voyage s'y arrête. */
 export type CibleHermes = { nom: string; pli: string; ecran?: string; ancre: string };
@@ -35,6 +36,7 @@ export const TITRES_ECRANS_HERMES: Record<string, string> = {
   "regles-dossier": "Project instructions",
   "terminal-fichiers": "Terminal & files",
   "recherche-web": "Web search",
+  "acces-outils": "Tool access",
   "maj-moteur": "Engine update",
   connexion: "Engine connection",
   etapes: "Engine steps",
@@ -89,6 +91,13 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Terminal & files", pli: "capabilities", ancre: "h-capabilities-terminal-et-fichiers" },
   { nom: "Where commands run", pli: "capabilities", ecran: "terminal-fichiers", ancre: "h-terminal-fichiers-lieu" },
   { nom: "Command timeout", pli: "capabilities", ecran: "terminal-fichiers", ancre: "h-terminal-fichiers-delai" },
+  { nom: "Tool access", pli: "capabilities", ancre: "h-capabilities-tool-access" },
+  { nom: "Profile in use", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-profil" },
+  // Les groupes d'outils de l'écran « Tool access » : une ligne chacun, l'ancre par son groupe
+  // (donnees-acces-outils.ts) ; les deux plis repliés de l'écran, par leur titre.
+  ...GROUPES_OUTILS.map((g) => ({ nom: g.nom, pli: "capabilities", ecran: "acces-outils", ancre: g.ancre })),
+  { nom: "Not for this app", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-hors-application" },
+  { nom: "Profiles & toolkits", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-profils" },
 
   // ── Permissions ───────────────────────────────────────────────────────
   { nom: "Command approval", pli: "permissions", ancre: "h-permissions-approbation-des-commandes" },
