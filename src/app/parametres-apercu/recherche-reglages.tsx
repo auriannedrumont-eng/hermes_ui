@@ -70,6 +70,7 @@ function portesDes(entrees: EntreeDonnees[]): Record<string, Porte> {
       portes[lien.ecran] ??= {};
     });
     entree.plis.forEach((pli) => {
+      if (pli.ecran) portes[pli.ecran] ??= { pli: pli.id };
       pli.groupes.forEach((groupe) => {
         groupe.lignes.forEach((ligne) => {
           if (ligne.kind === "porte") portes[ligne.ecran] ??= { pli: pli.id };
@@ -121,6 +122,10 @@ const montree = (ligne: LigneCherchable, etat: EtatLecture) => !ligne.si || lign
 /** Les plis d'une entrée : le titre d'un pli fermé au repos, puis ses lignes. */
 function ciblesDesPlis(entree: EntreeDonnees, cibles: Cible[]): void {
   entree.plis.forEach((pli) => {
+    if (pli.ecran) {
+      // Un titre qui ouvre un écran se voit au repos : la loupe l'amène en vue, sans rien ouvrir.
+      cibles.push({ nom: pli.titre, entree: entree.id, chemin: [entree.titre], ancre: ancrePli(entree.id, pli.id) });
+    }
     const replie = !entree.plat || Boolean(pli.avance);
     if (replie) {
       cibles.push({

@@ -462,6 +462,67 @@ function valeurAnnoncee(valeur: ValeurDerivee, etat: EtatLecture): string {
   return valeurDe({ valeur }, etat) ?? "";
 }
 
+/** La classe d'un titre de pli fermé — et d'un titre qui ouvre un écran : le même rang à l'écran. */
+const CLASSE_TITRE_PLI =
+  "items-center justify-between gap-3 rounded-md min-h-11 py-1.5 text-left text-sm font-medium transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50";
+
+/** Titre et valeur d'un pli dans une seule boîte : en écran étroit, une valeur qui n'a pas la
+ *  place passe sous le titre, alignée à droite — le titre s'écrit en entier (318) ; une valeur
+ *  courte reste à son côté. En grand écran, rien ne change. */
+function CorpsTitrePli({ titre, valeur, couleur, etat, suite }: { titre: string; valeur: ValeurDerivee; couleur: string; etat: EtatLecture; suite?: ReactNode }) {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-x-3 max-sm:flex-wrap">
+      <span className="min-w-0 flex-1 truncate max-sm:basis-auto">{titre}</span>
+      <span className={`min-w-0 max-w-[60%] shrink truncate font-normal max-sm:ml-auto max-sm:max-w-none max-sm:shrink-0 max-sm:text-right ${couleur}`}>
+        {valeurAnnoncee(valeur, etat)}
+      </span>
+      {suite}
+    </span>
+  );
+}
+
+/** Un titre de pli qui ouvre un écran au lieu de se déplier (DESIGN-EPURE §68) : la classe d'un pli
+ *  fermé, la flèche › des lignes qui ouvrent. L'ancre porte sur la boîte, l'id de porte sur le
+ *  bouton : un retour d'écran rend le focus au titre. */
+function PliPorte({
+  ancre,
+  titre,
+  valeur,
+  etat = ETAT_VIDE,
+  inerte = false,
+  id,
+  porte,
+}: {
+  ancre: string;
+  titre: string;
+  valeur: ValeurDerivee;
+  etat?: EtatLecture;
+  inerte?: boolean;
+  id: string;
+  porte: () => void;
+}) {
+  return (
+    <div id={ancre} tabIndex={-1} className="border-b last:border-b-0">
+      <button
+        type="button"
+        id={`porte-${id}`}
+        data-reglage={id}
+        onClick={porte}
+        disabled={inerte}
+        className={`${CLASSE_TITRE_PLI} w-full`}
+      >
+        <CorpsTitrePli
+          titre={titre}
+          valeur={valeur}
+          couleur="text-muted-foreground"
+          etat={etat}
+          suite={<ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+        />
+      </button>
+    </div>
+  );
+}
+
 /** Un pli fermé : son titre et UNE valeur en gris, rien d'autre — sauf l'exception, qui a une couleur. */
 function Pli({
   id,
@@ -486,21 +547,9 @@ function Pli({
     <AccordionItem value={id} className={PLI_OUVERT}>
       <AccordionTrigger
         id={ancre}
-        className="min-h-11 items-center gap-3 py-1.5 text-sm font-medium duration-700 hover:no-underline [&>svg]:translate-y-0"
+        className={`${CLASSE_TITRE_PLI} flex-1 duration-700 hover:no-underline [&>svg]:translate-y-0`}
       >
-        {/* Titre et valeur dans une seule boîte : en écran étroit, une valeur qui n'a pas la place
-            passe sous le titre, alignée à droite — le titre s'écrit en entier (318) ; une valeur
-            courte reste à son côté. En grand écran, rien ne change. */}
-        <span className="flex min-w-0 flex-1 items-center gap-x-3 max-sm:flex-wrap">
-          <span className="min-w-0 flex-1 truncate max-sm:basis-auto">{titre}</span>
-          <span
-            className={`min-w-0 max-w-[60%] shrink truncate font-normal max-sm:ml-auto max-sm:max-w-none max-sm:shrink-0 max-sm:text-right ${
-              teinte ? COULEUR_EXCEPTION[teinte] : "text-muted-foreground"
-            }`}
-          >
-            {valeurAnnoncee(valeur, etat)}
-          </span>
-        </span>
+        <CorpsTitrePli titre={titre} valeur={valeur} couleur={teinte ? COULEUR_EXCEPTION[teinte] : "text-muted-foreground"} etat={etat} />
       </AccordionTrigger>
       <AccordionContent className="pb-3 ps-3 [&>*:first-child]:mt-0">
         {children}
@@ -1547,13 +1596,15 @@ function GroupesDuPli({ pli, ...outils }: { pli: PliDonnee } & OutilsEntree) {
 
 /** Une entrée en liste à plat (DESIGN-EPURE §6) : ses réglages visibles sans
  *  clic, en groupes — le titre d'un pli sert d'étiquette à son premier groupe,
- *  24 px entre groupes ; seuls les plis « Avancé » restent fermés, en bas. */
+ *  24 px entre groupes ; en bas, du même rang, les titres qui ouvrent un écran
+ *  et les plis « Avancé », fermés. */
 function EntreePlat({ entree, pli, surPli, ...outils }: PropsEntree) {
-  const avances = entree.plis.filter((pliDonnee) => pliDonnee.avance);
+  const ferme = (pliDonnee: PliDonnee) => Boolean(pliDonnee.avance || pliDonnee.ecran);
+  const avances = entree.plis.filter(ferme);
   return (
     <>
       {entree.plis
-        .filter((pliDonnee) => !pliDonnee.avance)
+        .filter((pliDonnee) => !ferme(pliDonnee))
         .map((pliDonnee) => (
           <Fragment key={pliDonnee.id}>
             {pliDonnee.groupes.map((groupe, gi) => (
@@ -1566,19 +1617,31 @@ function EntreePlat({ entree, pli, surPli, ...outils }: PropsEntree) {
       {avances.length > 0 && (
         <div className="mt-6">
           <Accordion type="single" collapsible value={pli} onValueChange={surPli} className="w-full">
-            {avances.map((pliDonnee) => (
-              <Pli
-                key={pliDonnee.id}
-                id={pliDonnee.id}
-                ancre={ancrePli(entree.id, pliDonnee.id)}
-                titre={pliDonnee.titre}
-                valeur={pliDonnee.valeur}
-                exception={pliDonnee.exception}
-                etat={outils.etat}
-              >
-                <GroupesDuPli pli={pliDonnee} {...outils} />
-              </Pli>
-            ))}
+            {avances.map((pliDonnee) =>
+              pliDonnee.ecran ? (
+                <PliPorte
+                  key={pliDonnee.id}
+                  ancre={ancrePli(entree.id, pliDonnee.id)}
+                  titre={pliDonnee.titre}
+                  valeur={pliDonnee.valeur}
+                  etat={outils.etat}
+                  inerte={outils.moteurEteint}
+                  {...outils.porteVers(pliDonnee.ecran)}
+                />
+              ) : (
+                <Pli
+                  key={pliDonnee.id}
+                  id={pliDonnee.id}
+                  ancre={ancrePli(entree.id, pliDonnee.id)}
+                  titre={pliDonnee.titre}
+                  valeur={pliDonnee.valeur}
+                  exception={pliDonnee.exception}
+                  etat={outils.etat}
+                >
+                  <GroupesDuPli pli={pliDonnee} {...outils} />
+                </Pli>
+              ),
+            )}
           </Accordion>
         </div>
       )}

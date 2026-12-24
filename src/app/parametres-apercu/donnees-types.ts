@@ -160,6 +160,9 @@ export type PliDonnee = {
   valeur: ValeurDerivee;
   /** Dans une entrée à plat, reste un pli fermé, en bas de l'entrée. */
   avance?: boolean;
+  /** Le titre ouvre un écran au lieu de se déplier — `groupes` est alors vide : même titre
+   *  qu'un pli fermé, la flèche › des lignes qui ouvrent (DESIGN-EPURE §68). */
+  ecran?: string;
   exception?: ExceptionDerivee;
   groupes: GroupeDonnee[];
 };

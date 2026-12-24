@@ -1,9 +1,10 @@
 // Tools & extensions — l'entrée « outils » du panneau réel (un nom ou une adresse :
 // Hermes trouve et installe), rouverte dans l'aperçu pour que le report ne la perde
 // pas (retirée au lot 281 : « ça vit dans Outils et extensions »). À plat comme
-// General : la porte des dépôts et serveurs ajoutés ; fermés en bas, les réglages du
-// moteur que le panneau réel ne montre pas encore — serveurs MCP, plugins, hooks —
-// lus dans hermes_cli/config_defaults.py du moteur cloné dans l'app, et hooks.md.
+// General : un titre qui ouvre l'écran des dépôts et serveurs ajoutés, puis, fermés
+// en bas, les réglages du moteur que le panneau réel ne montre pas encore — serveurs
+// MCP, plugins, hooks — lus dans hermes_cli/config_defaults.py du moteur cloné dans
+// l'app, et hooks.md.
 // Le bloc « What Hermes can do » du panneau réel ne se dessine pas (389) : Web search
 // et Image analysis vivent dans Hermes, la voix dans Appearance, Skills a son entrée —
 // un réglage a une maison (DESIGN-EPURE §14).
@@ -199,17 +200,15 @@ export const OUTILS: EntreeDonnees = {
   titre: "Tools & extensions",
   plat: true,
   plis: [
+    // Un titre qui ouvre l'écran des dépôts et serveurs, du même rang que les trois plis
+    // fermés (choix de l'utilisatrice, 24/12) : rien à droite au repos, « N tools added »
+    // après le geste.
     {
       id: "outils:depots",
-      titre: "Repositories & servers",
-      valeur: "None yet",
-      groupes: [
-        {
-          lignes: [
-            { kind: "porte", nom: "Add a repository or server", valeur: nombreAjoutes(CLE_LISTE, "tool"), ecran: "outils:ajouter" },
-          ],
-        },
-      ],
+      titre: "Add a repository or server",
+      valeur: nombreAjoutes(CLE_LISTE, "tool"),
+      ecran: "outils:ajouter",
+      groupes: [],
     },
     // Les clés du moteur, à leur défaut ; l'alias est le nom de la clé — la loupe la cherche.
     {
