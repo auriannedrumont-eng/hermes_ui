@@ -2685,3 +2685,37 @@ Le soir même, l'utilisatrice : « pas fou le design pour engine update ». Le r
 ### Preuves
 
 Code : tsc 0, eslint 0, cliquet OK (20 feuilles nouvelles, max CC 9 ; `groupesFiltres` 5 → 4) ; index 270 → 266, Hermes 97. Servi (révision `906fa0e`, gestes réels) : ligne du pli « Generated documents — 3 documents · 38.8 KB » ; l'écran : la phrase, « Inventory — 3 documents · 38.8 KB », la carte « No project » et ses trois rangées ; corbeille d'invaders → « 2 documents · 18.5 KB », la barre ; « Undo » → retour à 3 ; corbeille de compteur puis 7,6 s → barre fermée, « 2 documents · 37.4 KB » ; « Clean up » → « Nothing to clean up in "No project" » ; repli (0 rangée) et déroulé (3) ; les trois corbeilles → en-tête gardé, « No versions — this project was fully cleaned up. », « No documents yet » ; « Undo » → « 1 document · 17.1 KB » ; premier démarrage → « No documents yet », sans liste ; 375 : débord 0, noms entiers, taille · date sous le nom ; captures lues (entrée, écran, suppression, vide, 375) ; couverture Data & Privacy 5/5, Hermes 97/97, total 266/256, 0 erreur console.
+
+## 68. Tools & extensions — l'entrée rouverte : ce que Hermes sait faire, les dépôts et serveurs ajoutés, et les réglages du moteur (24/12, 387)
+
+« Connecteurs, serveurs MCP, extensions : retirés de la maquette au lot 281 (“ça vit dans Outils et extensions”) — mais le panneau réel a une entrée “Tools & extensions” (nom ou adresse GitHub) et le moteur a mcp, mcp_servers, plugins, hooks. Au report, l'entrée disparaît. » — critique du 23/12, premier chantier « à part » (ordre 1→7) ; décision : la rouvrir avant le report.
+
+### Source et constat
+
+- La vraie entrée : `src/components/settings/outils-extensions-section.tsx` (id « outils », icône Wrench, « Tools & extensions ») — une phrase, un champ « un nom ou une adresse » qui trouve et installe, la liste « Added repositories & servers » (une rangée par extension : nom, description · « imported repository » ou « added server » · version ou canal, pastille « N available », interrupteur, puis « Update », « Check », « Pin »/« Unpin », « Remove », « Latest changes »), « What Hermes can do » (Web search — Ready ou No key ; Image analysis — Depends on the model ; Voice — Present) et la carte Skills. Le geste prend effet au redémarrage ; « Remove » demande confirmation.
+- L'état réel de l'app le 24/12 : `db/hermes-chat.sqlite`, table des extensions, 0 ligne ; `data/config.yaml` sans `mcp`, `plugins`, `hooks` — tout au défaut du moteur.
+- Le moteur (le clone `hermes-agent/` de l'app, `hermes_cli/config_defaults.py` et hooks.md) : `mcp_discovery_timeout` 1,5 s, `mcp.discovery_concurrency` 4 ; `plugins.auto_update_check_hours` 24, `auto_apply` faux, `isolation` in_process, `clone_timeout_seconds` 300, `load_timeout_seconds` 10, `hook_callback_timeout` 30 ; `hooks` (un événement de `VALID_HOOKS` — 48 noms — vers une commande, marqueur et délai facultatifs) et `hooks_auto_accept` faux : le premier lancement d'une commande nouvelle demande consentement.
+- Deux clés ne se dessinent pas, chacune pour une raison lue dans le code : `mcp.auto_reload_on_config_change` n'est lue que par `hermes info` dans ce moteur ; `mcp_single_query_discovery_timeout` sert la requête seule du CLI, jamais l'app.
+
+### Décisions
+
+- **Une entrée à plat, dixième du rail, après Providers** — la place de la vraie. Ce que Hermes sait faire se lit sans clic ; les réglages du moteur restent fermés en bas.
+- **Ce que Hermes sait faire mène, il ne répète pas** : « Web search » ouvre l'écran existant d'Hermes (une porte) ; « Image analysis », « Voice — dictation and read-aloud » et « Skills » sont des renvois — la cible se dit dans la note du bas, comme aujourd'hui.
+- **La liste est vraie : vide au repos.** Aucun exemple inventé : « No repository or server yet — paste an address in the field above. » ; la porte dit « N tools added » après le geste.
+- **Le geste décide la fiche** : une adresse (https, hôte:port) est un serveur ; un dépôt (owner/repo, github.com/…) un dépôt importé ; un nom nu est un fournisseur dont la page attend dans Providers (le toast réel). Trois fiches : « Repository » (Enabled, Pin to this version, Check — « Nothing to report », « "Check" pulls the latest repository changes. »), « Server » (Enabled), « Waiting in Providers » (Open its page). « Remove » retire la ligne et dit : « Removed — no longer loaded on the next restart. This can't be undone. »
+- **Modèle** : une ligne « ajout » peut donner une fiche aux éléments qu'elle ajoute (`fiche: { ecran, cle }`) ; la clé d'état retient lequel est ouvert. Le composant neuf `ElementAjoute` ouvre la fiche — `LigneAjout` garde son compte.
+- **Les clés du moteur aux défauts, leur nom en alias de la loupe** (jamais affiché). Effets : « in the next conversation » pour la découverte MCP, « on engine restart » pour les plugins, « in the next session » pour le délai des hooks de plugin.
+- **Hooks** : un réglage (accept new hook commands without asking — off) et un écran « Event hooks » : l'événement parmi les 48, la commande, « Asks before the first run ».
+- **Sous « Engine off »**, l'entrée attend comme Modes : portes et réglages gris et sourds.
+
+### Preuves
+
+Code : tsc 0, eslint 0 ; rien n'a grossi (66 fonctions dans `page.tsx`, une nouvelle ; `LigneAjout` 49 lignes, CC 8) ; index (bun) 356 → 385 cibles (Hermes 97, entrées 198 dont outils 29), ancres Hermes absentes 0. Servi (`1c2a2ae`, gestes réels, 1440 × 900) : le rail à dix entrées, « Tools & extensions » après Providers ; au repos : 4 lignes sous « WHAT HERMES CAN DO », la porte sans valeur, trois plis fermés (« MCP servers 2 settings », « Plugins 6 settings », « Hooks 1 setting »). « github.com/nousresearch/hermes-agent » + Add → la ligne « … Added », la note « Pending — 1 setting applied on engine restart » ; clic → « Repository » ; Pin → « Pinned », Check → « Nothing to report », Enabled → « — changed ». « https://mcp.example.com/sse » → « Server » ; « tavily » → « Waiting in Providers », Remove → la liste à 2, la porte « 2 tools added ». « Web search » ouvre l'écran d'Hermes, « ‹ Tools & extensions » revient. Compteur MCP 1,5 → 2,5 « — changed », « in the next conversation » ; choix « In a separate host ». « Event hooks » : 48 options, « python notify.py » → « Asks before the first run », la porte « 1 hook added ». Loupe : « timeout » 8 résultats (TOOLS & EXTENSIONS : Clone, Load, Plugin hook timeout), « hooks » 4, « pin » 2 (TOOLS & EXTENSIONS en tête). 375 : l'entrée se choisit dans le menu du rail, aucun débordement, noms entiers. « Engine off » : les cinq lignes grasses. Couverture : total 385/367, outils 29/21 (les 8 autres vivent dans les trois fiches, vues par le geste), Hermes 97/97, Providers 71/71, 0 erreur console.
+
+### Reste
+
+- Le titre d'une entrée n'est pas une cible de la loupe : « tools », « extensions », « appearance » ne trouvent rien (règle générale, antérieure à ce lot).
+- Les renvois disent « missing add-on » et n'emportent pas (point ouvert depuis 385). « Check » ne se grise pas quand la version est épinglée ; « Latest changes » n'a pas d'écran (aucun commit réel à montrer).
+- La liste des hooks ne range pas par événement (la config du moteur, si) ; un hook de dossier (`hooks/<nom>/HOOK.yaml`, la passerelle) n'est pas dessiné.
+- « UPLOAD » reste l'étiquette de la famille Skills / Providers / Tools & extensions (chantier 6).
+- Au report : la phrase du haut de la vraie entrée, la carte Skills, la pastille « N available », « Latest changes ».
