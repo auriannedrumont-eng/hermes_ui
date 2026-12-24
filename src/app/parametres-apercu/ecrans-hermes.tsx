@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { CibleRenvoi } from "./donnees-types";
 import { Confirmation } from "./explorateur-skills";
 import { PanneauMoteur } from "./panneau-moteur";
 import {
@@ -56,8 +57,8 @@ export type OutilsEcran = {
   confirmer: (message: string) => void;
   /** L'état d'aperçu « Engine off » : la carte moteur dit « Reconnecting », comme la vraie. */
   moteurEteint: boolean;
-  /** La ligne mène à une autre section : la cible n'est pas dessinée ici. */
-  renvoi: (ligne: string, cible: string) => void;
+  /** La ligne mène à un réglage d'une autre entrée — un lien, jamais un réglage répété (§14). */
+  renvoi: (ligne: string, cible: CibleRenvoi) => void;
 };
 
 export type EcranApercu = { titre: string; corps: ReactNode; pied?: ReactNode };
@@ -854,7 +855,7 @@ function EcranRechercheWeb({ outils }: { outils: OutilsEcran }) {
         </li>
       </GroupeRegles>
       <GroupeRegles libelle="Key" ancre="h-recherche-web-cle-groupe">
-        <LigneRenvoi nom="Service key" valeur="Tavily · Set" ancre="h-recherche-web-cle" surRenvoi={() => renvoi("Service key", "Upload › Providers › Services")} />
+        <LigneRenvoi nom="Service key" valeur="Tavily · Set" ancre="h-recherche-web-cle" surRenvoi={() => renvoi("Service key", { entree: "providers", ancre: "porte-providers:fiche:providers:tavily" })} />
       </GroupeRegles>
       <p className="mt-6 text-[12.5px] text-muted-foreground">Changes apply in the next conversation.</p>
     </div>

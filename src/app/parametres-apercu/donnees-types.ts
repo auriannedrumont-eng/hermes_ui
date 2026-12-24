@@ -105,8 +105,14 @@ export type LigneDonnee =
   /** La ligne ouvre un écran à la place de la liste ; `actif` en fait une ligne
    *  d'objet : le nom ouvre la fiche, l'interrupteur active le skill. */
   | (BaseLigne & { kind: "porte"; valeur?: ValeurDerivee; ecran: string; actif?: boolean })
-  /** La ligne mène à une autre section : la cible se dit dans une note du bas du volet. */
-  | (BaseLigne & { kind: "renvoi"; valeur?: string; cible: string });
+  /** La ligne mène à un réglage d'une autre entrée — un lien, jamais un réglage répété
+   *  (DESIGN-EPURE §14) : `cible` dit la place en mots, `entree` l'entrée, `ancre` la ligne ou
+   *  le pli que le voyage met en vue ; sans `valeur`, la place se lit à droite de la ligne. */
+  | (BaseLigne & { kind: "renvoi"; valeur?: string; cible: string } & CibleRenvoi);
+
+/** Où mène un renvoi : l'entrée, et l'id de la ligne ou du pli à mettre en vue — absent,
+ *  l'entrée entière s'ouvre. */
+export type CibleRenvoi = { entree: string; ancre?: string };
 
 /** Une ligne d'une liste simple : un nom, un état ; `ecran` en fait une porte. */
 export type ElementListe = { nom: string; etat: string; ecran?: string };
@@ -163,6 +169,9 @@ export type PliDonnee = {
   /** Le titre ouvre un écran au lieu de se déplier — `groupes` est alors vide : même titre
    *  qu'un pli fermé, la flèche › des lignes qui ouvrent (DESIGN-EPURE §68). */
   ecran?: string;
+  /** Dans une entrée à plat, le titre se pose en tête de sa liste, de la classe d'un titre de
+   *  pli, avec sa valeur à droite — au lieu d'une étiquette en capitales (DESIGN-EPURE §68). */
+  entete?: boolean;
   exception?: ExceptionDerivee;
   groupes: GroupeDonnee[];
 };

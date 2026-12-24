@@ -1,13 +1,14 @@
 // Tools & extensions — l'entrée « outils » du panneau réel (un nom ou une adresse :
 // Hermes trouve et installe), rouverte dans l'aperçu pour que le report ne la perde
 // pas (retirée au lot 281 : « ça vit dans Outils et extensions »). À plat comme
-// General : un titre qui ouvre l'écran des dépôts et serveurs ajoutés, puis, fermés
-// en bas, les réglages du moteur que le panneau réel ne montre pas encore — serveurs
-// MCP, plugins, hooks — lus dans hermes_cli/config_defaults.py du moteur cloné dans
-// l'app, et hooks.md.
-// Le bloc « What Hermes can do » du panneau réel ne se dessine pas (389) : Web search
-// et Image analysis vivent dans Hermes, la voix dans Appearance, Skills a son entrée —
-// un réglage a une maison (DESIGN-EPURE §14).
+// General : en tête « What Hermes can do », du panneau réel, dont les quatre lignes sont
+// des liens vers l'entrée où le réglage vit ; un titre qui ouvre l'écran des dépôts et
+// serveurs ajoutés ; fermés en bas, les réglages du moteur que le panneau réel ne montre
+// pas encore — serveurs MCP, plugins, hooks — lus dans hermes_cli/config_defaults.py du
+// moteur cloné dans l'app, et hooks.md.
+// Les liens ne répètent aucun réglage : un réglage a une maison (DESIGN-EPURE §14) ; un
+// ACCÈS au réglage peut vivre dans le panneau qui en parle — la demande de
+// l'utilisatrice du 24/12 (393).
 // État réel de l'app le 24/12 : aucun dépôt ni serveur ajouté (table des extensions
 // vide), config.yaml sans mcp, plugins ni hooks — tout au défaut du moteur. Rien
 // d'autre ne se dessine : la liste se remplit par le geste.
@@ -167,7 +168,7 @@ const FICHE_FOURNISSEUR: EcranDonnee = {
   note: "Its page is waiting in Providers — add its key there.",
   groupes: [
     {
-      lignes: [{ kind: "renvoi", nom: "Open its page", valeur: "Providers", cible: "Providers" }],
+      lignes: [{ kind: "renvoi", nom: "Open its page", valeur: "Providers", cible: "Providers", entree: "providers" }],
     },
   ],
   pied: [PIED_RETIRER],
@@ -200,6 +201,32 @@ export const OUTILS: EntreeDonnees = {
   titre: "Tools & extensions",
   plat: true,
   plis: [
+    // Ce que Hermes sait faire, comme dans le panneau réel — en liens (choix de
+    // l'utilisatrice, 24/12) : la place se lit à droite, un clic ouvre l'entrée du réglage
+    // et met sa ligne en vue.
+    {
+      id: "outils:capacites",
+      titre: "What Hermes can do",
+      valeur: "4 links",
+      entete: true,
+      groupes: [
+        {
+          lignes: [
+            { kind: "renvoi", nom: "Web search", cible: "Hermes › Capabilities", entree: "hermes", ancre: "h-capabilities-recherche-web" },
+            { kind: "renvoi", nom: "Image analysis", cible: "Hermes › Capabilities", entree: "hermes", ancre: "h-capabilities-analyse-d-images" },
+            {
+              kind: "renvoi",
+              nom: "Voice — dictation and read-aloud",
+              cible: "Conversations › Voice",
+              entree: "conversations",
+              ancre: "pli-conversations:conversations:voix",
+              entier: true,
+            },
+            { kind: "renvoi", nom: "Skills", cible: "Skills", entree: "skills" },
+          ],
+        },
+      ],
+    },
     // Un titre qui ouvre l'écran des dépôts et serveurs, du même rang que les trois plis
     // fermés (choix de l'utilisatrice, 24/12) : rien à droite au repos, « N tools added »
     // après le geste.

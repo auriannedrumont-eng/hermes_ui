@@ -120,6 +120,7 @@ import {
 } from "./ecarts-origine";
 import type {
   BoutonPied,
+  CibleRenvoi,
   EcranDonnee,
   ElementListe,
   EntreeDonnees,
@@ -268,11 +269,18 @@ function EntreeRail({
   );
 }
 
-/** Un groupe de lignes : 24 px au-dessus, un filet court entre les lignes. */
-function Liste({ libelle, note, children }: { libelle?: string; note?: string; children: ReactNode }) {
+/** Un groupe de lignes : 24 px au-dessus, un filet court entre les lignes ; `entete` y pose
+ *  un titre de la classe d'un pli fermé, sa valeur en gris, à la place de l'étiquette. */
+function Liste({ libelle, note, entete, children }: { libelle?: string; note?: string; entete?: { texte: string; valeur?: string }; children: ReactNode }) {
   return (
     <div className="mt-6">
       {libelle && <Etiquette>{libelle}</Etiquette>}
+      {entete && (
+        <div className={`${CLASSE_TITRE_PLI} flex w-full`}>
+          <span className="min-w-0 flex-1 truncate">{entete.texte}</span>
+          {entete.valeur && <span className="min-w-0 truncate font-normal text-muted-foreground">{entete.valeur}</span>}
+        </div>
+      )}
       <ul>{children}</ul>
       <NoteDeListe note={note} />
     </div>
@@ -731,7 +739,7 @@ const normaliser = (texte: string) =>
 type OutilsEntree = {
   etat: EtatReglages;
   porteVers: (id: string) => { id: string; porte: () => void };
-  vers: (ligne: string, cible: string) => () => void;
+  vers: (ligne: string, cible: CibleRenvoi) => () => void;
   marquer: (effet: Effet, id: string) => void;
   /** Dit un geste dans une note du bas du volet, qui s'efface d'elle-même. */
   confirmer: (message: string) => void;
@@ -1024,13 +1032,13 @@ function LigneReglage({
         />
       );
     case "renvoi":
+      // Un lien n'écrit rien : il n'attend pas le moteur.
       return (
         <Ligne
           ancre={ancre}
           nom={ligne.nom}
-          inerte={sourd}
-          valeur={valeurTeintee(ligne)}
-          renvoi={outils.vers(ligne.nom, ligne.cible)}
+          valeur={valeurTeintee({ ...ligne, valeur: ligne.valeur ?? ligne.cible })}
+          renvoi={outils.vers(ligne.nom, { entree: ligne.entree, ancre: ligne.ancre })}
         />
       );
     case "ajout":
@@ -1594,6 +1602,12 @@ function GroupesDuPli({ pli, ...outils }: { pli: PliDonnee } & OutilsEntree) {
   );
 }
 
+/** Le titre d'un pli à plat qui se pose en tête de sa liste, avec sa valeur — sinon rien. */
+function enTeteDe(pliDonnee: PliDonnee) {
+  if (!pliDonnee.entete) return undefined;
+  return { texte: pliDonnee.titre, valeur: typeof pliDonnee.valeur === "string" ? pliDonnee.valeur : undefined };
+}
+
 /** Une entrée en liste à plat (DESIGN-EPURE §6) : ses réglages visibles sans
  *  clic, en groupes — le titre d'un pli sert d'étiquette à son premier groupe,
  *  24 px entre groupes ; en bas, du même rang, les titres qui ouvrent un écran
@@ -1608,7 +1622,12 @@ function EntreePlat({ entree, pli, surPli, ...outils }: PropsEntree) {
         .map((pliDonnee) => (
           <Fragment key={pliDonnee.id}>
             {pliDonnee.groupes.map((groupe, gi) => (
-              <Liste key={gi} libelle={gi === 0 ? pliDonnee.titre : groupe.libelle} note={groupe.note}>
+              <Liste
+                key={gi}
+                libelle={gi === 0 && !pliDonnee.entete ? pliDonnee.titre : groupe.libelle}
+                note={groupe.note}
+                entete={gi === 0 ? enTeteDe(pliDonnee) : undefined}
+              >
                 <LignesPli lignes={groupe.lignes} prefixe={cleDe(pliDonnee.id, gi)} freres={freresDuPli(pliDonnee)} {...outils} />
               </Liste>
             ))}
@@ -2097,10 +2116,13 @@ export default function ParametresApercu() {
     };
   }
 
-  /** Un renvoi mène à une autre section : la cible n'est pas dessinée ici. */
-  function vers(ligne: string, cible: string) {
-    return () =>
-      setNote(`"${ligne}" — missing add-on: ${cible}.`);
+  /** Un renvoi mène à son réglage dans une autre entrée, par le voyage de la recherche : la voie
+   *  s'ouvre, la ligne se met en vue et s'éclaire. Une ancre que l'index ne connaît pas, ou
+   *  pas d'ancre : l'entrée seule s'ouvre. */
+  function vers(ligne: string, cible: CibleRenvoi) {
+    const connue = cible.ancre ? CIBLES.find((c) => c.ancre === cible.ancre) : undefined;
+    const allee: Cible = connue ?? { nom: ligne, entree: cible.entree, chemin: [] };
+    return () => voyage.allerA(allee);
   }
 
   function fermerEcran() {
@@ -2750,7 +2772,7 @@ export default function ParametresApercu() {
     ancre="h-capabilities-generation-d-images"
     nom="Image generation"
     valeur="Missing key"
-    renvoi={vers("Image generation", "Upload › Providers › Services")}
+    renvoi={vers("Image generation", { entree: "providers" })}
   />
   <Ligne
     ancre="h-capabilities-navigateur"
