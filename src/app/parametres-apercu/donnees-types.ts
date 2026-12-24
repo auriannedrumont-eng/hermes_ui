@@ -1,4 +1,4 @@
-// Types des neuf entrées du rail dessinées depuis des données (page d'aperçu
+// Types des dix entrées du rail dessinées depuis des données (page d'aperçu
 // de l'écran Paramètres). Aucune donnée réelle : vue de conception.
 // La ligne garde sa règle (design/parametres-v7/DESIGN-EPURE.md) : un nom, et
 // UNE chose à droite — une valeur grise, une commande ou une flèche. L'effet
@@ -122,6 +122,9 @@ export type LigneAjout = BaseLigne & {
   /** Ce que dit la liste vide. */
   vide?: string;
   elements?: ElementListe[];
+  /** Un élément ajouté ouvre sa fiche : `ecran` la choisit d'après le nom saisi ; `cle` retient
+   *  lequel est ouvert — la fiche la lit. */
+  fiche?: { ecran: (nom: string) => string; cle: string };
 };
 
 /** Une ligne d'écran : les mêmes lignes que dans un pli, plus l'ajout d'une liste simple. */

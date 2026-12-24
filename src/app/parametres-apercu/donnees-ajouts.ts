@@ -11,6 +11,7 @@
 // du rail, le compte des skills modifiés se lit sur les textes enregistrés — rien n'est recopié.
 import type { EcranDonnee, EntreeDonnees, EtatLecture, EtatPage, Exception } from "./donnees-types";
 import { ecrireJson, lueJson, lueListe, type EtatPartage } from "./donnees-providers";
+import { OUTILS } from "./donnees-outils";
 
 // ── Skills ────────────────────────────────────────────────────────────────
 // Arbre : Installed, Upload (ex-Discover), Create, Updates, Maintenance, Sources & bundles.
@@ -545,4 +546,5 @@ export const PROVIDERS: EntreeDonnees = {
   ecransNonDessines: {},
 };
 
-export const ENTREES_AJOUTS = [SKILLS, PROVIDERS];
+// Tools & extensions suit Providers, comme dans le panneau réel (donnees-outils.ts).
+export const ENTREES_AJOUTS = [SKILLS, PROVIDERS, OUTILS];

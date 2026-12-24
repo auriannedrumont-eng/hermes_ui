@@ -29,6 +29,7 @@ import {
   Server,
   ShieldCheck,
   SlidersHorizontal,
+  Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -192,6 +193,7 @@ const HERMES = { icon: Cpu, id: "hermes", label: "Hermes" };
 const AJOUTS = [
   { icon: FileText, id: "skills", label: "Skills", alerte: true },
   { icon: Server, id: "providers", label: "Providers", alerte: true },
+  { icon: Wrench, id: "outils", label: "Tools & extensions" },
 ];
 const APPLICATION = [
   { icon: Clock, id: "conversations", label: "Conversations" },
@@ -204,7 +206,7 @@ const APPLICATION = [
 /** Les entrées dans l'ordre du rail : la loupe range ses résultats par entrée, dans cet ordre. */
 const ORDRE_RAIL = [HERMES, ...AJOUTS, ...APPLICATION].map((entree) => entree.id);
 
-// Les neuf entrées dessinées depuis leurs données, et ce qu'il en faut pour le
+// Les dix entrées dessinées depuis leurs données, et ce qu'il en faut pour le
 // « ‹ Retour » et le titre des écrans restés à dessiner.
 const ENTREES: EntreeDonnees[] = [...ENTREES_AJOUTS, ...ENTREES_APPLICATION];
 const ENTREE_PAR_ID: Record<string, EntreeDonnees> = Object.fromEntries(
@@ -993,6 +995,25 @@ function LigneElement({ element, porteVers }: { element: ElementListe; porteVers
   return <Ligne nom={element.nom} valeur={element.etat} />;
 }
 
+/** Un élément ajouté par le geste : un nom, son état — et sa fiche quand la liste en a une.
+ *  La clé d'état retient lequel est ouvert : la fiche la lit. */
+function ElementAjoute({ nom, ligne, outils }: { nom: string; ligne: LigneAjout; outils: OutilsLigne }) {
+  const ficheDe = ligne.fiche;
+  if (!ficheDe) return <Ligne nom={nom} valeur={ligne.etat} />;
+  const fiche = outils.porteVers(ficheDe.ecran(nom));
+  return (
+    <Ligne
+      {...fiche}
+      porte={() => {
+        outils.etat.changer(ficheDe.cle, nom);
+        fiche.porte();
+      }}
+      nom={nom}
+      valeur={ligne.etat}
+    />
+  );
+}
+
 /** Une liste simple : un nom, un état, et UNE action « Ajouter ». */
 function LigneAjout({ ligne, ancre, ...outils }: { ligne: LigneAjout; ancre?: string } & OutilsLigne) {
   const ajoutes = outils.etat.lire(`${outils.cle}:ajouts`);
@@ -1005,7 +1026,7 @@ function LigneAjout({ ligne, ancre, ...outils }: { ligne: LigneAjout; ancre?: st
         <LigneElement key={element.nom} element={element} porteVers={outils.porteVers} />
       ))}
       {noms.map((nom) => (
-        <Ligne key={nom} nom={nom} valeur={ligne.etat} />
+        <ElementAjoute key={nom} nom={nom} ligne={ligne} outils={outils} />
       ))}
       {vide && (
         <li className={CORPS_LIGNE}>
@@ -1909,7 +1930,7 @@ const alerteDuRail = (id: string, etat: EtatLecture) => (ALARME_PAR_ENTREE[id] ?
 
 /** Les entrées dont un réglage n'a d'effet que par le moteur (chaque mode agit à la prochaine réponse) :
  *  moteur éteint, leurs lignes attendent. Appearance et General restent vives — réglages de l'écran seul. */
-const REGLAGES_DU_MOTEUR: Record<string, boolean> = { modes: true };
+const REGLAGES_DU_MOTEUR: Record<string, boolean> = { modes: true, outils: true };
 const ecritAuMoteur = (entree: string) => pageLargePour(entree) || Boolean(REGLAGES_DU_MOTEUR[entree]);
 /** L'état d'aperçu « Engine off » d'une entrée : chez elle, ce qui écrit au moteur attend. */
 const moteurEteintPour = (entree: string, etat: EtatLecture) => ecritAuMoteur(entree) && testsInactifs(etat);
