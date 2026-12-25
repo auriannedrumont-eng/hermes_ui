@@ -70,9 +70,9 @@ import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-
 import { FUSEAUX_HORAIRES } from "./fuseaux-horaires";
 import { BoutonSave, ecranDeHermes, type OutilsEcran } from "./ecrans-hermes";
 import { CIBLES_HERMES, TITRES_ECRANS_HERMES } from "./recherche-hermes";
-import { annonceAccesOutils } from "./donnees-acces-outils";
 import {
   ETAT_HERMES_VIDE,
+  annonceAccesOutils,
   annonceAutomation,
   annonceCapacites,
   annonceExperts,
@@ -87,8 +87,8 @@ import {
   annonceSubagents,
   annonceTaches,
   annonceTerminal,
+  annonceOutil,
   annonceWeb,
-  avecCapacite,
   type EtatHermes,
   type MajHermes,
 } from "./etat-hermes";
@@ -2769,8 +2769,9 @@ export default function ParametresApercu() {
   />
   <Ligne
     ancre="h-capabilities-analyse-d-images"
+    {...porteVers("acces-outils")}
     nom="Image analysis"
-    commande={<Switch aria-label="Image analysis" checked={hermes.capacites.images} onCheckedChange={(v) => changerHermes(avecCapacite(hermes, "images", v))} />}
+    valeur={annonceOutil(hermes.outils, "vision")}
   />
   {/* Lien de secours : il ne paraît que quand l'ajout manque (DESIGN-EPURE §14). */}
   <Ligne
@@ -2781,8 +2782,9 @@ export default function ParametresApercu() {
   />
   <Ligne
     ancre="h-capabilities-navigateur"
+    {...porteVers("acces-outils")}
     nom="Browser"
-    commande={<Switch aria-label="Browser" checked={hermes.capacites.navigateur} onCheckedChange={(v) => changerHermes(avecCapacite(hermes, "navigateur", v))} />}
+    valeur={annonceOutil(hermes.outils, "browser")}
   />
   <Ligne
     ancre="h-capabilities-terminal-et-fichiers"
@@ -2794,7 +2796,7 @@ export default function ParametresApercu() {
     ancre="h-capabilities-tool-access"
     {...porteVers("acces-outils")}
     nom="Tool access"
-    valeur={annonceAccesOutils()}
+    valeur={annonceAccesOutils(hermes.outils)}
   />
 </Liste>
                 </Pli>

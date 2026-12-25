@@ -2,13 +2,13 @@
 // LISENT — une valeur annoncée se déduit de l'état, jamais écrite à côté de lui — et
 // les gestes des écrans l'ÉCRIVENT (ecrans-hermes.tsx). Données d'aperçu : rien
 // n'atteint le moteur ; les constantes reprennent ses défauts (`config_defaults`).
+import { GROUPES_OUTILS, OUTILS_ACTIFS_PAR_DEFAUT } from "./donnees-acces-outils";
 
 export type Tache = { nom: string; quand: string; actif: boolean };
 export type Rappel = { texte: string; cadence: string; fois: string; jusqua: string };
 export type Objectif = { texte: string; limite: string };
 export type Profil = { nom: string; actif: boolean };
 export type Regles = { permis: string[]; refuses: string[]; sites: string[]; masques: boolean };
-export type Capacites = { images: boolean; navigateur: boolean };
 /** La recherche web : deux toolsets du moteur — `search` (chercher seul) ou `web`
  *  (chercher et lire les pages trouvées, `web_extract`). */
 export type RechercheWeb = { active: boolean; lirePages: boolean };
@@ -27,7 +27,8 @@ export type EtatHermes = {
   compression: boolean;
   /** SOUL.md enregistré : le texte d'origine tant que rien n'est personnalisé. */
   personnalite: string;
-  capacites: Capacites;
+  /** « Tool access » : les groupes d'outils activés — la liste que le moteur enregistre et relit à chaque nouvelle conversation. */
+  outils: string[];
   web: RechercheWeb;
   terminal: Terminal;
   regles: Regles;
@@ -76,7 +77,7 @@ export const ETAT_HERMES_VIDE: EtatHermes = {
   memoire: "",
   compression: true,
   personnalite: SOUL_PAR_DEFAUT,
-  capacites: { images: true, navigateur: true },
+  outils: [...OUTILS_ACTIFS_PAR_DEFAUT],
   web: { active: true, lirePages: true },
   terminal: { actif: true, lieu: "Local", image: IMAGE_DOCKER, hote: "", delai: "3 min" },
   regles: REGLES_VIDES,
@@ -116,13 +117,24 @@ export function annonceAutomation(taches: Tache[], rappels: Rappel[]): string {
 
 /** La génération d'images n'a pas de clé dans l'aperçu : elle ne compte pas comme éteinte. */
 export function annonceCapacites(h: EtatHermes): string {
-  const allumees = [h.web.active, h.capacites.images, h.capacites.navigateur, h.terminal.actif].filter(Boolean).length;
+  const allumees = [h.web.active, h.outils.includes("vision"), h.outils.includes("browser"), h.terminal.actif].filter(Boolean).length;
   return `${nombre(allumees)} on · 1 key missing`;
 }
 
 export function annonceWeb(w: RechercheWeb): string {
   if (!w.active) return "Off";
   return w.lirePages ? "Search & read pages" : "Search only";
+}
+
+/** La porte « Tool access » : les groupes allumés et éteints de l'écran (ceux d'une autre surface ne comptent pas). */
+export function annonceAccesOutils(outils: string[]): string {
+  const allumes = GROUPES_OUTILS.filter((g) => outils.includes(g.id)).length;
+  return `${nombre(allumes)} on · ${nombre(GROUPES_OUTILS.length - allumes)} off`;
+}
+
+/** L'état d'un groupe d'outils, comme la ligne du pli Capabilities le dit. */
+export function annonceOutil(outils: string[], id: string): string {
+  return outils.includes(id) ? "On" : "Off";
 }
 
 export function annonceTerminal(t: Terminal): string {
@@ -205,8 +217,9 @@ export function messageDiagnostic(e: EtatHermes): string {
 
 // ── Ce que les gestes écrivent : la part d'état d'un groupe ─────────────────────
 
-export function avecCapacite(h: EtatHermes, cle: keyof Capacites, valeur: boolean): MajHermes {
-  return { capacites: { ...h.capacites, [cle]: valeur } };
+/** Un interrupteur de « Tool access » : le groupe entre dans la liste activée du moteur ou la quitte. */
+export function avecOutil(h: EtatHermes, id: string, actif: boolean): MajHermes {
+  return { outils: actif ? [...h.outils, id] : h.outils.filter((x) => x !== id) };
 }
 
 export function avecWeb(h: EtatHermes, maj: Partial<RechercheWeb>): MajHermes {

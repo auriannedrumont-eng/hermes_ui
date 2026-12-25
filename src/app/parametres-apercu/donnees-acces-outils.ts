@@ -1,9 +1,12 @@
 // « Tool access » (Hermes › Capabilities) : les groupes d'outils du moteur — `TOOLSETS`,
-// hermes-agent/toolsets.py — LUS, jamais réglés ici. Un jeu d'outils se choisit par surface
-// (`toolsets` : `hermes-cli` par défaut, `hermes tools` dans le terminal) ; l'écran montre ce
-// que le jeu en service allume. Données d'aperçu relevées le 24/12 sur `hermes-cli` (41 outils) :
-// un groupe est allumé quand le jeu contient tous ses outils. Un groupe qui a déjà son réglage
-// y mène par un lien (DESIGN-EPURE §14) ; les autres lignes disent leur état, sans interrupteur.
+// hermes-agent/toolsets.py — lus ET réglés ici (retouche 399, 24/12) : chaque ligne porte
+// l'interrupteur de son groupe, qui écrit la liste des groupes activés du moteur
+// (`platform_toolsets.cli`, la clé que `hermes tools` écrit ; la passerelle la lit par
+// `tools.list` et l'écrit par `profiles.configure`), effet à la prochaine conversation.
+// Un groupe qui a son écran de réglages y mène par un lien (DESIGN-EPURE §14) ; un groupe
+// dont le prérequis manque se lit éteint, l'interrupteur attend et dit pourquoi, et la
+// ligne mène où se comble le prérequis. Données d'aperçu relevées le 24/12 sur `hermes-cli`
+// (41 outils) : un groupe est allumé quand le jeu contient tous ses outils.
 import type { CibleRenvoi } from "./donnees-types";
 
 export type FamilleOutils = "Search & read" | "See & create" | "Act on the computer" | "Organize" | "Communicate";
@@ -19,26 +22,31 @@ export type GroupeOutils = {
   id: string;
   nom: string;
   famille: FamilleOutils;
+  /** Allumé dans les données d'aperçu : l'état au repos de l'écran. */
   allume: boolean;
   ancre: string;
+  /** L'écran qui règle ce groupe ailleurs — un lien, jamais un réglage répété (§14). */
   maison?: MaisonOutils;
+  /** Ce que le moteur exige pour offrir le groupe : tant que ça manque, l'interrupteur attend. */
+  prerequis?: { texte: string; maison?: MaisonOutils };
 };
 
 const HERMES = "hermes";
+const PROVIDERS = { libelle: "Providers", entree: "providers" } as const;
 
 export const GROUPES_OUTILS: GroupeOutils[] = [
   // ── Search & read ────────────────────────────────────────────────────
   { id: "web", nom: "Web search & read pages", famille: "Search & read", allume: true, ancre: "h-acces-outils-web", maison: { libelle: "Web search", entree: HERMES, ecran: "recherche-web" } },
-  { id: "x_search", nom: "X search", famille: "Search & read", allume: false, ancre: "h-acces-outils-x-search" },
+  { id: "x_search", nom: "X search", famille: "Search & read", allume: false, ancre: "h-acces-outils-x-search", prerequis: { texte: "Needs an xAI key", maison: PROVIDERS } },
   { id: "session_search", nom: "Past conversations", famille: "Search & read", allume: true, ancre: "h-acces-outils-session-search" },
   // ── See & create ─────────────────────────────────────────────────────
-  { id: "vision", nom: "Image analysis", famille: "See & create", allume: true, ancre: "h-acces-outils-vision", maison: { libelle: "Capabilities", entree: HERMES, ancre: "h-capabilities-analyse-d-images" } },
-  { id: "image_gen", nom: "Image generation", famille: "See & create", allume: true, ancre: "h-acces-outils-image-gen", maison: { libelle: "Capabilities", entree: HERMES, ancre: "h-capabilities-generation-d-images" } },
-  { id: "video", nom: "Video analysis", famille: "See & create", allume: false, ancre: "h-acces-outils-video" },
-  { id: "video_gen", nom: "Video generation", famille: "See & create", allume: false, ancre: "h-acces-outils-video-gen" },
+  { id: "vision", nom: "Image analysis", famille: "See & create", allume: true, ancre: "h-acces-outils-vision" },
+  { id: "image_gen", nom: "Image generation", famille: "See & create", allume: false, ancre: "h-acces-outils-image-gen", prerequis: { texte: "Missing key", maison: PROVIDERS } },
+  { id: "video", nom: "Video analysis", famille: "See & create", allume: false, ancre: "h-acces-outils-video", prerequis: { texte: "Needs a video-capable model" } },
+  { id: "video_gen", nom: "Video generation", famille: "See & create", allume: false, ancre: "h-acces-outils-video-gen", prerequis: { texte: "Needs a video generation provider", maison: PROVIDERS } },
   { id: "tts", nom: "Voice — read-aloud", famille: "See & create", allume: true, ancre: "h-acces-outils-tts", maison: { libelle: "Conversations › Voice", entree: "conversations", ancre: "pli-conversations:conversations:voix" } },
   // ── Act on the computer ──────────────────────────────────────────────
-  { id: "browser", nom: "Browser", famille: "Act on the computer", allume: true, ancre: "h-acces-outils-browser", maison: { libelle: "Capabilities", entree: HERMES, ancre: "h-capabilities-navigateur" } },
+  { id: "browser", nom: "Browser", famille: "Act on the computer", allume: true, ancre: "h-acces-outils-browser" },
   { id: "computer_use", nom: "Computer use", famille: "Act on the computer", allume: true, ancre: "h-acces-outils-computer-use" },
   { id: "terminal", nom: "Terminal", famille: "Act on the computer", allume: true, ancre: "h-acces-outils-terminal", maison: { libelle: "Terminal & files", entree: HERMES, ecran: "terminal-fichiers" } },
   { id: "file", nom: "Files", famille: "Act on the computer", allume: true, ancre: "h-acces-outils-file", maison: { libelle: "Terminal & files", entree: HERMES, ecran: "terminal-fichiers" } },
@@ -58,6 +66,10 @@ export const GROUPES_OUTILS: GroupeOutils[] = [
   { id: "feishu_doc", nom: "Feishu docs", famille: "Communicate", allume: false, ancre: "h-acces-outils-feishu-doc" },
   { id: "feishu_drive", nom: "Feishu drive", famille: "Communicate", allume: false, ancre: "h-acces-outils-feishu-drive" },
 ];
+
+/** La liste des groupes activés au repos de l'aperçu : ce que `hermes-cli` allume, moins les
+ *  groupes dont le prérequis manque (pas de clé d'images ici). */
+export const OUTILS_ACTIFS_PAR_DEFAUT: string[] = GROUPES_OUTILS.filter((g) => g.allume).map((g) => g.id);
 
 /** Les groupes d'une autre surface (bureau, onboarding, catalogue…) : éteints ici, repliés. */
 export const HORS_APPLICATION: { id: string; nom: string }[] = [
@@ -100,9 +112,3 @@ export const PROFILS_OUTILS: { id: string; nom: string; enUsage?: boolean }[] = 
   { id: "hermes-sms", nom: "SMS" },
   { id: "hermes-webhook", nom: "Webhook" },
 ];
-
-/** Ce que la ligne du pli annonce : les allumés et les éteints de l'écran. */
-export function annonceAccesOutils(): string {
-  const allumes = GROUPES_OUTILS.filter((g) => g.allume).length;
-  return `${allumes} on · ${GROUPES_OUTILS.length - allumes} off`;
-}

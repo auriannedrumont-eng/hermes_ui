@@ -27,6 +27,7 @@ import {
   SOUL_PAR_DEFAUT,
   annonceProfilActif,
   avecListe,
+  avecOutil,
   avecRegles,
   avecTerminal,
   basculeProfil,
@@ -113,13 +114,11 @@ function LigneValeur({ nom, valeur, sous, ancre }: { nom: string; valeur: string
 
 /** Une ligne qui mène à une autre section (la clé d'un service vit dans Providers) :
  *  la ligne entière est la porte, flèche ↗. */
-/** `porte` : l'id de l'écran que la ligne ouvre — un retour d'écran rend le focus au lien. */
-function LigneRenvoi({ nom, valeur, ancre, porte, surRenvoi }: { nom: string; valeur: string; ancre?: string; porte?: string; surRenvoi: () => void }) {
+function LigneRenvoi({ nom, valeur, ancre, surRenvoi }: { nom: string; valeur: string; ancre?: string; surRenvoi: () => void }) {
   return (
     <li id={ancre} tabIndex={-1} className={`${FILET_LIGNE} ${ANCRE_LIGNE}`}>
       <button
         type="button"
-        id={porte ? `porte-${porte}` : undefined}
         onClick={surRenvoi}
         className={`${CORPS_LIGNE} w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5`}
       >
@@ -944,12 +943,57 @@ function PliEcran({ resume, ancre, note, children }: { resume: string; ancre: st
   );
 }
 
-/** « Tool access » : ce que le jeu d'outils en service allume, groupe par groupe — lu, jamais
- *  réglé ici (un jeu se choisit par surface). Un groupe qui a déjà son réglage y mène par un
- *  lien (§14) : un écran d'Hermes s'ouvre au-dessus de celui-ci, une ligne de pli par le voyage
- *  de la recherche. Les autres lignes disent leur état. */
+/** Une ligne d'outil : l'interrupteur du groupe à droite, hors du lien — l'idiome du panneau
+ *  réel (zone d'ouverture, Switch hors du bouton). Le nom ouvre l'écran qui règle le groupe
+ *  quand il en a un (§14) ; un prérequis manquant se dit sous le nom, et l'interrupteur attend. */
+function LigneOutil({ nom, sous, lien, actif, desactive, surActivation, ancre }: {
+  nom: string;
+  sous?: string;
+  lien?: { libelle?: string; porte?: string; surLien: () => void };
+  actif: boolean;
+  desactive?: boolean;
+  surActivation: (actif: boolean) => void;
+  ancre: string;
+}) {
+  const texte = (
+    <span className="min-w-0 flex-1">
+      <span className="block truncate max-sm:whitespace-normal">{nom}</span>
+      {sous && <span className="block truncate text-[12px] text-muted-foreground max-sm:whitespace-normal">{sous}</span>}
+    </span>
+  );
+  return (
+    <li id={ancre} tabIndex={-1} className={`${FILET_LIGNE} ${ANCRE_LIGNE}`}>
+      <div className={`${CORPS_LIGNE} gap-3`}>
+        {lien ? (
+          <button
+            type="button"
+            id={lien.porte ? `porte-${lien.porte}` : undefined}
+            onClick={lien.surLien}
+            className="-mx-2 flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-foreground/5"
+          >
+            {texte}
+            {lien.libelle && (
+              <span className="min-w-0 max-w-[45%] shrink truncate text-muted-foreground max-sm:whitespace-normal">{lien.libelle}</span>
+            )}
+            <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        ) : (
+          texte
+        )}
+        <Switch checked={actif} disabled={desactive} onCheckedChange={surActivation} aria-label={nom} />
+      </div>
+    </li>
+  );
+}
+
+/** « Tool access » : les groupes d'outils du moteur, lus ET réglés ici (retouche 399) : chaque
+ *  interrupteur écrit la liste des groupes activés — celle que `hermes tools` écrit — et prend
+ *  effet à la prochaine conversation. Un groupe qui a son écran de réglages y mène par un lien
+ *  (§14) : un écran d'Hermes s'ouvre au-dessus de celui-ci, une ligne de pli par le voyage de
+ *  la recherche. Un prérequis manquant : l'interrupteur attend, la ligne dit pourquoi et mène
+ *  où se comble le prérequis. */
 function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
-  const { renvoi, ouvrir } = outils;
+  const { etat, changer, marquer, renvoi, ouvrir } = outils;
   return (
     <div className="max-w-[760px]">
       <GroupeRegles libelle="Profile">
@@ -958,19 +1002,35 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
       {FAMILLES_OUTILS.map((famille) => (
         <GroupeRegles key={famille} libelle={famille}>
           {GROUPES_OUTILS.filter((g) => g.famille === famille).map((groupe) => {
-            const maison = groupe.maison;
-            if (maison?.ecran) {
-              const ecran = maison.ecran;
-              return <LigneRenvoi key={groupe.id} nom={groupe.nom} valeur={maison.libelle} ancre={groupe.ancre} porte={ecran} surRenvoi={() => ouvrir(ecran)} />;
-            }
-            if (maison) {
-              const cible = { entree: maison.entree, ancre: maison.ancre };
-              return <LigneRenvoi key={groupe.id} nom={groupe.nom} valeur={maison.libelle} ancre={groupe.ancre} surRenvoi={() => renvoi(groupe.nom, cible)} />;
-            }
-            return <LigneValeur key={groupe.id} nom={groupe.nom} valeur={groupe.allume ? "On" : "Off"} ancre={groupe.ancre} />;
+            const maison = groupe.prerequis?.maison ?? groupe.maison;
+            const ecran = maison?.ecran;
+            return (
+              <LigneOutil
+                key={groupe.id}
+                ancre={groupe.ancre}
+                nom={groupe.nom}
+                sous={groupe.prerequis?.texte}
+                actif={etat.outils.includes(groupe.id)}
+                desactive={Boolean(groupe.prerequis)}
+                surActivation={(v) => {
+                  changer(avecOutil(etat, groupe.id, v));
+                  marquer("conversation", "acces-outils");
+                }}
+                lien={
+                  maison
+                    ? {
+                        libelle: maison.libelle === groupe.nom ? undefined : maison.libelle,
+                        porte: ecran,
+                        surLien: () => (ecran ? ouvrir(ecran) : renvoi(groupe.nom, { entree: maison.entree, ancre: maison.ancre })),
+                      }
+                    : undefined
+                }
+              />
+            );
           })}
         </GroupeRegles>
       ))}
+      <p className="mt-6 text-[12.5px] text-muted-foreground">Changes apply in the next conversation.</p>
       <PliEcran resume={`Not for this app (${HORS_APPLICATION.length})`} ancre="h-acces-outils-hors-application">
         {HORS_APPLICATION.map((groupe) => (
           <LigneValeur key={groupe.id} nom={groupe.nom} valeur="Off" />
