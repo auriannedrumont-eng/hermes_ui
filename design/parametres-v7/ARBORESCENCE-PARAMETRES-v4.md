@@ -235,6 +235,7 @@ permissions, modèle et coût ; l'app s'y raccorde (COMPOSANTS.md, règle 0).
 | Hermes › Memory & context | Apprentissage automatique [E] ; Seuil du résumé [E] (curseur, au redémarrage) ; Mémoire propre au projet (à venir) | — |
 | Hermes › Capabilities | Écran « Tool access » (397, 399) : 25 groupes d'outils en 5 familles, chacun avec son interrupteur (17 allumés, 4 gris faute de prérequis), 9 liens vers leur réglage ; « Image analysis » et « Browser » ouvrent l'écran ; repliés : Not for this app (6), Profiles & toolkits (25) | 1 pli |
 | Hermes › Permissions | Demandes du moteur dans le fil (4 formes) ; Permissions d'actions = `approvals.mode`, immédiat | 4 |
+| Hermes › Limits (403) | Pli neuf : Agent runs, Loop guardrails, Tool output, Context files, Worktrees — chacun ouvre son écran (`agent`, `tool_loop_guardrails`, `tool_output`, `context_file_*`, `worktrees`) ; effet au redémarrage du moteur | — |
 | Hermes › Automation | Fuseau horaire | 3 |
 | Hermes › Engine | Partage de diagnostic | 8 (limites et délais) |
 | Ajouts › Skills | Liste réelle 53 / 10 catégories ; Discover filtre en local (recherche moteur en panne) | 4 |
