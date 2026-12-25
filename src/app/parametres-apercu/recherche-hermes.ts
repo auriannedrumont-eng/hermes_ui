@@ -82,7 +82,7 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Compression threshold", pli: "memoire", ancre: "h-memoire-seuil-du-resume" },
 
   // ── Capabilities ──────────────────────────────────────────────────────
-  { nom: "Web search", pli: "capabilities", ancre: "h-capabilities-recherche-web" },
+  { nom: "Web search", pli: "capabilities", ecran: "recherche-web", ancre: "h-recherche-web-interrupteur" },
   { nom: "Read pages", pli: "capabilities", ecran: "recherche-web", ancre: "h-recherche-web-lecture" },
   { nom: "Service key", pli: "capabilities", ecran: "recherche-web", ancre: "h-recherche-web-cle" },
   { nom: "Image analysis", pli: "capabilities", ancre: "h-capabilities-analyse-d-images" },

@@ -202,7 +202,8 @@ export const OUTILS: EntreeDonnees = {
   plat: true,
   plis: [
     // Ce que Hermes sait faire, comme dans le panneau réel — en liens (choix de
-    // l'utilisatrice, 24/12) : la place se lit à droite, un clic ouvre l'entrée du réglage
+    // l'utilisatrice, 24/12) : la place se lit à droite, un clic ouvre le panneau du
+    // réglage (retouche 400 : l'écran quand le réglage y vit, pas le pli qui le porte)
     // et met sa ligne en vue.
     {
       id: "outils:capacites",
@@ -212,8 +213,8 @@ export const OUTILS: EntreeDonnees = {
       groupes: [
         {
           lignes: [
-            { kind: "renvoi", nom: "Web search", cible: "Hermes › Capabilities", entree: "hermes", ancre: "h-capabilities-recherche-web" },
-            { kind: "renvoi", nom: "Image analysis", cible: "Hermes › Capabilities", entree: "hermes", ancre: "h-capabilities-analyse-d-images" },
+            { kind: "renvoi", nom: "Web search", cible: "Hermes › Web search", entree: "hermes", ancre: "h-recherche-web-interrupteur" },
+            { kind: "renvoi", nom: "Image analysis", cible: "Hermes › Tool access", entree: "hermes", ancre: "h-acces-outils-vision" },
             {
               kind: "renvoi",
               nom: "Voice — dictation and read-aloud",
