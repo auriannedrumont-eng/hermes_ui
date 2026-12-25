@@ -18,7 +18,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ToucheReact } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { EntreeDonnees, EtatLecture, GroupeEcran, LigneDonnee, LigneEcran } from "./donnees-types";
+import type { CibleRenvoi, EntreeDonnees, EtatLecture, GroupeEcran, LigneDonnee, LigneEcran } from "./donnees-types";
 import { ETIQUETTE, normaliser } from "./explorateur-skills";
 import { PLIS_HERMES, type CibleHermes } from "./recherche-hermes";
 
@@ -209,10 +209,24 @@ function ciblesDesEcrans(
 }
 
 /** Tout ce que la loupe cherche dans les entrées dessinées depuis leurs données. */
+/** L'ancre du titre d'une entrée, en tête de son contenu : un titre choisi dans la loupe ouvre
+ *  son entrée et l'éclaire. */
+export const ANCRE_TITRE_ENTREE = "titre-entree";
+
+/** Le titre d'une entrée est une cible de la loupe (retouche du 26/12 : « tools », « extensions »
+ *  ou « appearance » ne trouvaient rien) : elle ouvre son entrée, plis fermés. */
+const cibleDeTitre = (entree: EntreeDonnees): Cible => ({
+  nom: entree.titre,
+  entree: entree.id,
+  chemin: [entree.titre],
+  ancre: ANCRE_TITRE_ENTREE,
+});
+
 export function ciblesDesEntrees(entrees: EntreeDonnees[]): Cible[] {
   const portes = portesDes(entrees);
   const cibles: Cible[] = [];
   entrees.forEach((entree) => {
+    cibles.push(cibleDeTitre(entree));
     const titrePli = Object.fromEntries(entree.plis.map((pli) => [pli.id, pli.titre]));
     const titreEcran = Object.fromEntries(entree.ecrans.map((ecran) => [ecran.id, ecran.titre]));
     ciblesDesPlis(entree, cibles);
@@ -228,6 +242,8 @@ export function ciblesHermes(
   titres: { plis: Record<string, string>; ecrans: Record<string, string> }
 ): Cible[] {
   const cibles: Cible[] = [];
+  // Le titre de l'entrée, comme ceux des autres (cibleDeTitre).
+  cibles.push({ nom: "Hermes", entree: "hermes", chemin: ["Hermes"], ancre: ANCRE_TITRE_ENTREE });
   PLIS_HERMES.forEach((pli) => {
     const titre = titres.plis[pli] ?? "";
     cibles.push({ nom: titre, entree: "hermes", pli, chemin: ["Hermes"], ancre: ancrePli("hermes", pli) });
@@ -259,15 +275,18 @@ export function ciblesHermes(
 /** Assez de lettres pour chercher : deux, les espaces et les accents sans effet. */
 export const assezDeLettres = (mots: string) => normaliser(mots).replace(/\s/g, "").length >= 2;
 
-/** Deux mots se trouvent quand l'un commence par l'autre (trois lettres au moins), ou
- *  qu'ils ont les mêmes cinq premières lettres : « archive » trouve « archivage », « modele »
- *  trouve « modèles ». Un mot trop court du texte (« à », « de ») ne fait pas un rapprochement. */
+/** L'un des deux mots commence par l'autre (trois lettres au moins). Un mot trop court du texte
+ *  (« à », « de ») ne fait pas un rapprochement ; un mot du nom qui n'est que le début d'un mot
+ *  demandé deux fois plus long n'en fait pas un non plus (retouche du 26/12 : la règle des trois
+ *  lettres était trop large) — « open » ne touche pas « openrouter », « recherche » trouve « rechercher ». */
+function commencentLunParLautre(a: string, b: string): boolean {
+  return (a.length >= 3 && b.startsWith(a)) || (b.length >= 3 && a.startsWith(b) && b.length * 2 >= a.length);
+}
+
+/** Deux mots se trouvent quand l'un commence par l'autre, ou qu'ils ont les mêmes cinq premières
+ *  lettres : « archive » trouve « archivage », « modele » trouve « modèles ». */
 function motsProches(a: string, b: string): boolean {
-  return (
-    (a.length >= 3 && b.startsWith(a)) ||
-    (b.length >= 3 && a.startsWith(b)) ||
-    (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5))
-  );
+  return commencentLunParLautre(a, b) || (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5));
 }
 
 const ALIAS = 0;
@@ -659,4 +678,15 @@ export function ResultatsRecherche({
       )}
     </section>
   );
+}
+
+/** La cible du voyage d'un renvoi : la fiche qu'il nomme (`ecran`) s'ouvre comme un écran, le
+ *  réglage de son ancre se lit dans la liste cherchée — tuiles des grilles comprises —, sinon
+ *  l'entrée seule. */
+export function cibleDuRenvoi(ligne: string, cible: CibleRenvoi, cherchables: Cible[]): Cible {
+  if (cible.ecran) {
+    return { nom: ligne, entree: cible.entree, ecran: cible.ecran, passage: { pli: "", avant: [] }, chemin: [] };
+  }
+  const connue = cible.ancre ? cherchables.find((c) => c.ancre === cible.ancre) : undefined;
+  return connue ?? { nom: ligne, entree: cible.entree, chemin: [] };
 }

@@ -64,7 +64,7 @@ import {
   type EtatEcran,
 } from "./donnees-ajouts";
 import { alarmeProviders } from "./donnees-providers";
-import { ENTREES_APPLICATION } from "./donnees-application";
+import { ENTREES_APPLICATION, alarmeSysteme } from "./donnees-application";
 import { FicheSkill, GrilleSkills } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
 import { FUSEAUX_HORAIRES } from "./fuseaux-horaires";
@@ -104,12 +104,15 @@ import {
   annonceWorktrees,
   type EtatHermes,
   type MajHermes,
+  alarmeHermes,
 } from "./etat-hermes";
 import {
   LoupeRecherche,
   ResultatsRecherche,
+  ANCRE_TITRE_ENTREE,
   ancrePli,
   ancreLigne,
+  cibleDuRenvoi,
   ciblesDesEntrees,
   ciblesHermes,
   useAllerA,
@@ -837,6 +840,15 @@ function valeurTeintee(ligne: { valeur?: string; exception?: Exception }) {
 }
 
 /** Une ligne de réglage dessinée depuis sa donnée : un nom, UNE chose à droite. */
+/** La cible d'un lien : celle que l'état en déduit quand la ligne en a une — « Open its page »
+ *  mène à la fiche du fournisseur ouvert —, sinon la sienne. */
+function cibleDuLien(
+  ligne: { entree: string; ancre?: string; selonEtat?: (etat: EtatLecture) => CibleRenvoi },
+  etat: EtatLecture
+): CibleRenvoi {
+  return ligne.selonEtat?.(etat) ?? { entree: ligne.entree, ancre: ligne.ancre };
+}
+
 function LigneReglage({
   ligne,
   inerte = false,
@@ -1056,7 +1068,7 @@ function LigneReglage({
           ancre={ancre}
           nom={ligne.nom}
           valeur={valeurTeintee({ ...ligne, valeur: ligne.valeur ?? ligne.cible })}
-          renvoi={outils.vers(ligne.nom, { entree: ligne.entree, ancre: ligne.ancre })}
+          renvoi={outils.vers(ligne.nom, cibleDuLien(ligne, etat))}
         />
       );
     case "ajout":
@@ -1728,7 +1740,9 @@ function EntreeTitre({
 }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
-      <h1 className="text-[19px] font-bold tracking-tight">{entree.titre}</h1>
+      <h1 id={ANCRE_TITRE_ENTREE} className="text-[19px] font-bold tracking-tight">
+        {entree.titre}
+      </h1>
       {entree.liens && <LiensEcrans liens={entree.liens} titre={entree.titre} etat={etat} porteVers={porteVers} />}
     </div>
   );
@@ -1835,24 +1849,22 @@ function EntreeRailCliquable({
   );
 }
 
-/** Le rail : trois familles (Hermes, Add-ons, Application) ; l'entrée ouverte remplace le contenu du volet. */
-function RailParametres({
-  entree,
-  choisir,
-  loupe,
-  alerteDe,
-}: {
+type PropsRail = {
   entree: string;
   choisir: (id: string) => void;
   loupe: ReactNode;
   /** Le point d'une entrée : ce qui demande une action, lu dans l'état quand l'entrée en a. */
   alerteDe: (id: string) => boolean;
-}) {
+  /** Le point d'Hermes, dont l'état vit dans la page. */
+  alerteHermes: boolean;
+};
+
+/** Le contenu du rail : la marque, la loupe, les trois familles. Il suit le défilement (retouche
+ *  du 26/12) : après une arrivée bas dans une page longue, la loupe et les sections ne quittent
+ *  pas l'écran. */
+function ContenuRail({ entree, choisir, loupe, alerteDe, alerteHermes }: PropsRail) {
   return (
-    <nav
-      aria-label="Settings sections"
-      className="hidden w-[208px] flex-none flex-col gap-0.5 border-r border-border bg-background p-3 sm:flex"
-    >
+    <div className="sticky top-3 flex flex-col gap-0.5">
       <div className="flex items-center gap-2 px-1 pb-2">
         <span className="flex size-[26px] items-center justify-center rounded-sm bg-hermes text-hermes-foreground">
           <Cpu className="size-[14px]" />
@@ -1860,7 +1872,7 @@ function RailParametres({
         <b className="text-[14px] font-bold tracking-tight">Settings</b>
       </div>
       <div className="mb-1.5">{loupe}</div>
-      <EntreeRailCliquable {...HERMES} actif={entree === HERMES.id} choisir={choisir} />
+      <EntreeRailCliquable {...HERMES} actif={entree === HERMES.id} alerte={alerteHermes} choisir={choisir} />
       <Etiquette className="px-2.5">Add-ons</Etiquette>
       {AJOUTS.map((entreeDuRail) => (
         <EntreeRailCliquable
@@ -1876,10 +1888,24 @@ function RailParametres({
         <EntreeRailCliquable
           key={entreeDuRail.id}
           {...entreeDuRail}
+          alerte={alerteDe(entreeDuRail.id)}
           actif={entree === entreeDuRail.id}
           choisir={choisir}
         />
       ))}
+    </div>
+  );
+}
+
+/** Le rail : trois familles (Hermes, Add-ons, Application) ; l'entrée ouverte remplace le contenu
+ *  du volet. Sa colonne court sur toute la hauteur du panneau ; son contenu, lui, reste en vue. */
+function RailParametres(props: PropsRail) {
+  return (
+    <nav
+      aria-label="Settings sections"
+      className="hidden w-[208px] flex-none flex-col border-r border-border bg-background p-3 sm:flex"
+    >
+      <ContenuRail {...props} />
     </nav>
   );
 }
@@ -2028,16 +2054,33 @@ function titreDeEntree(entree: string): string {
   return ENTREE_PAR_ID[entree]?.titre ?? "Hermes";
 }
 
-/** Le point du rail (DESIGN-EPURE E5) : ce qui demande une action — chez Skills, la mise à
- *  jour disponible ; chez Providers, une clé qui attend (à tester, refusée, épuisée) ; lues
- *  dans l'état. Ailleurs, l'exception que l'échantillon porte. */
+/** Le point du rail (DESIGN-EPURE E5) : ce qui demande une action, lu dans l'état — chez Skills,
+ *  la mise à jour disponible ; chez Providers, une clé qui attend (à tester, refusée, épuisée) ;
+ *  chez System, la mise à jour de l'application. Ailleurs, pas de point (retouche du 26/12 :
+ *  l'échantillon fixe de System est parti). Hermes a le sien dans la page (`alarmeHermes`). */
 const ALARME_PAR_ENTREE: Record<string, (etat: EtatLecture) => boolean> = {
   skills: majDisponible,
   providers: alarmeProviders,
+  systeme: alarmeSysteme,
 };
-const ALERTES_FIXES: Record<string, boolean> = { systeme: true };
-const alerteFixe = (id: string) => Boolean(ALERTES_FIXES[id]);
-const alerteDuRail = (id: string, etat: EtatLecture) => (ALARME_PAR_ENTREE[id] ?? alerteFixe)(etat);
+const pointEteint = (_etat: EtatLecture) => false;
+const alerteDuRail = (id: string, etat: EtatLecture) => (ALARME_PAR_ENTREE[id] ?? pointEteint)(etat);
+
+/** Une entrée qui s'ouvre repart du haut de sa page : le rail reste en vue quand la page défile
+ *  (retouche du 26/12), un choix fait plus bas n'atterrit pas au milieu de l'entrée suivante. Une
+ *  recherche qui s'ouvre y revient aussi — ses résultats se lisent depuis leur tête ; refermée,
+ *  elle ne bouge pas la page. */
+function useRetourEnHaut(entree: string, rechercheOuverte: boolean) {
+  const dejaOuverte = useRef(false);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [entree]);
+  useEffect(() => {
+    if (rechercheOuverte && !dejaOuverte.current) window.scrollTo({ top: 0 });
+    dejaOuverte.current = rechercheOuverte;
+  }, [rechercheOuverte]);
+}
+
 
 /** Les entrées dont un réglage n'a d'effet que par le moteur (chaque mode agit à la prochaine réponse) :
  *  moteur éteint, leurs lignes attendent. Appearance et General restent vives — réglages de l'écran seul. */
@@ -2102,6 +2145,7 @@ export default function ParametresApercu() {
   // La même liste pour la loupe et pour les renvois : elle porte aussi les tuiles des grilles.
   const cherchables = ciblesCherchables(CIBLES, ORDRE_RAIL, etat);
   const recherche = useRechercheReglages(cherchables);
+  useRetourEnHaut(entree, recherche.vue);
   const voyage = useAllerA({
     setEntree,
     setPli,
@@ -2149,13 +2193,10 @@ export default function ParametresApercu() {
   }
 
   /** Un renvoi mène à son réglage dans une autre entrée, par le voyage de la recherche : la voie
-   *  s'ouvre, la ligne se met en vue et s'éclaire. La liste cherchée est celle de la loupe —
-   *  tuiles des grilles comprises : un renvoi vers une tuile l'allume comme une ligne. Une ancre
-   *  inconnue de cette liste, ou pas d'ancre : l'entrée seule s'ouvre. */
+   *  s'ouvre, la ligne se met en vue et s'éclaire ; la fiche qu'il nomme s'ouvre comme un écran
+   *  (`cibleDuRenvoi`). */
   function vers(ligne: string, cible: CibleRenvoi) {
-    const connue = cible.ancre ? cherchables.find((c) => c.ancre === cible.ancre) : undefined;
-    const allee: Cible = connue ?? { nom: ligne, entree: cible.entree, chemin: [] };
-    return () => voyage.allerA(allee);
+    return () => voyage.allerA(cibleDuRenvoi(ligne, cible, cherchables));
   }
 
   function fermerEcran() {
@@ -2579,6 +2620,7 @@ export default function ParametresApercu() {
           entree={entree}
           choisir={choisirEntree}
           alerteDe={(id) => alerteDuRail(id, etat)}
+          alerteHermes={alarmeHermes(hermes)}
           loupe={<LoupeRecherche mots={recherche.mots} surMots={recherche.ecrire} />}
         />
 
@@ -2622,7 +2664,9 @@ export default function ParametresApercu() {
             </section>
           ) : entree === HERMES.id ? (
             <>
-              <h1 className="text-[19px] font-bold tracking-tight">Hermes</h1>
+              <h1 id={ANCRE_TITRE_ENTREE} className="text-[19px] font-bold tracking-tight">
+                Hermes
+              </h1>
               <Accordion
                 type="single"
                 collapsible

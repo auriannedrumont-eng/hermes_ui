@@ -108,11 +108,12 @@ export type LigneDonnee =
   /** La ligne mène à un réglage d'une autre entrée — un lien, jamais un réglage répété
    *  (DESIGN-EPURE §14) : `cible` dit la place en mots, `entree` l'entrée, `ancre` la ligne ou
    *  le pli que le voyage met en vue ; sans `valeur`, la place se lit à droite de la ligne. */
-  | (BaseLigne & { kind: "renvoi"; valeur?: string; cible: string } & CibleRenvoi);
+  /** `selonEtat` : la cible se déduit de l'état (« Open its page » mène à la fiche du fournisseur ouvert). */
+  | (BaseLigne & { kind: "renvoi"; valeur?: string; cible: string; selonEtat?: (etat: EtatLecture) => CibleRenvoi } & CibleRenvoi);
 
 /** Où mène un renvoi : l'entrée, et l'id de la ligne ou du pli à mettre en vue — absent,
- *  l'entrée entière s'ouvre. */
-export type CibleRenvoi = { entree: string; ancre?: string };
+ *  l'entrée entière s'ouvre ; `ecran`, la fiche qu'il ouvre à la place de la liste. */
+export type CibleRenvoi = { entree: string; ancre?: string; ecran?: string };
 
 /** Une ligne d'une liste simple : un nom, un état ; `ecran` en fait une porte. */
 export type ElementListe = { nom: string; etat: string; ecran?: string };

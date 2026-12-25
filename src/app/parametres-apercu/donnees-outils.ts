@@ -15,7 +15,8 @@
 // Hors de l'aperçu, et pourquoi : mcp.auto_reload_on_config_change (lu seulement par
 // « hermes info » dans ce moteur), mcp_single_query_discovery_timeout (la requête
 // seule du CLI, jamais l'app).
-import type { BoutonPied, EcranDonnee, EntreeDonnees, EtatLecture, EtatPage } from "./donnees-types";
+import { objetsProviders } from "./donnees-providers";
+import type { BoutonPied, CibleRenvoi, EcranDonnee, EntreeDonnees, EtatLecture, EtatPage } from "./donnees-types";
 
 /** Les noms saisis dans « Repositories & servers » (groupe 0, ligne 0 de l'écran) :
  *  la porte du pli, la fiche et son « Remove » les relisent. */
@@ -162,13 +163,30 @@ const FICHE_SERVEUR: EcranDonnee = {
   pied: [PIED_RETIRER],
 };
 
+/** « Open its page » : la fiche, chez Providers, du fournisseur qui porte ce nom quand il y a
+ *  déjà une carte — sinon son entrée (retouche du 26/12 : le lien ouvrait Providers sans la fiche). */
+const pageDuFournisseur = (etat: EtatLecture): CibleRenvoi => {
+  const nom = String(etat.lire(CLE_OUTIL_OUVERT) ?? "").trim().toLowerCase();
+  const objet = objetsProviders(etat).find((candidat) => candidat.donnees.nom.toLowerCase() === nom);
+  return objet ? { entree: "providers", ecran: `providers:fiche:${objet.donnees.id}` } : { entree: "providers" };
+};
+
 const FICHE_FOURNISSEUR: EcranDonnee = {
   id: "outils:fournisseur",
   titre: "Waiting in Providers",
   note: "Its page is waiting in Providers — add its key there.",
   groupes: [
     {
-      lignes: [{ kind: "renvoi", nom: "Open its page", valeur: "Providers", cible: "Providers", entree: "providers" }],
+      lignes: [
+        {
+          kind: "renvoi",
+          nom: "Open its page",
+          valeur: "Providers",
+          cible: "Providers",
+          entree: "providers",
+          selonEtat: pageDuFournisseur,
+        },
+      ],
     },
   ],
   pied: [PIED_RETIRER],

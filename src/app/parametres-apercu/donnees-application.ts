@@ -666,6 +666,9 @@ const etatApplication = (etat: EtatLecture) =>
   aJour(etat) ? "Up to date" : enCours(etat) ? "Updating…" : installee(etat) ? "Update installed" : "Update available";
 /** L'orange ne va qu'aux deux états qui attendent un geste. */
 const exceptionApplication = (etat: EtatLecture): Exception | undefined => (aJour(etat) ? undefined : "action");
+/** Le point du rail de System suit sa carte : allumé tant qu'elle attend — « Up to date » seul
+ *  l'éteint (retouche du 26/12 : un échantillon fixe restait allumé après « Reload the page »). */
+export const alarmeSysteme = (etat: EtatLecture): boolean => exceptionApplication(etat) === "action";
 /** Ce que le lanceur a vérifié au dernier démarrage : ses sept contrôles, puis son verdict. */
 const CONTROLES: [string, string][] = [
   ["Git (in the folder)", "2.51.0 — updates and agent install active"],

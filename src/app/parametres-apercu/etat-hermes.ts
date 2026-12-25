@@ -484,6 +484,10 @@ export const avecRetourMoteur = (e: EtatHermes): MajHermes => ({
   majMoteur: "repos",
   verifieeLe: HEURE_VERIF_RETOUR,
 });
+/** Le point du rail d'Hermes (retouche du 26/12) : la mise à jour du moteur qui attend un geste —
+ *  « Update available » au repos, comme la ligne du pli ; ni le fil en cours, ni « Up to date ». */
+export const alarmeHermes = (e: EtatHermes): boolean =>
+  e.majMoteur === "repos" && e.versions.installee !== VERSION_PUBLIEE;
 
 export function annonceExperts(modifies: number): string {
   return modifies === 0 ? "Default" : `${pluriel(modifies, "setting")} changed`;
