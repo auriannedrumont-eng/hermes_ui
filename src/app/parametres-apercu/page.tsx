@@ -2005,11 +2005,22 @@ function pageLargePour(entree: string): boolean {
   return Boolean(GRILLE_ENTREE[entree]);
 }
 
-/** L'entrée en page entière élargit le cadre et resserre la marge du volet. */
+/** Le volet est un panneau de 860 px dans une marge de 24 px ; la page entière (Skills,
+ *  Providers) prend l'écran bord à bord — sans marge, sans coin arrondi, sans bordure
+ *  (chantier 7, 411) : le panneau ne change plus de largeur, il laisse la place à la page. */
 function classesDuCadre(pageLarge: boolean) {
   return pageLarge
-    ? { largeur: "max-w-[1600px]", marge: "sm:px-6" }
-    : { largeur: "max-w-[860px]", marge: "" };
+    ? {
+        page: "min-h-screen bg-background",
+        cadre: "flex min-h-[820px] w-full overflow-clip bg-card",
+        marge: "",
+      }
+    : {
+        page: "min-h-screen bg-background p-6",
+        cadre:
+          "mx-auto flex min-h-[820px] w-full max-w-[860px] overflow-clip rounded-r-[22px] border border-border bg-card shadow-2xl",
+        marge: "",
+      };
 }
 
 /** Le titre de l'entrée ouverte : Hermes n'est pas dans les données. */
@@ -2560,12 +2571,10 @@ export default function ParametresApercu() {
   const ecranApercu = etatEcran(etat);
 
   return (
-    <main className="min-h-screen bg-background p-6">
+    <main className={cadre.page}>
       {/* `overflow-clip` plutôt que `overflow-hidden` : un ancêtre `hidden` devient le
           conteneur de défilement du `sticky` et l'en-tête des grilles ne se fixe plus. */}
-      <div
-        className={`mx-auto flex min-h-[820px] w-full overflow-clip rounded-r-[22px] border border-border bg-card shadow-2xl ${cadre.largeur}`}
-      >
+      <div className={cadre.cadre}>
         <RailParametres
           entree={entree}
           choisir={choisirEntree}

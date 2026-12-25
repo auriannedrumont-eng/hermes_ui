@@ -77,6 +77,7 @@ import {
   EnTeteGrille,
   Filtre,
   GrilleSquelette,
+  MenuEtroit,
   Refus,
   SectionsTuiles,
 } from "./explorateur-skills";
@@ -294,7 +295,23 @@ function EnTeteProviders({
         </Button>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      {/* Écran étroit : le menu « Show » sur une ligne (chantier 7, 411) ; les pastilles au large. */}
+      <div className="mt-4 flex items-center sm:hidden">
+        <MenuEtroit
+          etiquette="Show"
+          valeur={affichage}
+          options={[
+            { valeur: "All", nom: `All (${objets.length})` },
+            ...FAMILLES.map((famille) => ({
+              valeur: famille.cle,
+              nom: `${famille.nom} (${objets.filter((objet) => objet.donnees.famille === famille.cle).length})`,
+            })),
+          ]}
+          surChoix={(valeur) => etat.changer(K.afficher, valeur)}
+        />
+      </div>
+
+      <div className="mt-4 hidden flex-wrap items-center gap-2 sm:flex">
         <span className={`${ETIQUETTE} mr-1`}>Show</span>
         <Filtre
           nom="All"

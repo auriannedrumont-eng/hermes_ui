@@ -517,15 +517,16 @@ export const GENERAL: EntreeDonnees = {
     {
       id: "general:raccourcis-clavier",
       titre: "Keyboard shortcuts",
-      valeur: "4 shortcuts",
+      valeur: "3 shortcuts",
       groupes: [
         {
           // Une valeur ne se cherche pas : la touche entre en alias pour la loupe.
           lignes: [
             { kind: "valeur", nom: "New conversation", valeur: "Ctrl+Shift+O", alias: ["Ctrl+Shift+O"] },
             { kind: "valeur", nom: "Open the command palette", valeur: "Ctrl+K", alias: ["Ctrl+K"] },
-            { kind: "valeur", nom: "Close the open panel", valeur: "Esc", alias: ["Esc"] },
-            { kind: "valeur", nom: "Stop the response in progress", valeur: "Esc", alias: ["Esc"] },
+            // Une touche, deux effets dans l'ordre (chantier 7, 411) : le panneau ouvert
+            // se ferme d'abord ; sans panneau ouvert, Échap arrête la réponse en cours.
+            { kind: "valeur", nom: "Close the open panel, else stop the response", valeur: "Esc", alias: ["Esc"] },
           ],
         },
       ],

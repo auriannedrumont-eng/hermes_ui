@@ -182,6 +182,38 @@ function MenuSujet({
   );
 }
 
+/** Le menu d'un filtre sur écran étroit (chantier 7, 411) : son étiquette puis le choix,
+ *  sur une ligne. Sous 640 px il remplace les pastilles — la bande collante passe de 243
+ *  à 108 px et la première tuile entre dans la moitié de l'écran. Le même menu porte le
+ *  filtre « Show » de Providers. */
+export function MenuEtroit({
+  etiquette,
+  valeur,
+  options,
+  surChoix,
+}: {
+  etiquette: string;
+  valeur: string;
+  options: { valeur: string; nom: string }[];
+  surChoix: (valeur: string) => void;
+}) {
+  return (
+    <Select value={valeur} onValueChange={surChoix}>
+      <SelectTrigger aria-label={etiquette} size="sm" className="h-8 min-w-0 flex-1 gap-1 px-2 text-[12.5px]">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{etiquette}</span>
+        <SelectValue className="min-w-0" />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.valeur} value={option.valeur}>
+            {option.nom}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 /** Une tuile : le nom du skill, ce qu'il fait, « désactivé » en couleur d'exception. Elle
  *  est un BOUTON (DESIGN-EPURE §24, lot 4) : ni « option, non sélectionnée » à un lecteur
  *  d'écran ni flèches promises par une liste fausse ; et elle porte l'id de sa porte, pour
@@ -513,7 +545,29 @@ function EnTeteSkills({
         {porteUpload}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
+      {/* Écran étroit : deux menus sur une ligne (chantier 7, 411) ; les pastilles au large. */}
+      <div className="mt-4 flex items-center gap-2 sm:hidden">
+        <MenuEtroit
+          etiquette="Show"
+          valeur={origine}
+          options={[
+            { valeur: "Toutes", nom: `All (${TOTAL - partis(etat)})` },
+            ...ORIGINES.map((o) => ({ valeur: o.cle, nom: `${o.nom} (${volume(etat, o)})` })),
+          ]}
+          surChoix={surOrigine}
+        />
+        <MenuEtroit
+          etiquette="Topic"
+          valeur={sujet}
+          options={[
+            { valeur: "Toutes", nom: "All topics" },
+            ...sujets.map((s) => ({ valeur: s, nom: nomSujet(s) })),
+          ]}
+          surChoix={surSujet}
+        />
+      </div>
+
+      <div className="mt-4 hidden flex-wrap items-center gap-x-7 gap-y-3 sm:flex">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`${ETIQUETTE} mr-1`}>Show</span>
           <Filtre nom="All" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
