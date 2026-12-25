@@ -200,13 +200,13 @@ Un concept = un seul mot, pli, porte et écran. Les valeurs des portes se dédui
   Changes apply in the next conversation.
 - Project instructions : dossiers → Folders (le chemin du dossier s'écrit sous le nom).
 - Personality & style : la zone s'appelle Personality ; SOUL.md se nomme au compteur.
-- Tool access (397, §69) : accès aux outils → Tool access · le jeu en service → Profile in use · jeu d'outils → profile / toolkit · les cinq familles →
+- Tool access (397 et 399, §69) : accès aux outils → Tool access · le jeu en service → Profile in use · jeu d'outils → profile / toolkit · les cinq familles →
   Search & read / See & create / Act on the computer / Organize / Communicate · chercher et lire des pages → Web search & read pages · rechercher dans
   les conversations passées → Past conversations · analyse / génération d'images → Image analysis / Image generation · analyse / génération de vidéo →
   Video analysis / Video generation · voix → Voice — read-aloud · pilotage de l'ordinateur → Computer use · exécution de code → Code execution ·
   connexions → Connections · tâches planifiées → Scheduled jobs · liste de tâches → To-do list · mémoire → Memory · sous-agents → Subagents · questions
   de clarification → Clarifying questions · état d'un groupe → On / Off · hors application → Not for this app · jeux et toolkits repliés → Profiles &
-  toolkits · choisi par surface, pas ici → Chosen per surface, not here. · en service → In use.
+  toolkits · choisi par surface, pas ici → Chosen per surface, not here. · en service → In use. · prérequis manquant → Needs an xAI key / Missing key / Needs a video-capable model / Needs a video generation provider · effet d'un interrupteur → Changes apply in the next conversation.
 
 ## Panneau réel de l'application (18/12)
 
