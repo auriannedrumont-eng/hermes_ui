@@ -76,6 +76,7 @@ import {
   annonceAutomation,
   annonceCapacites,
   annonceContexte,
+  annonceDonneesPerso,
   annonceExperts,
   annonceGardeFous,
   annonceImport,
@@ -83,17 +84,21 @@ import {
   annonceLimites,
   annonceLimitesAgent,
   annonceMemoire,
+  annonceMetriques,
   annonceMoteur,
   annonceObjectifs,
   annoncePersonnalite,
   annonceProfilActif,
   annonceRegles,
+  annonceReseauLocal,
   annonceSortie,
   annonceSubagents,
+  annonceSupervision,
   annonceTaches,
   annonceTerminal,
   annonceOutil,
   annonceWeb,
+  annonceViePrivee,
   annonceWorktrees,
   type EtatHermes,
   type MajHermes,
@@ -159,6 +164,7 @@ const TITRES_PLIS: Record<string, string> = {
   memoire: "Memory & context",
   capabilities: "Capabilities",
   permissions: "Permissions",
+  privacy: "Privacy",
   limites: "Limits",
   automation: "Automation",
   profiles: "Profiles",
@@ -2858,6 +2864,36 @@ export default function ParametresApercu() {
                       {...porteVers("coffre")}
                       nom="Saved logins"
                       valeur="No credentials"
+                    />
+                  </Liste>
+                </Pli>
+
+                {/* ── Privacy ───────────────────────────────────────── */}
+                <Pli id="privacy" ancre="pli-hermes:privacy" titre="Privacy" valeur={annonceViePrivee(hermes.viePrivee)}>
+                  <Liste>
+                    <Ligne
+                      ancre="h-vie-privee-donnees"
+                      {...porteVers("vie-privee-donnees")}
+                      nom="Personal data"
+                      valeur={annonceDonneesPerso(hermes.viePrivee.donnees)}
+                    />
+                    <Ligne
+                      ancre="h-vie-privee-metriques"
+                      {...porteVers("vie-privee-metriques")}
+                      nom="Usage metrics"
+                      valeur={annonceMetriques(hermes.viePrivee.metriques)}
+                    />
+                    <Ligne
+                      ancre="h-vie-privee-supervision"
+                      {...porteVers("vie-privee-supervision")}
+                      nom="Monitoring"
+                      valeur={annonceSupervision(hermes.viePrivee.supervision)}
+                    />
+                    <Ligne
+                      ancre="h-vie-privee-reseau"
+                      {...porteVers("vie-privee-reseau")}
+                      nom="Local network"
+                      valeur={annonceReseauLocal(hermes.viePrivee.reseauLocal)}
                     />
                   </Liste>
                 </Pli>

@@ -79,6 +79,39 @@ export type Limites = {
   worktrees: Worktrees;
 };
 
+/** « Privacy » : vie privée et télémétrie du moteur (`config_defaults`) :
+ *  `privacy.redact_pii`, `security.redact_phone_numbers`,
+ *  `telemetry.shared_metrics.enabled` et `.send`, `monitoring.gateway_health_export.enabled`,
+ *  `monitoring.export.otlp.enabled` et `.endpoint`, `security.allow_private_urls`. */
+export type DonneesPerso = {
+  /** `privacy.redact_pii` : hache identifiants et numéros dans le contexte envoyé au modèle
+   *  (plateformes de messagerie seulement) ; relu à chaque message. */
+  idsMasques: boolean;
+  /** `security.redact_phone_numbers` : les numéros restent masqués dans les réponses (allumé au repos). */
+  numerosMasques: boolean;
+};
+export type MetriquesUsage = {
+  /** `telemetry.shared_metrics.enabled` : les compteurs restent sur cette machine. */
+  collecter: boolean;
+  /** `telemetry.shared_metrics.send` : envoi quotidien à Nous ; faux dès que collecter est faux. */
+  envoyer: boolean;
+};
+export type Supervision = {
+  /** `monitoring.gateway_health_export.enabled` : santé du service et diagnostics expurgés. */
+  sante: boolean;
+  /** `monitoring.export.otlp.enabled` : l'export OTLP ; attend un point de collecte. */
+  otlp: boolean;
+  /** `monitoring.export.otlp.endpoint` : l'adresse du collecteur. */
+  point: string;
+};
+export type ViePrivee = {
+  donnees: DonneesPerso;
+  metriques: MetriquesUsage;
+  supervision: Supervision;
+  /** `security.allow_private_urls` : les adresses privées (192.168.x, 10.x, localhost). */
+  reseauLocal: boolean;
+};
+
 export type Versions = { installee: string; precedente: string | null };
 /** La mise à jour du moteur : au repos (une version publiée ou non), ou son fil en cours —
  *  mise à jour ou retour arrière ; le fil joue, puis rend la main. */
@@ -98,6 +131,7 @@ export type EtatHermes = {
   web: RechercheWeb;
   terminal: Terminal;
   limites: Limites;
+  viePrivee: ViePrivee;
   regles: Regles;
   taches: Tache[];
   objectif: Objectif | null;
@@ -141,6 +175,15 @@ export const LIMITES_PAR_DEFAUT: Limites = {
   worktrees: { archiver: true, limite: "50", retention: "30", budget: "0", etat: "14" },
 };
 
+/** La vie privée au repos : les défauts du moteur (`hermes_cli/config_defaults.py`, lus le 25/12).
+ *  Rien ne sort de la machine ; seuls les numéros de téléphone sont masqués d'origine. */
+export const VIE_PRIVEE_PAR_DEFAUT: ViePrivee = {
+  donnees: { idsMasques: false, numerosMasques: true },
+  metriques: { collecter: false, envoyer: false },
+  supervision: { sante: false, otlp: false, point: "" },
+  reseauLocal: false,
+};
+
 /** L'historique des étapes du moteur (`agent:journal`) : des exemples d'aperçu. */
 export const ETAPES = [
   { heure: "14:02", libelle: "Update", version: "v0.21.0" },
@@ -164,6 +207,7 @@ export const ETAT_HERMES_VIDE: EtatHermes = {
   web: { active: true, lirePages: true },
   terminal: { actif: true, lieu: "Local", image: IMAGE_DOCKER, hote: "", delai: "3 min" },
   limites: LIMITES_PAR_DEFAUT,
+  viePrivee: VIE_PRIVEE_PAR_DEFAUT,
   regles: REGLES_VIDES,
   taches: [],
   objectif: null,
@@ -264,6 +308,41 @@ export function annonceLimites(l: Limites): string {
   return `${annonceLimitesAgent(l.agent)} · ${annonceGardeFous(l.gardeFous).toLowerCase()}`;
 }
 
+/** La porte « Personal data » : numéros masqués au repos, identifiants cachés après le geste. */
+export function annonceDonneesPerso(d: DonneesPerso): string {
+  return joindre([d.idsMasques ? "IDs hidden" : "", d.numerosMasques ? "" : "Phone numbers shown"]) || "Phone numbers masked";
+}
+
+/** La porte « Usage metrics » : rien ne part sans les deux interrupteurs. */
+export function annonceMetriques(m: MetriquesUsage): string {
+  if (!m.collecter) return "Off";
+  return m.envoyer ? "Sending to Nous" : "Collected locally";
+}
+
+/** La porte « Monitoring » : l'export ne part qu'avec la santé, OTLP et un point de collecte. */
+export function annonceSupervision(s: Supervision): string {
+  return s.sante && s.otlp && s.point.trim() ? "Sending" : "Off";
+}
+
+/** La porte « Local network » : les adresses privées sont bloquées au repos. */
+export function annonceReseauLocal(actif: boolean): string {
+  return actif ? "Allowed" : "Blocked";
+}
+
+/** Le pli « Privacy » : au repos rien ne sort de la machine ; chaque geste s'y lit. */
+export function annonceViePrivee(v: ViePrivee): string {
+  const metriques = annonceMetriques(v.metriques);
+  return (
+    joindre([
+      v.donnees.idsMasques ? "IDs hidden" : "",
+      v.donnees.numerosMasques ? "" : "Phone numbers shown",
+      metriques === "Off" ? "" : metriques,
+      annonceSupervision(v.supervision) === "Off" ? "" : "Monitoring on",
+      v.reseauLocal ? "Local network open" : "",
+    ]) || "Nothing shared"
+  );
+}
+
 export function annonceRegles(r: Regles): string {
   const n = r.permis.length + r.refuses.length + r.sites.length;
   const base = n === 0 ? "No rules" : pluriel(n, "rule");
@@ -356,6 +435,11 @@ export function avecTerminal(h: EtatHermes, maj: Partial<Terminal>): MajHermes {
 /** Un écran de « Limits » écrit son groupe entier (agent, garde-fous, sortie, contexte, worktrees). */
 export function avecLimites(h: EtatHermes, maj: Partial<Limites>): MajHermes {
   return { limites: { ...h.limites, ...maj } };
+}
+
+/** Un écran de « Privacy » écrit son groupe entier (données, métriques, supervision, réseau). */
+export function avecViePrivee(h: EtatHermes, maj: Partial<ViePrivee>): MajHermes {
+  return { viePrivee: { ...h.viePrivee, ...maj } };
 }
 
 export type ListeDeRegles = "permis" | "refuses" | "sites";

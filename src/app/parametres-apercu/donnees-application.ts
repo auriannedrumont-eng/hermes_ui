@@ -572,6 +572,8 @@ export const DONNEES: EntreeDonnees = {
             { kind: "porte", nom: "Generated documents", alias: ["Storage", "invaders-neon.html", "2048-neon.html", "compteur-clics.html"], valeur: inventaire, ecran: "donnees:documents" },
             { kind: "porte", nom: "Export or delete", alias: ["Export a conversation", "Delete a conversation"], valeur: (etat) => (aucune(etat) ? "No conversations yet" : undefined), ecran: "donnees:exporter-ou-supprimer" },
             { kind: "valeur", nom: "Public links", valeur: "From a conversation's header", alias: ["Public link", "Revoke"] },
+            // Le réglage de vie privée du moteur vit dans Hermes › Privacy (DESIGN-EPURE §71) : le nom de l'entrée tient sa promesse.
+            { kind: "renvoi", nom: "Privacy settings", cible: "Hermes › Privacy", entree: "hermes", ancre: "pli-hermes:privacy" },
           ],
         },
       ],

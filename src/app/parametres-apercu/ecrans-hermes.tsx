@@ -31,6 +31,7 @@ import {
   avecOutil,
   avecRegles,
   avecTerminal,
+  avecViePrivee,
   basculeProfil,
   messageDiagnostic,
   retireRegle,
@@ -1056,16 +1057,18 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
 // ── Limits ──────────────────────────────────────────────────────────────────────
 
 /** Un interrupteur d'écran : son nom, l'interrupteur à droite. */
-function LigneInterrupteur({ nom, actif, ancre, surActivation }: {
+function LigneInterrupteur({ nom, actif, ancre, surActivation, desactive }: {
   nom: string;
   actif: boolean;
   ancre: string;
   surActivation: (actif: boolean) => void;
+  /** Grisé tant qu'une condition manque (comme « Read pages » sous Web search). */
+  desactive?: boolean;
 }) {
   return (
-    <li id={ancre} tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
-      <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{nom}</span>
-      <Switch aria-label={nom} checked={actif} onCheckedChange={surActivation} />
+    <li id={ancre} tabIndex={-1} className={grise(desactive, `${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`, "pointer-events-none opacity-50")}>
+      <span className={grise(desactive, "min-w-0 flex-1 truncate max-sm:whitespace-normal", "text-muted-foreground")}>{nom}</span>
+      <Switch aria-label={nom} checked={actif} disabled={desactive} onCheckedChange={surActivation} />
     </li>
   );
 }
@@ -1215,6 +1218,104 @@ function EcranWorktrees({ outils }: { outils: OutilsEcran }) {
   );
 }
 
+// ── Privacy ───────────────────────────────────────────────────────────────────
+
+/** Personal data — ce que le modèle lit (`privacy.redact_pii`, `security.redact_phone_numbers`).
+ *  Relus à chaque message et à chaque réponse : l'effet est immédiat, rien n'attend. */
+function EcranDonneesPerso({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer } = outils;
+  const d = etat.viePrivee.donnees;
+  const sur = (maj: Partial<typeof d>) => changer(avecViePrivee(etat, { donnees: { ...d, ...maj } }));
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Conversations" ancre="h-vie-privee-donnees-groupe">
+        <LigneInterrupteur nom="Hide IDs from the model" actif={d.idsMasques} ancre="h-vie-privee-ids-masques" surActivation={(v) => sur({ idsMasques: v })} />
+        <LigneInterrupteur nom="Mask phone numbers in replies" actif={d.numerosMasques} ancre="h-vie-privee-numeros-masques" surActivation={(v) => sur({ numerosMasques: v })} />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Hide IDs hashes user and chat IDs and strips phone numbers from the context sent to the model. Messaging platforms only (WhatsApp, Telegram, Signal); this app&apos;s conversations are not concerned.
+      </p>
+      <p className="mt-2 text-[12.5px] text-muted-foreground">
+        Mask phone numbers keeps numbers out of replies and out of messages sent to chat platforms; keys and tokens stay masked either way.
+      </p>
+    </div>
+  );
+}
+
+/** Usage metrics — les compteurs partagés (`telemetry.shared_metrics` : `enabled` les collecte,
+ *  `send` les envoie à Nous une fois par jour ; `send` n'a de sens que si `enabled` est vrai).
+ *  Le moteur relit ces clés à chaque événement : l'effet est immédiat. */
+function EcranMetriques({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer } = outils;
+  const m = etat.viePrivee.metriques;
+  const sur = (maj: Partial<typeof m>) => changer(avecViePrivee(etat, { metriques: { ...m, ...maj } }));
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Metrics" ancre="h-vie-privee-metriques-groupe">
+        <LigneInterrupteur nom="Collect usage metrics" actif={m.collecter} ancre="h-vie-privee-collecter" surActivation={(v) => sur({ collecter: v, envoyer: v ? m.envoyer : false })} />
+        <LigneInterrupteur nom="Send to Nous" actif={m.envoyer} ancre="h-vie-privee-envoyer" surActivation={(v) => sur({ envoyer: v })} desactive={!m.collecter} />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Bounded counters kept on this machine: feature use, token totals, model routes, error classes. Never prompts, files, paths or setting values.
+      </p>
+      <p className="mt-2 text-[12.5px] text-muted-foreground">
+        Send to Nous uploads the counters once a day; both off by default, nothing leaves this machine without both.
+      </p>
+    </div>
+  );
+}
+
+/** Monitoring — la santé de la passerelle et les diagnostics expurgés (`monitoring` :
+ *  `gateway_health_export.enabled`, `export.otlp.enabled` et `.endpoint`, et l'identifiant
+ *  d'installation créé au premier usage). La passerelle lit ces clés à son démarrage :
+ *  l'effet se dit en bas du volet. */
+function EcranSupervision({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer } = outils;
+  const s = etat.viePrivee.supervision;
+  const sur = (maj: Partial<typeof s>) => {
+    changer(avecViePrivee(etat, { supervision: { ...s, ...maj } }));
+    marquer("redemarrage", "vie-privee-supervision");
+  };
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Gateway" ancre="h-vie-privee-supervision-groupe">
+        <LigneInterrupteur nom="Gateway health export" actif={s.sante} ancre="h-vie-privee-supervision-sante" surActivation={(v) => sur({ sante: v })} />
+        <LigneChamp nom="OTLP endpoint" exemple="http://collector-host:4318/v1/traces" valeur={s.point} ancre="h-vie-privee-supervision-point" surChangement={(v) => sur({ point: v })} />
+        <LigneInterrupteur nom="OTLP export" actif={s.otlp} ancre="h-vie-privee-supervision-otlp" surActivation={(v) => sur({ otlp: v })} desactive={!s.point.trim()} />
+        <LigneValeur nom="Install ID" valeur="Created on first use" ancre="h-vie-privee-supervision-identifiant" />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Service health and redacted diagnostics for your own collector; no prompts, messages, tool output or session history. Nothing is collected or sent until an endpoint is set and OTLP export is on.
+      </p>
+    </div>
+  );
+}
+
+/** Local network — les adresses privées que les outils web et de vision et les navigateurs
+ *  en ligne peuvent ouvrir (`security.allow_private_urls`) ; lu au démarrage du moteur. */
+function EcranReseauLocal({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer } = outils;
+  const actif = etat.viePrivee.reseauLocal;
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Network" ancre="h-vie-privee-reseau-groupe">
+        <LigneInterrupteur
+          nom="Reach local network addresses"
+          actif={actif}
+          ancre="h-vie-privee-reseau-adresses"
+          surActivation={(v) => {
+            changer(avecViePrivee(etat, { reseauLocal: v }));
+            marquer("redemarrage", "vie-privee-reseau");
+          }}
+        />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Lets web and vision tools, and cloud browsers, open private addresses (192.168.x, 10.x, localhost). The local browser on this machine is not concerned.
+      </p>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({ titre: "Personality & style", corps: <EcranPersonnalite outils={outils} /> }),
   "regles-dossier": () => ({ titre: "Project instructions", corps: <EcranReglesDossier /> }),
@@ -1239,6 +1340,10 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   "limites-sortie": (outils) => ({ titre: "Tool output", corps: <EcranSortieOutils outils={outils} /> }),
   "limites-contexte": (outils) => ({ titre: "Context files", corps: <EcranFichiersContexte outils={outils} /> }),
   "limites-worktrees": (outils) => ({ titre: "Worktrees", corps: <EcranWorktrees outils={outils} /> }),
+  "vie-privee-donnees": (outils) => ({ titre: "Personal data", corps: <EcranDonneesPerso outils={outils} /> }),
+  "vie-privee-metriques": (outils) => ({ titre: "Usage metrics", corps: <EcranMetriques outils={outils} /> }),
+  "vie-privee-supervision": (outils) => ({ titre: "Monitoring", corps: <EcranSupervision outils={outils} /> }),
+  "vie-privee-reseau": (outils) => ({ titre: "Local network", corps: <EcranReseauLocal outils={outils} /> }),
 };
 
 /** L'écran d'Hermes dessiné à la main pour cet id, sinon null (données et autres maîtres). */
