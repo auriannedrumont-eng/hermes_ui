@@ -316,7 +316,7 @@ export function annonceObjectifs(objectif: Objectif | null, rappels: Rappel[]): 
 /** Le pli Automation : ce qui tourne tout seul, tâches et rappels (l'objectif est dit par sa porte). */
 export function annonceAutomation(taches: Tache[], rappels: Rappel[]): string {
   const parts = joindre([taches.length ? pluriel(taches.length, "job") : "", rappels.length ? pluriel(rappels.length, "reminder") : ""]);
-  return parts || "Nothing scheduled";
+  return parts || "None scheduled";
 }
 
 /** La génération d'images n'a pas de clé dans l'aperçu : elle ne compte pas comme éteinte. */
@@ -415,13 +415,13 @@ export function annonceViePrivee(v: ViePrivee): string {
       metriques === "Off" ? "" : metriques,
       annonceSupervision(v.supervision) === "Off" ? "" : "Monitoring on",
       v.reseauLocal ? "Local network open" : "",
-    ]) || "Nothing shared"
+    ]) || "None shared"
   );
 }
 
 export function annonceRegles(r: Regles): string {
   const n = r.permis.length + r.refuses.length + r.sites.length;
-  const base = n === 0 ? "No rules" : pluriel(n, "rule");
+  const base = n === 0 ? "None set" : pluriel(n, "rule");
   return r.masques ? base : `${base} · secrets shown`;
 }
 
@@ -433,8 +433,14 @@ export function annonceInstructions(texte: string): string {
   return texte.trim() ? "Custom" : "Default";
 }
 
-export function annonceMemoire(texte: string): string {
-  return texte.trim() ? "Memory set" : "Memory empty";
+const memoireMots = (texte: string) => (texte.trim() ? "Memory set" : "None saved");
+const compressionMots = (compression: boolean, seuil: number) =>
+  compression ? `Compression ${seuil}%` : "Compression off";
+
+/** La valeur du pli « Memory & context » : la mémoire, puis les trois lignes du pli
+ *  (apprentissage, compression et son seuil) pour couvrir tout ce qu'il règle. */
+export function annonceMemoire(texte: string, apprentissage: boolean, compression: boolean, seuil: number): string {
+  return joindre([memoireMots(texte), apprentissage ? "Learning on" : "Learning off", compressionMots(compression, seuil)]);
 }
 
 export function annonceProfilActif(profils: Profil[]): string {

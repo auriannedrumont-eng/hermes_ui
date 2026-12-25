@@ -19,7 +19,7 @@
 // « Uses » dit ce que le moteur connaît — un compte, pas une date.
 
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronRight, Upload } from "lucide-react";
+import { ChevronRight, Library } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -499,8 +499,8 @@ function EnTeteSkills({
       size="sm"
       onClick={() => porteVers("skills:decouvrir").porte()}
     >
-      <Upload aria-hidden="true" className="size-3.5" />
-      Upload
+      <Library aria-hidden="true" className="size-3.5" />
+      Skill catalog
     </Button>
   );
   if (ecran === "vide") return null;
@@ -561,15 +561,15 @@ function CorpsSkills({
   visibles: SkillApercu[];
   surReessai: () => void;
 }) {
-  // Rien d'installé : la phrase et, à côté, la seule sortie — « Upload a skill » (même porte
+  // Rien d'installé : la phrase et, à côté, la seule sortie — « Skill catalog » (même porte
   // que le bouton d'en-tête), là où la question « comment j'ajoute » se pose.
   if (ecran === "vide") {
     return (
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-[12.5px] text-muted-foreground">No skills installed.</p>
         <Button variant="outline" size="sm" onClick={() => porteVers("skills:decouvrir").porte()}>
-          <Upload aria-hidden="true" className="size-3.5" />
-          Upload a skill
+          <Library aria-hidden="true" className="size-3.5" />
+          Skill catalog
         </Button>
       </div>
     );

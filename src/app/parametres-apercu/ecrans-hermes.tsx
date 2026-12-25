@@ -976,7 +976,7 @@ function EcranRechercheWeb({ outils }: { outils: OutilsEcran }) {
         </li>
       </GroupeRegles>
       <GroupeRegles libelle="Key" ancre="h-recherche-web-cle-groupe">
-        <LigneRenvoi nom="Service key" valeur="Tavily · Set" ancre="h-recherche-web-cle" surRenvoi={() => renvoi("Service key", { entree: "providers", ancre: "porte-providers:fiche:providers:tavily" })} />
+        <LigneRenvoi nom="Service key" valeur="Tavily · Key active" ancre="h-recherche-web-cle" surRenvoi={() => renvoi("Service key", { entree: "providers", ancre: "porte-providers:fiche:providers:tavily" })} />
       </GroupeRegles>
       <p className="mt-6 text-[12.5px] text-muted-foreground">Changes apply in the next conversation.</p>
     </div>

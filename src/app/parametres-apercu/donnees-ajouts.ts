@@ -14,9 +14,9 @@ import { ecrireJson, lueJson, lueListe, type EtatPartage } from "./donnees-provi
 import { OUTILS } from "./donnees-outils";
 
 // ── Skills ────────────────────────────────────────────────────────────────
-// Arbre : Installed, Upload (ex-Discover), Create, Updates, Maintenance, Sources & bundles.
+// Arbre : Installed, Skill catalog (ex-Discover), Create, Updates, Maintenance, Sources & bundles.
 // L'entrée s'ouvre sur sa GRILLE comme Providers — un seul chemin pour le même genre
-// d'entrée (DESIGN-EPURE §24) : « Upload » est la porte en haut à droite de la grille,
+// d'entrée (DESIGN-EPURE §24) : « Skill catalog » est la porte en haut à droite de la grille,
 // les autres écrans tiennent sur une ligne de liens à droite du titre. Plus de liste
 // devant 236 objets : « Installés » n'était qu'un clic de plus. Chaque tuile s'OUVRE
 // sur sa fiche (explorateur-skills.tsx). « Avancé » est un écran derrière son lien :
@@ -381,11 +381,11 @@ export const SKILLS: EntreeDonnees = {
   ecrans: [
     {
       id: "skills:decouvrir",
-      titre: "Upload",
+      titre: "Skill catalog",
       recherche: "Name in the catalog",
-      // « Upload » : ce qu'on ajoute à Hermes depuis le catalogue (le mot de
-      // l'utilisatrice, 11/12, à la place de « Découvrir »). L'index du moteur
-      // (cache du 07/12) compte 107 255 skills, officiels et de la communauté réunis.
+      // « Skill catalog » : le contenu de l'écran — l'index du moteur (cache du
+      // 07/12) compte 107 255 skills, officiels et de la communauté réunis. Le mot
+      // « Upload » (un geste) est retiré (critique 23/12, chantier 6).
       note: "107,255 skills in the catalog",
       groupes: [
         {

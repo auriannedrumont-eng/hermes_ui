@@ -1475,12 +1475,12 @@ function PiedEcran({ ecran, ...outils }: { ecran: EcranDonnee } & OutilsEntree) 
   );
 }
 
-/** Les écrans de Providers : « Upload » et la fiche d'un objet, dessinés par
+/** Les écrans de Providers : « Add provider or service » et la fiche d'un objet, dessinés par
  *  explorateur-providers.tsx (DESIGN-EPURE §22) — la grille est l'entrée même. */
 function ecranProviders(id: string, outils: OutilsEntree): EcranRendu | null {
   if (id === "providers:upload") {
     return {
-      titre: "Upload",
+      titre: "Add provider or service",
       corps: <UploadProviders etat={outils.etat} ouvrir={outils.ouvrir} confirmer={outils.confirmer} />,
     };
   }
@@ -1835,7 +1835,7 @@ function EntreeRailCliquable({
   );
 }
 
-/** Le rail : trois familles (Hermes, Upload, Application) ; l'entrée ouverte remplace le contenu du volet. */
+/** Le rail : trois familles (Hermes, Add-ons, Application) ; l'entrée ouverte remplace le contenu du volet. */
 function RailParametres({
   entree,
   choisir,
@@ -1861,7 +1861,7 @@ function RailParametres({
       </div>
       <div className="mb-1.5">{loupe}</div>
       <EntreeRailCliquable {...HERMES} actif={entree === HERMES.id} choisir={choisir} />
-      <Etiquette className="px-2.5">Upload</Etiquette>
+      <Etiquette className="px-2.5">Add-ons</Etiquette>
       {AJOUTS.map((entreeDuRail) => (
         <EntreeRailCliquable
           key={entreeDuRail.id}
@@ -1900,7 +1900,7 @@ function SelecteurSections({ entree, choisir }: { entree: string; choisir: (id: 
         <SelectContent>
           <SelectItem value={HERMES.id}>{HERMES.label}</SelectItem>
           <SelectGroup>
-            <SelectLabel>Upload</SelectLabel>
+            <SelectLabel>Add-ons</SelectLabel>
             {AJOUTS.map((entreeDuRail) => (
               <SelectItem key={entreeDuRail.id} value={entreeDuRail.id}>
                 {entreeDuRail.label}
@@ -2063,6 +2063,7 @@ export default function ParametresApercu() {
   const [modele, setModele] = useState(MODELES[0]);
   const [effort, setEffort] = useState("Medium");
   const [seuil, setSeuil] = useState([80]);
+  const [apprentissage, setApprentissage] = useState(true);
   const [approbation, setApprobation] = useState("demander");
   const [fuseau, setFuseau] = useState("Europe/Paris");
   const [repli, setRepli] = useState<string[]>([]);
@@ -2177,7 +2178,7 @@ export default function ParametresApercu() {
   }
 
   /** Ouvre un écran comme racine de son entrée : le « ‹ Retour » remonte à l'entrée,
-   *  pas à l'écran d'où l'on vient — un objet ajouté depuis « Upload » se lit depuis
+   *  pas à l'écran d'où l'on vient — un objet ajouté depuis « Add provider or service » se lit depuis
    *  la grille. */
   function ouvrirSansPile(id: string) {
     setPile([]);
@@ -2714,7 +2715,7 @@ export default function ParametresApercu() {
                 </Pli>
 
                 {/* ── Memory & context ───────────────────────────────── */}
-                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur={annonceMemoire(hermes.memoire)}>
+                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur={annonceMemoire(hermes.memoire, apprentissage, hermes.compression, seuil[0])}>
                   <ZoneTexte ancre="h-memoire-texte"
                     id="memoire"
                     libelle="Memory"
@@ -2735,7 +2736,11 @@ export default function ParametresApercu() {
                       ancre="h-memoire-apprentissage-automatique"
                       nom="Automatic learning"
                       commande={
-                        <Switch defaultChecked aria-label="Automatic learning" />
+                        <Switch
+                          aria-label="Automatic learning"
+                          checked={apprentissage}
+                          onCheckedChange={setApprentissage}
+                        />
                       }
                     />
                     <Ligne

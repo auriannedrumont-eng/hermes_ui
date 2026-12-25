@@ -14,7 +14,7 @@
 // et les chats du web sont au service, ils n'attendent pas.
 
 import { useState, type ReactNode } from "react";
-import { Upload, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -289,8 +289,8 @@ function EnTeteProviders({
           size="sm"
           onClick={() => porteVers("providers:upload").porte()}
         >
-          <Upload aria-hidden="true" className="size-3.5" />
-          Upload
+          <Plus aria-hidden="true" className="size-3.5" />
+          Add provider or service
         </Button>
       </div>
 
@@ -783,8 +783,8 @@ function ParcoursProviders({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PasParcours pas={pas} sansCle={sansCle} />
         <Button variant="ghost" size="sm" onClick={() => porteVers("providers:upload").porte()}>
-          <Upload aria-hidden="true" className="size-3.5" />
-          Upload
+          <Plus aria-hidden="true" className="size-3.5" />
+          Add provider or service
         </Button>
       </div>
       {pas === 1 && (
