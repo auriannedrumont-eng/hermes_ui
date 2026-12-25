@@ -27,6 +27,7 @@ import {
   SOUL_PAR_DEFAUT,
   annonceProfilActif,
   avecListe,
+  avecLimites,
   avecOutil,
   avecRegles,
   avecTerminal,
@@ -182,27 +183,34 @@ function LigneAjoutRegle({
   );
 }
 
-/** Un champ d'écran : son nom, son exemple, sa valeur. */
+/** Ajoute `extra` à une liste de classes quand le champ est grisé (desactive). */
+const grise = (desactive: boolean | undefined, base: string, extra: string) => (desactive ? `${base} ${extra}` : base);
+
+/** Un champ d'écran : son nom, son exemple, sa valeur ; `desactive` le grise (un réglage
+ *  qui attend la condition de sa ligne d'au-dessus, comme « Read pages » sous Web search). */
 function LigneChamp({
   nom,
   exemple,
   valeur,
   ancre,
   surChangement,
+  desactive,
 }: {
   nom: string;
   exemple: string;
   valeur: string;
   ancre?: string;
   surChangement: (valeur: string) => void;
+  desactive?: boolean;
 }) {
   return (
-    <li id={ancre} tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
-      <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{nom}</span>
+    <li id={ancre} tabIndex={-1} className={grise(desactive, `${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`, "pointer-events-none opacity-50")}>
+      <span className={grise(desactive, "min-w-0 flex-1 truncate max-sm:whitespace-normal", "text-muted-foreground")}>{nom}</span>
       <Input
         aria-label={nom}
         placeholder={exemple}
         value={valeur}
+        disabled={desactive}
         onChange={(e) => surChangement(e.target.value)}
         className="h-8 w-72 max-sm:basis-full max-sm:w-full"
       />
@@ -1045,6 +1053,168 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
   );
 }
 
+// ── Limits ──────────────────────────────────────────────────────────────────────
+
+/** Un interrupteur d'écran : son nom, l'interrupteur à droite. */
+function LigneInterrupteur({ nom, actif, ancre, surActivation }: {
+  nom: string;
+  actif: boolean;
+  ancre: string;
+  surActivation: (actif: boolean) => void;
+}) {
+  return (
+    <li id={ancre} tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
+      <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{nom}</span>
+      <Switch aria-label={nom} checked={actif} onCheckedChange={surActivation} />
+    </li>
+  );
+}
+
+/** Agent runs — le plafond de tours, le budget de temps et l'avertissement qui le précède
+ *  (`agent.max_turns`, `agent.run_budget_seconds`, `agent.budget_warning_ratio`). Clés du
+ *  fichier du moteur : l'effet se dit en bas du volet (« on engine restart »). */
+function EcranLimitesAgent({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer } = outils;
+  const a = etat.limites.agent;
+  const sur = (maj: Partial<typeof a>) => {
+    changer(avecLimites(etat, { agent: { ...a, ...maj } }));
+    marquer("redemarrage", "limites-agent");
+  };
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Per run" ancre="h-limites-agent-groupe">
+        <LigneChamp nom="Turn limit" exemple="No cap" valeur={a.tours} ancre="h-limites-agent-turn-limit" surChangement={(v) => sur({ tours: v })} />
+        <LigneChamp nom="Time budget (seconds)" exemple="Off" valeur={a.budget} ancre="h-limites-agent-time-budget" surChangement={(v) => sur({ budget: v })} />
+        <LigneChamp
+          nom="Warn before the cap"
+          exemple="0.75"
+          valeur={a.alerte}
+          ancre="h-limites-agent-warn-before-the-cap"
+          surChangement={(v) => sur({ alerte: v })}
+          desactive={a.tours.trim() === ""}
+        />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Warn before the cap is a share of the turn limit, between 0 and 1; it waits while Turn limit is No cap.
+      </p>
+    </div>
+  );
+}
+
+/** Loop guardrails — les avertissements et l'arrêt ferme qui protègent d'une boucle
+ *  (`tool_loop_guardrails`), leurs seuils (`warn_after`, `hard_stop_after`) et les plafonds
+ *  par tour (`loop_caps`). Clés du fichier du moteur : effet au redémarrage. */
+function EcranGardeFous({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer } = outils;
+  const g = etat.limites.gardeFous;
+  const sur = (maj: Partial<typeof g>) => {
+    changer(avecLimites(etat, { gardeFous: { ...g, ...maj } }));
+    marquer("redemarrage", "limites-garde-fous");
+  };
+  const seuil = (cle: "avertirApres" | "arreterApres", champ: "erreur" | "memeOutil" | "sansProgres", nom: string, exemple: string) => (
+    <LigneChamp nom={nom} exemple={exemple} valeur={g[cle][champ]} surChangement={(v) => sur({ [cle]: { ...g[cle], [champ]: v } })} />
+  );
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Guardrails" ancre="h-limites-garde-fous-groupe">
+        <LigneInterrupteur nom="Warnings" actif={g.avertissements} ancre="h-limites-garde-fous-avertissements" surActivation={(v) => sur({ avertissements: v })} />
+        <LigneInterrupteur nom="Hard stop" actif={g.arret} ancre="h-limites-garde-fous-arret" surActivation={(v) => sur({ arret: v })} />
+        <LigneInterrupteur
+          nom="Hard stop in unattended runs"
+          actif={g.arretSansPersonne}
+          ancre="h-limites-garde-fous-arret-sans-personne"
+          surActivation={(v) => sur({ arretSansPersonne: v })}
+        />
+      </GroupeRegles>
+      <PliEcran resume="Warn after" ancre="h-limites-garde-fous-avertir-apres">
+        {seuil("avertirApres", "erreur", "Same error", "2")}
+        {seuil("avertirApres", "memeOutil", "Same tool failing", "3")}
+        {seuil("avertirApres", "sansProgres", "No progress", "2")}
+      </PliEcran>
+      <PliEcran resume="Stop after" ancre="h-limites-garde-fous-arreter-apres">
+        {seuil("arreterApres", "erreur", "Same error", "5")}
+        {seuil("arreterApres", "memeOutil", "Same tool failing", "8")}
+        {seuil("arreterApres", "sansProgres", "No progress", "5")}
+      </PliEcran>
+      <PliEcran resume="Per turn" ancre="h-limites-garde-fous-plafonds">
+        <LigneChamp nom="Web searches" exemple="50" valeur={g.plafonds.recherches} surChangement={(v) => sur({ plafonds: { ...g.plafonds, recherches: v } })} />
+        <LigneChamp nom="Subagents" exemple="50" valeur={g.plafonds.sousAgents} surChangement={(v) => sur({ plafonds: { ...g.plafonds, sousAgents: v } })} />
+      </PliEcran>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Unattended runs are scheduled jobs and gateway conversations, where nobody can answer; 0 in Per turn means unlimited.
+      </p>
+    </div>
+  );
+}
+
+/** Tool output — ce qu'un outil peut rendre (`tool_output` et `file_read_max_chars`). */
+function EcranSortieOutils({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer } = outils;
+  const s = etat.limites.sortie;
+  const sur = (maj: Partial<typeof s>) => {
+    changer(avecLimites(etat, { sortie: { ...s, ...maj } }));
+    marquer("redemarrage", "limites-sortie");
+  };
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Sizes" ancre="h-limites-sortie-groupe">
+        <LigneChamp nom="Output size (chars)" exemple="50000" valeur={s.taille} ancre="h-limites-sortie-taille" surChangement={(v) => sur({ taille: v })} />
+        <LigneChamp nom="Read limit (lines)" exemple="2000" valeur={s.lignes} ancre="h-limites-sortie-lignes" surChangement={(v) => sur({ lignes: v })} />
+        <LigneChamp nom="Line length (chars)" exemple="2000" valeur={s.largeurLigne} ancre="h-limites-sortie-largeur-de-ligne" surChangement={(v) => sur({ largeurLigne: v })} />
+        <LigneChamp nom="File read cap (chars)" exemple="100000" valeur={s.lecture} ancre="h-limites-sortie-lecture-de-fichier" surChangement={(v) => sur({ lecture: v })} />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Output size keeps the head and the tail of a longer result, about 12–15K tokens; File read cap is about 25–35K tokens.
+      </p>
+    </div>
+  );
+}
+
+/** Context files — le plafond et le délai de lecture des fichiers chargés d'eux-mêmes
+ *  (`context_file_max_chars`, `context_file_read_timeout` : SOUL.md, AGENTS.md, CLAUDE.md,
+ *  .hermes.md, .cursorrules). */
+function EcranFichiersContexte({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer } = outils;
+  const c = etat.limites.contexte;
+  const sur = (maj: Partial<typeof c>) => {
+    changer(avecLimites(etat, { contexte: { ...c, ...maj } }));
+    marquer("redemarrage", "limites-contexte");
+  };
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Auto-loaded files" ancre="h-limites-contexte-groupe">
+        <LigneChamp nom="Context file cap (chars)" exemple="Auto" valeur={c.plafond} ancre="h-limites-contexte-plafond" surChangement={(v) => sur({ plafond: v })} />
+        <LigneChamp nom="Read timeout (seconds)" exemple="5" valeur={c.delai} ancre="h-limites-contexte-delai" surChangement={(v) => sur({ delai: v })} />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Auto follows the model window: 20,000 to 500,000 characters.
+      </p>
+    </div>
+  );
+}
+
+/** Worktrees — les copies de travail que le moteur fabrique pour les sous-agents
+ *  (`worktrees` : archivage, taille, garde, budget, état des installations). */
+function EcranWorktrees({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer } = outils;
+  const w = etat.limites.worktrees;
+  const sur = (maj: Partial<typeof w>) => {
+    changer(avecLimites(etat, { worktrees: { ...w, ...maj } }));
+    marquer("redemarrage", "limites-worktrees");
+  };
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Clean-up" ancre="h-limites-worktrees-groupe">
+        <LigneInterrupteur nom="Archive dirty worktrees" actif={w.archiver} ancre="h-limites-worktrees-archiver" surActivation={(v) => sur({ archiver: v })} />
+        <LigneChamp nom="Archive limit (MB)" exemple="50" valeur={w.limite} ancre="h-limites-worktrees-limite" surChangement={(v) => sur({ limite: v })} />
+        <LigneChamp nom="Archive retention (days)" exemple="30" valeur={w.retention} ancre="h-limites-worktrees-retention" surChangement={(v) => sur({ retention: v })} />
+        <LigneChamp nom="Size budget (GB)" exemple="0" valeur={w.budget} ancre="h-limites-worktrees-budget" surChangement={(v) => sur({ budget: v })} />
+        <LigneChamp nom="Missing checkout records (days)" exemple="14" valeur={w.etat} ancre="h-limites-worktrees-etat" surChangement={(v) => sur({ etat: v })} />
+      </GroupeRegles>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({ titre: "Personality & style", corps: <EcranPersonnalite outils={outils} /> }),
   "regles-dossier": () => ({ titre: "Project instructions", corps: <EcranReglesDossier /> }),
@@ -1064,6 +1234,11 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   "terminal-fichiers": (outils) => ({ titre: "Terminal & files", corps: <EcranTerminalFichiers outils={outils} /> }),
   "recherche-web": (outils) => ({ titre: "Web search", corps: <EcranRechercheWeb outils={outils} /> }),
   "acces-outils": (outils) => ({ titre: "Tool access", corps: <EcranAccesOutils outils={outils} /> }),
+  "limites-agent": (outils) => ({ titre: "Agent runs", corps: <EcranLimitesAgent outils={outils} /> }),
+  "limites-garde-fous": (outils) => ({ titre: "Loop guardrails", corps: <EcranGardeFous outils={outils} /> }),
+  "limites-sortie": (outils) => ({ titre: "Tool output", corps: <EcranSortieOutils outils={outils} /> }),
+  "limites-contexte": (outils) => ({ titre: "Context files", corps: <EcranFichiersContexte outils={outils} /> }),
+  "limites-worktrees": (outils) => ({ titre: "Worktrees", corps: <EcranWorktrees outils={outils} /> }),
 };
 
 /** L'écran d'Hermes dessiné à la main pour cet id, sinon null (données et autres maîtres). */

@@ -13,6 +13,72 @@ export type Regles = { permis: string[]; refuses: string[]; sites: string[]; mas
  *  (chercher et lire les pages trouvées, `web_extract`). */
 export type RechercheWeb = { active: boolean; lirePages: boolean };
 export type Terminal = { actif: boolean; lieu: string; image: string; hote: string; delai: string };
+
+/** « Limits » : les limites de l'agent et ses sorties, lues dans le fichier du moteur
+ *  (`config_defaults`) : `agent.max_turns`, `.run_budget_seconds`, `.budget_warning_ratio`,
+ *  la section `tool_loop_guardrails`, `tool_output`, `context_file_max_chars`,
+ *  `context_file_read_timeout`, `file_read_max_chars`, `worktrees`. Un texte vide dit le
+ *  défaut du moteur (aucun plafond, éteint, Auto). */
+export type LimitesAgent = {
+  /** `agent.max_turns` : vide = aucun plafond. */
+  tours: string;
+  /** `agent.run_budget_seconds` : vide = éteint ; en secondes. */
+  budget: string;
+  /** `agent.budget_warning_ratio` : vide = éteint ; une part, de 0 à 1 (0.75). */
+  alerte: string;
+};
+/** Les trois compteurs d'un seuil : échecs identiques, même outil qui échoue, même appel sans progrès. */
+export type SeuilsGardeFous = { erreur: string; memeOutil: string; sansProgres: string };
+export type GardeFous = {
+  /** `warnings_enabled` : l'avertissement dans le fil (toujours allumé au repos). */
+  avertissements: boolean;
+  /** `hard_stop_enabled` : l'arrêt ferme dans une conversation (éteint au repos : cli, tui, bureau, acp). */
+  arret: boolean;
+  /** `non_interactive_hard_stop_enabled` : l'arrêt ferme sans personne pour répondre (gateway, cron). */
+  arretSansPersonne: boolean;
+  /** `warn_after` : 2, 3, 2. */
+  avertirApres: SeuilsGardeFous;
+  /** `hard_stop_after` : 5, 8, 5. */
+  arreterApres: SeuilsGardeFous;
+  /** `loop_caps` : `max_web_searches` 50, `max_subagents` 50 (0 = illimité). */
+  plafonds: { recherches: string; sousAgents: string };
+};
+export type SortieOutils = {
+  /** `tool_output.max_bytes` : 50 000 (la tête et la queue d'un résultat plus long sont gardées). */
+  taille: string;
+  /** `tool_output.max_lines` : 2 000 (le plus qu'une lecture demande). */
+  lignes: string;
+  /** `tool_output.max_line_length` : 2 000. */
+  largeurLigne: string;
+  /** `file_read_max_chars` : 100 000. */
+  lecture: string;
+};
+export type FichiersContexte = {
+  /** `context_file_max_chars` : vide = Auto (la fenêtre du modèle : 20 000 à 500 000). */
+  plafond: string;
+  /** `context_file_read_timeout` : 5 secondes. */
+  delai: string;
+};
+export type Worktrees = {
+  /** `worktrees.archive_dirty` : archiver un arbre sale ou non poussé au lieu de le jeter. */
+  archiver: boolean;
+  /** `archive_max_file_mb` : 50. */
+  limite: string;
+  /** `archive_retention_days` : 30 jours (0 = gardés). */
+  retention: string;
+  /** `max_total_gb` : 0 = éteint. */
+  budget: string;
+  /** `install_state_retention_days` : 14 jours (0 = jamais). */
+  etat: string;
+};
+export type Limites = {
+  agent: LimitesAgent;
+  gardeFous: GardeFous;
+  sortie: SortieOutils;
+  contexte: FichiersContexte;
+  worktrees: Worktrees;
+};
+
 export type Versions = { installee: string; precedente: string | null };
 /** La mise à jour du moteur : au repos (une version publiée ou non), ou son fil en cours —
  *  mise à jour ou retour arrière ; le fil joue, puis rend la main. */
@@ -31,6 +97,7 @@ export type EtatHermes = {
   outils: string[];
   web: RechercheWeb;
   terminal: Terminal;
+  limites: Limites;
   regles: Regles;
   taches: Tache[];
   objectif: Objectif | null;
@@ -58,6 +125,22 @@ const HEURE_VERIF_RETOUR = "checked today at 09:45";
 export const IMAGE_DOCKER = "nousresearch/hermes-sandbox:desktop";
 export const REGLES_VIDES: Regles = { permis: [], refuses: [], sites: [], masques: true };
 
+/** Les limites au repos : les défauts du moteur (`hermes_cli/config_defaults.py`, lus le 25/12). */
+export const LIMITES_PAR_DEFAUT: Limites = {
+  agent: { tours: "", budget: "", alerte: "" },
+  gardeFous: {
+    avertissements: true,
+    arret: false,
+    arretSansPersonne: true,
+    avertirApres: { erreur: "2", memeOutil: "3", sansProgres: "2" },
+    arreterApres: { erreur: "5", memeOutil: "8", sansProgres: "5" },
+    plafonds: { recherches: "50", sousAgents: "50" },
+  },
+  sortie: { taille: "50000", lignes: "2000", largeurLigne: "2000", lecture: "100000" },
+  contexte: { plafond: "", delai: "5.0" },
+  worktrees: { archiver: true, limite: "50", retention: "30", budget: "0", etat: "14" },
+};
+
 /** L'historique des étapes du moteur (`agent:journal`) : des exemples d'aperçu. */
 export const ETAPES = [
   { heure: "14:02", libelle: "Update", version: "v0.21.0" },
@@ -80,6 +163,7 @@ export const ETAT_HERMES_VIDE: EtatHermes = {
   outils: [...OUTILS_ACTIFS_PAR_DEFAUT],
   web: { active: true, lirePages: true },
   terminal: { actif: true, lieu: "Local", image: IMAGE_DOCKER, hote: "", delai: "3 min" },
+  limites: LIMITES_PAR_DEFAUT,
   regles: REGLES_VIDES,
   taches: [],
   objectif: null,
@@ -139,6 +223,45 @@ export function annonceOutil(outils: string[], id: string): string {
 
 export function annonceTerminal(t: Terminal): string {
   return t.actif ? t.lieu : "Off";
+}
+
+/** Un compte d'écran : « 50,000 chars », « 30 days » — ou le mot du vide. */
+function compte(v: string, mot: string, vide: string): string {
+  const t = v.trim();
+  if (!t) return vide;
+  const n = Number(t);
+  return `${Number.isFinite(n) ? nombre(n) : t} ${mot}`;
+}
+
+export function annonceLimitesAgent(a: LimitesAgent): string {
+  const t = a.tours.trim();
+  return t ? `${t} ${t === "1" ? "turn" : "turns"}` : "No cap";
+}
+
+/** Le pli « Loop guardrails » : l'arrêt ferme l'emporte sur l'avertissement seul. */
+export function annonceGardeFous(g: GardeFous): string {
+  if (g.arret) return "Hard stop on";
+  return g.avertissements ? "Warn only" : "Off";
+}
+
+export function annonceSortie(s: SortieOutils): string {
+  return compte(s.taille, "chars", "Off");
+}
+
+/** Le plafond des fichiers de contexte : vide = l'échelle du moteur, sur la fenêtre du modèle. */
+export function annonceContexte(c: FichiersContexte): string {
+  return c.plafond.trim() ? compte(c.plafond, "chars", "Auto") : "Auto";
+}
+
+/** La durée de garde des worktrees archivés : 0 (ou vide) = gardés pour toujours. */
+export function annonceWorktrees(w: Worktrees): string {
+  const t = w.retention.trim();
+  return !t || t === "0" ? "Kept" : compte(t, "days", "Kept");
+}
+
+/** Le pli « Limits » : le plafond de tours, puis l'humeur des garde-fous. */
+export function annonceLimites(l: Limites): string {
+  return `${annonceLimitesAgent(l.agent)} · ${annonceGardeFous(l.gardeFous).toLowerCase()}`;
 }
 
 export function annonceRegles(r: Regles): string {
@@ -228,6 +351,11 @@ export function avecWeb(h: EtatHermes, maj: Partial<RechercheWeb>): MajHermes {
 
 export function avecTerminal(h: EtatHermes, maj: Partial<Terminal>): MajHermes {
   return { terminal: { ...h.terminal, ...maj } };
+}
+
+/** Un écran de « Limits » écrit son groupe entier (agent, garde-fous, sortie, contexte, worktrees). */
+export function avecLimites(h: EtatHermes, maj: Partial<Limites>): MajHermes {
+  return { limites: { ...h.limites, ...maj } };
 }
 
 export type ListeDeRegles = "permis" | "refuses" | "sites";

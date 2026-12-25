@@ -75,20 +75,26 @@ import {
   annonceAccesOutils,
   annonceAutomation,
   annonceCapacites,
+  annonceContexte,
   annonceExperts,
+  annonceGardeFous,
   annonceImport,
   annonceInstructions,
+  annonceLimites,
+  annonceLimitesAgent,
   annonceMemoire,
   annonceMoteur,
   annonceObjectifs,
   annoncePersonnalite,
   annonceProfilActif,
   annonceRegles,
+  annonceSortie,
   annonceSubagents,
   annonceTaches,
   annonceTerminal,
   annonceOutil,
   annonceWeb,
+  annonceWorktrees,
   type EtatHermes,
   type MajHermes,
 } from "./etat-hermes";
@@ -153,6 +159,7 @@ const TITRES_PLIS: Record<string, string> = {
   memoire: "Memory & context",
   capabilities: "Capabilities",
   permissions: "Permissions",
+  limites: "Limits",
   automation: "Automation",
   profiles: "Profiles",
   engine: "Engine",
@@ -2851,6 +2858,42 @@ export default function ParametresApercu() {
                       {...porteVers("coffre")}
                       nom="Saved logins"
                       valeur="No credentials"
+                    />
+                  </Liste>
+                </Pli>
+
+                {/* ── Limits ────────────────────────────────────────── */}
+                <Pli id="limites" ancre="pli-hermes:limites" titre="Limits" valeur={annonceLimites(hermes.limites)}>
+                  <Liste>
+                    <Ligne
+                      ancre="h-limites-agent-runs"
+                      {...porteVers("limites-agent")}
+                      nom="Agent runs"
+                      valeur={annonceLimitesAgent(hermes.limites.agent)}
+                    />
+                    <Ligne
+                      ancre="h-limites-loop-guardrails"
+                      {...porteVers("limites-garde-fous")}
+                      nom="Loop guardrails"
+                      valeur={annonceGardeFous(hermes.limites.gardeFous)}
+                    />
+                    <Ligne
+                      ancre="h-limites-tool-output"
+                      {...porteVers("limites-sortie")}
+                      nom="Tool output"
+                      valeur={annonceSortie(hermes.limites.sortie)}
+                    />
+                    <Ligne
+                      ancre="h-limites-context-files"
+                      {...porteVers("limites-contexte")}
+                      nom="Context files"
+                      valeur={annonceContexte(hermes.limites.contexte)}
+                    />
+                    <Ligne
+                      ancre="h-limites-worktrees"
+                      {...porteVers("limites-worktrees")}
+                      nom="Worktrees"
+                      valeur={annonceWorktrees(hermes.limites.worktrees)}
                     />
                   </Liste>
                 </Pli>
