@@ -94,7 +94,7 @@ Appearance, General, Data & Privacy, System.
 | ~~police et taille / contraste renforcé / animations / verbosité des outils~~ | retirés de l'écran (DESIGN-EPURE §60) : réglages sans source |
 | ~~langue de l'interface / démarrage / lancer avec Windows / alertes de mise à jour / fonctions en essai~~ | retirés de l'écran (DESIGN-EPURE §61) : réglages sans source |
 | son de fin de réponse / titre de l'onglet clignotant / notifications | End-of-response sound / Flash the tab title / Notifications |
-| nouvelle conversation / palette de commandes / fermer le panneau / arrêter la réponse en cours (touches Ctrl+Maj+O, Ctrl+K, Échap) | New conversation / Open the command palette / Close the open panel / Stop the response in progress (keys Ctrl+Shift+O, Ctrl+K, Esc) |
+| nouvelle conversation / palette de commandes / fermer le panneau, sinon arrêter la réponse en cours (touches Ctrl+Maj+O, Ctrl+K, Échap) | New conversation / Open the command palette / Close the open panel, else stop the response (keys Ctrl+Shift+O, Ctrl+K, Esc) |
 | palette de commande / volet | command palette / panel |
 | vos données / documents générés / épinglés | Your data / Generated documents / Pinned |
 | versions dépassées / nettoyage par projet / annulation | Outdated versions / Clean up · Cleaning up… / Undo |
