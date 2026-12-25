@@ -29,20 +29,24 @@ import {
   avecListe,
   avecLimites,
   avecOutil,
+  avecPointsDeRetour,
+  avecReglagesTaches,
   avecRegles,
   avecTerminal,
   avecViePrivee,
   basculeProfil,
   messageDiagnostic,
   retireRegle,
+  type CommandeRapide,
   type EtatHermes,
   type ListeDeRegles,
   type MajHermes,
+  type PointsDeRetour,
   type Rappel,
   avecWeb,
 } from "./etat-hermes";
 
-export type EffetEcran = "redemarrage" | "conversation" | "session";
+export type EffetEcran = "redemarrage" | "conversation" | "session" | "message";
 
 /** Ce que la page prête à un écran d'Hermes : l'état partagé et ses gestes, l'attente
  *  d'un « Save », et les notes du bas du volet. */
@@ -472,6 +476,8 @@ function EcranCoffre() {
 function EcranTaches({ outils }: { outils: OutilsEcran }) {
   const { etat, changer } = outils;
   const taches = etat.taches;
+  const reglages = etat.reglagesTaches;
+  const surReglages = (maj: Partial<typeof reglages>) => changer(avecReglagesTaches(etat, maj));
   const [nom, setNom] = useState("");
   const [quand, setQuand] = useState("");
   const [quoi, setQuoi] = useState("");
@@ -511,6 +517,23 @@ function EcranTaches({ outils }: { outils: OutilsEcran }) {
           }}
         />
       </GroupeRegles>
+      <GroupeRegles libelle="Settings" ancre="h-taches-reglages">
+        <LigneInterrupteur nom="Catch up missed runs" actif={reglages.rattraper} ancre="h-taches-rattraper" surActivation={(v) => surReglages({ rattraper: v })} />
+        <LigneInterrupteur nom="Preflight check" actif={reglages.preflight} ancre="h-taches-preflight" surActivation={(v) => surReglages({ preflight: v })} />
+        <LigneInterrupteur
+          nom="Scheduled runs may create jobs"
+          actif={reglages.planifier}
+          ancre="h-taches-planifier"
+          surActivation={(v) => surReglages({ planifier: v })}
+        />
+        <LigneChamp nom="Runs at once" exemple="No cap" valeur={reglages.parallele} ancre="h-taches-parallele" surChangement={(v) => surReglages({ parallele: v })} />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        A missed recurring run catches up once at the next tick; a job&apos;s own setting wins, and a stale one-shot reminder runs only inside its grace window. Preflight checks the model key, attached skills and delivery before a run starts — a failure sends one alert and no model call.
+      </p>
+      <p className="mt-2 text-[12.5px] text-muted-foreground">
+        A scheduled run can create jobs only when allowed. Runs at once caps jobs running together on one tick: empty or 0 leaves no cap.
+      </p>
     </div>
   );
 }
@@ -628,6 +651,91 @@ function EcranObjectifs({ outils }: { outils: OutilsEcran }) {
         />
       </GroupeRegles>
       <EcranRappels outils={outils} />
+    </div>
+  );
+}
+
+// ── Quick commands ───────────────────────────────────────────────────────────────
+
+/** Le genre d'une commande rapide, choisi au formulaire. */
+type GenreCommande = CommandeRapide["type"];
+
+/** Une commande de la liste : son nom, ce qu'elle lance, et son retrait. */
+function LigneCommande({ commande, surRetrait }: { commande: CommandeRapide; surRetrait: () => void }) {
+  const lance = commande.type === "exec" ? `Shell · ${commande.command}` : `Alias · ${commande.target}`;
+  return (
+    <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+      <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{commande.nom}</span>
+      <span className="min-w-0 truncate text-muted-foreground max-sm:basis-full">{lance}</span>
+      <Button variant="ghost" size="sm" aria-label={`Remove ${commande.nom}`} onClick={surRetrait}>
+        Remove
+      </Button>
+    </li>
+  );
+}
+
+/** « New command » : le nom, le genre, la commande ou la cible, puis le geste. */
+function NouvelleCommande({ surAjout }: { surAjout: (commande: CommandeRapide) => void }) {
+  const [nom, setNom] = useState("");
+  const [genre, setGenre] = useState<GenreCommande>("exec");
+  const [cible, setCible] = useState("");
+  const prete = nom.trim().replace(/^\/+/, "") !== "" && cible.trim() !== "";
+  return (
+    <GroupeRegles libelle="New command" ancre="h-commandes-nouvelle">
+      <LigneChamp nom="Name" exemple="e.g. status" valeur={nom} ancre="h-commandes-nom" surChangement={setNom} />
+      <li id="h-commandes-genre" tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
+        <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Type</span>
+        <ToggleGroup type="single" size="sm" value={genre} onValueChange={(v) => v && setGenre(v as GenreCommande)} aria-label="Type">
+          <ToggleGroupItem value="exec">Shell command</ToggleGroupItem>
+          <ToggleGroupItem value="alias">Alias</ToggleGroupItem>
+        </ToggleGroup>
+      </li>
+      {genre === "exec" ? (
+        <LigneChamp nom="Command" exemple="systemctl status hermes-agent" valeur={cible} ancre="h-commandes-commande" surChangement={setCible} />
+      ) : (
+        <LigneChamp nom="Target" exemple="/gateway restart" valeur={cible} ancre="h-commandes-commande" surChangement={setCible} />
+      )}
+      <LigneGeste
+        prete={prete}
+        libelle="Add command"
+        surGeste={() => {
+          const propre = `/${nom.trim().replace(/^\/+/, "")}`;
+          surAjout(
+            genre === "exec"
+              ? { nom: propre, type: "exec", command: cible.trim() }
+              : { nom: propre, type: "alias", target: cible.trim() }
+          );
+          setNom("");
+          setCible("");
+        }}
+      />
+    </GroupeRegles>
+  );
+}
+
+/** Quick commands — les commandes `/nom` du moteur (`quick_commands` : une coquille de 30 s
+ *  au plus, sans le modèle, ou un alias vers une autre commande). Le CLI lit la liste à son
+ *  démarrage, la passerelle à chaque commande ; la conversation de cette app n'en dépend pas.
+ *  Corps du pli « Quick commands », sans écran. */
+export function CommandesRapides({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer } = outils;
+  const commandes = etat.commandes;
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Your commands" ancre="h-commandes-liste">
+        {commandes.length === 0 && (
+          <li className={CORPS_LIGNE}>
+            <span className="text-muted-foreground">No quick commands.</span>
+          </li>
+        )}
+        {commandes.map((c) => (
+          <LigneCommande key={c.nom} commande={c} surRetrait={() => changer({ commandes: commandes.filter((x) => x.nom !== c.nom) })} />
+        ))}
+      </GroupeRegles>
+      <NouvelleCommande surAjout={(commande) => changer({ commandes: [...commandes.filter((x) => x.nom !== commande.nom), commande] })} />
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        Type /name in Hermes&apos; terminal, desktop and messaging chats; the engine runs it without the model — 30 seconds at most for a shell command. An alias points to another slash command; a command with the same name replaces the old one. This app&apos;s chat is not concerned.
+      </p>
     </div>
   );
 }
@@ -1316,6 +1424,62 @@ function EcranReseauLocal({ outils }: { outils: OutilsEcran }) {
   );
 }
 
+// ── Checkpoints ──────────────────────────────────────────────────────────────────
+
+/** Checkpoints — les copies de repli prises avant chaque modification de fichiers
+ *  (`checkpoints` : `enabled`, `max_snapshots`, `max_total_size_mb`, `max_file_size_mb`
+ *  pour la copie ; `auto_prune`, `retention_days`, `min_interval_hours` pour le balayage
+ *  de fond). Les clés de copie sont relues au message suivant ; le nettoyage au balayage. */
+function EcranPointsDeRetour({ outils }: { outils: OutilsEcran }) {
+  const { etat, changer, marquer } = outils;
+  const p = etat.pointsDeRetour;
+  const surCopie = (maj: Partial<PointsDeRetour>) => {
+    changer(avecPointsDeRetour(etat, maj));
+    marquer("message", "points-de-retour");
+  };
+  const surNettoyage = (maj: Partial<PointsDeRetour>) => changer(avecPointsDeRetour(etat, maj));
+  return (
+    <div className="max-w-[760px]">
+      <GroupeRegles libelle="Snapshots" ancre="h-points-de-retour-groupe">
+        <LigneInterrupteur nom="Checkpoints" actif={p.actif} ancre="h-points-de-retour-actif" surActivation={(v) => surCopie({ actif: v })} />
+        <LigneChamp nom="Snapshots per folder" exemple="20" valeur={p.maxParDossier} ancre="h-points-de-retour-max-par-dossier" surChangement={(v) => surCopie({ maxParDossier: v })} />
+        <LigneChamp nom="Store size cap (MB)" exemple="500" valeur={p.tailleTotale} ancre="h-points-de-retour-taille" surChangement={(v) => surCopie({ tailleTotale: v })} />
+        <LigneChamp nom="Skip files larger than (MB)" exemple="10" valeur={p.tailleFichier} ancre="h-points-de-retour-fichier" surChangement={(v) => surCopie({ tailleFichier: v })} />
+      </GroupeRegles>
+      <GroupeRegles libelle="Cleanup" ancre="h-points-de-retour-nettoyage">
+        <LigneInterrupteur
+          nom="Delete old snapshots automatically"
+          actif={p.nettoyer}
+          ancre="h-points-de-retour-nettoyer"
+          surActivation={(v) => surNettoyage({ nettoyer: v })}
+        />
+        <LigneChamp
+          nom="Keep snapshots for (days)"
+          exemple="7"
+          valeur={p.retention}
+          ancre="h-points-de-retour-retention"
+          surChangement={(v) => surNettoyage({ retention: v })}
+          desactive={!p.nettoyer}
+        />
+        <LigneChamp
+          nom="Cleanup at most every (hours)"
+          exemple="24"
+          valeur={p.intervalle}
+          ancre="h-points-de-retour-intervalle"
+          surChangement={(v) => surNettoyage({ intervalle: v })}
+          desactive={!p.nettoyer}
+        />
+      </GroupeRegles>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">
+        A snapshot is taken once per folder and per turn, before Hermes edits a file or runs a destructive command, in a shared store on this machine — never in your project&apos;s git. Snapshot settings apply in the next message. 0 in Store size cap or Skip files leaves no cap and no filter.
+      </p>
+      <p className="mt-2 text-[12.5px] text-muted-foreground">
+        Cleanup runs on the background sweep and never deletes a folder missing on disk. Restore files with /rollback in Hermes&apos; terminal and messaging chats; hermes checkpoints lists, prunes or clears the store. This app has no rollback button yet.
+      </p>
+    </div>
+  );
+}
+
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   personnalite: (outils) => ({ titre: "Personality & style", corps: <EcranPersonnalite outils={outils} /> }),
   "regles-dossier": () => ({ titre: "Project instructions", corps: <EcranReglesDossier /> }),
@@ -1344,6 +1508,7 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   "vie-privee-metriques": (outils) => ({ titre: "Usage metrics", corps: <EcranMetriques outils={outils} /> }),
   "vie-privee-supervision": (outils) => ({ titre: "Monitoring", corps: <EcranSupervision outils={outils} /> }),
   "vie-privee-reseau": (outils) => ({ titre: "Local network", corps: <EcranReseauLocal outils={outils} /> }),
+  checkpoints: (outils) => ({ titre: "Checkpoints", corps: <EcranPointsDeRetour outils={outils} /> }),
 };
 
 /** L'écran d'Hermes dessiné à la main pour cet id, sinon null (données et autres maîtres). */

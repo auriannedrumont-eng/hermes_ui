@@ -112,6 +112,46 @@ export type ViePrivee = {
   reseauLocal: boolean;
 };
 
+/** « Checkpoints » : les copies de repli que le moteur prend avant d'écrire un fichier ou de
+ *  lancer une commande destructrice (`checkpoints` : `enabled`, `max_snapshots`,
+ *  `max_total_size_mb`, `max_file_size_mb`, `auto_prune`, `retention_days`,
+ *  `min_interval_hours`). Un texte vide dit le défaut du moteur. */
+export type PointsDeRetour = {
+  /** `checkpoints.enabled` : éteint au repos ; une copie par dossier et par tour au plus. */
+  actif: boolean;
+  /** `max_snapshots` : 20 copies par dossier. */
+  maxParDossier: string;
+  /** `max_total_size_mb` : 500 Mo pour tout le magasin ; 0 = pas de plafond. */
+  tailleTotale: string;
+  /** `max_file_size_mb` : les fichiers plus gros (Mo) ne sont pas copiés ; 0 = aucun filtre. */
+  tailleFichier: string;
+  /** `auto_prune` : le balayage de fond supprime les copies expirées (allumé au repos). */
+  nettoyer: boolean;
+  /** `retention_days` : 7 jours. */
+  retention: string;
+  /** `min_interval_hours` : 24 heures entre deux balayages. */
+  intervalle: string;
+};
+
+/** Les réglages des tâches planifiées (`cron` : `catch_up_missed`, `preflight`,
+ *  `allow_agent_scheduling`, `max_parallel_jobs`), relus au tick suivant. */
+export type ReglagesTaches = {
+  /** `cron.catch_up_missed` : un run manqué pendant que Hermes était éteint rattrape une fois (allumé). */
+  rattraper: boolean;
+  /** `cron.preflight` : clé du modèle, skills et livraison vérifiées avant de lancer (allumé). */
+  preflight: boolean;
+  /** `cron.allow_agent_scheduling` : un run planifié peut créer des tâches (éteint au repos). */
+  planifier: boolean;
+  /** `cron.max_parallel_jobs` : vide = pas de plafond. */
+  parallele: string;
+};
+
+/** Une commande rapide (`quick_commands`) : `/nom` qu'une coquille ou un alias vers une autre
+ *  commande sert, sans appeler le modèle. */
+export type CommandeRapide =
+  | { nom: string; type: "exec"; command: string }
+  | { nom: string; type: "alias"; target: string };
+
 export type Versions = { installee: string; precedente: string | null };
 /** La mise à jour du moteur : au repos (une version publiée ou non), ou son fil en cours —
  *  mise à jour ou retour arrière ; le fil joue, puis rend la main. */
@@ -134,6 +174,9 @@ export type EtatHermes = {
   viePrivee: ViePrivee;
   regles: Regles;
   taches: Tache[];
+  reglagesTaches: ReglagesTaches;
+  pointsDeRetour: PointsDeRetour;
+  commandes: CommandeRapide[];
   objectif: Objectif | null;
   rappels: Rappel[];
   profils: Profil[];
@@ -184,6 +227,26 @@ export const VIE_PRIVEE_PAR_DEFAUT: ViePrivee = {
   reseauLocal: false,
 };
 
+/** Les copies de repli au repos (`hermes_cli/config_defaults.py`, lues le 25/12) : éteintes. */
+export const POINTS_DE_RETOUR_PAR_DEFAUT: PointsDeRetour = {
+  actif: false,
+  maxParDossier: "20",
+  tailleTotale: "500",
+  tailleFichier: "10",
+  nettoyer: true,
+  retention: "7",
+  intervalle: "24",
+};
+
+/** Les réglages des tâches au repos : un run manqué rattrape une fois, la vérification d'avant
+ *  run est allumée, un run ne peut pas créer de tâches, pas de plafond de parallélisme. */
+export const REGLAGES_TACHES_PAR_DEFAUT: ReglagesTaches = {
+  rattraper: true,
+  preflight: true,
+  planifier: false,
+  parallele: "",
+};
+
 /** L'historique des étapes du moteur (`agent:journal`) : des exemples d'aperçu. */
 export const ETAPES = [
   { heure: "14:02", libelle: "Update", version: "v0.21.0" },
@@ -210,6 +273,9 @@ export const ETAT_HERMES_VIDE: EtatHermes = {
   viePrivee: VIE_PRIVEE_PAR_DEFAUT,
   regles: REGLES_VIDES,
   taches: [],
+  reglagesTaches: REGLAGES_TACHES_PAR_DEFAUT,
+  pointsDeRetour: POINTS_DE_RETOUR_PAR_DEFAUT,
+  commandes: [],
   objectif: null,
   rappels: [],
   profils: [{ nom: "default", actif: true }],
@@ -230,6 +296,16 @@ export function annonceTaches(taches: Tache[]): string {
   if (taches.length === 0) return "None";
   const enPause = taches.filter((t) => !t.actif).length;
   return enPause === 0 ? pluriel(taches.length, "job") : `${pluriel(taches.length - enPause, "job")} · ${nombre(enPause)} paused`;
+}
+
+/** Le pli « Quick commands » : le nombre de commandes, ou le mot du vide. */
+export function annonceCommandes(commandes: CommandeRapide[]): string {
+  return commandes.length === 0 ? "None" : pluriel(commandes.length, "command");
+}
+
+/** La porte « Checkpoints » : éteints au repos. */
+export function annoncePointsDeRetour(p: PointsDeRetour): string {
+  return p.actif ? "On" : "Off";
 }
 
 export function annonceObjectifs(objectif: Objectif | null, rappels: Rappel[]): string {
@@ -440,6 +516,16 @@ export function avecLimites(h: EtatHermes, maj: Partial<Limites>): MajHermes {
 /** Un écran de « Privacy » écrit son groupe entier (données, métriques, supervision, réseau). */
 export function avecViePrivee(h: EtatHermes, maj: Partial<ViePrivee>): MajHermes {
   return { viePrivee: { ...h.viePrivee, ...maj } };
+}
+
+/** Un écran de « Checkpoints » écrit son groupe entier. */
+export function avecPointsDeRetour(h: EtatHermes, maj: Partial<PointsDeRetour>): MajHermes {
+  return { pointsDeRetour: { ...h.pointsDeRetour, ...maj } };
+}
+
+/** Un geste de « Scheduled jobs » écrit ses réglages entiers. */
+export function avecReglagesTaches(h: EtatHermes, maj: Partial<ReglagesTaches>): MajHermes {
+  return { reglagesTaches: { ...h.reglagesTaches, ...maj } };
 }
 
 export type ListeDeRegles = "permis" | "refuses" | "sites";

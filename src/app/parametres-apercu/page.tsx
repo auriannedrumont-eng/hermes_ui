@@ -68,13 +68,14 @@ import { ENTREES_APPLICATION } from "./donnees-application";
 import { FicheSkill, GrilleSkills } from "./explorateur-skills";
 import { GrilleProviders, UploadProviders, ficheProviders } from "./explorateur-providers";
 import { FUSEAUX_HORAIRES } from "./fuseaux-horaires";
-import { BoutonSave, ecranDeHermes, type OutilsEcran } from "./ecrans-hermes";
+import { BoutonSave, CommandesRapides, ecranDeHermes, type OutilsEcran } from "./ecrans-hermes";
 import { CIBLES_HERMES, TITRES_ECRANS_HERMES } from "./recherche-hermes";
 import {
   ETAT_HERMES_VIDE,
   annonceAccesOutils,
   annonceAutomation,
   annonceCapacites,
+  annonceCommandes,
   annonceContexte,
   annonceDonneesPerso,
   annonceExperts,
@@ -88,6 +89,7 @@ import {
   annonceMoteur,
   annonceObjectifs,
   annoncePersonnalite,
+  annoncePointsDeRetour,
   annonceProfilActif,
   annonceRegles,
   annonceReseauLocal,
@@ -167,6 +169,7 @@ const TITRES_PLIS: Record<string, string> = {
   privacy: "Privacy",
   limites: "Limits",
   automation: "Automation",
+  commandes: "Quick commands",
   profiles: "Profiles",
   engine: "Engine",
 };
@@ -174,6 +177,7 @@ const EFFETS = {
   redemarrage: "on engine restart",
   conversation: "in the next conversation",
   session: "in the next session",
+  message: "in the next message",
 } as const;
 type Effet = keyof typeof EFFETS;
 type Attente = Partial<Record<Effet, string[]>>;
@@ -2851,13 +2855,9 @@ export default function ParametresApercu() {
                     />
                     <Ligne
                       ancre="h-permissions-points-de-retour"
+                      {...porteVers("checkpoints")}
                       nom="Checkpoints"
-                      commande={
-                        <Switch
-                          aria-label="Checkpoints"
-                          onCheckedChange={() => marquer("redemarrage", "points-de-retour")}
-                        />
-                      }
+                      valeur={annoncePointsDeRetour(hermes.pointsDeRetour)}
                     />
                     <Ligne
                       ancre="h-permissions-connexions-enregistrees"
@@ -2965,6 +2965,11 @@ export default function ParametresApercu() {
                       }
                     />
                   </Liste>
+                </Pli>
+
+                {/* ── Quick commands ────────────────────────────────── */}
+                <Pli id="commandes" ancre="pli-hermes:commandes" titre="Quick commands" valeur={annonceCommandes(hermes.commandes)}>
+                  <CommandesRapides outils={outilsHermes} />
                 </Pli>
 
                 {/* ── Profiles ───────────────────────────────────────── */}
