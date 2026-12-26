@@ -200,13 +200,12 @@ Un concept = un seul mot, pli, porte et écran. Les valeurs des portes se dédui
   Changes apply in the next conversation.
 - Project instructions : dossiers → Folders (le chemin du dossier s'écrit sous le nom).
 - Personality & style : la zone s'appelle Personality ; SOUL.md se nomme au compteur.
-- Tool access (397 et 399, §69) : accès aux outils → Tool access · le jeu en service → Profile in use · jeu d'outils → profile / toolkit · les cinq familles →
+- Tool access (397 et 399, §69 ; noms tranchés 415, §76) : accès aux outils → Tool access · le jeu en service → Toolset in use (« Profile in use » avant 415) · l'étiquette du groupe → Toolset · les cinq familles →
   Search & read / See & create / Act on the computer / Organize / Communicate · chercher et lire des pages → Web search & read pages · rechercher dans
   les conversations passées → Past conversations · analyse / génération d'images → Image analysis / Image generation · analyse / génération de vidéo →
   Video analysis / Video generation · voix → Voice — read-aloud · pilotage de l'ordinateur → Computer use · exécution de code → Code execution ·
   connexions → Connections · tâches planifiées → Scheduled jobs · liste de tâches → To-do list · mémoire → Memory · sous-agents → Subagents · questions
-  de clarification → Clarifying questions · état d'un groupe → On / Off · hors application → Not for this app · jeux et toolkits repliés → Profiles &
-  toolkits · choisi par surface, pas ici → Chosen per surface, not here. · en service → In use. · prérequis manquant → Needs an xAI key / Missing key / Needs a video-capable model / Needs a video generation provider · effet d'un interrupteur → Changes apply in the next conversation.
+  de clarification → Clarifying questions · état d'un groupe → On / Off · hors application → Not for this app · tous les jeux repliés → All toolsets (« Profiles & toolkits » avant 415) · choisi par surface, pas ici → Chosen per surface, not here. · en service → In use. · prérequis manquant → Needs an xAI key / Missing key / Needs a video-capable model / Needs a video generation provider · effet d'un interrupteur → Changes apply in the next conversation.
 
 ## Panneau réel de l'application (18/12)
 
@@ -239,7 +238,7 @@ Mêmes mots que la maquette pour les concepts communs. Termes propres au volet r
 ## Choix de nom à confirmer par l'utilisateur
 
 Ces lignes n'avaient pas de source dans le Hermes d'origine. Le choix fait est écrit ; il se
-corrige ici et à l'écran en un lot.
+corrige ici et à l'écran en un lot. Depuis le 26/12 (415), les noms de « Tool access », « Limits », « Privacy » et « Quick commands » sont tranchés avec leur source (DESIGN-EPURE §76).
 
 - Délai d'archivage → « Archive after » (littéral : Archiving delay).
 - Récents → « Recent » (option de l'ordre des conversations).
@@ -249,9 +248,8 @@ corrige ici et à l'écran en un lot.
 - Étapes du moteur → « Engine steps ».
 - Apprentissage automatique → « Automatic learning ».
 - Code du soir (nom d'un exemple) → « Evening code ».
-- « Tool access » (397) : l'accès aux outils. Le moteur dit « toolset » (jeu d'outils) ; « Profile in use » pour le jeu en service, à côté d'« Agent
-  profiles » (autres profils) — confirmer, ou préférer « Toolset in use ». « Not for this app » : les groupes d'une autre surface. « Profiles &
-  toolkits » : le pli des jeux.
-- « Limits » (403) : le pli et ses cinq écrans suivent les clés du moteur — `agent.max_turns` → « Turn limit », `tool_loop_guardrails` → « Loop guardrails », `tool_output` → « Tool output », `context_file_*` → « Context files », `worktrees` → « Worktrees » ; « Agent runs », « Warn before the cap », « Hard stop in unattended runs », « Missing checkout records (days) » sont traduits des commentaires du moteur — confirmer.
-- « Privacy » (405) : le pli, ses quatre écrans et leurs lignes suivent les clés du moteur — `privacy.redact_pii` → « Hide IDs from the model », `security.redact_phone_numbers` → « Mask phone numbers in replies », `telemetry.shared_metrics.enabled` → « Collect usage metrics », `.send` → « Send to Nous », `monitoring.gateway_health_export.enabled` → « Gateway health export », `monitoring.export.otlp.endpoint` → « OTLP endpoint », `.enabled` → « OTLP export », `security.allow_private_urls` → « Reach local network addresses » ; « Personal data », « Usage metrics », « Monitoring », « Local network », « Install ID » (« Created on first use ») et « None shared » (valeur du pli, 409 ; « Nothing shared » avant) sont des choix nouveaux — confirmer.
+- « Tool access » (397) : l'accès aux outils — mot exact du Hermes d'origine (`settings.subpages.advancedTools`, `apps/desktop/src/i18n/en.ts`). Confirmé le 26/12 (415). « Profile in use » et « Profiles & toolkits » corrigés le même jour : le moteur dit « toolset » (`toolsets.py`) et « profile » est le mot des agent profiles — « Profile in use — hermes-cli » contredisait « Profiles — default » sur la même entrée. Désormais « Toolset in use » (étiquette « Toolset ») et « All toolsets ». « Not for this app » : les groupes d'une autre surface — confirmé.
+- « Limits » (403) : le pli et ses cinq écrans suivent les clés du moteur — `agent.max_turns` → « Turn limit », `tool_loop_guardrails` → « Loop guardrails », `tool_output` → « Tool output », `context_file_*` → « Context files », `worktrees` → « Worktrees » ; « Agent runs », « Warn before the cap », « Hard stop in unattended runs », « Missing checkout records (days) » sont traduits des commentaires du moteur — confirmé le 26/12 (415) : l'amont dit « Agent limits » et « Output limits », le pli porte les deux.
+- « Privacy » (405) : le pli, ses quatre écrans et leurs lignes suivent les clés du moteur — `privacy.redact_pii` → « Hide IDs from the model », `security.redact_phone_numbers` → « Mask phone numbers in replies », `telemetry.shared_metrics.enabled` → « Collect usage metrics », `.send` → « Send to Nous », `monitoring.gateway_health_export.enabled` → « Gateway health export », `monitoring.export.otlp.endpoint` → « OTLP endpoint », `.enabled` → « OTLP export », `security.allow_private_urls` → « Reach local network addresses » ; « Personal data », « Usage metrics », « Monitoring », « Local network », « Install ID » (« Created on first use ») et « None shared » (valeur du pli, 409 ; « Nothing shared » avant) sont des choix nouveaux — confirmés le 26/12 (415) ; « Privacy & network » de l'amont est écarté : « network » évoquerait « Engine connection ».
+- « Quick commands » (407) et « Add-ons » (409) : confirmés le 26/12 (415) — le guide du moteur dit « Quick Commands » (`website/docs/user-guide/cli.md`) ; l'amont n'a pas de mot pour la famille du rail, et « Add-ons » ne se confond pas avec l'entrée « Tools & extensions ». Décision déléguée par l'utilisatrice (« prends les décisions pour moi ») : un nom dont l'amont porte le mot se tranche avec sa source au moment du lot.
 - « Vocabulaire » (409) : le vide dit « None » seul — None saved, None scheduled, None shared, None set ; la famille du rail dit « Add-ons » ; Skills s'ouvre par « Skill catalog », Providers par « Add provider or service » ; « Tavily · Key active » reprend les mots de la tuile Tavily — confirmés (« go »).
