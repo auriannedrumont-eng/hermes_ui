@@ -8,8 +8,15 @@
 // l'aperçu (température, plafond de réponse, graine) ne sont pas reportés :
 // le moteur n'a aucune porte pour eux (décision du 26/12, relevé §7).
 //
-// Les lignes du moteur disent « Applies to new conversations » : c'est la
-// parole du moteur sur ses modèles auxiliaires (POST /api/model/set).
+// Les lignes du moteur disent « Applies to new conversations » : parole du
+// moteur sur ses modèles auxiliaires (POST /api/model/set) ; la liste de
+// repli est lue à l'ouverture d'une conversation (agent_init_fallback) ; les
+// limites des sous-agents viennent de la politique figée de la conversation
+// (gateway/session_worker_child.delegation_limits). La ligne « Auto-approval »
+// de l'aperçu n'est pas reportée : delegation.subagent_auto_approve n'agit que
+// dans les sessions d'un terminal (tools/delegate_tool_config) — ici, une
+// commande risquée d'un sous-agent passe par la carte d'approbation, que
+// l'interrupteur soit ouvert ou fermé.
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -32,7 +39,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Segmented } from "@/components/shared/segmented";
 import { Compteur, Ligne, Liste } from "@/components/settings/plis";
 import { TarifsModeles } from "@/components/settings/tarifs-modeles";
@@ -354,7 +360,7 @@ export function HermesModele({
           onBasculer={() => basculer("delegues")}
         >
           <p className="mb-1 text-[12.5px] leading-snug text-muted-foreground">
-            Applies to the next subagent.
+            Applies to new conversations.
           </p>
           <NoteHorsLigne erreur={erreurLecture} />
           {delegation ? (
@@ -436,18 +442,6 @@ export function HermesModele({
                   </Select>
                 }
               />
-              <Ligne
-                nom="Auto-approval"
-                sous="Subagents run their tool calls without asking you."
-                commande={
-                  <Switch
-                    checked={delegation.subagentAutoApprove}
-                    onCheckedChange={(v) => void changerSubagents({ subagentAutoApprove: v })}
-                    aria-label="Auto-approval"
-                    disabled={enCours}
-                  />
-                }
-              />
             </Liste>
           ) : null}
         </Ligne>
@@ -461,6 +455,7 @@ export function HermesModele({
         >
           <p className="mb-1 text-[12.5px] leading-snug text-muted-foreground">
             Tried in this order when the main model fails.
+            Applies to new conversations.
           </p>
           <NoteHorsLigne erreur={erreurLecture} />
           {repli ? (
