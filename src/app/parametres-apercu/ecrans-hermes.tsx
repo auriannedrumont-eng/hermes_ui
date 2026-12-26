@@ -1113,8 +1113,8 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
   const { etat, changer, marquer, renvoi, ouvrir } = outils;
   return (
     <div className="max-w-[760px]">
-      <GroupeRegles libelle="Profile">
-        <LigneValeur nom="Profile in use" valeur={PROFIL_EN_USAGE} ancre="h-acces-outils-profil" />
+      <GroupeRegles libelle="Toolset">
+        <LigneValeur nom="Toolset in use" valeur={PROFIL_EN_USAGE} ancre="h-acces-outils-profil" />
       </GroupeRegles>
       {FAMILLES_OUTILS.map((famille) => (
         <GroupeRegles key={famille} libelle={famille}>
@@ -1153,7 +1153,7 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
           <LigneValeur key={groupe.id} nom={groupe.nom} valeur="Off" />
         ))}
       </PliEcran>
-      <PliEcran resume={`Profiles & toolkits (${PROFILS_OUTILS.length})`} ancre="h-acces-outils-profils" note="Chosen per surface, not here.">
+      <PliEcran resume={`All toolsets (${PROFILS_OUTILS.length})`} ancre="h-acces-outils-profils" note="Chosen per surface, not here.">
         {PROFILS_OUTILS.map((profil) => (
           <LigneValeur key={profil.id} nom={profil.nom} valeur={profil.enUsage ? "In use" : profil.id} />
         ))}

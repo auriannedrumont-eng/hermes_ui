@@ -105,12 +105,12 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Where commands run", pli: "capabilities", ecran: "terminal-fichiers", ancre: "h-terminal-fichiers-lieu" },
   { nom: "Command timeout", pli: "capabilities", ecran: "terminal-fichiers", ancre: "h-terminal-fichiers-delai" },
   { nom: "Tool access", pli: "capabilities", ancre: "h-capabilities-tool-access" },
-  { nom: "Profile in use", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-profil" },
+  { nom: "Toolset in use", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-profil" },
   // Les groupes d'outils de l'écran « Tool access » : une ligne chacun, l'ancre par son groupe
   // (donnees-acces-outils.ts) ; les deux plis repliés de l'écran, par leur titre.
   ...GROUPES_OUTILS.map((g) => ({ nom: g.nom, pli: "capabilities", ecran: "acces-outils", ancre: g.ancre })),
   { nom: "Not for this app", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-hors-application" },
-  { nom: "Profiles & toolkits", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-profils" },
+  { nom: "All toolsets", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-profils" },
 
   // ── Permissions ───────────────────────────────────────────────────────
   { nom: "Command approval", pli: "permissions", ancre: "h-permissions-approbation-des-commandes" },
