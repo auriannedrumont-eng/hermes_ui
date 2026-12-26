@@ -103,13 +103,13 @@ describe("texteRefusCommande — la raison du moteur, gardée telle quelle", () 
     expect(estRefusMoteur(err)).toBe(true);
   });
 
-  it("commande réservée au terminal : le conseil du moteur est montré", () => {
+  it("commande réservée au terminal : le conseil du moteur est montré, sans seconde piste", () => {
     const err = Object.assign(new Error("unsupported_command"), {
       code: 4001,
       data: { reason: "unsupported_command", detail: "Run `hermes profile export [name] -o <file>` in a terminal." },
     });
     expect(texteRefusCommande("/export", err)).toBe(
-      "Commande indisponible ici : /export\n\nRun `hermes profile export [name] -o <file>` in a terminal.\n\n/help liste les commandes qui tournent ici.",
+      "Commande indisponible ici : /export\n\nRun `hermes profile export [name] -o <file>` in a terminal.",
     );
   });
 

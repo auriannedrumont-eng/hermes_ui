@@ -102,7 +102,9 @@ export function texteRefusCommande(commande: string, erreur: unknown): string {
   const lignes = [`${intituleRefus(erreur)} : /${nomCommande(commande)}`];
   const detail = detailDeRefus(erreur);
   if (detail) lignes.push("", detail);
-  if (raisonDeRefus(erreur) === "unsupported_command") {
+  // Sans conseil du moteur, le renvoi à /help reste la meilleure sortie ;
+  // avec lui, le moteur a déjà dit quoi faire — on n'ajoute rien.
+  if (raisonDeRefus(erreur) === "unsupported_command" && !detail) {
     lignes.push("", "/help liste les commandes qui tournent ici.");
   }
   return lignes.join("\n");
