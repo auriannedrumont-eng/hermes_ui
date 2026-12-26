@@ -229,6 +229,8 @@ maquette a été dessinée sur le tableau de bord du moteur. À confirmer au des
 
 Chaque décision : deux voies, une recommandation.
 
+> **Avis de l'utilisatrice (26/12, 428)** : « ça me paraît OK » — les six recommandations s'appliquent.
+
 1. **Par où l'app écrira chez le moteur.**
    - A (recommandé) : la route de configuration du moteur, `PUT /api/config` sur les seules clés
      touchées, et les méthodes d'objets pour ce qui en a une (toolsets, tâches planifiées, coffre).
