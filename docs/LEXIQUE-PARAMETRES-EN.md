@@ -14,8 +14,10 @@ seul (pas de dictionnaire ni de bouton de langue).
 - Ce qui reste en français, par décision : le contenu (prompts enregistrés dans la bibliothèque,
   consignes système de `lib/modes.ts`, textes des skills), et le reste de l'application (chat,
   barre latérale, projets) jusqu'à une décision à part.
-- Rail du panneau réel : Settings · General (ex « Interface ») · Models · Chat modes · Skills ·
-  Providers · Tools & extensions · Hermes · Profiles · System · Storage. Le bouton ⚙ de l'en-tête
+- Rail du panneau réel (ordre de la maquette depuis le 26/12, 422) : Settings · Hermes · Models ·
+  Profiles — ADD-ONS : Skills · Providers · Tools & extensions — APPLICATION : General (ex « Interface ») ·
+  Chat modes · Storage · System. Le premier groupe ne porte pas de nom, comme sur la maquette ;
+  « Models » et « Profiles » restent au menu jusqu'au report d'Hermes. Le bouton ⚙ de l'en-tête
   dit « Open Settings » ; le rail porte « Settings sections ».
 - Effet visible assumé : les noms et descriptions des modes et des voix viennent de `lib/modes.ts`,
   source commune au volet et au sélecteur de mode du chat ; la liste de choix de modèle partagée dit
@@ -46,7 +48,7 @@ procédure complète (inventaire, ordre des lots, pièges) vit dans la skill `he
 
 ## Familles et entrées du rail
 
-Paramètres → Settings · Ajouts → Add-ons (étiquette du rail et du menu mobile depuis le 409 ; « Upload » était le geste du 321 et ne nomme plus une famille ; la note de renvoi « missing add-on » s'est effacée depuis le 393) · Hermes / Application inchangés.
+Paramètres → Settings · Ajouts → Add-ons (étiquette du rail et du menu mobile depuis le 409 ; « Upload » était le geste du 321 et ne nomme plus une famille ; la note de renvoi « missing add-on » s'est effacée depuis le 393) · Hermes / Application inchangés. Panneau réel (26/12, 422) : mêmes deux noms de famille, ADD-ONS et APPLICATION en capitales espacées au-dessus de leurs entrées, cachés sous 1100 px.
 Entrées déjà anglaises, inchangées : Model, Instructions, Memory & context, Capabilities,
 Permissions, Automation, Profiles, Engine, Skills, Connectors, Providers, Conversations, Modes,
 Appearance, General, Data & Privacy, System.
