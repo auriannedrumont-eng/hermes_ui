@@ -84,9 +84,12 @@ export function HermesPermissions({ reglages }: { reglages: ReglagesCles }) {
             surAjouter={(ligne) => void reglages.liste("approvals.deny", ligne)}
             surRetirer={(ligne) => void reglages.liste("approvals.deny", undefined, ligne)}
           />
-          <SousTitre>Blocked sites</SousTitre>
           <Liste libelle="Blocked sites">
-            <LigneCle cle="security.website_blocklist.enabled" reglages={reglages} />
+            <LigneCle
+              cle="security.website_blocklist.enabled"
+              reglages={reglages}
+              sous="Hermes refuses to open the sites listed below."
+            />
           </Liste>
           <ListeEntrees
             nom="Blocked sites"
@@ -96,9 +99,12 @@ export function HermesPermissions({ reglages }: { reglages: ReglagesCles }) {
             surAjouter={(ligne) => void reglages.liste("security.website_blocklist.domains", ligne)}
             surRetirer={(ligne) => void reglages.liste("security.website_blocklist.domains", undefined, ligne)}
           />
-          <SousTitre>Secret redaction</SousTitre>
           <Liste libelle="Secret redaction">
-            <LigneCle cle="security.redact_secrets" reglages={reglages} />
+            <LigneCle
+              cle="security.redact_secrets"
+              reglages={reglages}
+              sous="Masks keys and tokens in what tools return to the model. Saved transcripts stay masked either way."
+            />
           </Liste>
         </Ligne>
         <Ligne nom="Checkpoints" ouvert={ouvert === "checkpoints"} onBasculer={() => basculer("checkpoints")}>
@@ -107,7 +113,7 @@ export function HermesPermissions({ reglages }: { reglages: ReglagesCles }) {
             conversations; clean-up runs in the background.
           </Note>
           <Liste libelle="Checkpoints">
-            <LigneCle cle="checkpoints.enabled" reglages={reglages} />
+            <LigneCle cle="checkpoints.enabled" nom="Copy files before each change" reglages={reglages} />
             <LigneCle cle="checkpoints.max_snapshots" reglages={reglages} desactive={!copies} />
             <LigneCle cle="checkpoints.max_total_size_mb" reglages={reglages} desactive={!copies} />
             <LigneCle cle="checkpoints.max_file_size_mb" reglages={reglages} desactive={!copies} />
