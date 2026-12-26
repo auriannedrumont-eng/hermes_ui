@@ -60,7 +60,7 @@ Règles HIG « composants » (Apple, versions Markdown, lues le 07/12) :
 
 | Composant | Aujourd'hui | Promotion |
 |---|---|---|
-| SettingRow | settings/interface-section.tsx:51 | shared : libellé + description + emplacement contrôle + **emplacement badge d'état** |
+| SettingRow | settings/interface-section.tsx (le GeneralPane y vit depuis le lot 2 du report, 425) | shared : libellé + description + emplacement contrôle + **emplacement badge d'état** |
 | Stepper | settings/modes-section.tsx | shared : valeur ± (tours, membres, reprises) |
 | PromptCard (zone + compteur + Réinitialiser) | settings/modes-section.tsx | shared `TextEditor` : SOUL.md, AGENTS.md, consignes, règles |
 | Carte d'extension (icône, titre, sous-titre, pastille, interrupteur, actions) | settings/extensions-section.tsx:224 | shared `ItemRow` : skills, toolsets, connecteurs, profils, clés |
