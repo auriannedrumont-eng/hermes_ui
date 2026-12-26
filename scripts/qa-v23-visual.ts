@@ -36,14 +36,20 @@ async function main() {
     console.log("étape tour ignorée :", String(e).slice(0, 80));
   }
 
-  // 3. Volet Paramètres → section Modèles (bloc Tarifs)
+  // 3. Volet Paramètres → entrée Hermes, bloc « Model », ligne « Token prices »
+  //    ouverte (l'entrée « Models » est partie au report du chantier 3, lot 1)
   try {
     await page.locator('button[aria-label="Open Settings"]').click();
     await page.waitForTimeout(600);
-    await page.getByRole("button", { name: "Models", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Settings sections" })
+      .getByRole("button", { name: "Hermes", exact: true })
+      .click();
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${OUT}/03-volet-modeles-tarifs.jpeg`, type: "jpeg", quality: 60 });
-    console.log("capturé: 03-volet-modeles-tarifs.jpeg");
+    await page.getByRole("button", { name: /Token prices/ }).click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}/03-volet-hermes-model-tarifs.jpeg`, type: "jpeg", quality: 60 });
+    console.log("capturé: 03-volet-hermes-model-tarifs.jpeg");
   } catch (e) {
     console.log("étape volet ignorée :", String(e).slice(0, 80));
   }

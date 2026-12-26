@@ -59,14 +59,23 @@ async function main() {
     check("tour + carte jetons", false, String(e).slice(0, 80));
   }
 
-  // 3. Volet Paramètres → Modèles : bloc Tarifs
+  // 3. Volet Paramètres → Hermes → bloc « Model », ligne « Token prices » ouverte
+  //    (l'entrée « Models » est partie au report du chantier 3, lot 1 : le bloc
+  //    des prix vit dans le bloc « Model » de l'entrée Hermes, replié sur place)
   try {
     await page.locator('button[aria-label="Open Settings"]').click();
     await page.waitForTimeout(500);
-    await page.getByRole("button", { name: "Models", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Settings sections" })
+      .getByRole("button", { name: "Hermes", exact: true })
+      .click();
     await page.waitForTimeout(500);
+    await page.getByRole("button", { name: /Token prices/ }).click();
+    await page.waitForTimeout(400);
     const pane = await page.locator("section").last().innerText();
-    check("bloc « Tarifs des modèles » présent", /Model pricing/.test(pane));
+    check("entrée Hermes : bloc « Model » ouvert à l'ouverture", /Main model/.test(pane) && /Reasoning effort/.test(pane));
+    check("entrée Hermes : trois blocs, entrée « Models » partie", (await page.getByRole("button", { name: "Models", exact: true }).count()) === 0 && (await page.getByRole("button", { name: /Memory & context/ }).count()) === 1);
+    check("ligne « Token prices » dépliée", /Prices in \$ per million tokens/.test(pane));
     check("état vide expliqué (aucun tarif déclaré)", /No pricing set/.test(pane));
     check(
       "champs entrée/sortie présents",
@@ -75,7 +84,7 @@ async function main() {
     );
     check("libellé du sélecteur (modèle à tarifer)", /Model to price/.test(pane));
   } catch (e) {
-    check("volet Modèles / Tarifs", false, String(e).slice(0, 80));
+    check("volet Hermes / Model / Token prices", false, String(e).slice(0, 80));
   }
 
   await browser.close();
