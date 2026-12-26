@@ -118,7 +118,7 @@ function ConversationsLonguesCard({
   models: ModelOption[];
   selectedModel: string | null;
 }) {
-  // Réglages suivis en direct via le bus (même discipline que InterfacePane).
+  // Réglages suivis en direct via le bus (même discipline que GeneralPane).
   const [rev, setRev] = useState(0);
   useEffect(() => onSettingsChanged(() => setRev((r) => r + 1)), []);
 

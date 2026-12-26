@@ -153,7 +153,7 @@ export const HERMES_SETTINGS: SettingDef[] = [
   // Correctif v2.4 : ces clés étaient écrites via writeClientSetting, qui
   // ignore silencieusement les clés hors registre — la persistance documentée
   // ne fonctionnait pas (réglages perdus au rechargement). Aucune ligne
-  // d'interface ne les liste (pannes du volet hardcoded, cf. InterfacePane).
+  // d'interface ne les liste (pannes du volet hardcoded, cf. GeneralPane).
   // Lot 5 (audit) : hermes.compare.models est sorti du registre — plus
   // aucune lecture/écriture dans src/ (la paire A/B vit désormais côté
   // service), elle n'était plus qu'une entrée morte.
@@ -321,6 +321,28 @@ export const FORK_SETTINGS: SettingDef[] = [
     description:
       "Shows the model's reasoning above each response " +
       "(turns already shown follow the setting).",
+    scope: "client",
+    category: "General",
+  },
+  {
+    key: "fork.notify.sound",
+    type: "boolean",
+    default: true,
+    label: "End-of-response sound",
+    description:
+      "Plays a short beep when a response ends and Hermes Web is in " +
+      "the background (lib/notify.ts).",
+    scope: "client",
+    category: "General",
+  },
+  {
+    key: "fork.notify.flash",
+    type: "boolean",
+    default: true,
+    label: "Flash the tab title when a response ends",
+    description:
+      "Flashes the tab title when a response ends and Hermes Web is in " +
+      "the background (lib/notify.ts).",
     scope: "client",
     category: "General",
   },

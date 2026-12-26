@@ -1,6 +1,8 @@
 // Notifications de fin de génération : bip discret (WebAudio) et
 // clignotement du titre de l'onglet quand la page est en arrière-plan.
 
+import { readClientSetting } from "@/lib/settings";
+
 let audioCtx: AudioContext | null = null;
 
 /** Bip double discret (aucun fichier audio requis). */
@@ -70,5 +72,15 @@ export function setGeneratingTitle(active: boolean): void {
     document.title = `Hermes génère… · ${document.title.replace(/^Hermes génère… · /, "")}`;
   } else {
     document.title = document.title.replace(/^Hermes génère… · /, "");
+  }
+}
+
+/** La fin d'une réponse prévenue : son et clignotement, chacun son
+ *  interrupteur (Paramètres › General). L'appelant ne joue que la page en
+ *  arrière-plan ; un réglage absent vaut « allumé », comme avant. */
+export function avertirFinDeReponse(): void {
+  if (readClientSetting<boolean>("fork.notify.sound") !== false) playCompletionBeep();
+  if (readClientSetting<boolean>("fork.notify.flash") !== false) {
+    flashTitle("Réponse prête — Hermes Web");
   }
 }

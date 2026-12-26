@@ -5,10 +5,12 @@
 // comme de l'autre mène à la bonne contenance.
 import {
   Archive,
+  Clock,
   Cpu,
   FileText,
   MessagesSquare,
   Monitor,
+  Palette,
   Server,
   Settings2,
   Sparkle,
@@ -40,7 +42,12 @@ export const SECTIONS = [
   // Application. « Storage » précède « System » : il devient Data & Privacy au
   // report (chantier 5), juste avant System, comme sur la maquette.
   // Lot 5 (audit) : deux entrées ne portent jamais la même icône.
+  // Report de la maquette (§78, chantier 1 lot 2) : « General » se partage en
+  // trois — Appearance (ce que l'écran montre), Conversations (où elles
+  // naissent, comment elles se lisent), General (notifications, raccourcis).
   { id: "interface", icon: Monitor, label: "General", famille: "application" },
+  { id: "appearance", icon: Palette, label: "Appearance", famille: "application" },
+  { id: "conversations", icon: Clock, label: "Conversations", famille: "application" },
   { id: "modes", icon: MessagesSquare, label: "Chat modes", famille: "application" },
   // v0.3.0 : la gestion de l'espace disque déménage des Paramètres vers
   // une page dédiée « Stockage » — entrée au MÊME niveau que Système
@@ -51,6 +58,8 @@ export const SECTIONS = [
 
 export type SectionId = (typeof SECTIONS)[number]["id"];
 export type SectionIdPage = Extract<(typeof SECTIONS)[number], { page: true }>["id"];
+/** Les entrées du VOLET : toutes, moins les pages entières. */
+export type SectionIdVolet = Exclude<SectionId, SectionIdPage>;
 export type Entree = (typeof SECTIONS)[number];
 
 const PAGES: readonly string[] = SECTIONS.filter((s) => "page" in s).map((s) => s.id);

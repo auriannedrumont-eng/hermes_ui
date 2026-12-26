@@ -23,7 +23,7 @@
 // (useTheme, getSocket, Select, Slider, Segmented, Switch,
 // readClientSetting), le EFFORT_LABELS dupliqué (la source est dans
 // models-section) et le SettingRow jamais rendu (chaque section a sa copie
-// ; InterfacePane exporte celle de référence).
+// ; GeneralPane exporte celle de référence).
 
 // Revue P1-P7 : nettoyage du code mort — les imports jamais utilisés
 // (getSettingDef, onSettingsChanged, readClientSetting, writeClientSetting,
@@ -42,7 +42,7 @@
 // vit dans useNavigationPage (page-entiere.tsx) — Échap y remonte d'un cran
 // avant de fermer le dialogue, et la note d'un geste se lit au pied.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ModesSection } from "@/components/settings/modes-section";
 import type {
   GatewayMode,
@@ -57,9 +57,16 @@ import { ToolsExtensionsSection } from "@/components/settings/outils-extensions-
 import { ProfilesSection } from "@/components/settings/profiles-section";
 import { SystemSection } from "@/components/settings/system-section";
 import { StorageSection } from "@/components/settings/storage-section";
-import { InterfacePane } from "@/components/settings/interface-section";
+import { GeneralPane } from "@/components/settings/interface-section";
+import { AppearancePane } from "@/components/settings/appearance-section";
+import { ConversationsPane } from "@/components/settings/conversations-section";
 import { ModelesPane } from "@/components/settings/models-section";
-import { enPageEntiere, estSection, type SectionId } from "@/components/settings/entrees";
+import {
+  enPageEntiere,
+  estSection,
+  type SectionId,
+  type SectionIdVolet,
+} from "@/components/settings/entrees";
 import { ParametresDialogue } from "@/components/settings/parametres-dialogue";
 import { RailSections } from "@/components/settings/rail-sections";
 import { PiedVolet } from "@/components/settings/pied-volet";
@@ -182,59 +189,57 @@ export function SettingsPanel({
     if (estSection(id)) setSection(id);
   };
 
-  const pane = () => {
-    switch (section) {
-      case "interface":
-        return <InterfacePane projects={projects} />;
-      case "modeles":
-        return <ModelesPane models={models} selectedModel={selectedModel} />;
-      case "modes":
-        return <ModesSection models={models} connected={connected} />;
-      case "outils":
-        return (
-          <ToolsExtensionsSection
-            webSearchAvailable={webSearchAvailable}
-            onNavigate={goto}
-            api={api}
-          />
-        );
-      case "hermes":
-        return (
-          <HermesSection
-            presets={promptsApi.presets}
-            customInstructions={promptsApi.customInstructions}
-            customMaxChars={promptsApi.customMaxChars}
-            onCreatePreset={promptsApi.createPreset}
-            onUpdatePreset={promptsApi.updatePreset}
-            onDeletePreset={promptsApi.deletePreset}
-            onSaveCustomInstructions={promptsApi.saveCustomInstructions}
-            memory={memoryApi.state}
-            onSetMemoryEnabled={memoryApi.setEnabled}
-            onSetMemoryAuto={memoryApi.setAuto}
-            onSaveMemoryNotes={memoryApi.saveNotes}
-            models={models}
-            selectedModel={selectedModel}
-            engineGateway={connected && mode === "gateway"}
-          />
-        );
-      case "profils":
-        return <ProfilesSection />;
-        case "systeme":
-          return (
-            <SystemSection
-              connected={connected}
-              appRevision={appRevision}
-              updateAvailable={updateAvailable}
-              onNavigateStorage={() => goto("stockage")}
-              onConnectGateway={onConnectGateway}
-            />
-          );
-      // v0.3.0 : page Stockage — explorateur des documents générés
-      // (liste intégrale, groupement client, undo 7 s — spec §4).
-      case "stockage":
-        return <StorageSection />;
-    }
+  // Une entrée, un panneau : la table remplace l'aiguillage (report de la
+  // maquette, §78 — le lot 2 ajoute Appearance et Conversations). Une entrée
+  // du volet manquante est une erreur de type, pas un écran vide ; les pages
+  // entières (Skills, Providers) ne passent pas par ici.
+  const panneaux: Record<SectionIdVolet, ReactNode> = {
+    interface: <GeneralPane />,
+    appearance: <AppearancePane />,
+    conversations: <ConversationsPane projects={projects} />,
+    modeles: <ModelesPane models={models} selectedModel={selectedModel} />,
+    modes: <ModesSection models={models} connected={connected} />,
+    outils: (
+      <ToolsExtensionsSection
+        webSearchAvailable={webSearchAvailable}
+        onNavigate={goto}
+        api={api}
+      />
+    ),
+    hermes: (
+      <HermesSection
+        presets={promptsApi.presets}
+        customInstructions={promptsApi.customInstructions}
+        customMaxChars={promptsApi.customMaxChars}
+        onCreatePreset={promptsApi.createPreset}
+        onUpdatePreset={promptsApi.updatePreset}
+        onDeletePreset={promptsApi.deletePreset}
+        onSaveCustomInstructions={promptsApi.saveCustomInstructions}
+        memory={memoryApi.state}
+        onSetMemoryEnabled={memoryApi.setEnabled}
+        onSetMemoryAuto={memoryApi.setAuto}
+        onSaveMemoryNotes={memoryApi.saveNotes}
+        models={models}
+        selectedModel={selectedModel}
+        engineGateway={connected && mode === "gateway"}
+      />
+    ),
+    profils: <ProfilesSection />,
+    systeme: (
+      <SystemSection
+        connected={connected}
+        appRevision={appRevision}
+        updateAvailable={updateAvailable}
+        onNavigateStorage={() => goto("stockage")}
+        onConnectGateway={onConnectGateway}
+      />
+    ),
+    // v0.3.0 : page Stockage — explorateur des documents générés
+    // (liste intégrale, groupement client, undo 7 s — spec §4).
+    stockage: <StorageSection />,
   };
+
+  const pane = () => (enPageEntiere(section) ? null : panneaux[section]);
 
   return (
     <ParametresDialogue

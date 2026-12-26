@@ -261,7 +261,7 @@ function useSuiviBas(deps: DepsFil) {
 /** Réglages du déroulé (hermes.modes.showFlow / showModels), suivis par le bus des réglages. */
 function useReglagesDeroule() {
   // F-30 — réglages du déroulé (hermes.modes.showFlow / showModels) : lus
-  // au rendu et suivis par le bus des réglages (idiome InterfacePane).
+  // au rendu et suivis par le bus des réglages (idiome GeneralPane).
   const [flowRev, setFlowRev] = useState(0);
   const showFlow = useMemo(
     () => readClientSetting<boolean>("hermes.modes.showFlow") !== false,

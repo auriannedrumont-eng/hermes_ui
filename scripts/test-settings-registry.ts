@@ -105,6 +105,18 @@ const ALL = [...HERMES_SETTINGS, ...FORK_SETTINGS];
   writeClientSetting("fork.context.gauge", false);
   check("boolean false round-trip", readClientSetting<boolean>("fork.context.gauge") === false);
 
+  // Les deux interrupteurs de Notifications (report de la maquette, §78).
+  writeClientSetting("fork.notify.sound", false);
+  check(
+    "boolean false round-trip — son de fin",
+    readClientSetting<boolean>("fork.notify.sound") === false
+  );
+  writeClientSetting("fork.notify.flash", false);
+  check(
+    "boolean false round-trip — clignotement de l'onglet",
+    readClientSetting<boolean>("fork.notify.flash") === false
+  );
+
   store.clear();
   writeClientSetting("fork.projects.sort", "title");
   check("enum round-trip", readClientSetting<string>("fork.projects.sort") === "title");

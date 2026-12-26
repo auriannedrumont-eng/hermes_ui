@@ -37,7 +37,7 @@ import { streamStore } from "@/lib/stream-store";
 import { exportJson, exportMarkdown, exportPdf } from "@/lib/export";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, X } from "lucide-react";
-import { flashTitle, playCompletionBeep, setGeneratingTitle } from "@/lib/notify";
+import { avertirFinDeReponse, setGeneratingTitle } from "@/lib/notify";
 import { onSettingsChanged, readClientSetting, writeClientSetting } from "@/lib/settings";
 import type { Artifact, ConversationMeta, ChatMessage, TurnTools } from "@/lib/chat-types";
 
@@ -479,10 +479,7 @@ export default function HermesWebPage() {
     } else if (wasStreamingRef.current) {
       wasStreamingRef.current = false;
       setGeneratingTitle(false);
-      if (document.hidden) {
-        playCompletionBeep();
-        flashTitle("Réponse prête — Hermes Web");
-      }
+      if (document.hidden) avertirFinDeReponse();
     }
   }, [chat.streaming]);
 

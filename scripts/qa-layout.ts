@@ -51,7 +51,7 @@ async function main() {
 
   // Ouvre le volet Paramètres (engrenage de la carte de statut)
   await page.click('[aria-label="Open Settings"]');
-  await page.waitForSelector('text=How this interface feels', { timeout: 10000 });
+  await page.waitForSelector('text=Keyboard shortcuts', { timeout: 10000 });
   await page.waitForTimeout(600); // laisse finir l'animation d'entrée
   await page.screenshot({ path: `${OUT}/settings-${W}x${H}.png` });
 
@@ -79,7 +79,7 @@ async function main() {
   await page.setViewportSize({ width: 900, height: 800 });
   await page.waitForTimeout(300);
   await page.click('[aria-label="Open Settings"]');
-  await page.waitForSelector('text=How this interface feels', { timeout: 10000 });
+  await page.waitForSelector('text=Keyboard shortcuts', { timeout: 10000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/settings-900x800.png` });
 
