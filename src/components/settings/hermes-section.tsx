@@ -12,6 +12,18 @@
 // Chaque bloc annonce fermé ce qu'il règle (l'aperçu : « Model — glm-5.4 › »,
 // « Instructions — Default › », « Memory & context — None saved · … › »).
 // v2.6 : aucun bloc « à venir » décoratif — ne se montre que ce qui est livré.
+//
+// Lot 2 (DESIGN-EPURE §82) : quatre blocs de plus, lus et écrits CHEZ LE MOTEUR
+// (use-reglages-cles) — rien ne vit dans le registre de l'app :
+//   • Capabilities — web, images, navigateur, terminal & fichiers, et la porte
+//     « Tool access » : tous les groupes d'outils du moteur (hermes-capacites.tsx) ;
+//   • Permissions — commandes risquées, règles, copies de sécurité
+//     (hermes-permissions.tsx) ;
+//   • Privacy — données personnelles, métriques, supervision, réseau local
+//     (hermes-vie-privee.tsx) ;
+//   • Limits — courses, boucles, sorties, fichiers de contexte, worktrees
+//     (hermes-limites.tsx).
+// Les quatre sont repliés à l'ouverture (l'aperçu aussi).
 "use client";
 
 import { useEffect, useState } from "react";
@@ -20,6 +32,11 @@ import { Pli } from "@/components/settings/plis";
 import { HermesModele } from "@/components/settings/hermes-modele";
 import { InstructionsHermes, annonceInstructions } from "@/components/settings/hermes-instructions";
 import { MemoireContexte, annonceMemoire, etatCompression } from "@/components/settings/hermes-memoire";
+import { HermesCapacites, annonceCapacites } from "@/components/settings/hermes-capacites";
+import { HermesPermissions, annoncePermissions } from "@/components/settings/hermes-permissions";
+import { HermesViePrivee, annonceViePrivee } from "@/components/settings/hermes-vie-privee";
+import { HermesLimites, annonceLimites } from "@/components/settings/hermes-limites";
+import { useReglagesCles } from "@/hooks/use-reglages-cles";
 import type { MemoryState, ModelOption, SystemPromptPreset } from "@/lib/chat-types";
 import { onSettingsChanged } from "@/lib/settings";
 
@@ -63,6 +80,10 @@ export function HermesSection({
   // Un seul bloc ouvert ; « Model » à l'ouverture (l'aperçu ouvre replié, sur
   // un écran déjà dense — ici le bloc tient lieu d'entrée « Models » partie).
   const [ouvert, setOuvert] = useState("model");
+
+  // Les quatre blocs du lot 2 : lus à l'ouverture de l'entrée et après chaque
+  // geste, chez le moteur — un bloc fermé annonce pourtant son état.
+  const reglages = useReglagesCles();
 
   // Le registre change dans un bloc (compression, mémoire) : la valeur
   // annoncée par le bloc fermé se recalcule.
@@ -116,6 +137,18 @@ export function HermesSection({
             onSetMemoryAuto={onSetMemoryAuto}
             onSaveMemoryNotes={onSaveMemoryNotes}
           />
+        </Pli>
+        <Pli id="capacites" titre="Capabilities" valeur={annonceCapacites(reglages.groupes)}>
+          <HermesCapacites reglages={reglages} />
+        </Pli>
+        <Pli id="permissions" titre="Permissions" valeur={annoncePermissions(reglages.valeurs)}>
+          <HermesPermissions reglages={reglages} />
+        </Pli>
+        <Pli id="vie-privee" titre="Privacy" valeur={annonceViePrivee(reglages.valeurs)}>
+          <HermesViePrivee reglages={reglages} />
+        </Pli>
+        <Pli id="limites" titre="Limits" valeur={annonceLimites(reglages.valeurs)}>
+          <HermesLimites reglages={reglages} />
         </Pli>
       </Accordion>
     </section>
