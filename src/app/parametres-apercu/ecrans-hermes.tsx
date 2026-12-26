@@ -715,7 +715,8 @@ function NouvelleCommande({ surAjout }: { surAjout: (commande: CommandeRapide) =
 
 /** Quick commands — les commandes `/nom` du moteur (`quick_commands` : une coquille de 30 s
  *  au plus, sans le modèle, ou un alias vers une autre commande). Le CLI lit la liste à son
- *  démarrage, la passerelle à chaque commande ; la conversation de cette app n'en dépend pas.
+ *  démarrage, la passerelle à chaque commande ; le chat de cette app les lance comme le terminal
+ *  ((417), d'après la lecture du moteur — aucune commande rapide n'est configurée ici).
  *  Corps du pli « Quick commands », sans écran. */
 export function CommandesRapides({ outils }: { outils: OutilsEcran }) {
   const { etat, changer } = outils;
@@ -734,7 +735,7 @@ export function CommandesRapides({ outils }: { outils: OutilsEcran }) {
       </GroupeRegles>
       <NouvelleCommande surAjout={(commande) => changer({ commandes: [...commandes.filter((x) => x.nom !== commande.nom), commande] })} />
       <p className="mt-6 text-[12.5px] text-muted-foreground">
-        Type /name in Hermes&apos; terminal, desktop and messaging chats; the engine runs it without the model — 30 seconds at most for a shell command. An alias points to another slash command; a command with the same name replaces the old one. This app&apos;s chat is not concerned.
+        Type /name in Hermes&apos; terminal, desktop and messaging chats and in this app&apos;s chat; the engine runs it without the model — 30 seconds at most for a shell command. An alias points to another slash command; a command with the same name replaces the old one.
       </p>
     </div>
   );
