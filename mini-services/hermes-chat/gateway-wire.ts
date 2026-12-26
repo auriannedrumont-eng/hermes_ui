@@ -15,14 +15,19 @@ export type WireDeathHandler = (reason: string) => void;
 
 interface PendingRequest {
   resolve: (value: any) => void;
-  reject: (err: Error & { code?: unknown }) => void;
+  reject: (err: Error & { code?: unknown; data?: unknown }) => void;
 }
 
 /** Erreur JSON-RPC de la gateway : le code amont (4009 session busy,
- *  4091, invalid_params…) part avec la promesse — l'appelant peut
- *  réagir au CODE, pas au texte. */
-function codedError(message: string, code: unknown): Error & { code?: unknown } {
-  return Object.assign(new Error(message), { code });
+ *  4091, invalid_params…) et les données de refus (`data.reason`,
+ *  `data.detail` — 26/12, commandes) partent avec la promesse — l'appelant
+ *  peut réagir au CODE et à la RAISON, pas au texte. */
+function codedError(
+  message: string,
+  code: unknown,
+  data: unknown
+): Error & { code?: unknown; data?: unknown } {
+  return Object.assign(new Error(message), { code, data });
 }
 
 export class GatewayWire {
@@ -60,7 +65,7 @@ export class GatewayWire {
     if (pending) {
       this.pending.delete(data.id);
       if (data?.error) {
-        pending.reject(codedError(String(data.error.message ?? "Erreur gateway"), data.error.code));
+        pending.reject(codedError(String(data.error.message ?? "Erreur gateway"), data.error.code, data.error.data));
       } else {
         pending.resolve(data?.result);
       }

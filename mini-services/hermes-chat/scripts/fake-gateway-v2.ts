@@ -24,6 +24,9 @@
 //   • gateway.ping : répondu {ok:true} par la boucle de lecture, même
 //     pendant un tour (comme ws.py) — le battement de cœur C5 se voit ;
 //   • session.interrupt : {ok:true}, compté ;
+//   • slash.exec (26/12, commandes) : {type:'exec', output} pour /status,
+//     /help, /version ; {type:'skill', message, display, notice} pour
+//     /skill… ; refus data.reason « unsupported_command » pour le reste ;
 //   • REST : GET /api/model/options rend la liste (le connecteur en
 //     tire modelsCache source « gateway » — le C6 y lit son
 //     fournisseur) ; tout le reste (dont /v1/capabilities) répond 404
@@ -49,6 +52,8 @@ export interface FakeGatewayStats {
   submits: Array<Record<string, unknown>>;
   /** Une entrée par image.attach_bytes (session_id exigée, journal 19). */
   attaches: Array<{ filename: string; ext: string; bytes: number; session_id: string }>;
+  /** (26/12, commandes) Une entrée par slash.exec : {session_id, command}. */
+  commands: Array<{ session_id: unknown; command: unknown }>;
 }
 
 interface FakeSession {
@@ -79,6 +84,43 @@ function replyError(ws: WebSocket, id: unknown, code: number, message: string): 
 
 function event(ws: WebSocket, type: string, payload: unknown): void {
   ws.send(JSON.stringify({ method: "event", params: { type, payload } }));
+}
+
+/** Longueur DÉCODÉE d'un base64 (padding retiré) — ce que le moteur reçoit. */
+function longueurBase64(b64: string): number {
+  return Math.floor(b64.length / 4) * 3 - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
+}
+
+/** (26/12, commandes) `slash.exec` — contrat d'amont lu dans le moteur
+ *  (gateway/session_commands.py) : {type:'exec', output} = commande exécutée ;
+ *  {type:'skill', message, display, notice?} = skill (le client soumet le
+ *  tour lui-même) ; refus = erreur JSON-RPC avec data.reason — une commande
+ *  inconnue → « unsupported_command », détail absent. */
+function repondreSlashExec(ws: WebSocket, req: any, stats: FakeGatewayStats): void {
+  const p = req?.params ?? {};
+  stats.commands.push({ session_id: p?.session_id, command: p?.command });
+  const commande = String(p?.command ?? "");
+  if (/^\/skill\b/.test(commande)) {
+    reply(ws, req.id, {
+      type: "skill",
+      name: "skill",
+      message: `Compétence demandée : ${commande}`,
+      display: commande,
+      notice: "La compétence est chargée.",
+    });
+    return;
+  }
+  if (/^\/(status|help|version)\b/.test(commande)) {
+    reply(ws, req.id, { type: "exec", output: `Sortie factice de ${commande}` });
+    return;
+  }
+  ws.send(
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id: req.id,
+      error: { code: 4001, message: "unsupported_command", data: { reason: "unsupported_command" } },
+    }),
+  );
 }
 
 export interface FakeGateway {
@@ -120,6 +162,7 @@ export function startFakeGateway(port = 9321, slowMs = 600, withTools = false): 
     interrupts: 0,
     submits: [],
     attaches: [],
+    commands: [],
   };
   const byStored = new Map<string, FakeSession>();
   const bySid = new Map<string, FakeSession>();
@@ -181,9 +224,7 @@ export function startFakeGateway(port = 9321, slowMs = 600, withTools = false): 
           }
           const b64 = String(p?.content_base64 ?? "");
           // Longueur DÉCODÉE (padding compris) — ce que le moteur reçoit.
-          const bytes =
-            Math.floor(b64.length / 4) * 3 -
-            (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
+          const bytes = longueurBase64(b64);
           stats.attaches.push({
             filename: String(p?.filename ?? "?"),
             ext: String(p?.ext ?? "?"),
@@ -197,6 +238,9 @@ export function startFakeGateway(port = 9321, slowMs = 600, withTools = false): 
           });
           return;
         }
+        case "slash.exec":
+          repondreSlashExec(ws, req, stats);
+          return;
         case "prompt.submit": {
           const p = req?.params ?? {};
           stats.submits.push({

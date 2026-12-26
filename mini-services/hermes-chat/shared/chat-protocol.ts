@@ -209,6 +209,11 @@ export interface ChatMessage {
   modeTag?: string;
   /** Déroulé du tour multi-voix, affiché dans la conversation au-dessus de la réponse. */
   modeFlow?: ModeFlowRow[];
+  // ── Commandes du moteur (26/12) — bloc hors dialogue ──
+  /** Marque d'un bloc qui n'est PAS une réponse du modèle : « command » =
+   *  sortie d'une commande « /… » que le moteur a exécutée lui-même.
+   *  Absent = message ordinaire. */
+  kind?: "command";
 }
 
 /** Conversation du fil (métadonnées de la liste). */

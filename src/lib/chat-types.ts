@@ -19,6 +19,9 @@ import type { BrowseHit, ToolEvent } from "../../mini-services/hermes-chat/share
 
 export * from "../../mini-services/hermes-chat/shared/chat-protocol";
 export { resolveMode, CONVERSATION_MODES } from "../../mini-services/hermes-chat/shared/chat-protocol";
+// (26/12, commandes) — la règle « / » = commande (shared/commande.ts) : la
+// barre d'envoi s'en sert pour son indice, le service pour router le tour.
+export { texteCommande, nomCommande } from "../../mini-services/hermes-chat/shared/commande";
 
 // ── État d'écran (front uniquement) ────────────────────────────────────
 

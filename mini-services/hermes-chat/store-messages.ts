@@ -571,6 +571,7 @@ function lireMessages(this: Store, conversationId: string): ChatMessage[] {
         variant: (r.variant as "a" | "b" | null) ?? undefined,
         modeTag: r.mode_tag ?? undefined,
         modeFlow: r.mode_flow ? parseModeFlowWire(r.mode_flow) : undefined,
+        kind: lireMarque(r.kind),
         usage:
           r.usage_input != null || r.usage_output != null || r.usage_cost != null
             ? {
@@ -597,7 +598,7 @@ function ajouterMessage(this: Store,
       const createdAt = msg.createdAt ?? new Date().toISOString();
       this.db
         .query(
-          "INSERT INTO messages (id, conversation_id, role, content, reasoning, tool_events, attachments, model, created_at, stopped, variant, version_group, version_index, version_active, usage_input, usage_output, usage_cost, sources, sources_origin, mode_tag, mode_flow) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          "INSERT INTO messages (id, conversation_id, role, content, reasoning, tool_events, attachments, model, created_at, stopped, variant, version_group, version_index, version_active, usage_input, usage_output, usage_cost, sources, sources_origin, mode_tag, mode_flow, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )
         .run(
           id,
@@ -622,9 +623,21 @@ function ajouterMessage(this: Store,
           (msg as { modeTag?: string }).modeTag ?? null,
           (msg as { modeFlow?: ModeFlowRow[] }).modeFlow?.length
             ? JSON.stringify((msg as { modeFlow?: ModeFlowRow[] }).modeFlow)
-            : null
+            : null,
+          marqueEnBase(msg)
         );
       return { ...msg, id, createdAt } as ChatMessage;
+}
+
+/** (26/12, commandes) Marque d'un bloc hors dialogue à écrire en base :
+ *  « command », ou null pour un message ordinaire. */
+function marqueEnBase(msg: { kind?: ChatMessage["kind"] }): string | null {
+      return msg.kind ?? null;
+}
+
+/** (26/12, commandes) Marque lue en base : « command », sinon undefined. */
+function lireMarque(brut: unknown): ChatMessage["kind"] {
+      return brut === "command" ? "command" : undefined;
 }
 
 function buildMessagesCoreMethods(): Pick<
@@ -826,6 +839,7 @@ function lireMessage(this: Store, conversationId: string, messageId: string): Ch
         variant: (r.variant as "a" | "b" | null) ?? undefined,
         modeTag: r.mode_tag ?? undefined,
         modeFlow: r.mode_flow ? parseModeFlowWire(r.mode_flow) : undefined,
+        kind: lireMarque(r.kind),
         usage:
           r.usage_input != null || r.usage_output != null || r.usage_cost != null
             ? {

@@ -51,6 +51,10 @@ export function applySchema(db: ChatDatabase): void {
   // Migration douce (Browsing agent §7.8) : origine des sources — « pool »
   // (pré-recherche du bouton Web) ou « tools » (pages consultées par l'agent).
   softAlter(db, "messages", "sources_origin TEXT");
+  // Migration douce (26/12, commandes) : marque d'un bloc hors dialogue —
+  // « command » = sortie d'une commande « /… » exécutée par le moteur (pas
+  // une réponse du modèle). null = message ordinaire.
+  softAlter(db, "messages", "kind TEXT");
   // Migration douce : colonne des conversations épinglées
   softAlter(
     db,

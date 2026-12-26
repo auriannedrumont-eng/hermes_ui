@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useDictation } from "@/hooks/use-dictation";
 import { filterPromptLibrary, type PromptTemplate } from "@/lib/prompt-library";
+import { texteCommande } from "@/lib/chat-types";
 import { onSettingsChanged, readClientSetting } from "@/lib/settings";
 import { useFirstStreamId, useStreamBrowse } from "@/lib/stream-store";
 import {
@@ -904,14 +905,37 @@ function ComposerAlertes({
   );
 }
 
+/** (26/12, commandes) Le brouillon part-il au moteur comme une commande ?
+ *  Oui dès que le texte commence par « / » (règle partagée avec le service,
+ *  `texteCommande`) et que le menu des gabarits n'est pas ouvert. */
+function estCommandeALancer(value: string, showSlash: boolean): boolean {
+  return !showSlash && texteCommande(value) !== null;
+}
+
 /** Feuille 7 — l'erreur de dictée (role="alert") et la ligne de pied de
  *  page. Corps déplacé VERBATIM de l'orchestrateur (chantier CRAP vague 6
  *  UI, 2026-11-25). */
 interface ComposerPiedProps {
   dictation: ReturnType<typeof useDictation>;
+  /** (26/12, commandes) Le brouillon est une commande « /… » et le menu des
+   *  gabarits est fermé : la ligne de pied dit ce que devient l'envoi, à la
+   *  place de la ligne habituelle (aucune ligne de plus à l'écran). */
+  commande: boolean;
 }
 
-function ComposerPied({ dictation }: ComposerPiedProps) {
+/** Ligne de pied : la phrase habituelle, ou — brouillon « /… » (26/12,
+ *  commandes) — ce que devient l'envoi. Même ligne, aucun bloc de plus. */
+function LignePied({ commande }: { commande: boolean }) {
+  return (
+    <p className="mt-2 text-center text-[11px] text-muted-foreground">
+      {commande
+        ? "Commande : exécutée par le moteur, sans passer par le modèle. /help liste les commandes."
+        : "Hermes Web · images, audio, vidéo et PDF acceptés · les réponses sont générées par l'agent — vérifiez les informations importantes."}
+    </p>
+  );
+}
+
+function ComposerPied({ dictation, commande }: ComposerPiedProps) {
   return (
     <>
       {dictation.error ? (
@@ -919,10 +943,7 @@ function ComposerPied({ dictation }: ComposerPiedProps) {
           {dictation.error}
         </p>
       ) : null}
-      <p className="mt-2 text-center text-[11px] text-muted-foreground">
-        Hermes Web · images, audio, vidéo et PDF acceptés · les réponses sont
-        générées par l&apos;agent — vérifiez les informations importantes.
-      </p>
+      <LignePied commande={commande} />
     </>
   );
 }
@@ -1214,6 +1235,10 @@ export function Composer({
   } = useComposerAttachments({ draftKey, onUploadFile });
   const { dragOver, onDragEnter, onDragOver, onDragLeave, onDrop } = useDepotGlisser({ addFiles });
   const { slashMatches, showSlash, slashIndex, setSlashIndex, setSlashDismissed } = useSlash(value);
+  // (26/12, commandes) : un brouillon « /… » part au moteur comme commande.
+  // La ligne de pied le dit — sauf quand le menu des gabarits est ouvert
+  // (Entrée y insère le gabarit, l'envoi ne part pas).
+  const estUneCommande = estCommandeALancer(value, showSlash);
   const [permDialogOpen, setPermDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1333,7 +1358,7 @@ export function Composer({
         setPermDialogOpen={setPermDialogOpen}
       />
 
-      <ComposerPied dictation={dictation} />
+      <ComposerPied dictation={dictation} commande={estUneCommande} />
     </div>
   );
 }

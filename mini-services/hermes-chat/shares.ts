@@ -7,6 +7,7 @@
 // la conversation continue, et la révocation ne touche jamais la source.
 // Le token est opaque (24 caractères base62, non énumérable).
 import type { ChatMessage, ConversationMeta } from "./types";
+import { estDialogue } from "./commandes";
 
 export interface ShareRow {
   id: string;
@@ -77,7 +78,10 @@ export function buildSnapshot(
   conversation: ConversationMeta,
   messages: ChatMessage[]
 ): { snapshot: string; data: Omit<SharedConversationData, "sharedAt"> } {
-  const light = messages.map((m) => ({
+  // (26/12, commandes) : un lien de partage montre le dialogue — les blocs
+  // « Commande » (sortie d'une commande « /… ») en restent hors.
+  const dialogue = messages.filter(estDialogue);
+  const light = dialogue.map((m) => ({
     role: m.role,
     content: m.content,
     model: m.model,
@@ -88,7 +92,7 @@ export function buildSnapshot(
     snapshot: JSON.stringify({ messages: light }),
     data: {
       title: conversation.title,
-      messageCount: messages.length,
+      messageCount: dialogue.length,
       messages: light,
     },
   };

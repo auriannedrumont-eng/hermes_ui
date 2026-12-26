@@ -18,6 +18,7 @@ import {
   Pencil,
   RefreshCw,
   Square,
+  Terminal,
   Trash2,
   Volume2,
   VolumeX,
@@ -249,6 +250,65 @@ function SourcesRow({ sources, origine }: { sources: WebSource[]; origine?: "poo
   );
 }
 
+/** Bloc « Commande » (26/12) — la sortie d'une commande « /… » que le moteur
+ *  a exécutée lui-même (message.kind « command ») : pas une réponse du
+ *  modèle. Le moteur écrit son aide en texte enrichi (gras, code, listes) :
+ *  le bloc le met en forme comme une réponse, borné en hauteur avec
+ *  défilement ; une seule action, copier (le texte source) — ni
+ *  « Régénérer », ni lecture, ni badge de modèle. L'étiquette reprend
+ *  l'idiome Pastille du fil (outils, raisonnement). */
+function BlocCommande({ message }: { message: ChatMessage }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard indisponible */
+    }
+  };
+  return (
+    <div className="message-in flex gap-3">
+      <HermesAvatar />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <span className="flex w-fit items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-[12.5px] text-muted-foreground">
+          <Terminal className="h-3.5 w-3.5 text-hermes-text" aria-hidden="true" />
+          Commande
+        </span>
+        <div className="max-h-80 overflow-y-auto border-l-2 border-hermes/50 pl-3 [scrollbar-width:thin] max-md:max-h-none">
+          <MarkdownContent content={coupuresFranche(message.content)} />
+        </div>
+        <div className="flex items-center gap-0.5 opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100 group-hover/msg:opacity-100 max-md:opacity-100">
+          <ActionButton
+            label={copied ? "Copié" : "Copier"}
+            onClick={copy}
+            icon={copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** (26/12, commandes) Le moteur écrit ses sorties ligne par ligne (« /help » :
+ *  une commande par ligne, « /status » : un champ par ligne). En Markdown un
+ *  saut de ligne simple ne coupe pas le paragraphe — tout se collerait en un
+ *  bloc. Chaque saut devient une coupe franche, comme dans le terminal ;
+ *  les blocs de code clôturés gardent leur texte tel quel. */
+function coupuresFranche(texte: string): string {
+  return texte
+    .split(/(```[\s\S]*?(?:```|$))/)
+    .map((part, i) => (i % 2 === 1 ? part : part.replace(/\n/g, "  \n")))
+    .join("");
+}
+
+/** (26/12, commandes) Le message posé est un bloc « Commande » — pas la
+ *  bulle en vol, qui garde la ligne d'attente ordinaire. */
+function estBlocCommande(message: ChatMessage, isStreaming?: boolean): boolean {
+  return !isStreaming && message.kind === "command";
+}
+
 interface MessageBubbleProps {
   message: ChatMessage;
   isStreaming?: boolean;
@@ -284,12 +344,10 @@ interface MessageBubbleProps {
   fallbackMode?: ConversationMode;
 }
 
-// Perf 2026-11-19 : mémoïsée — pendant un tour, un delta ne re-rend que la
-// bulle en vol (contenu changé) ; les N-1 bulles stables du fil sautent la
-// réconciliation. Les callbacks passés par message-list/page sont des
-// références stables (useCallback de l'orchestrateur), la comparaison
-// superficielle de memo est donc efficace.
-export const MessageBubble = memo(function MessageBubble({
+/** Bulle ordinaire — utilisateur ou assistant (26/12 : renommée, corps
+ *  inchangé ; la bulle du fil `MessageBubble`, qui choisit entre elle et le
+ *  bloc « Commande », est posée en fin de fichier). */
+function BulleOrdinaire({
   message,
   isStreaming = false,
   streamingContent,
@@ -738,4 +796,18 @@ export const MessageBubble = memo(function MessageBubble({
       </div>
     </div>
   );
+}
+
+/** Bulle du fil (26/12, commandes) : le bloc « Commande » pour la sortie
+ *  d'une commande « /… », sinon la bulle ordinaire. Perf 2026-11-19 :
+ *  mémoïsée — pendant un tour, un delta ne re-rend que la bulle en vol
+ *  (contenu changé) ; les N-1 bulles stables du fil sautent la
+ *  réconciliation. Les callbacks passés par message-list/page sont des
+ *  références stables (useCallback de l'orchestrateur), la comparaison
+ *  superficielle de memo est donc efficace. */
+export const MessageBubble = memo(function MessageBubble(props: MessageBubbleProps) {
+  if (estBlocCommande(props.message, props.isStreaming)) {
+    return <BlocCommande message={props.message} />;
+  }
+  return <BulleOrdinaire {...props} />;
 });

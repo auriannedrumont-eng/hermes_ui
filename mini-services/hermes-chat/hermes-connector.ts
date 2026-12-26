@@ -813,7 +813,7 @@ export class HermesConnector {
     const turn = beginGatewayTurn(wire, req, cb);
     try {
       if (cb.signal.aborted) return await turn.done; // partiel (vide), rien n'est envoyé
-      const sid = await this.ensureWireSession(wire, req);
+      const sid = await this.ensureWireSession(wire, req.motorSessionId);
       turn.bindSession(sid);
       // Pièces jointes (C3, 25/11) : dépôt canonique via image.attach_bytes
       // — le moteur n'accepte que des images de SON cache de staging ; les
@@ -899,8 +899,7 @@ export class HermesConnector {
    *  resume refusé → session fraîche, le tour part quand même. Sans
    *  identité de conversation (voix orchestrées, cas défensif) :
    *  session fraîche non liée, exactement comme avant C5. */
-  private async ensureWireSession(wire: GatewayWire, req: TurnRequest): Promise<string> {
-    const key = req.motorSessionId ?? null;
+  private async ensureWireSession(wire: GatewayWire, key: string | null | undefined): Promise<string> {
     const bound = key ? this.wireSessions.get(key) : undefined;
     if (bound && bound.wire === wire) return bound.sid;
     if (bound?.stored) {
@@ -982,6 +981,18 @@ export class HermesConnector {
     } catch (err) {
       return { ok: false, erreurs: [err instanceof Error ? err.message : String(err)] };
     }
+  }
+
+  /** (26/12, commandes) Une commande « /… » part au moteur SANS tour de
+   *  modèle : `slash.exec` sur la session de la conversation — le moteur
+   *  décide et exécute, avec ses propres garde-fous (mêmes que son terminal).
+   *  Rend la réponse du moteur telle quelle ({type:'exec'|'send', …}). Un
+   *  refus part en erreur JSON-RPC (code + data.reason) ; une gateway
+   *  absente part en erreur de transport — l'appelant distingue les deux. */
+  async executerCommande(motorSessionId: string | null, command: string): Promise<unknown> {
+    const wire = await this.gatewayChannel().ensureConnected();
+    const sid = await this.ensureWireSession(wire, motorSessionId);
+    return await wire.rpc("slash.exec", { session_id: sid, command });
   }
 
   /** Solder une admission « unknown » après reconnexion (journal 19) :

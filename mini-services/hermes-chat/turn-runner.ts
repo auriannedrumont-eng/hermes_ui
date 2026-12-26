@@ -47,6 +47,8 @@ import {
   sectionDossierConversation,
 } from "./conversation-dossier";
 import { buildWrittenFileBlocks, normalizeWrittenPath } from "./file-writes";
+import { estDialogue, texteCommande } from "./commandes";
+import { tourDeCommande, type DepsTourCommande } from "./tour-commande";
 import type {
   Artifact,
   Attachment,
@@ -626,7 +628,8 @@ function buildTurnHistory(
   variant: "a" | "b" | undefined,
   store: Store,
 ): { role: "user" | "assistant"; content: string }[] {
-  const all = store.getMessages(conversationId);
+  // (26/12, commandes) : les blocs « Commande » ne sont pas du dialogue.
+  const all = store.getMessages(conversationId).filter(estDialogue);
   // F-17 : en comparaison, chaque modèle revoit le fil comme un dialogue
   // bilatéral — ses propres réponses, pas celles de l'autre variante.
   const existing = variant
@@ -1733,6 +1736,20 @@ async function runConnecteurStage(ctx: {
       );
 }
 
+/** (26/12, commandes) Un message-commande « /… » part au moteur sans tour de
+ *  modèle (tour-commande.ts) ; tout le reste suit le tour assistant. Placé
+ *  dans le filet du tour : un refus du moteur S'ÉCRIT (tour-commande), une
+ *  erreur de transport (gateway absente) remonte au filet ci-dessous. */
+async function deroulerTour(
+  conversationId: string,
+  opts: OptsTour,
+  deps: DepsTourCommande<OptsTour>,
+): Promise<void> {
+  const commande = texteCommande(opts.content);
+  if (commande) return tourDeCommande(deps, conversationId, commande, opts);
+  return runAssistantTurn(conversationId, opts);
+}
+
 // (audit 2026-11-21) Filet global du tour. La phase de PRÉPARATION
 // (lectures SQLite, compaction, consigne de mode) est HORS du try/finally
 // interne : une exception là laissait running/liveTurns remplis — isRunning
@@ -1749,7 +1766,7 @@ const runAssistantTurnGuarded = async (
 ) => {
   const turnKey = opts.variant ? `${conversationId}:${opts.variant}` : conversationId;
   try {
-    return await runAssistantTurn(conversationId, opts);
+    return await deroulerTour(conversationId, opts, depsCommande);
   } catch (err) {
     // Revue P1-P7 (B19) : filet — purge aussi les clés de VARIANTE quand
     // l'erreur remonte sans variante : une préparation de Comparer qui
@@ -1775,6 +1792,16 @@ const runAssistantTurnGuarded = async (
     return;
   }
 };
+  // (26/12, commandes) : un message « /… » part au moteur sans tour de modèle
+  // (tour-commande.ts) — même session moteur, même clés de tour, même fil.
+  const depsCommande: DepsTourCommande<OptsTour> = {
+    store,
+    io,
+    running,
+    sessionMoteur: (id, signal) => resoudreSessionMoteur(connector, store, id, signal),
+    executer: (id, commande) => connector.executerCommande(id, commande),
+    lancerTour: (id, o) => runAssistantTurnGuarded(id, o),
+  };
   return {
     runAssistantTurn: runAssistantTurnGuarded,
     isRunning,
