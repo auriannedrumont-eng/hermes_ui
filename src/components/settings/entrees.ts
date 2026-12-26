@@ -1,7 +1,8 @@
 // Les entrées des Paramètres — UNE liste pour deux contenances (DESIGN-EPURE §31) :
 // le volet de 860 px, et la page entière de Skills et Providers (§30). Chaque
-// entrée dit où elle vit ; le rail est le même des deux côtés, et le choisir
-// d'un côté comme de l'autre mène à la bonne contenance.
+// entrée dit où elle vit et dans quelle famille elle se range (§78 — report de
+// la maquette) ; le rail est le même des deux côtés, et le choisir d'un côté
+// comme de l'autre mène à la bonne contenance.
 import {
   Archive,
   Cpu,
@@ -15,26 +16,37 @@ import {
   Wrench,
 } from "lucide-react";
 
+/** Les trois familles du rail, dans l'ordre de la maquette : ce qui règle
+ *  l'agent, ce qu'on lui ajoute, l'application elle-même. */
+export const FAMILLES = ["hermes", "addons", "application"] as const;
+export type Famille = (typeof FAMILLES)[number];
+
 export const SECTIONS = [
-  { id: "interface", icon: Monitor, label: "General" },
-  { id: "modeles", icon: Cpu, label: "Models" },
-  // Lot 5 (audit) : deux entrées ne portent jamais la même icône.
-  { id: "modes", icon: MessagesSquare, label: "Chat modes" },
+  // Hermes. « Models » et « Profiles » vivent dans ce groupe tant qu'Hermes ne
+  // les a pas absorbés (report, chantier 3) : rien ne part avant que sa
+  // nouvelle place marche.
+  { id: "hermes", icon: Sparkle, label: "Hermes", famille: "hermes" },
+  { id: "modeles", icon: Cpu, label: "Models", famille: "hermes" },
+  { id: "profils", icon: UserRound, label: "Profiles", famille: "hermes" },
+  // Add-ons.
   // Page entière (DESIGN-EPURE §30) : un navigateur de plusieurs centaines
   // d'objets prend l'écran. « Fournisseurs » et « Clés de services » n'y
   // font qu'une entrée, « Providers », comme dans l'aperçu. Les chats du web
   // y vivent depuis le lot 2 (§32) : l'entrée « Chats web » du volet part —
   // une action, un seul endroit.
-  { id: "skills", icon: FileText, label: "Skills", page: true },
-  { id: "providers", icon: Server, label: "Providers", page: true },
-  { id: "outils", icon: Wrench, label: "Tools & extensions" },
-  { id: "hermes", icon: Sparkle, label: "Hermes" },
-  { id: "profils", icon: UserRound, label: "Profiles" },
-  { id: "systeme", icon: Settings2, label: "System" },
+  { id: "skills", icon: FileText, label: "Skills", page: true, famille: "addons" },
+  { id: "providers", icon: Server, label: "Providers", page: true, famille: "addons" },
+  { id: "outils", icon: Wrench, label: "Tools & extensions", famille: "addons" },
+  // Application. « Storage » précède « System » : il devient Data & Privacy au
+  // report (chantier 5), juste avant System, comme sur la maquette.
+  // Lot 5 (audit) : deux entrées ne portent jamais la même icône.
+  { id: "interface", icon: Monitor, label: "General", famille: "application" },
+  { id: "modes", icon: MessagesSquare, label: "Chat modes", famille: "application" },
   // v0.3.0 : la gestion de l'espace disque déménage des Paramètres vers
   // une page dédiée « Stockage » — entrée au MÊME niveau que Système
   // (spec §2.1 : une page dédiée appelle une entrée dédiée, pas un sous-onglet).
-  { id: "stockage", icon: Archive, label: "Storage" },
+  { id: "stockage", icon: Archive, label: "Storage", famille: "application" },
+  { id: "systeme", icon: Settings2, label: "System", famille: "application" },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];

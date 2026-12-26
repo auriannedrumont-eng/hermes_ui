@@ -21,9 +21,10 @@ const CLASSE_VOLET = [
   "min-[1100px]:w-[860px] min-[1100px]:max-w-none min-[1100px]:rounded-r-[22px] min-[1100px]:border-r min-[1100px]:border-border",
 ].join(" ");
 
-/** Toute la page, la marge de 24 px autour de la carte (comme l'aperçu). */
+/** Toute la page, bord à bord (DESIGN-EPURE §74, §78) : plus de marge autour
+ *  de la carte, ni coin arrondi, ni bordure ni ombre — comme la maquette. */
 const CLASSE_PAGE =
-  "inset-0 w-full bg-background p-6 data-[state=closed]:fade-out-0 data-[state=closed]:duration-200";
+  "inset-0 w-full bg-background data-[state=closed]:fade-out-0 data-[state=closed]:duration-200";
 
 export function ParametresDialogue({
   open,
@@ -63,8 +64,7 @@ export function ParametresDialogue({
           <div
             className={cn(
               "flex h-full w-full flex-col min-[1100px]:flex-row",
-              page &&
-                "mx-auto max-w-[1600px] overflow-clip rounded-r-[22px] border border-border bg-card shadow-2xl"
+              page && "overflow-clip bg-card"
             )}
           >
             {children}
