@@ -716,14 +716,15 @@ function gardeCarteCause() {
   // côté du bouton « Mettre à jour » — la juxtaposition laissait croire que
   // la mise à jour de la CLI corrigait une cause qui relève du lanceur
   // (dépendances de la copie du dossier). La carte dit maintenant le bon
-  // remède quand la cause est un défaut de modules.
+  // remède quand la cause est un défaut de modules. Carte passée en anglais
+  // (18/12, lot Paramètres) : la garde suit ses mots.
   const motorCardUi = read("src/components/settings/agent-motor-card.tsx");
   check("carte : le défaut de dépendances renvoie à la RELANCE de l'application",
     motorCardUi.includes("modulenotfounderror|importerror") &&
-      motorCardUi.includes("relancez simplement l&apos;application") &&
-      motorCardUi.includes("installe les dépendances depuis le dépôt du projet"));
+      motorCardUi.includes("just restart the app") &&
+      motorCardUi.includes("installs the dependencies from the project repository"));
   check("carte : le bouton CLI est explicitement dit non pertinent pour cette cause",
-    motorCardUi.includes("n&apos;y répond pas"));
+    motorCardUi.includes("won't fix it"));
 
 }
 
