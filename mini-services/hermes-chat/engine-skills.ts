@@ -94,8 +94,9 @@ function lignes(v: unknown): Record<string, unknown>[] {
 }
 
 /** La cause d'un refus du moteur ; la sienne quand il n'a pas répondu dans
- *  le délai (status 0 : la requête a été abandonnée ici). */
-function cause(res: { status: number; body: unknown }): string {
+ *  le délai (status 0 : la requête a été abandonnée ici). Partagée avec
+ *  engine-hermes.ts (les réglages de l'agent). */
+export function cause(res: { status: number; body: unknown }): string {
   return res.status === 0 ? "le moteur n'a pas répondu dans le délai" : engineErrorText(res as { status: number; body: any });
 }
 
@@ -136,8 +137,10 @@ export async function lireContenuSkill(
   return { ok: true, valeur: { name, content: texte(corps.content), path: texte(corps.path) } };
 }
 
-/** Une écriture chez le moteur : sa route dit son refus (`detail` FastAPI). */
-async function ecrire(
+/** Un geste écrit chez le moteur, par l'une de ses routes (PUT ou POST) : sa
+ *  route dit son refus (`detail` FastAPI). Partagé avec engine-hermes.ts
+ *  (les réglages de l'agent). */
+export async function ecrire(
   target: EngineTarget,
   chemin: string,
   methode: "PUT" | "POST",

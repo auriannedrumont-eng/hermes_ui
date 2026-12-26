@@ -716,6 +716,64 @@ export interface SkillSettingsPatch {
   valeurs: Partial<SkillsSettings & CuratorSettings>;
 }
 
+// ── Réglages de l'agent Hermes, tenus par le moteur (chantier 3 lot 1 — DESIGN-EPURE §81) ──
+// Rien ne vit dans le service : chaque forme est LUE chez le moteur, chaque
+// geste écrit une clé par sa porte officielle (engine-hermes.ts). Aucune clé,
+// aucune adresse ne remonte au fil : les lignes gardent leur nom et leur modèle.
+
+/** Une tâche auxiliaire du moteur (titre, compression, vision…) et le modèle
+ *  qui la sert : `provider` « auto » et `model` vide = le modèle de la conversation. */
+export interface TacheAuxiliaire {
+  task: string;
+  provider: string;
+  model: string;
+}
+
+/** Réponse de `hermes:auxiliaires` : les tâches, dans l'ordre du moteur, et son modèle principal. */
+export interface ModelesAuxiliaires {
+  taches: TacheAuxiliaire[];
+  principal: { provider: string; model: string };
+}
+
+/** Les subagents du moteur (`delegation.*`), tels qu'il les tient, défauts compris. */
+export interface Delegation {
+  /** Modèle des agents ; vide = celui de la conversation. */
+  model: string;
+  provider: string;
+  maxConcurrentChildren: number;
+  maxSpawnDepth: number;
+  /** Secondes ; 0 = sans limite. */
+  childTimeoutSeconds: number;
+  subagentAutoApprove: boolean;
+}
+
+/** Les clés de délégation qu'un geste peut écrire, avec leur forme. */
+export type PatchDelegation = Partial<
+  Pick<
+    Delegation,
+    | "model"
+    | "provider"
+    | "maxConcurrentChildren"
+    | "maxSpawnDepth"
+    | "childTimeoutSeconds"
+    | "subagentAutoApprove"
+  >
+>;
+
+/** Un modèle de repli : essayé quand le modèle principal est épuisé. */
+export interface ModeleRepli {
+  provider: string;
+  model: string;
+  /** La ligne porte sa propre adresse et sa clé : elle reste entière, l'écran ne la réécrit pas. */
+  personnalise: boolean;
+}
+
+/** Ce que `hermes:repli-set` fait entrer ou sortir de la liste — l'un des deux. */
+export interface PatchRepli {
+  ajouter?: { provider: string; model: string };
+  retirer?: { provider: string; model: string };
+}
+
 
 // ── Comptes (connecteurs hébergés — maison « Comptes » de Providers, 285+) ──
 // Tout vient de la gateway du moteur (méthodes `connectors.*`, owner account),
