@@ -18,11 +18,16 @@
 // (ajout unifié), Hermes (presets + instructions + mémoire +
 // conversations longues), Profils et Système (statuts et sondes réels,
 // jamais simulés ; le moteur reste verrouillé « gateway »).
+// ── Report de la maquette (26/12, chantier 3 lot 1 — DESIGN-EPURE §81) ─────
+// L'entrée « Models » part du rail : son contenu vit dans le bloc « Model » de
+// l'entrée Hermes (hermes-section.tsx → hermes-modele.tsx), avec les modèles
+// auxiliaires, les subagents et les modèles de repli, lus et écrits chez le
+// moteur. « Profiles » reste jusqu'au lot 3.
 // ── Le volet ─────────────────────────────────────────────────────────
 // Lot audit 2026-11-21 : nettoyage du code mort — les imports non utilisés
 // (useTheme, getSocket, Select, Slider, Segmented, Switch,
 // readClientSetting), le EFFORT_LABELS dupliqué (la source est dans
-// models-section) et le SettingRow jamais rendu (chaque section a sa copie
+// hermes-modele) et le SettingRow jamais rendu (chaque section a sa copie
 // ; GeneralPane exporte celle de référence).
 
 // Revue P1-P7 : nettoyage du code mort — les imports jamais utilisés
@@ -60,7 +65,6 @@ import { StorageSection } from "@/components/settings/storage-section";
 import { GeneralPane } from "@/components/settings/interface-section";
 import { AppearancePane } from "@/components/settings/appearance-section";
 import { ConversationsPane } from "@/components/settings/conversations-section";
-import { ModelesPane } from "@/components/settings/models-section";
 import {
   enPageEntiere,
   estSection,
@@ -197,7 +201,6 @@ export function SettingsPanel({
     interface: <GeneralPane />,
     appearance: <AppearancePane />,
     conversations: <ConversationsPane projects={projects} />,
-    modeles: <ModelesPane models={models} selectedModel={selectedModel} />,
     modes: <ModesSection models={models} connected={connected} />,
     outils: (
       <ToolsExtensionsSection

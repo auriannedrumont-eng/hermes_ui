@@ -6,7 +6,6 @@
 import {
   Archive,
   Clock,
-  Cpu,
   FileText,
   MessagesSquare,
   Monitor,
@@ -24,11 +23,11 @@ export const FAMILLES = ["hermes", "addons", "application"] as const;
 export type Famille = (typeof FAMILLES)[number];
 
 export const SECTIONS = [
-  // Hermes. « Models » et « Profiles » vivent dans ce groupe tant qu'Hermes ne
-  // les a pas absorbés (report, chantier 3) : rien ne part avant que sa
-  // nouvelle place marche.
+  // Hermes. « Profiles » vit dans ce groupe tant qu'Hermes ne l'a pas
+  // absorbé (report, chantier 3, lot 3) : rien ne part avant que sa nouvelle
+  // place marche. « Models » est parti au lot 1 : son contenu vit dans le
+  // bloc « Model » de l'entrée Hermes.
   { id: "hermes", icon: Sparkle, label: "Hermes", famille: "hermes" },
-  { id: "modeles", icon: Cpu, label: "Models", famille: "hermes" },
   { id: "profils", icon: UserRound, label: "Profiles", famille: "hermes" },
   // Add-ons.
   // Page entière (DESIGN-EPURE §30) : un navigateur de plusieurs centaines
