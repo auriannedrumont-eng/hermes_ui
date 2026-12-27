@@ -4,9 +4,10 @@
 // §78, chantier 1 lot 2) : Theme, puis deux groupes à plat — In the
 // conversation, Columns. Un nom à gauche, UNE chose à droite, sans phrase sous
 // la ligne. Tout est registre client à effet immédiat : rien ne s'écrit chez
-// le moteur. Les lignes de la maquette sans réglage réel ne se dessinent pas
-// (§60) : « Steps in the conversation », « Models in the steps ». Le registre
-// dit « Sidebar width » et « Sidebar hidden (desktop) » ; l'écran dit la
+// le moteur. « Steps in the conversation » et « Models in the steps » vivent
+// ici depuis le chantier 5 (mêmes clés hermes.modes.*, quittées de la carte
+// General des modes). Le registre dit « Sidebar width » et « Sidebar hidden
+// (desktop) » ; l'écran dit la
 // colonne, comme l'aperçu. Largeur, masquage : la même clé que le panneau de
 // la page d'accueil et que son bouton d'en-tête — l'effet est immédiat.
 import { useTheme } from "next-themes";

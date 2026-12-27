@@ -189,6 +189,23 @@ function FiltresSkills({
   );
 }
 
+/** Le compte en tête de la grille : ni pendant la lecture ni quand la liste
+ *  n'a pas pu être lue — rien de faux à l'écran (l'erreur dit son « Retry »). */
+function CompteSkills({ attente, erreur, affiches, total }: { attente: boolean; erreur: boolean; affiches: number; total: number }) {
+  if (attente || erreur) return null;
+  return (
+    <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
+      {affiches} shown · {total} installed
+    </span>
+  );
+}
+
+/** La phrase d'une grille vide : liste non lue → rien (l'erreur est au-dessus). */
+function texteVideSkills(nombre: number, erreur: boolean): string {
+  if (erreur) return "";
+  return nombre === 0 ? "No skills installed." : "No results.";
+}
+
 /** L'en-tête de la grille : complet — recherche, compte, « Skill catalog », les
  *  filtres —, sans compte pendant l'attente, ou réduit au catalogue quand rien
  *  n'est installé (chercher dans le vide n'avance à rien). */
@@ -242,11 +259,7 @@ function EnTeteSkills({
             className="h-10 border-border bg-background pl-9 text-sm"
           />
         </div>
-        {!attente && (
-          <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-            {affiches} shown · {api.skills.length} installed
-          </span>
-        )}
+        <CompteSkills attente={attente} erreur={!!api.error} affiches={affiches} total={api.skills.length} />
         {porteCatalogue}
       </div>
       <FiltresSkills vue={vue} objets={objets} sujets={sujets} surVue={surVue} />
@@ -352,7 +365,7 @@ export function GrilleSkills({
             ) : (
               <SectionsTuiles
                 titres={vue.afficher === "Toutes"}
-                vide={objets.length === 0 ? "No skills installed." : "No results."}
+                vide={texteVideSkills(objets.length, !!api.error)}
                 sections={sections}
               />
             )}

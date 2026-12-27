@@ -246,7 +246,7 @@ export function SettingsPanel({
     ),
     // v0.3.0 : page Stockage — explorateur des documents générés
     // (liste intégrale, groupement client, undo 7 s — spec §4).
-    stockage: <StorageSection />,
+    stockage: <StorageSection onNavigatePrivacy={() => goto("hermes", "vie-privee")} />,
   };
 
   const pane = () => (enPageEntiere(section) ? null : panneaux[section]);

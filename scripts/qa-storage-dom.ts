@@ -79,8 +79,8 @@ try {
   await page.waitForTimeout(2000);
 
   // ── Feuille Compteurs + en-tête de page ─────────────────────────────────
-  const pane = page.locator('section[aria-label="Generated documents storage"]');
-  ok("section Stockage rendue (aria-label intact)", (await pane.count()) === 1);
+  const pane = page.locator('section[aria-label="Data & Privacy"]');
+  ok("section Data section Stockage rendue (aria-label intact) Privacy rendue (aria-label intact)", (await pane.count()) === 1);
   ok("titre h1 « Data & Privacy »", (await pane.locator("h1").innerText()) === "Data & Privacy");
   const corps = await page.locator("body").innerText();
   ok(
@@ -157,7 +157,7 @@ try {
   ok("mobile 375 px sans débordement horizontal", over.scroll <= over.inner, `${over.scroll}px > ${over.inner}px ?`);
   ok(
     "mobile : la page d'accueil rend sans la section Stockage",
-    (await mobile.locator('section[aria-label="Generated documents storage"]').count()) === 0,
+    (await mobile.locator('section[aria-label="Data & Privacy"]').count()) === 0,
   );
 
   await browser.close();

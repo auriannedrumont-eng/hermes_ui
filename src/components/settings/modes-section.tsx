@@ -59,7 +59,6 @@ import {
   VOICE_CHARS_STEP,
   clampInt,
   normalizeWebchatModelId,
-  resolveMode,
   type ConversationMode,
 } from "@/lib/modes";
 
@@ -535,7 +534,6 @@ function lireDefautsModes() {
       /* charge invalide */
     }
     return {
-      defaultMode: resolveMode(readClientSetting<ConversationMode>("hermes.modes.defaultMode")),
       rounds: clampInt(
         readClientSetting<number>("hermes.modes.debateRounds"),
         DEBATE_ROUNDS_MIN,
@@ -555,8 +553,6 @@ function lireDefautsModes() {
         2
       ),
       autoDebate: readClientSetting<boolean>("hermes.modes.autoDebate") !== false,
-      showFlow: readClientSetting<boolean>("hermes.modes.showFlow") !== false,
-      showModels: readClientSetting<boolean>("hermes.modes.showModels") !== false,
       voices,
       modeModels,
     };

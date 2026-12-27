@@ -49,23 +49,38 @@ function surDossierParDefaut(setter: Dispatch<SetStateAction<string | null>>) {
 }
 
 /** La note d'ÉTAT sous « Working folder » : elle ne paraît que tant que le
- *  réglage manque — et disparaît dès qu'un dossier est choisi. */
+ *  réglage manque — et disparaît dès qu'un dossier est choisi. La liste des
+ *  dossiers n'a pas pu être lue (service muet) : la note le dit, au lieu de
+ *  dire « aucun dossier ». */
+const NOTES_DOSSIER = {
+  muet: "The service didn't respond (8 s).",
+  aucun: "Create a folder in the sidebar to start a first conversation.",
+  vide: "Until a folder is chosen, the first conversation is blocked.",
+} as const;
+
+function casDossier(aucunDossier: boolean, choix: string | null): keyof typeof NOTES_DOSSIER | null {
+  if (aucunDossier) return choix === null ? "muet" : "aucun";
+  return choix === "" ? "vide" : null;
+}
+
 function noteDossier(aucunDossier: boolean, choix: string | null) {
-  if (aucunDossier) {
-    return (
-      <p className="pt-3 text-[12.5px] leading-relaxed text-muted-foreground">
-        Create a folder in the sidebar to start a first conversation.
-      </p>
-    );
-  }
-  if (choix === "") {
-    return (
-      <p className="pt-3 text-[12.5px] leading-relaxed text-muted-foreground">
-        Until a folder is chosen, the first conversation is blocked.
-      </p>
-    );
-  }
-  return null;
+  const cas = casDossier(aucunDossier, choix);
+  if (!cas) return null;
+  return (
+    <p className="pt-3 text-[12.5px] leading-relaxed text-muted-foreground">{NOTES_DOSSIER[cas]}</p>
+  );
+}
+
+/** Les deux liens de « Models & prompts » : les prompts par mode vivent dans
+ *  Modes, les presets dans Presets (la loi des trois familles). */
+function LiensModelsPrompts({ onNavigate }: { onNavigate?: (id: string) => void }) {
+  if (!onNavigate) return null;
+  return (
+    <>
+      <LienRenvoi nom="Mode instructions" place="Modes" surOuvrir={() => onNavigate("modes")} />
+      <LienRenvoi nom="Complete presets" place="Presets" surOuvrir={() => onNavigate("profils")} />
+    </>
+  );
 }
 
 export function ConversationsPane({
@@ -106,7 +121,8 @@ export function ConversationsPane({
       } else {
         toast({
           title: "Setting not saved",
-          description: res?.error ?? "The service rejected the value.",
+          // Service muet (null à 8 s) et refus ne disent pas la même chose.
+          description: res === null ? "The service didn't respond (8 s)." : (res?.error ?? "The service rejected the value."),
           variant: "destructive",
         });
       }
@@ -187,7 +203,11 @@ export function ConversationsPane({
       </Section>
 
       <Section libelle="Models & prompts">
-        {onNavigate && <LienRenvoi nom="Favorites and prompts" place="Presets" surOuvrir={() => onNavigate("profils")} />}
+        {/* Un réglage vit à un endroit : les prompts par mode dans Modes, les
+            presets dans Presets — ici, deux liens (la loi des trois familles). */}
+        <ul aria-label="Models & prompts" className="mt-1">
+          <LiensModelsPrompts onNavigate={onNavigate} />
+        </ul>
       </Section>
     </section>
   );

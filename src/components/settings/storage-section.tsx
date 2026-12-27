@@ -23,6 +23,7 @@ import {
   type SetStateAction,
 } from "react";
 import { Pin, Search, Trash2 } from "lucide-react";
+import { LienRenvoi } from "@/components/settings/plis";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -885,7 +886,23 @@ function nettoyerProjet({ busy, setBusy, setFreedTotal, pushToast, mountedRef }:
     );
 }
 
-export function StorageSection({ initialProject }: { initialProject?: string | null }) {
+/** Le lien « Privacy settings » de Data & Privacy : les réglages de vie privée
+ *  vivent dans Hermes (un réglage vit à un endroit) ; le lien ne se dessine
+ *  que si le panneau sait y mener. */
+function LienViePrivee({ surOuvrir }: { surOuvrir?: () => void }) {
+  if (!surOuvrir) return null;
+  return <LienRenvoi nom="Privacy settings" place="Hermes › Privacy" surOuvrir={surOuvrir} />;
+}
+
+export function StorageSection({
+  initialProject,
+  onNavigatePrivacy,
+}: {
+  initialProject?: string | null;
+  /** Le lien « Privacy settings » : ouvre Hermes sur son bloc Privacy — les
+   *  réglages de vie privée vivent là (un réglage vit à un endroit). */
+  onNavigatePrivacy?: () => void;
+}) {
   const [entries, setEntries] = useState<StorageEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1017,13 +1034,16 @@ export function StorageSection({ initialProject }: { initialProject?: string | n
 
   // ── Rendu ────────────────────────────────────────────────────────────────
   return (
-    <section aria-label="Data and privacy" className="mx-auto w-full max-w-[880px]">
+    <section aria-label="Data & Privacy" className="mx-auto w-full max-w-[880px]">
       <h1 className="text-[19px] font-bold tracking-tight">Data &amp; Privacy</h1>
       <p className="mt-1 mb-2 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
         Your data: the documents your conversations generate, grouped by project.
         Outdated versions can be cleaned up — every deletion can be undone for 7 seconds;
         pinned documents are always kept.
       </p>
+      <ul aria-label="Privacy" className="mt-1">
+        <LienViePrivee surOuvrir={onNavigatePrivacy} />
+      </ul>
 
       <StorageCompteurs
         loading={loading}

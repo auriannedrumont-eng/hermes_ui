@@ -81,9 +81,10 @@ interface HermesSectionProps {
   onNavigateStorage?: () => void;
   /** Carte du moteur (bloc Engine) : branchement d'une gateway distante. */
   onConnectGateway?: (url: string, token?: string) => Promise<{ ok: boolean; error?: string }>;
-  /** Le bloc à ouvrir d'abord, quand une autre entrée mène ici par un lien
-   *  (« Web search » de Tools & extensions → Capabilities). Le volet est
-   *  remonté à chaque changement d'entrée : la demande vaut pour cette venue. */
+  /** Le bloc à ouvrir d'abord, quand une autre entrée ou la loupe mène ici
+   *  (« Web search » de Tools & extensions → Capabilities). Une demande
+   *  nouvelle ouvre son pli, même entrée déjà ouverte ; un passage par le rail
+   *  efface la demande, le pli ouvert reste. */
   blocInitial?: string;
 }
 
@@ -104,6 +105,16 @@ const BLOCS_HERMES = [
 /** Le bloc ouvert d'abord : celui qu'un lien demande s'il existe, « Model » sinon. */
 function blocDebut(demande: string | undefined): string {
   return demande && BLOCS_HERMES.includes(demande) ? demande : "model";
+}
+
+/** Une demande de bloc qui arrive alors que l'entrée est déjà ouverte (la
+ *  loupe, depuis Hermes) : le pli demandé s'ouvre. L'état suit la prop dans un
+ *  queueMicrotask (pas de setState synchrone dans le corps d'un effet). */
+function useBlocDemande(blocInitial: string | undefined, setOuvert: (bloc: string) => void) {
+  useEffect(() => {
+    if (!blocInitial) return;
+    queueMicrotask(() => setOuvert(blocDebut(blocInitial)));
+  }, [blocInitial, setOuvert]);
 }
 
 export function HermesSection({
@@ -130,6 +141,7 @@ export function HermesSection({
   // un écran déjà dense — ici le bloc tient lieu d'entrée « Models » partie),
   // sauf bloc demandé par un lien d'une autre entrée.
   const [ouvert, setOuvert] = useState(blocDebut(blocInitial));
+  useBlocDemande(blocInitial, setOuvert);
 
   // Les quatre blocs du lot 2 : lus à l'ouverture de l'entrée et après chaque
   // geste, chez le moteur — un bloc fermé annonce pourtant son état.

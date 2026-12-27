@@ -117,6 +117,23 @@ function sectionComptes(
   };
 }
 
+/** Le compte en tête de la grille : ni pendant la lecture ni quand la liste
+ *  n'a pas pu être lue — rien de faux à l'écran (l'erreur dit son « Retry »). */
+function CompteProviders({ attente, erreur, affiches, total }: { attente: boolean; erreur: boolean; affiches: number; total: number }) {
+  if (attente || erreur) return null;
+  return (
+    <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
+      {affiches} shown · {total} in total
+    </span>
+  );
+}
+
+/** La phrase d'une grille vide : liste non lue → rien (l'erreur est au-dessus). */
+function texteVideProviders(nombre: number, erreur: boolean): string {
+  if (erreur) return "";
+  return nombre === 0 ? 'No providers yet — "Add provider or service" adds one.' : "No results.";
+}
+
 export function GrilleProviders({
   api,
   engineOn,
@@ -174,11 +191,7 @@ export function GrilleProviders({
               className="h-10 border-border bg-background pl-9 text-sm"
             />
           </div>
-          {!attente && (
-            <span className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums">
-              {visibles.length - cachees} shown · {objets.length} in total
-            </span>
-          )}
+          <CompteProviders attente={attente} erreur={!!api.providersError} affiches={visibles.length - cachees} total={objets.length} />
           <Button
             id={porteDe(ID_UPLOAD)}
             variant="outline"
@@ -244,11 +257,7 @@ export function GrilleProviders({
             {!engineOn && <BandeauEtat>{BANDEAU_MOTEUR}</BandeauEtat>}
             <SectionsTuiles
               titres={afficher === "Toutes"}
-              vide={
-                objets.length === 0
-                  ? 'No providers yet — "Add provider or service" adds one.'
-                  : "No results."
-              }
+              vide={texteVideProviders(objets.length, !!api.providersError)}
               sections={FAMILLES.map((famille) => {
                 const deLaFamille = visibles.filter((objet) => objet.famille === famille.cle);
                 if (famille.cle === "compte") {
