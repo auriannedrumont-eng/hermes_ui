@@ -19,6 +19,13 @@ export type ExceptionDerivee = Exception | ((etat: EtatLecture) => Exception | u
 /** Ce que retient l'état local d'une entrée, ligne par ligne. */
 export type Valeur = string | number | boolean | string[];
 
+/** Une option d'un menu : un libellé qui est aussi la valeur (l'aperçu), ou une valeur réelle
+ *  (l'id d'un projet, d'un mode, d'un tri) et son libellé d'écran — l'état retient la valeur,
+ *  la ligne montre le libellé. */
+export type OptionChoix = string | { valeur: string; libelle: string };
+export const valeurDOption = (option: OptionChoix) => (typeof option === "string" ? option : option.valeur);
+export const libelleDOption = (option: OptionChoix) => (typeof option === "string" ? option : option.libelle);
+
 /** Ce qu'une donnée lit de l'état de la page : ses clés, rien d'autre. */
 export type EtatLecture = { lire(cle: string): unknown };
 
@@ -32,8 +39,17 @@ export type ValeurDerivee = string | ((etat: EtatLecture) => string | undefined)
 /** Ce qu'un geste d'écran reçoit : les clés lues, et de quoi en poser une (installer, créer). */
 export type EtatPage = EtatLecture & { changer(cle: string, valeur: Valeur): void };
 
+/** Ce qu'un geste asynchrone reçoit pour dire son résultat une fois la porte passée — la note du
+ *  volet, par le même chemin que `confirme`. */
+export type PorteNote = { confirmer(message: string): void };
+
 type BaseLigne = {
   nom: string;
+  /** La clé réelle du réglage (clé du registre client, clé serveur, sous-clé d'un JSON, id d'un
+   *  tableau) : l'état la retient telle quelle. Absente, la clé reste positionnelle
+   *  (`cleDe(pli, groupe, rang)`) — une ligne d'exemple. Deux lignes d'une même entrée ne la
+   *  partagent jamais : un réglage vit à un endroit (garde `clesEnDouble`). */
+  cle?: string;
   attend?: EffetAttente;
   /** Le nom d'un interrupteur du même groupe, dans un pli : éteint, la ligne
    *  est inerte — grisée, sa commande désactivée (« Délai d'archivage » sans
@@ -74,7 +90,7 @@ export type LigneDonnee =
   | (BaseLigne & { kind: "interrupteur"; valeur: boolean })
   /** Un menu qui montre la valeur en cours ; les options se déduisent de l'état quand une autre ligne
    *  en retire (les deux voix de Compare ne prennent jamais le même modèle). */
-  | (BaseLigne & { kind: "choix"; valeur: string; options: string[] | ((etat: EtatLecture) => string[]); placement?: string })
+  | (BaseLigne & { kind: "choix"; valeur: string; options: OptionChoix[] | ((etat: EtatLecture) => OptionChoix[]); placement?: string })
   /** Deux ou trois choix qu'on bascule souvent. */
   | (BaseLigne & { kind: "segmente"; valeur: string; options: string[] })
   /** Valeur bornée, pas à pas : − la valeur +. L'unité vit dans le nom. */
@@ -82,7 +98,8 @@ export type LigneDonnee =
   /** Un curseur et sa valeur ; l'unité est affichée. */
   | (BaseLigne & { kind: "curseur"; valeur: number; min: number; max: number; pas?: number; unite: string })
   /** Un champ d'une ligne ; `masque` pour ce qui ne se lit jamais en clair,
-   *  `court` pour un nombre, `lignes` (plus de 1) pour une zone de texte. */
+   *  `court` pour un nombre, `lignes` (plus de 1) pour une zone de texte — alors `max` borne
+   *  la saisie et dit le compte « N / max », et `reset` pose un « Reset » qui rend l'origine. */
   | (BaseLigne & {
       kind: "texte";
       valeur: string;
@@ -90,10 +107,12 @@ export type LigneDonnee =
       masque?: boolean;
       court?: boolean;
       lignes?: number;
+      max?: number;
+      reset?: boolean;
     })
   /** Une commande : après le geste, la ligne dit `apres` (valeur) ou le volet dit `confirme` ;
    *  son nom peut suivre (`nomApres` : « 2.3 → 2.4 » devient « 2.4 »), et le geste peut poser
-   *  une clé d'état (`marque`) qu'une autre annonce lit. */
+   *  une clé d'état (`marque`) qu'une autre annonce lit. `action` : le geste réel, avec l'état. */
   | (BaseLigne & {
       kind: "bouton";
       libelle: string;
@@ -101,6 +120,9 @@ export type LigneDonnee =
       confirme?: string;
       nomApres?: string;
       marque?: string;
+      /** Le geste réel d'une commande de ligne ; il reçoit le volet pour dire un résultat qui
+       *  dépend de sa porte (« Preset "X" created », ou le refus du service). */
+      action?: (etat: EtatPage, outils?: PorteNote) => void;
     })
   /** La ligne ouvre un écran à la place de la liste ; `actif` en fait une ligne
    *  d'objet : le nom ouvre la fiche, l'interrupteur active le skill. */
@@ -191,7 +213,9 @@ export type BoutonPied = {
   /** La commande ne se montre que si sa condition tient : « Roll back » après une mise à jour. */
   si?: (etat: EtatLecture) => boolean;
   /** Ce que le geste fait dans la page — installe le skill, le crée — avant sa note. */
-  action?: (etat: EtatPage, ecran: EcranDonnee) => void;
+  action?: (etat: EtatPage, ecran: EcranDonnee, outils?: PorteNote) => void;
+  /** Après son geste, la commande ouvre un écran (« Create a preset » ouvre le formulaire). */
+  ouvre?: string;
   /** Ce qui refuse le geste : le mot du refus sous les lignes, à la couleur d'erreur ; effacé à la frappe. */
   refus?: (etat: EtatLecture) => string | null;
   /** « Save » ne s'allume qu'à l'écart : gris au repos, plein après un changement, gris de nouveau

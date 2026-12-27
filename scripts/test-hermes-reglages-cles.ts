@@ -28,6 +28,7 @@ import {
   CLES_OUTILS,
   CLES_LIMITES,
   CLES_PERMISSIONS,
+  CLES_TERMINAL,
   CLES_VIE_PRIVEE,
 } from "../mini-services/hermes-chat/shared/cles-hermes";
 
@@ -70,6 +71,9 @@ const CORPS_CONFIG = {
     min_interval_hours: 24,
   },
   privacy: { redact_pii: false },
+  // Bloc `terminal` de config_defaults.py (l. 285-338) ; `ssh_host` absent des
+  // défauts : il monte null (lue, absente), jamais « undefined ».
+  terminal: { backend: "local", timeout: 180, docker_image: "nousresearch/hermes-sandbox:desktop" },
   telemetry: { shared_metrics: { enabled: false, send: false, endpoint: "https://example.invalid/v1/telemetry" } },
   monitoring: {
     install_id: "",
@@ -133,10 +137,10 @@ const CORPS_TOOLSETS = [
   // Lot 3 et chantier 4 : les blocs Automation et Tools & extensions se jugent
   // par leur propre épreuve (scripts/test-hermes-automatisation.ts,
   // scripts/test-outils-extensions.ts) ; ici, ils entrent dans la liste unique.
-  const partout = [...CLES_PERMISSIONS, ...CLES_VIE_PRIVEE, ...CLES_LIMITES, ...CLES_AUTOMATION, ...CLES_OUTILS];
-  check("les cinq blocs ne se recouvrent pas", new Set(partout).size === partout.length);
+  const partout = [...CLES_PERMISSIONS, ...CLES_VIE_PRIVEE, ...CLES_LIMITES, ...CLES_AUTOMATION, ...CLES_OUTILS, ...CLES_TERMINAL];
+  check("les six blocs ne se recouvrent pas", new Set(partout).size === partout.length);
   check("chaque clé des blocs est dans la table", partout.every((c) => cleConnue(c)));
-  check("la liste unique est celle des cinq blocs", egal(CLES_HERMES, partout));
+  check("la liste unique est celle des six blocs", egal(CLES_HERMES, partout));
   check("chaque ligne a un nom", Object.values(CLE_HERMES).every((r) => r.libelle.length > 3));
   check("une clé inconnue n'est pas connue", !cleConnue("webapp.port") && !cleConnue("model") && !cleConnue("__proto__"));
   check("seules les clés en lecture seule ou de la porte consent ne s'écrivent pas", !cleEcrivable("approvals.mode") && !cleEcrivable("monitoring.install_id") && !cleEcrivable("telemetry.shared_metrics.send") && cleEcrivable("checkpoints.enabled"));
@@ -212,6 +216,27 @@ const CORPS_TOOLSETS = [
   check("un nom qui n'est pas un groupe est refusé", ["", "../web", "a/b", "a.b", "web extra", "WEB", "x".repeat(65), "a?b=1"].every((n) => "error" in outilValide({ name: n, enabled: true })));
   check("le nom gardé par l'expression du chemin", NOM_GROUPE.test("discord_admin") && NOM_GROUPE.test("computer_use") && !NOM_GROUPE.test("a-b"));
   check("un interrupteur qui n'en est pas un est refusé", "error" in outilValide({ name: "web", enabled: "true" }) && "error" in outilValide({ name: "web" }));
+
+  console.log("\nTerminal — les quatre clés du bloc `terminal` (lot 2 de l'appariement)");
+  check(
+    "quatre clés, toutes dans la table, toutes écrivables par la porte générique",
+    CLES_TERMINAL.length === 4 && CLES_TERMINAL.every((c) => cleConnue(c) && cleEcrivable(c) && CLES_HERMES.includes(c))
+  );
+  const terminal = valeursDepuis(CORPS_CONFIG, CLES_TERMINAL);
+  check(
+    "le lieu, le délai et l'image se lisent au fond du bloc ; l'hôte SSH absent monte null",
+    terminal["terminal.backend"] === "local" && terminal["terminal.timeout"] === 180 && terminal["terminal.docker_image"] === "nousresearch/hermes-sandbox:desktop" && terminal["terminal.ssh_host"] === null
+  );
+  check("sans bloc terminal chez le moteur : tout monte null", CLES_TERMINAL.every((c) => valeursDepuis({ model: "x" }, CLES_TERMINAL)[c] === null));
+  const lieu = cleValide({ cle: "terminal.backend", valeur: "docker" });
+  check("un des trois lieux passe ; un bac à sable du moteur ou un mot est refusé", !("error" in lieu) && lieu.valeur === "docker" && ["modal", "Local", "", 1].every((v) => "error" in cleValide({ cle: "terminal.backend", valeur: v })));
+  const delai = cleValide({ cle: "terminal.timeout", valeur: 60 });
+  check("le délai passe entre 1 s et 1 h ; 0, null ou une minute et demi sont refusés", !("error" in delai) && delai.valeur === 60 && [0, 3601, null, 1.5].every((v) => "error" in cleValide({ cle: "terminal.timeout", valeur: v })));
+  const image = cleValide({ cle: "terminal.docker_image", valeur: "python:3.12" });
+  check("l'image est un texte court, vide permis", !("error" in image) && image.valeur === "python:3.12" && !("error" in cleValide({ cle: "terminal.docker_image", valeur: "" })) && "error" in cleValide({ cle: "terminal.docker_image", valeur: "x".repeat(201) }));
+  const hote = cleValide({ cle: "terminal.ssh_host", valeur: "" });
+  check("l'hôte SSH s'efface par un texte vide (la clé manque aux défauts du moteur) ; le délai, lui, ne s'efface pas", !("error" in hote) && hote.valeur === "" && "error" in cleValide({ cle: "terminal.timeout", valeur: null }));
+  check("UNE clé du bloc ne part que par ses points, en fusion profonde", egal(patchDe("terminal.backend", "ssh"), { terminal: { backend: "ssh" } }) && egal(patchDe("terminal.ssh_host", "hote.example"), { terminal: { ssh_host: "hote.example" } }));
 
   console.log("\nLecture demandée");
   check("des clés connues passent", !("error" in clesValides({ cles: ["agent.max_turns", "checkpoints.enabled"] })));

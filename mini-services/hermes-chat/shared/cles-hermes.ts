@@ -209,6 +209,22 @@ export const CLE_HERMES: Record<string, CleHermes> = {
   // Lu quand le moteur enregistre les hooks d'une conversation : avec
   // « true », une commande neuve y entre sans demande de consentement.
   hooks_auto_accept: { libelle: "Accept new hook commands without asking", forme: B },
+
+  // ── Terminal (lot 2 de l'appariement — l'écran « Terminal & files ») ──────
+  // Le bloc `terminal` de hermes_cli/config_defaults.py (l. 285-338), lu et écrit
+  // par la porte générique (GET /api/config, PUT /api/config en fusion profonde).
+  // « backend » : les trois lieux que l'écran nomme (le moteur connaît aussi ses
+  // bacs à sable : modal, daytona…) ; « timeout » : le délai d'une commande (180 s) ;
+  // « docker_image » : l'image du bac Docker ; « ssh_host » : l'hôte SSH
+  // (tools/terminal_tool_backends.py, _SSH_KEYS — absent des défauts : null = vide).
+  // Lu au lancement d'une commande ; le lieu et l'image attendent le redémarrage.
+  "terminal.backend": {
+    libelle: "Where commands run",
+    forme: { choix: { options: [{ valeur: "local", libelle: "Local" }, { valeur: "docker", libelle: "Docker" }, { valeur: "ssh", libelle: "SSH" }] } },
+  },
+  "terminal.timeout": { libelle: "Command timeout (s)", forme: entier(1, 3600) },
+  "terminal.docker_image": { libelle: "Docker image", forme: { texte: { max: 200 } }, vide: "Default image" },
+  "terminal.ssh_host": { libelle: "SSH host", forme: { texte: { max: 255 } }, vide: "Not set" },
 };
 
 /** La clé est-elle connue de la table ? */
@@ -259,13 +275,18 @@ export function fuseauValide(valeur: string): boolean {
   return FUSEAUX.length > 0 ? FUSEAUX.includes(v) : FORME_FUSEAU.test(v);
 }
 
-/** Les clés des quatre blocs, en une liste. */
+/** Les clés de l'écran « Terminal & files » (lot 2 de l'appariement) : le bloc
+ *  `terminal` du moteur, porté par la porte générique. */
+export const CLES_TERMINAL = ["terminal.backend", "terminal.timeout", "terminal.docker_image", "terminal.ssh_host"] as const;
+
+/** Les clés des blocs, en une liste. */
 export const CLES_HERMES: string[] = [
   ...CLES_PERMISSIONS,
   ...CLES_VIE_PRIVEE,
   ...CLES_LIMITES,
   ...CLES_AUTOMATION,
   ...CLES_OUTILS,
+  ...CLES_TERMINAL,
 ];
 
 /** Les clés qu'un geste a le droit d'écrire : connues, et non en lecture seule. */

@@ -49,6 +49,9 @@ export type OutilsModele = {
   modele: EtatModele;
   changer: (maj: MajModele) => void;
   salir: (id: string) => void;
+  /** Lot 2 de l'appariement : une ligne que le réel ne dessine pas (sa porte n'existe pas
+   *  chez le service). L'aperçu ne le passe pas : chaque ligne se dessine. */
+  masquee?: (ancre: string) => boolean;
 };
 
 /** Les trois réglages experts, écrits à la main : leur origine est connue de la page. */
@@ -64,9 +67,10 @@ export const nbModifies = (l: { modifie: boolean }[]) => l.filter((m) => m.modif
 
 /** Advanced parameters : les trois réglages experts, écrits à la main (leurs ancres vivent
  *  aussi dans la page : `expertsModifiesDe`). */
-export function EcranExperts({ modele, changer, salir }: OutilsModele) {
+export function EcranExperts({ modele, changer, salir, note }: OutilsModele & { note?: string }) {
   const expertsModifies = expertsModifiesDe(modele);
   return (
+    <>
     <Liste>
       <Ligne
         ancre="h-experts-temperature"
@@ -130,11 +134,13 @@ export function EcranExperts({ modele, changer, salir }: OutilsModele) {
         }
       />
     </Liste>
+    {note && <p className="mt-4 text-[12.5px] text-muted-foreground">{note}</p>}
+    </>
   );
 }
 
 /** Auxiliary models : un modèle par tâche auxiliaire ; la liste des tâches vient de la source. */
-export function EcranAuxiliaires({ modele, changer, salir, modeles, taches }: OutilsModele & { modeles: string[]; taches: string[] }) {
+export function EcranAuxiliaires({ modele, changer, salir, modeles, taches, defaut }: OutilsModele & { modeles: string[]; taches: string[]; defaut?: string }) {
   return (
     <Liste>
       {taches.map((tache, indice) => (
@@ -143,7 +149,7 @@ export function EcranAuxiliaires({ modele, changer, salir, modeles, taches }: Ou
           nom={tache}
           commande={
             <Choix
-              valeur={modele.auxiliaires[tache] ?? modeles[1]}
+              valeur={modele.auxiliaires[tache] ?? defaut ?? modeles[1]}
               surChangement={(v) => {
                 changer((a) => ({ auxiliaires: { ...a.auxiliaires, [tache]: v } }));
                 salir("auxiliaires");
@@ -159,7 +165,7 @@ export function EcranAuxiliaires({ modele, changer, salir, modeles, taches }: Ou
 }
 
 /** Subagents : le modèle des agents, les limites et l'approbation automatique de leurs gestes. */
-export function EcranDelegues({ modele, changer, salir, modeles }: OutilsModele & { modeles: string[] }) {
+export function EcranDelegues({ modele, changer, salir, modeles, masquee, optionsDelai }: OutilsModele & { modeles: string[]; optionsDelai?: string[] }) {
   return (
     <Liste>
       <Ligne
@@ -219,11 +225,12 @@ export function EcranDelegues({ modele, changer, salir, modeles }: OutilsModele 
               changer({ delaiAgent: v });
               salir("delegues");
             }}
-            options={["No cap", "30 s", "1 min", "5 min"]}
+            options={optionsDelai ?? ["No cap", "30 s", "1 min", "5 min"]}
             libelle="Timeout per agent"
           />
         }
       />
+      {masquee?.("h-delegues-approbation-automatique") ? null : (
       <Ligne
         ancre="h-delegues-approbation-automatique"
         nom="Auto-approval"
@@ -238,6 +245,7 @@ export function EcranDelegues({ modele, changer, salir, modeles }: OutilsModele 
           />
         }
       />
+      )}
     </Liste>
   );
 }

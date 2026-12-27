@@ -10,7 +10,7 @@
 // un skill ajoute sa carte à la grille, une mise à jour faite éteint « 1 available » et le point
 // du rail, le compte des skills modifiés se lit sur les textes enregistrés — rien n'est recopié.
 import type { EcranDonnee, EntreeDonnees, EtatLecture, EtatPage, Exception } from "./donnees-types";
-import { ecrireJson, lueJson, lueListe, type EtatPartage } from "./donnees-providers";
+import { ecrireJson, lueJson, lueListe, sourceProvidersDe, type EtatPartage } from "./donnees-providers";
 import { OUTILS } from "./donnees-outils";
 
 // ── Skills ────────────────────────────────────────────────────────────────
@@ -26,8 +26,28 @@ import { OUTILS } from "./donnees-outils";
  *  sélecteur du pied de page le règle ; le vrai panneau, lui, le lira de ses appels. */
 export const cleEtatApercu = "apercu:etat";
 export type EtatEcran = "normal" | "chargement" | "vide" | "erreur" | "moteur-eteint" | "premier-demarrage";
-/** L'état d'écran en cours ; « normal » quand le sélecteur n'en a pas posé. */
+/** La propriété par laquelle un état dit quelle SOURCE de skills il porte (le panneau réel :
+ *  la sienne, alimentée par le moteur). Absente, c'est l'état de la démonstration et ses
+ *  tables. La loupe (recherche-tuiles.ts) et les liens de l'entrée lisent ainsi la vraie
+ *  liste sans connaître la source. */
+export const SOURCE_SKILLS: unique symbol = Symbol("source-skills");
+/** Ce que les liens de l'entrée et la loupe lisent d'une source de skills ; la grille et les
+ *  fiches (explorateur-skills.tsx) en demandent plus — les gestes. */
+export type SourceSkillsLecture = {
+  liste(): SkillApercu[];
+  ecran(): EtatEcran;
+  /** Combien de skills l'utilisatrice a modifiés ; null tant que la source ne le sait pas. */
+  modifies(): number | null;
+  annonceUpdates(): { valeur?: string; exception?: Exception };
+};
+type EtatPorteur = EtatLecture & { [SOURCE_SKILLS]?: SourceSkillsLecture };
+export const sourceSkillsDe = (etat: EtatLecture): SourceSkillsLecture | undefined => (etat as EtatPorteur)[SOURCE_SKILLS];
+
+/** L'état d'écran en cours ; « normal » quand le sélecteur n'en a pas posé. La source qui
+ *  porte l'état (skills, sinon providers) le dit la première : ses états sont les siens. */
 export const etatEcran = (etat: EtatLecture): EtatEcran => {
+  const source = sourceSkillsDe(etat) ?? sourceProvidersDe(etat);
+  if (source) return source.ecran();
   const valeur = etat.lire(cleEtatApercu);
   return typeof valeur === "string" ? (valeur as EtatEcran) : "normal";
 };
@@ -143,8 +163,9 @@ export const ajoutes = (etat: EtatLecture): SkillApercu[] =>
     .map((nom) => lueJson<SkillApercu>(etat, cleAjout(nom)))
     .filter((skill): skill is SkillApercu => skill !== undefined);
 
-/** L'échantillon et les ajouts : tout ce que la grille peut montrer. */
-export const skillsTous = (etat: EtatLecture): SkillApercu[] => [...SKILLS_INSTALLES, ...ajoutes(etat)];
+/** Tout ce que la grille peut montrer : ce que la source de l'état tient, sinon l'échantillon
+ *  et les ajouts de l'aperçu. */
+export const skillsTous = (etat: EtatLecture): SkillApercu[] => sourceSkillsDe(etat)?.liste() ?? [...SKILLS_INSTALLES, ...ajoutes(etat)];
 
 /** Le skill de ce nom — de l'échantillon ou ajouté depuis l'aperçu. */
 export const skillDe = (nom: string, etat: EtatLecture) => skillsTous(etat).find((s) => s.nom === nom);
@@ -228,7 +249,8 @@ export const enregistreDe = (s: SkillApercu, etat: EtatLecture): string =>
 /** Modifié par l'utilisatrice : le texte enregistré diffère de l'original — la règle qui fait
  *  paraître « Restore original » sur la fiche, et le compte d'Updates. */
 export const estModifieSkill = (s: SkillApercu, etat: EtatLecture) => enregistreDe(s, etat) !== texteSkill(s);
-export const compteModifies = (etat: EtatLecture) => skillsTous(etat).filter((s) => estModifieSkill(s, etat)).length;
+export const compteModifies = (etat: EtatLecture) =>
+  sourceSkillsDe(etat)?.modifies() ?? skillsTous(etat).filter((s) => estModifieSkill(s, etat)).length;
 
 // ── Les clés d'un formulaire et d'une mise à jour ──────────────────────────
 
@@ -308,18 +330,21 @@ function ficheCatalogue(c: SkillCatalogue): EcranDonnee {
 }
 
 // ── Create a skill : un formulaire ────────────────────────────────────────
-const CREER = "skills:creer";
-const CLE_SOURCE = cleDe(CREER, 0, 0);
-const CLE_DOSSIER = cleDe(CREER, 0, 1);
-const CLE_PAGE = cleDe(CREER, 0, 2);
-const CLE_DESCRIPTION = cleDe(CREER, 0, 3);
-const CLE_NOM = cleDe(CREER, 0, 4);
-const CLE_SUJET = cleDe(CREER, 0, 5);
+/** Les clés du formulaire se publient : l'application réelle y lit la même forme (un « Create the
+ *  skill » réel écrit son geste, puis efface les mêmes champs). */
+export const CREER = "skills:creer";
+export const CLE_SOURCE = cleDe(CREER, 0, 0);
+export const CLE_DOSSIER = cleDe(CREER, 0, 1);
+export const CLE_PAGE = cleDe(CREER, 0, 2);
+export const CLE_DESCRIPTION = cleDe(CREER, 0, 3);
+export const CLE_NOM = cleDe(CREER, 0, 4);
+export const CLE_SUJET = cleDe(CREER, 0, 5);
+export const texteDe = (etat: EtatLecture, cle: string) => texte(etat, cle);
 /** La source choisie : « A conversation » tant que le choix n'est pas fait. */
 const sourceChoisie = (etat: EtatLecture) => texte(etat, CLE_SOURCE) || "A conversation";
 
 /** Le refus d'une création : ce qui manque au formulaire, dans l'ordre de ses champs. */
-const refusCreer = (etat: EtatLecture) => {
+export const refusCreer = (etat: EtatLecture) => {
   if (!texte(etat, CLE_DESCRIPTION)) return "Describe the skill first.";
   const nom = texte(etat, CLE_NOM);
   if (!nom) return "Give the skill a name.";
@@ -340,7 +365,7 @@ const creerSkill = (etat: EtatPage) => {
   });
   for (const cle of [CLE_DESCRIPTION, CLE_NOM, CLE_DOSSIER, CLE_PAGE, CLE_SUJET]) etat.changer(cle, "");
 };
-const nomCree = (etat: EtatLecture) => texte(etat, CLE_NOM);
+export const nomCree = (etat: EtatLecture) => texte(etat, CLE_NOM);
 
 // ── Updates : ce que la mise à jour change ailleurs ────────────────────────
 /** La mise à jour a été faite (« Update », « Update all ») ; « Roll back » l'efface. */
@@ -349,6 +374,8 @@ export const cleMajFaite = "skills:maj:faite";
 /** L'annonce du lien « Updates » : rien sans skill installé ; « Up to date » après la mise à
  *  jour ; « 1 available » en orange sinon. Le point du rail suit la même lecture. */
 export function annonceUpdates(etat: EtatLecture): { valeur?: string; exception?: Exception } {
+  const source = sourceSkillsDe(etat);
+  if (source) return source.annonceUpdates();
   if (etatEcran(etat) === "vide") return {};
   return etat.lire(cleMajFaite) === true ? { valeur: "Up to date" } : { valeur: "1 available", exception: "action" };
 }

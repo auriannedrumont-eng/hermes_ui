@@ -14,8 +14,20 @@ import type { MajMoteur } from "./etat-hermes";
 
 export type OperationMoteur = Exclude<MajMoteur, "repos">;
 
-type Phrase = { t: number; jalon: number; heure: string; texte: string; note?: string; technique?: boolean; verdict?: boolean };
+export type PhraseFilMoteur = {
+  t: number;
+  jalon: number;
+  heure: string;
+  texte: string;
+  note?: string;
+  technique?: boolean;
+  verdict?: boolean;
+};
+type Phrase = PhraseFilMoteur;
 type Recit = { etapes: string[]; phrases: Phrase[]; fin: number; pied: string };
+/** Ce qu'un fil réel apporte : ses phrases (celles du journal du moteur, déjà traduites), ses
+ *  étapes et son pied. Sans minuteur ni fin : l'opération se termine dans l'état du moteur. */
+export type FilMoteurReel = { phrases: Phrase[]; etapes: string[]; pied?: string };
 
 /** Les phrases de la vraie carte, mot pour mot (traduireLigneMotor), sur une horloge compressée. */
 const RECITS: Record<OperationMoteur, Recit> = {
@@ -52,7 +64,16 @@ const RECITS: Record<OperationMoteur, Recit> = {
 };
 
 /** Le récit joue une fois ; sa fin rend la main à l'écran (`onFin`), lu au moment du verdict. */
-export function FilMoteur({ operation, onFin }: { operation: OperationMoteur; onFin: () => void }) {
+export function FilMoteur({
+  operation,
+  onFin,
+  reel,
+}: {
+  operation: OperationMoteur;
+  onFin: () => void;
+  /** Le fil réel : sans lui, le récit de la démonstration rejoué en 9 secondes. */
+  reel?: FilMoteurReel;
+}) {
   const recit = RECITS[operation];
   const [visibles, setVisibles] = useState(0);
   const finRef = useRef(onFin);
@@ -60,18 +81,21 @@ export function FilMoteur({ operation, onFin }: { operation: OperationMoteur; on
     finRef.current = onFin;
   }, [onFin]);
 
+  const rejouer = reel === undefined;
   useEffect(() => {
+    if (!rejouer) return;
     const minuteurs = recit.phrases.map((p, i) => setTimeout(() => setVisibles(i + 1), p.t * 1000));
     minuteurs.push(setTimeout(() => finRef.current(), recit.fin * 1000));
     return () => minuteurs.forEach(clearTimeout);
-  }, [recit]);
+  }, [recit, rejouer]);
 
-  const atteint = visibles === 0 ? -1 : Math.max(...recit.phrases.slice(0, visibles).map((p) => p.jalon));
+  const phrases = reel ? reel.phrases : recit.phrases.slice(0, visibles);
+  const atteint = phrases.length === 0 ? -1 : Math.max(...phrases.map((p) => p.jalon));
   return (
     <div className="flex flex-col gap-2 py-2" data-slot="fil-moteur">
-      <Jalons etapes={recit.etapes} atteint={atteint} />
+      <Jalons etapes={reel ? reel.etapes : recit.etapes} atteint={atteint} />
       <ol className="flex flex-col gap-1.5">
-        {recit.phrases.slice(0, visibles).map((p) => (
+        {phrases.map((p) => (
           <li key={p.texte} className="grid grid-cols-[3.25rem_1fr] gap-x-2 text-sm">
             <span className="tabular-nums text-muted-foreground">{p.heure}</span>
             <span className={p.technique ? "font-mono text-xs text-muted-foreground" : p.verdict ? "font-medium" : undefined}>
@@ -81,7 +105,7 @@ export function FilMoteur({ operation, onFin }: { operation: OperationMoteur; on
           </li>
         ))}
       </ol>
-      <p className="text-xs text-muted-foreground">{recit.pied}</p>
+      <p className="text-xs text-muted-foreground">{reel?.pied ?? recit.pied}</p>
     </div>
   );
 }

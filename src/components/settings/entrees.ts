@@ -1,8 +1,8 @@
-// Les entrées des Paramètres — UNE liste pour deux contenances (DESIGN-EPURE §31) :
-// le volet de 860 px, et la page entière de Skills et Providers (§30). Chaque
-// entrée dit où elle vit et dans quelle famille elle se range (§78 — report de
-// la maquette) ; le rail est le même des deux côtés, et le choisir d'un côté
-// comme de l'autre mène à la bonne contenance.
+// Les entrées des Paramètres — UNE liste (DESIGN-EPURE §31) : le menu de la coquille de l'aperçu
+// (reel/menu-reel.ts : Hermes en tête, puis les ajouts, puis l'application) et le nom des grilles
+// Skills et Providers. Chaque entrée dit dans quelle famille elle se range (§78 — report de la
+// maquette) ; Skills et Providers prennent la page entière (§30) : la source réelle les dit à la
+// bibliothèque par `grilles` (reel/ajouts), et la loupe les trouve par leur id.
 import {
   Archive,
   Clock,
@@ -13,14 +13,8 @@ import {
   Server,
   Settings2,
   Sparkle,
-  UserRound,
   Wrench,
 } from "lucide-react";
-
-/** Les trois familles du rail, dans l'ordre de la maquette : ce qui règle
- *  l'agent, ce qu'on lui ajoute, l'application elle-même. */
-export const FAMILLES = ["hermes", "addons", "application"] as const;
-export type Famille = (typeof FAMILLES)[number];
 
 export const SECTIONS = [
   // Hermes. « Models » est parti au lot 1 : son contenu vit dans le bloc
@@ -36,38 +30,33 @@ export const SECTIONS = [
   // font qu'une entrée, « Providers », comme dans l'aperçu. Les chats du web
   // y vivent depuis le lot 2 (§32) : l'entrée « Chats web » du volet part —
   // une action, un seul endroit.
-  { id: "skills", icon: FileText, label: "Skills", page: true, famille: "addons" },
-  { id: "providers", icon: Server, label: "Providers", page: true, famille: "addons" },
+  { id: "skills", icon: FileText, label: "Skills", famille: "addons" },
+  { id: "providers", icon: Server, label: "Providers", famille: "addons" },
   { id: "outils", icon: Wrench, label: "Tools & extensions", famille: "addons" },
   // Application. « Storage » précède « System » : il devient Data & Privacy au
   // report (chantier 5), juste avant System, comme sur la maquette.
   // Lot 5 (audit) : deux entrées ne portent jamais la même icône.
   // Report de la maquette (§78, chantier 1 lot 2 ; §86, chantier 5) : la famille
-  // Application suit l'ordre et les noms de l'aperçu — Conversations (puis
-  // Presets, ses favoris et ses prompts), Modes, Appearance, General, Data &
-  // Privacy (l'ancienne « Storage »), System.
+  // Application suit l'ordre et les noms de l'aperçu — Conversations, Modes,
+  // Appearance, General, Data & Privacy, System. Les identifiants de General et
+  // de Data & Privacy sont ceux de l'aperçu (« general », « donnees »), comme
+  // ceux que la bibliothèque range dans `source.entrees`. Presets n'est plus
+  // une entrée depuis le chantier 7 : c'est l'écran « Presets » de
+  // Conversations › Models & prompts.
   { id: "conversations", icon: Clock, label: "Conversations", famille: "application" },
-  { id: "profils", icon: UserRound, label: "Presets", famille: "application" },
   { id: "modes", icon: MessagesSquare, label: "Modes", famille: "application" },
   { id: "appearance", icon: Palette, label: "Appearance", famille: "application" },
-  { id: "interface", icon: Monitor, label: "General", famille: "application" },
+  { id: "general", icon: Monitor, label: "General", famille: "application" },
   // v0.3.0 : la gestion de l'espace disque vit dans les Paramètres ; depuis le
   // chantier 5, l'entrée dit ce qu'elle porte : les données et leur sort.
-  { id: "stockage", icon: Archive, label: "Data & Privacy", famille: "application" },
+  { id: "donnees", icon: Archive, label: "Data & Privacy", famille: "application" },
   { id: "systeme", icon: Settings2, label: "System", famille: "application" },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];
-export type SectionIdPage = Extract<(typeof SECTIONS)[number], { page: true }>["id"];
-/** Les entrées du VOLET : toutes, moins les pages entières. */
-export type SectionIdVolet = Exclude<SectionId, SectionIdPage>;
 export type Entree = (typeof SECTIONS)[number];
-
-const PAGES: readonly string[] = SECTIONS.filter((s) => "page" in s).map((s) => s.id);
+/** Les trois familles du rail, dans l'ordre de la maquette : ce qui règle l'agent, ce qu'on lui
+ *  ajoute, l'application elle-même. */
+export type Famille = Entree["famille"];
 
 export const entreeDe = (id: string): Entree | undefined => SECTIONS.find((s) => s.id === id);
-
-export const estSection = (id: string): id is SectionId => entreeDe(id) !== undefined;
-
-/** L'entrée vit en page entière (Skills, Providers) ; les autres, dans le volet. */
-export const enPageEntiere = (id: string): id is SectionIdPage => PAGES.includes(id);

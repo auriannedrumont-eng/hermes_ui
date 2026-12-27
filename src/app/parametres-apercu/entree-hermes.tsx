@@ -8,12 +8,44 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Liste, Ligne, Pli, Choix, ZoneTexte } from "./primitives";
+import type { ReactNode } from "react";
 import type { OutilsEntree } from "./source";
 import { expertsModifiesDe, nbModifies, type EtatModele, type MajModele, type ListesHermes } from "./ecrans-hermes-modele";
-import { CommandesRapides, type OutilsEcran } from "./ecrans-hermes";
+import { CommandesRapides, type EffetEcran, type OutilsEcran } from "./ecrans-hermes";
 import { ANCRE_TITRE_ENTREE } from "./recherche-reglages";
 import { annonceTaches, annonceCommandes, annoncePointsDeRetour, annonceObjectifs, annonceAutomation, annonceCapacites, annonceWeb, annonceAccesOutils, annonceOutil, annonceTerminal, annonceLimitesAgent, annonceGardeFous, annonceSortie, annonceContexte, annonceWorktrees, annonceLimites, annonceDonneesPerso, annonceMetriques, annonceSupervision, annonceReseauLocal, annonceViePrivee, annonceRegles, annoncePersonnalite, annonceInstructions, annonceMemoire, annonceProfilActif, annonceImport, annonceMoteur, annonceExperts, annonceSubagents } from "./etat-hermes";
 import { FUSEAUX_HORAIRES } from "./fuseaux-horaires";
+
+/** Ce que l'adaptateur réel (lot 2 de l'appariement) ajoute à l'entrée d'aperçu : une ligne
+ *  que le moteur n'alimente pas ne se dessine pas (`masquee`), une valeur que seuls les hooks
+ *  réels connaît se dit par `valeurs` (par ancre — un pli par son id), une ligne lue chez le
+ *  moteur se montre sans commande (`lectureSeule`, sa phrase sous le nom par `sous`), des
+ *  lignes de l'application que l'aperçu n'a pas entrent par `supplement*`. L'aperçu ne le
+ *  passe pas : son rendu reste identique. */
+export type EntreeHermesReel = {
+  /** Une ligne (par son ancre) ou un pli (par son id) que le réel ne dessine pas. */
+  masquee: (cible: string) => boolean;
+  /** Les valeurs réelles, par ancre de ligne ou id de pli (« pli-hermes:… »). */
+  valeurs?: Readonly<Record<string, string>>;
+  /** Une phrase sous le nom, par ancre (la vérité d'une ligne lue seule). */
+  sous?: Readonly<Record<string, string>>;
+  /** Des lignes sans commande : le moteur les lit, le service ne les écrit pas. */
+  lectureSeule?: readonly string[];
+  /** Des lignes sans lien de renvoi (la clé manquante ne se lit pas). */
+  sansRenvoi?: readonly string[];
+  /** L'effet d'un « Save » de zone de texte, par écran (la vérité du moteur). */
+  effetDe?: (id: string) => EffetEcran | undefined;
+  /** Ce que le menu « Main model » montre quand aucun modèle du catalogue n'est en service. */
+  placementModele?: string;
+  /** Une note sous une zone de texte (la vérité du mode gateway). */
+  noteInstructions?: string;
+  noteMemoire?: string;
+  /** Des lignes de l'application absentes de l'aperçu, dessinées par l'adaptateur. */
+  supplementModel?: ReactNode;
+  supplementAutomation?: ReactNode;
+  /** Les bornes du seuil de compression que le réel accepte (50 à 95 % ; l'aperçu : 0 à 100). */
+  seuilBornes?: [number, number];
+};
 
 /** Un réglage inerte garde sa place : gris, sourd au geste. */
 export const classesDuSeuil = (actif: boolean) =>
@@ -30,6 +62,7 @@ export function EntreeHermes({
   confirmation,
   pli,
   surPli,
+  reel,
 }: {
   titre: string;
   outils: OutilsEntree;
@@ -40,8 +73,13 @@ export function EntreeHermes({
   confirmation: string | null;
   pli: string;
   surPli: (valeur: string) => void;
+  reel?: EntreeHermesReel;
 }) {
   const expertsModifies = expertsModifiesDe(etatModele);
+  const masquee = (cible: string) => reel?.masquee(cible) ?? false;
+  const valeurDe = (ancre: string, apercu: string) => reel?.valeurs?.[ancre] ?? apercu;
+  const sousDe = (ancre: string) => reel?.sous?.[ancre];
+  const lectureSeule = (ancre: string) => reel?.lectureSeule?.includes(ancre) ?? false;
   return (
     <>
               <h1 id={ANCRE_TITRE_ENTREE} className="text-[19px] font-bold tracking-tight">
@@ -55,7 +93,7 @@ export function EntreeHermes({
                 className="mt-2 w-full"
               >
                 {/* ── Model ──────────────────────────────────────────── */}
-                <Pli id="model" ancre="pli-hermes:model" titre="Model" valeur={etatModele.modele}>
+                <Pli id="model" ancre="pli-hermes:model" titre="Model" valeur={valeurDe("pli-hermes:model", etatModele.modele)}>
                   <Liste>
                     <Ligne
                       ancre="h-model-modele-de-conversation"
@@ -66,6 +104,7 @@ export function EntreeHermes({
                           surChangement={(v) => changerModele({ modele: v })}
                           options={listes.modeles}
                           libelle="Main model"
+                          placement={reel?.placementModele}
                         />
                       }
                     />
@@ -83,39 +122,45 @@ export function EntreeHermes({
                     />
                   </Liste>
                   <Liste>
-                    <Ligne
-                      ancre="h-model-parametres-experts"
-                      {...outils.porteVers("experts")}
-                      nom="Advanced parameters"
-                      valeur={annonceExperts(nbModifies(expertsModifies))}
-                    />
+                    {masquee("h-model-parametres-experts") ? null : (
+                      <Ligne
+                        ancre="h-model-parametres-experts"
+                        {...outils.porteVers("experts")}
+                        nom="Advanced parameters"
+                        valeur={annonceExperts(nbModifies(expertsModifies))}
+                      />
+                    )}
                     <Ligne
                       ancre="h-model-modeles-auxiliaires"
                       {...outils.porteVers("auxiliaires")}
                       nom="Auxiliary models"
-                      valeur="5 tasks"
+                      valeur={valeurDe("h-model-modeles-auxiliaires", "5 tasks")}
                     />
                     <Ligne
                       ancre="h-model-agents-delegues"
                       {...outils.porteVers("delegues")}
                       nom="Subagents"
-                      valeur={annonceSubagents(etatModele.parallele)}
+                      valeur={valeurDe("h-model-agents-delegues", annonceSubagents(etatModele.parallele))}
                     />
                     <Ligne
                       ancre="h-model-modeles-de-repli"
                       {...outils.porteVers("repli")}
                       nom="Fallback models"
                       valeur={
-                        etatModele.repli.length === 0
-                          ? "None"
-                          : `${etatModele.repli.length} model${etatModele.repli.length > 1 ? "s" : ""}`
+                        valeurDe(
+                          "h-model-modeles-de-repli",
+                          etatModele.repli.length === 0
+                            ? "None"
+                            : `${etatModele.repli.length} model${etatModele.repli.length > 1 ? "s" : ""}`
+                        )
                       }
                     />
                   </Liste>
+                  {reel?.supplementModel}
                   </Pli>
 
                 {/* ── Instructions ───────────────────────────────────── */}
-                <Pli id="instructions" ancre="pli-hermes:instructions" titre="Instructions" valeur={annonceInstructions(hermes.etat.instructions)}>
+                <Pli id="instructions" ancre="pli-hermes:instructions" titre="Instructions" valeur={valeurDe("pli-hermes:instructions", annonceInstructions(hermes.etat.instructions))}>
                   <ZoneTexte ancre="h-instructions-texte"
                     id="instructions-personnalisees"
                     libelle="Custom instructions"
@@ -129,26 +174,31 @@ export function EntreeHermes({
                     }}
                     enAttente={outils.enAttente("instructions")}
                     message={confirmation}
-                    surEnregistrer={() => outils.enregistrer("session", "instructions")}
+                    surEnregistrer={() => outils.enregistrer(reel?.effetDe?.("instructions") ?? "session", "instructions")}
                   />
+                  {reel?.noteInstructions && <p className="mt-2 text-[12.5px] text-muted-foreground">{reel.noteInstructions}</p>}
                   <Liste>
+                    {masquee("h-instructions-personnalite-et-ton") ? null : (
                     <Ligne
                       ancre="h-instructions-personnalite-et-ton"
                       {...outils.porteVers("personnalite")}
                       nom="Personality & style"
                       valeur={annoncePersonnalite(hermes.etat.personnalite)}
                     />
+                    )}
+                    {masquee("h-instructions-regles-du-dossier") ? null : (
                     <Ligne
                       ancre="h-instructions-regles-du-dossier"
                       {...outils.porteVers("regles-dossier")}
                       nom="Project instructions"
                       valeur="2 rules files"
                     />
+                    )}
                   </Liste>
                 </Pli>
 
                 {/* ── Memory & context ───────────────────────────────── */}
-                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur={annonceMemoire(hermes.etat.memoire, etatModele.apprentissage, hermes.etat.compression, etatModele.seuil[0])}>
+                <Pli id="memoire" ancre="pli-hermes:memoire" titre="Memory & context" valeur={valeurDe("pli-hermes:memoire", annonceMemoire(hermes.etat.memoire, etatModele.apprentissage, hermes.etat.compression, etatModele.seuil[0]))}>
                   <ZoneTexte ancre="h-memoire-texte"
                     id="memoire"
                     libelle="Memory"
@@ -162,8 +212,9 @@ export function EntreeHermes({
                     }}
                     enAttente={outils.enAttente("memoire")}
                     message={confirmation}
-                    surEnregistrer={() => outils.enregistrer("session", "memoire")}
+                    surEnregistrer={() => outils.enregistrer(reel?.effetDe?.("memoire") ?? "session", "memoire")}
                   />
+                  {reel?.noteMemoire && <p className="mt-2 text-[12.5px] text-muted-foreground">{reel.noteMemoire}</p>}
                   <Liste>
                     <Ligne
                       ancre="h-memoire-apprentissage-automatique"
@@ -194,6 +245,8 @@ export function EntreeHermes({
                         <div className={classesDuSeuil(hermes.etat.compression)}>
                           <Slider
                             disabled={!hermes.etat.compression}
+                            min={reel?.seuilBornes?.[0] ?? 0}
+                            max={reel?.seuilBornes?.[1] ?? 100}
                             value={etatModele.seuil}
                             onValueChange={(v) => {
                               changerModele({ seuil: v });
@@ -213,45 +266,45 @@ export function EntreeHermes({
                   id="capabilities"
                   ancre="pli-hermes:capabilities"
                   titre="Capabilities"
-                  valeur={annonceCapacites(hermes.etat)}
+                  valeur={valeurDe("pli-hermes:capabilities", annonceCapacites(hermes.etat))}
                 >
 <Liste>
   <Ligne
     ancre="h-capabilities-recherche-web"
     {...outils.porteVers("recherche-web")}
     nom="Web search"
-    valeur={annonceWeb(hermes.etat.web)}
+    valeur={valeurDe("h-capabilities-recherche-web", annonceWeb(hermes.etat.web))}
   />
   <Ligne
     ancre="h-capabilities-analyse-d-images"
     {...outils.porteVers("acces-outils")}
     nom="Image analysis"
-    valeur={annonceOutil(hermes.etat.outils, "vision")}
+    valeur={valeurDe("h-capabilities-analyse-d-images", annonceOutil(hermes.etat.outils, "vision"))}
   />
   {/* Lien de secours : il ne paraît que quand l'ajout manque (DESIGN-EPURE §14). */}
   <Ligne
     ancre="h-capabilities-generation-d-images"
     nom="Image generation"
-    valeur="Missing key"
-    renvoi={outils.vers("Image generation", { entree: "providers" })}
+    valeur={valeurDe("h-capabilities-generation-d-images", "Missing key")}
+    renvoi={reel?.sansRenvoi?.includes("h-capabilities-generation-d-images") ? undefined : outils.vers("Image generation", { entree: "providers" })}
   />
   <Ligne
     ancre="h-capabilities-navigateur"
     {...outils.porteVers("acces-outils")}
     nom="Browser"
-    valeur={annonceOutil(hermes.etat.outils, "browser")}
+    valeur={valeurDe("h-capabilities-navigateur", annonceOutil(hermes.etat.outils, "browser"))}
   />
   <Ligne
     ancre="h-capabilities-terminal-et-fichiers"
     {...outils.porteVers("terminal-fichiers")}
     nom="Terminal & files"
-    valeur={annonceTerminal(hermes.etat.terminal)}
+    valeur={valeurDe("h-capabilities-terminal-et-fichiers", annonceTerminal(hermes.etat.terminal))}
   />
   <Ligne
     ancre="h-capabilities-tool-access"
     {...outils.porteVers("acces-outils")}
     nom="Tool access"
-    valeur={annonceAccesOutils(hermes.etat.outils)}
+    valeur={valeurDe("h-capabilities-tool-access", annonceAccesOutils(hermes.etat.outils))}
   />
 </Liste>
                 </Pli>
@@ -261,9 +314,17 @@ export function EntreeHermes({
                   id="permissions"
                   ancre="pli-hermes:permissions"
                   titre="Permissions"
-                  valeur={etatModele.approbation === "demander" ? "Ask" : "Auto"}
+                  valeur={valeurDe("pli-hermes:permissions", etatModele.approbation === "demander" ? "Ask" : "Auto")}
                 >
                   <Liste>
+                    {lectureSeule("h-permissions-approbation-des-commandes") ? (
+                    <Ligne
+                      ancre="h-permissions-approbation-des-commandes"
+                      nom="Command approval"
+                      valeur={valeurDe("h-permissions-approbation-des-commandes", "…")}
+                      sous={sousDe("h-permissions-approbation-des-commandes")}
+                    />
+                    ) : (
                     <Ligne
                       ancre="h-permissions-approbation-des-commandes"
                       nom="Command approval"
@@ -280,11 +341,14 @@ export function EntreeHermes({
                         </ToggleGroup>
                       }
                     />
+                    )}
+                    {masquee("h-permissions-demandes-d-approbation-dans-le-fil") ? null : (
                     <Ligne
                       ancre="h-permissions-demandes-d-approbation-dans-le-fil"
                       nom="Approval requests in the conversation"
                       commande={<Switch defaultChecked aria-label="Approval requests in the conversation" />}
                     />
+                    )}
                     <Ligne
                       ancre="h-permissions-regles-et-blocs"
                       {...outils.porteVers("regles")}
@@ -297,17 +361,19 @@ export function EntreeHermes({
                       nom="Checkpoints"
                       valeur={annoncePointsDeRetour(hermes.etat.pointsDeRetour)}
                     />
+                    {masquee("h-permissions-connexions-enregistrees") ? null : (
                     <Ligne
                       ancre="h-permissions-connexions-enregistrees"
                       {...outils.porteVers("coffre")}
                       nom="Saved logins"
                       valeur="No credentials"
                     />
+                    )}
                   </Liste>
                 </Pli>
 
                 {/* ── Privacy ───────────────────────────────────────── */}
-                <Pli id="privacy" ancre="pli-hermes:privacy" titre="Privacy" valeur={annonceViePrivee(hermes.etat.viePrivee)}>
+                <Pli id="privacy" ancre="pli-hermes:privacy" titre="Privacy" valeur={valeurDe("pli-hermes:privacy", annonceViePrivee(hermes.etat.viePrivee))}>
                   <Liste>
                     <Ligne
                       ancre="h-vie-privee-donnees"
@@ -337,7 +403,7 @@ export function EntreeHermes({
                 </Pli>
 
                 {/* ── Limits ────────────────────────────────────────── */}
-                <Pli id="limites" ancre="pli-hermes:limites" titre="Limits" valeur={annonceLimites(hermes.etat.limites)}>
+                <Pli id="limites" ancre="pli-hermes:limites" titre="Limits" valeur={valeurDe("pli-hermes:limites", annonceLimites(hermes.etat.limites))}>
                   <Liste>
                     <Ligne
                       ancre="h-limites-agent-runs"
@@ -373,7 +439,7 @@ export function EntreeHermes({
                 </Pli>
 
                 {/* ── Automation ─────────────────────────────────────── */}
-                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur={annonceAutomation(hermes.etat.taches, hermes.etat.rappels)}>
+                <Pli id="automation" ancre="pli-hermes:automation" titre="Automation" valeur={valeurDe("pli-hermes:automation", annonceAutomation(hermes.etat.taches, hermes.etat.rappels))}>
                   <Liste>
                     <Ligne
                       ancre="h-automation-taches-planifiees"
@@ -381,12 +447,14 @@ export function EntreeHermes({
                       nom="Scheduled jobs"
                       valeur={annonceTaches(hermes.etat.taches)}
                     />
+                    {masquee("h-automation-objectifs-et-rappels") ? null : (
                     <Ligne
                       ancre="h-automation-objectifs-et-rappels"
                       {...outils.porteVers("objectifs")}
                       nom="Goals & reminders"
                       valeur={annonceObjectifs(hermes.etat.objectif, hermes.etat.rappels)}
                     />
+                    )}
                     <Ligne
                       ancre="h-automation-fuseau-horaire"
                       nom="Time zone"
@@ -403,15 +471,18 @@ export function EntreeHermes({
                       }
                     />
                   </Liste>
+                  {reel?.supplementAutomation}
                 </Pli>
 
                 {/* ── Quick commands ────────────────────────────────── */}
+                {masquee("commandes") ? null : (
                 <Pli id="commandes" ancre="pli-hermes:commandes" titre="Quick commands" valeur={annonceCommandes(hermes.etat.commandes)}>
                   <CommandesRapides outils={hermes} />
                 </Pli>
+                )}
 
                 {/* ── Profiles ───────────────────────────────────────── */}
-                <Pli id="profiles" ancre="pli-hermes:profiles" titre="Profiles" valeur={annonceProfilActif(hermes.etat.profils)}>
+                <Pli id="profiles" ancre="pli-hermes:profiles" titre="Profiles" valeur={valeurDe("pli-hermes:profiles", annonceProfilActif(hermes.etat.profils))}>
                   <Liste>
                     <Ligne
                       ancre="h-profiles-autres-hermes"
@@ -419,32 +490,38 @@ export function EntreeHermes({
                       nom="Agent profiles"
                       valeur={annonceProfilActif(hermes.etat.profils)}
                     />
-                    <Ligne
-                      ancre="h-profiles-emporter-ou-restaurer"
-                      {...outils.porteVers("emporter")}
-                      nom="Import & export"
-                      valeur={annonceImport(hermes.etat.sessionsImportees)}
-                    />
+                    {masquee("h-profiles-emporter-ou-restaurer") ? null : (
+                      <Ligne
+                        ancre="h-profiles-emporter-ou-restaurer"
+                        {...outils.porteVers("emporter")}
+                        nom="Import & export"
+                        valeur={valeurDe("h-profiles-emporter-ou-restaurer", annonceImport(hermes.etat.sessionsImportees))}
+                      />
+                    )}
                   </Liste>
                 </Pli>
 
                 {/* ── Engine ─────────────────────────────────────────── */}
-                <Pli id="engine" ancre="pli-hermes:engine" titre="Engine" valeur="Connected">
+                <Pli id="engine" ancre="pli-hermes:engine" titre="Engine" valeur={valeurDe("pli-hermes:engine", "Connected")}>
                   <Liste>
-                    <Ligne ancre="h-engine-version-du-moteur" nom="Engine version" valeur={hermes.etat.versions.installee} />
-                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...outils.porteVers("maj-moteur")} nom="Engine update" valeur={annonceMoteur(hermes.etat)} />
+                    <Ligne ancre="h-engine-version-du-moteur" nom="Engine version" valeur={valeurDe("h-engine-version-du-moteur", hermes.etat.versions.installee)} />
+                    <Ligne ancre="h-engine-mise-a-jour-du-moteur" {...outils.porteVers("maj-moteur")} nom="Engine update" valeur={valeurDe("h-engine-mise-a-jour-du-moteur", annonceMoteur(hermes.etat))} />
+                    {masquee("h-engine-connexion-au-moteur") ? null : (
                     <Ligne
                       ancre="h-engine-connexion-au-moteur"
                       {...outils.porteVers("connexion")}
                       nom="Engine connection"
-                      valeur={hermes.etat.adresse}
+                      valeur={valeurDe("h-engine-connexion-au-moteur", hermes.etat.adresse)}
                     />
+                    )}
+                    {masquee("h-engine-etapes-du-moteur") ? null : (
                     <Ligne
                       ancre="h-engine-etapes-du-moteur"
                       {...outils.porteVers("etapes")}
                       nom="Engine steps"
-                      valeur="3 steps"
+                      valeur={valeurDe("h-engine-etapes-du-moteur", "3 steps")}
                     />
+                    )}
                   </Liste>
                   </Pli>
               </Accordion>

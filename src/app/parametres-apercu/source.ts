@@ -38,6 +38,19 @@ export type OutilsEntree = {
 
 export type OutilsLigne = OutilsEntree & { cle: string; ecran?: string };
 
+/** Ce qu'une entrée dessinée par un composant reçoit de la bibliothèque (`SourceParametres.composants`) :
+ *  les mêmes outils qu'une entrée de données, le pli demandé, et l'ancre que la loupe vient de
+ *  demander — pour ouvrir le pli, ou poser l'élément qui portera l'ancre. */
+export type PropsComposantEntree = {
+  outils: OutilsEntree;
+  /** Le pli demandé (loupe, renvoi) ; vide à l'ouverture de l'entrée. Le composant l'ouvre comme il le peut. */
+  pli: string;
+  surPli: (valeur: string) => void;
+  /** L'ancre demandée par le voyage de la loupe dans cette entrée ; absente : aucune. 350 ms plus
+   *  tard la bibliothèque met en vue et éclaire l'élément qui la porte (`mettreEnVue`). */
+  ancre?: string;
+};
+
 /** Le rendu d'un écran : son titre, son corps, ses commandes du bas. */
 export type EcranRendu = { titre: string; corps: ReactNode; pied?: ReactNode };
 
@@ -61,6 +74,10 @@ export type SourceParametres = {
   entrees: EntreeDonnees[];
   /** Les entrées dont la grille est l'entrée, en pleine largeur — Skills, Providers — par id. */
   grilles: Record<string, ComponentType<OutilsGrille>>;
+  /** Une entrée dessinée par un composant, par id : Presets, et pendant la transition les anciennes
+   *  entrées. La bibliothèque rend son titre (`EntreeTitre`), puis le composant à la place des plis ;
+   *  le cadre, le menu, la loupe et les notes restent ceux de la source. */
+  composants?: Record<string, ComponentType<PropsComposantEntree>>;
   /** L'état des réglages des entrées dessinées depuis leurs données : une valeur par clé. */
   etat: EtatReglages;
   /** Tout ce que la loupe cherche, rangé par entrée du rail — les tuiles des grilles comprises. */

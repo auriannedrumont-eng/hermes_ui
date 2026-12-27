@@ -22,6 +22,8 @@ type EtatFil = { lire(cle: string): unknown; changer(cle: string, valeur: boolea
 const ETAPES = ["Request sent", "Download", "Install", "Check"];
 
 type Phrase = { t: number; jalon: number; heure: string; texte: string; note?: string; verdict?: boolean };
+/** Une phrase du fil réel : la même forme, sans horloge — l'ordre et le jalon suffisent. */
+export type PhraseFil = Phrase;
 
 /** Les phrases de la vraie carte, mot pour mot (traduireLigneApp), sur une horloge compressée. */
 const PHRASES: Phrase[] = [
@@ -58,8 +60,12 @@ export function Jalons({ etapes, atteint }: { etapes: string[]; atteint: number 
   );
 }
 
-export function FilUpdate({ etat }: { etat: EtatFil }) {
-  const demandee = etat.lire(DEMANDEE) === true && etat.lire(RECHARGEE) !== true;
+/** Le fil : celui de la démonstration (rejeu de 9 s) sans `phrases` ; avec `phrases`, celles-ci
+ *  telles que le lanceur les a écrites — pas de minuteur, pas de verdict posé : l'appelant
+ *  décide quand l'écran se range. */
+export function FilUpdate({ etat, phrases, etapes = ETAPES }: { etat: EtatFil; phrases?: PhraseFil[]; etapes?: string[] }) {
+  const reelles = phrases !== undefined;
+  const demandee = reelles || (etat.lire(DEMANDEE) === true && etat.lire(RECHARGEE) !== true);
   const terminee = etat.lire(TERMINEE) === true;
   // Le fil déjà fini (on revient sur l'entrée) se montre entier, sans rejouer.
   const [visibles, setVisibles] = useState(terminee ? PHRASES.length : 0);
@@ -70,19 +76,20 @@ export function FilUpdate({ etat }: { etat: EtatFil }) {
   }, [etat]);
 
   useEffect(() => {
-    if (!demandee || terminee) return;
+    if (reelles || !demandee || terminee) return;
     const minuteurs = PHRASES.map((p, i) => setTimeout(() => setVisibles(i + 1), p.t * 1000));
     minuteurs.push(setTimeout(() => etatRef.current.changer(TERMINEE, true), FIN * 1000));
     return () => minuteurs.forEach(clearTimeout);
-  }, [demandee, terminee]);
+  }, [reelles, demandee, terminee]);
 
   if (!demandee) return null;
-  const atteint = visibles === 0 ? -1 : PHRASES[visibles - 1].jalon;
+  const montrees = phrases ?? PHRASES.slice(0, visibles);
+  const atteint = montrees.length === 0 ? -1 : montrees[montrees.length - 1].jalon;
   return (
     <div className="flex flex-col gap-2 py-2" data-slot="fil-update">
-      <Jalons etapes={ETAPES} atteint={atteint} />
+      <Jalons etapes={etapes} atteint={atteint} />
       <ol className="flex flex-col gap-1.5">
-        {PHRASES.slice(0, visibles).map((p) => (
+        {montrees.map((p) => (
           <li key={p.texte} className="grid grid-cols-[3.25rem_1fr] gap-x-2 text-sm">
             <span className="tabular-nums text-muted-foreground">{p.heure}</span>
             <span className={p.verdict ? "font-medium" : undefined}>

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import type { Exception, ExceptionDerivee, EtatLecture, ValeurDerivee } from "./donnees-types";
+import { libelleDOption, valeurDOption, type Exception, type ExceptionDerivee, type EtatLecture, type OptionChoix, type ValeurDerivee } from "./donnees-types";
 
 export const nombre = (n: number) => n.toLocaleString("en-US");
 
@@ -326,7 +326,7 @@ export function Choix({
 }: {
   valeur?: string;
   surChangement: (v: string) => void;
-  options: string[];
+  options: OptionChoix[];
   libelle: string;
   placement?: string;
   desactive?: boolean;
@@ -338,8 +338,8 @@ export function Choix({
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (
-          <SelectItem key={option} value={option}>
-            {option}
+          <SelectItem key={valeurDOption(option)} value={valeurDOption(option)}>
+            {libelleDOption(option)}
           </SelectItem>
         ))}
       </SelectContent>

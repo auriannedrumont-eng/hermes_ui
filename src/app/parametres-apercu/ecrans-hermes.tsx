@@ -7,7 +7,7 @@
 // sources réelles (SOUL.md lu par le moteur, cron.manage…) décident de ce que l'écran
 // promet ; les exemples sont des données d'aperçu. Effet et confirmation passent par
 // les outils de la page.
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -69,6 +69,35 @@ export type OutilsEcran = {
   renvoi: (ligne: string, cible: CibleRenvoi) => void;
   /** Ouvre un autre écran d'Hermes depuis celui-ci : « ‹ Retour » ramène à l'écran d'où l'on vient. */
   ouvrir: (id: string) => void;
+  // ── Lot 2 de l'appariement : ce que l'adaptateur réel ajoute. L'aperçu ne passe
+  //    aucun de ces membres : ses écrans restent identiques. ─────────────────
+  /** Un texte réel pour une ligne dont l'aperçu écrit la valeur (par son ancre). */
+  valeurDe?: (ancre: string) => string | undefined;
+  /** Où mène la ligne « Service key » : l'entrée Providers du réel, sans ancre garantie. */
+  cibleCleWeb?: CibleRenvoi;
+  /** Une ligne (par son ancre) que le réel ne dessine pas : sa porte n'existe pas chez le service. */
+  masquee?: (ancre: string) => boolean;
+  /** L'historique réel du carnet du moteur (`agent:journal`), à la place des étapes d'aperçu. */
+  etapes?: { heure: string; libelle: string; version?: string | null; verdict?: "ok" | "echec" | "info" }[];
+  /** Le message de diagnostic réel ; null = aucun problème détecté, rien à copier. */
+  diagnostic?: string | null;
+  /** Copie réelle du message dans le presse-papiers. */
+  copierDiagnostic?: (texte: string) => void;
+  /** La vraie carte moteur, à la place du panneau d'aperçu (Engine update). */
+  carteMoteur?: ReactNode;
+  /** Un prérequis lu chez le moteur (« Missing key ») : la ligne le dit, l'interrupteur attend. */
+  prerequisDe?: (id: string) => string | undefined;
+  /** Des groupes d'outils que le moteur rend et que la table d'aperçu ne nomme pas. */
+  autresGroupes?: { id: string; nom: string; actif: boolean; desactive?: boolean; sous?: string }[];
+  /** Les lieux et les délais que le moteur accepte, à la place de ceux de l'aperçu. */
+  lieuxTerminal?: string[];
+  delaisCommande?: string[];
+  /** Crée la tâche chez le moteur avec ce qu'elle fait (« Do »), que l'état d'aperçu ne porte pas. */
+  creerTache?: (tache: { nom: string; quand: string; fait: string }) => void;
+  /** Retire une tâche chez le moteur (la ligne « Remove » de la vraie entrée). */
+  retirerTache?: (nom: string) => void;
+  /** Crée un profil chez le moteur (le moteur copie les clés du profil servi). */
+  creerProfil?: (nom: string) => void;
 };
 
 export type EcranApercu = { titre: string; corps: ReactNode; pied?: ReactNode };
@@ -77,10 +106,10 @@ const nombre = (n: number) => n.toLocaleString("en-US");
 
 // ── Briques communes (mêmes classes que les lignes de page.tsx) ───────────────────
 
-const FILET_LIGNE =
+export const FILET_LIGNE =
   "relative -mx-2 px-2 transition-colors duration-700 first:before:hidden before:absolute before:top-0 before:left-2 before:right-2 before:h-px before:bg-border";
-const CORPS_LIGNE = "flex min-h-11 flex-wrap items-center gap-3 py-1.5 text-sm";
-const ANCRE_LIGNE = "rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+export const CORPS_LIGNE = "flex min-h-11 flex-wrap items-center gap-3 py-1.5 text-sm";
+export const ANCRE_LIGNE = "rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /** Le « Save » d'un écran : plein et actif seulement quand un réglage a changé depuis le
  *  dernier enregistrement — discret et inactif sinon, comme les zones de texte. */
@@ -93,7 +122,7 @@ export function BoutonSave({ enAttente, surEnregistrement }: { enAttente: boolea
 }
 
 /** Un groupe d'écran : son étiquette (l'ancre de la recherche) et ses lignes. */
-function GroupeRegles({ libelle, ancre, children }: { libelle: string; ancre?: string; children: ReactNode }) {
+export function GroupeRegles({ libelle, ancre, children }: { libelle: string; ancre?: string; children: ReactNode }) {
   return (
     <section id={ancre} tabIndex={ancre ? -1 : undefined} className="mt-6 outline-none first:mt-0">
       <p className="mb-1 text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground">{libelle}</p>
@@ -104,7 +133,7 @@ function GroupeRegles({ libelle, ancre, children }: { libelle: string; ancre?: s
 
 /** Une ligne « nom + valeur » : ce que la ligne est, et ce qu'elle vaut — le chemin
  *  d'un dossier (`sous`) s'écrit sous le nom, pour qu'on puisse l'ouvrir soi-même. */
-function LigneValeur({ nom, valeur, sous, ancre }: { nom: string; valeur: string; sous?: string; ancre?: string }) {
+export function LigneValeur({ nom, valeur, sous, ancre }: { nom: string; valeur: string; sous?: string; ancre?: string }) {
   return (
     <li id={ancre} tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
       <div className="min-w-0 flex-1">
@@ -120,7 +149,7 @@ function LigneValeur({ nom, valeur, sous, ancre }: { nom: string; valeur: string
 
 /** Une ligne qui mène à une autre section (la clé d'un service vit dans Providers) :
  *  la ligne entière est la porte, flèche ↗. */
-function LigneRenvoi({ nom, valeur, ancre, surRenvoi }: { nom: string; valeur: string; ancre?: string; surRenvoi: () => void }) {
+export function LigneRenvoi({ nom, valeur, ancre, surRenvoi }: { nom: string; valeur: string; ancre?: string; surRenvoi: () => void }) {
   return (
     <li id={ancre} tabIndex={-1} className={`${FILET_LIGNE} ${ANCRE_LIGNE}`}>
       <button
@@ -191,15 +220,22 @@ function LigneAjoutRegle({
 /** Ajoute `extra` à une liste de classes quand le champ est grisé (desactive). */
 const grise = (desactive: boolean | undefined, base: string, extra: string) => (desactive ? `${base} ${extra}` : base);
 
+/** Lot 2 de l'appariement : le mode « au relâchement » des champs de texte, donné une fois
+ *  par l'adaptateur réel autour d'un écran (l'aperçu ne le donne pas : chaque frappe écrit). */
+export const ChampsAuRelachement = createContext(false);
+
 /** Un champ d'écran : son nom, son exemple, sa valeur ; `desactive` le grise (un réglage
- *  qui attend la condition de sa ligne d'au-dessus, comme « Read pages » sous Web search). */
-function LigneChamp({
+ *  qui attend la condition de sa ligne d'au-dessus, comme « Read pages » sous Web search).
+ *  `auRelachement` (adaptateur réel) : la saisie reste locale au champ et ne part qu'à la
+ *  sortie du champ ou à Entrée — la porte réelle écrit chez le moteur, pas à chaque frappe. */
+export function LigneChamp({
   nom,
   exemple,
   valeur,
   ancre,
   surChangement,
   desactive,
+  auRelachement: auRelachementProp = false,
 }: {
   nom: string;
   exemple: string;
@@ -207,16 +243,28 @@ function LigneChamp({
   ancre?: string;
   surChangement: (valeur: string) => void;
   desactive?: boolean;
+  auRelachement?: boolean;
 }) {
+  const contexteRelachement = useContext(ChampsAuRelachement);
+  const auRelachement = auRelachementProp || contexteRelachement;
+  const [saisie, setSaisie] = useState<string | null>(null);
+  const affichee = saisie ?? valeur;
   return (
     <li id={ancre} tabIndex={-1} className={grise(desactive, `${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`, "pointer-events-none opacity-50")}>
       <span className={grise(desactive, "min-w-0 flex-1 truncate max-sm:whitespace-normal", "text-muted-foreground")}>{nom}</span>
       <Input
         aria-label={nom}
         placeholder={exemple}
-        value={valeur}
+        value={affichee}
         disabled={desactive}
-        onChange={(e) => surChangement(e.target.value)}
+        onChange={(e) => (auRelachement ? setSaisie(e.target.value) : surChangement(e.target.value))}
+        onBlur={() => {
+          if (saisie !== null && saisie !== valeur) surChangement(saisie);
+          setSaisie(null);
+        }}
+        onKeyDown={(e) => {
+          if (auRelachement && e.key === "Enter") e.currentTarget.blur();
+        }}
         className="h-8 w-72 max-sm:basis-full max-sm:w-full"
       />
     </li>
@@ -224,7 +272,7 @@ function LigneChamp({
 }
 
 /** La ligne d'action d'un formulaire : le geste, à droite, inactif tant qu'il manque un champ. */
-function LigneGeste({ prete, libelle, surGeste }: { prete: boolean; libelle: string; surGeste: () => void }) {
+export function LigneGeste({ prete, libelle, surGeste }: { prete: boolean; libelle: string; surGeste: () => void }) {
   return (
     <li className={`${CORPS_LIGNE} ${FILET_LIGNE} justify-end`}>
       <Button variant="primary" size="sm" disabled={!prete} onClick={surGeste}>
@@ -235,7 +283,7 @@ function LigneGeste({ prete, libelle, surGeste }: { prete: boolean; libelle: str
 }
 
 /** Une zone de texte de formulaire : son nom, sa largeur, son exemple. */
-function ChampTexte({ nom, exemple, valeur, surChangement }: { nom: string; exemple: string; valeur: string; surChangement: (valeur: string) => void }) {
+export function ChampTexte({ nom, exemple, valeur, surChangement }: { nom: string; exemple: string; valeur: string; surChangement: (valeur: string) => void }) {
   return (
     <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
       <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{nom}</span>
@@ -499,6 +547,11 @@ function EcranTaches({ outils }: { outils: OutilsEcran }) {
               checked={t.actif}
               onCheckedChange={(v) => changer({ taches: taches.map((x) => (x.nom === t.nom ? { ...x, actif: v } : x)) })}
             />
+            {outils.retirerTache && (
+              <Button variant="ghost" size="icon" aria-label={`Remove: ${t.nom}`} onClick={() => outils.retirerTache?.(t.nom)}>
+                <X className="size-4" />
+              </Button>
+            )}
           </li>
         ))}
       </GroupeRegles>
@@ -510,7 +563,8 @@ function EcranTaches({ outils }: { outils: OutilsEcran }) {
           prete={prete}
           libelle="Create job"
           surGeste={() => {
-            changer({ taches: [...taches, { nom: nom.trim(), quand: quand.trim(), actif: true }] });
+            if (outils.creerTache) outils.creerTache({ nom: nom.trim(), quand: quand.trim(), fait: quoi.trim() });
+            else changer({ taches: [...taches, { nom: nom.trim(), quand: quand.trim(), actif: true }] });
             setNom("");
             setQuand("");
             setQuoi("");
@@ -757,7 +811,7 @@ function EcranAgentProfiles({ outils }: { outils: OutilsEcran }) {
             <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{p.nom}</span>
             {p.actif ? (
               <span className="text-muted-foreground">Active</span>
-            ) : (
+            ) : outils.masquee?.("h-profils-use") ? null : (
               <Button variant="outline" size="sm" onClick={() => changer({ profils: basculeProfil(profils, p.nom) })}>
                 Use
               </Button>
@@ -771,7 +825,8 @@ function EcranAgentProfiles({ outils }: { outils: OutilsEcran }) {
           prete={nom.trim() !== ""}
           libelle="Create"
           surGeste={() => {
-            changer({ profils: [...profils, { nom: nom.trim(), actif: false }] });
+            if (outils.creerProfil) outils.creerProfil(nom.trim());
+            else changer({ profils: [...profils, { nom: nom.trim(), actif: false }] });
             confirmer(`Profile ${nom.trim()} created.`);
             setNom("");
           }}
@@ -917,33 +972,48 @@ function EcranConnexion({ outils }: { outils: OutilsEcran }) {
 
 /** Engine steps — l'historique des mises à jour et vérifications du moteur
  *  (`agent:journal` : heure, libellé, version, verdict) et le message de diagnostic,
- *  MONTRÉ avant d'être copié : on sait ce qu'on copie. */
+ *  MONTRÉ avant d'être copié : on sait ce qu'on copie. L'adaptateur réel donne l'historique
+ *  et le diagnostic lus chez le moteur (`outils.etapes`, `outils.diagnostic`). */
 function EcranEtapes({ outils }: { outils: OutilsEcran }) {
   const { confirmer, etat } = outils;
+  const lignes = outils.etapes ?? ETAPES;
+  const texte = outils.diagnostic === undefined ? messageDiagnostic(etat) : outils.diagnostic;
   return (
     <div className="max-w-[760px]">
       <GroupeRegles libelle="History" ancre="h-etapes-historique">
-        {ETAPES.map((l) => (
-          <li key={l.heure} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+        {lignes.length === 0 && (
+          <li className={CORPS_LIGNE}>
+            <span className="text-muted-foreground">No step recorded yet.</span>
+          </li>
+        )}
+        {lignes.map((l) => (
+          <li key={`${l.heure} ${l.libelle}`} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
             <span className="flex-none font-mono text-[11px] tabular-nums text-muted-foreground">{l.heure}</span>
             <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">
               {l.libelle}
               {l.version ? <span className="font-mono text-[11px] tabular-nums"> {l.version}</span> : null}
             </span>
-            <span className="flex-none text-success">✓</span>
+            <span className={`flex-none ${l.verdict === "echec" ? "text-destructive" : l.verdict === "info" ? "text-muted-foreground" : "text-success"}`}>
+              {l.verdict === "echec" ? "✗" : l.verdict === "info" ? "·" : "✓"}
+            </span>
           </li>
         ))}
       </GroupeRegles>
       <GroupeRegles libelle="Diagnostic" ancre="h-etapes-diagnostic">
         <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
           <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Problem message</span>
-          <Button variant="outline" size="sm" onClick={() => confirmer("Message copied.")}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={texte === null}
+            onClick={() => (outils.copierDiagnostic && texte !== null ? outils.copierDiagnostic(texte) : confirmer("Message copied."))}
+          >
             Copy
           </Button>
         </li>
         <li className={CORPS_LIGNE}>
           <pre className="m-0 w-full whitespace-pre-wrap rounded-md border bg-muted/40 p-3 font-mono text-[11.5px] leading-relaxed text-muted-foreground">
-            {messageDiagnostic(etat)}
+            {texte ?? "No problem detected — nothing to copy."}
           </pre>
         </li>
       </GroupeRegles>
@@ -976,9 +1046,16 @@ function EcranRechercheWeb({ outils }: { outils: OutilsEcran }) {
           <Switch aria-label="Read pages" checked={w.lirePages} disabled={!w.active} onCheckedChange={(v) => sur({ lirePages: v })} />
         </li>
       </GroupeRegles>
+      {outils.masquee?.("h-recherche-web-cle") ? null : (
       <GroupeRegles libelle="Key" ancre="h-recherche-web-cle-groupe">
-        <LigneRenvoi nom="Service key" valeur="Tavily · Key active" ancre="h-recherche-web-cle" surRenvoi={() => renvoi("Service key", { entree: "providers", ancre: "porte-providers:fiche:providers:tavily" })} />
+        <LigneRenvoi
+          nom="Service key"
+          valeur={outils.valeurDe?.("h-recherche-web-cle") ?? "Tavily · Key active"}
+          ancre="h-recherche-web-cle"
+          surRenvoi={() => renvoi("Service key", outils.cibleCleWeb ?? { entree: "providers", ancre: "porte-providers:fiche:providers:tavily" })}
+        />
       </GroupeRegles>
+      )}
       <p className="mt-6 text-[12.5px] text-muted-foreground">Changes apply in the next conversation.</p>
     </div>
   );
@@ -994,6 +1071,8 @@ const DELAIS_COMMANDE = ["1 min", "3 min", "10 min"];
 function EcranTerminalFichiers({ outils }: { outils: OutilsEcran }) {
   const { etat, changer, marquer } = outils;
   const t = etat.terminal;
+  const lieux = outils.lieuxTerminal ?? LIEUX_TERMINAL;
+  const delais = outils.delaisCommande ?? DELAIS_COMMANDE;
   const sur = (maj: Partial<typeof t>) => {
     changer(avecTerminal(etat, maj));
     marquer("redemarrage", "terminal-fichiers");
@@ -1014,7 +1093,7 @@ function EcranTerminalFichiers({ outils }: { outils: OutilsEcran }) {
             onValueChange={(v) => v && sur({ lieu: v })}
             aria-label="Where commands run"
           >
-            {LIEUX_TERMINAL.map((o) => (
+            {lieux.map((o) => (
               <ToggleGroupItem key={o} value={o}>
                 {o}
               </ToggleGroupItem>
@@ -1032,7 +1111,7 @@ function EcranTerminalFichiers({ outils }: { outils: OutilsEcran }) {
             onValueChange={(v) => v && sur({ delai: v })}
             aria-label="Command timeout"
           >
-            {DELAIS_COMMANDE.map((o) => (
+            {delais.map((o) => (
               <ToggleGroupItem key={o} value={o}>
                 {o}
               </ToggleGroupItem>
@@ -1048,7 +1127,7 @@ function EcranTerminalFichiers({ outils }: { outils: OutilsEcran }) {
 
 /** Un pli fermé DANS un écran, replié au repos : son titre a le rang d'un titre de groupe
  *  (DESIGN-EPURE §68) ; l'ancre de la recherche porte sur la boîte. */
-function PliEcran({ resume, ancre, note, children }: { resume: string; ancre: string; note?: string; children: ReactNode }) {
+export function PliEcran({ resume, ancre, note, children }: { resume: string; ancre: string; note?: string; children: ReactNode }) {
   return (
     <details id={ancre} tabIndex={-1} className="mt-6 border-b outline-none [&[open]>summary>svg]:rotate-90">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md py-1.5 text-left text-sm font-medium [&::-webkit-details-marker]:hidden">
@@ -1112,28 +1191,33 @@ function LigneOutil({ nom, sous, lien, actif, desactive, surActivation, ancre }:
  *  où se comble le prérequis. */
 function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
   const { etat, changer, marquer, renvoi, ouvrir } = outils;
+  const prerequisDe = (id: string) => outils.prerequisDe?.(id);
+  const surActivation = (id: string) => (v: boolean) => {
+    changer(avecOutil(etat, id, v));
+    marquer("conversation", "acces-outils");
+  };
   return (
     <div className="max-w-[760px]">
+      {outils.masquee?.("h-acces-outils-profil") ? null : (
       <GroupeRegles libelle="Toolset">
         <LigneValeur nom="Toolset in use" valeur={PROFIL_EN_USAGE} ancre="h-acces-outils-profil" />
       </GroupeRegles>
+      )}
       {FAMILLES_OUTILS.map((famille) => (
         <GroupeRegles key={famille} libelle={famille}>
           {GROUPES_OUTILS.filter((g) => g.famille === famille).map((groupe) => {
             const maison = groupe.prerequis?.maison ?? groupe.maison;
             const ecran = maison?.ecran;
+            const prerequis = groupe.prerequis?.texte ?? prerequisDe(groupe.id);
             return (
               <LigneOutil
                 key={groupe.id}
                 ancre={groupe.ancre}
                 nom={groupe.nom}
-                sous={groupe.prerequis?.texte}
+                sous={prerequis}
                 actif={etat.outils.includes(groupe.id)}
-                desactive={Boolean(groupe.prerequis)}
-                surActivation={(v) => {
-                  changer(avecOutil(etat, groupe.id, v));
-                  marquer("conversation", "acces-outils");
-                }}
+                desactive={Boolean(prerequis)}
+                surActivation={surActivation(groupe.id)}
                 lien={
                   maison
                     ? {
@@ -1148,6 +1232,21 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
           })}
         </GroupeRegles>
       ))}
+      {outils.autresGroupes && outils.autresGroupes.length > 0 && (
+        <GroupeRegles libelle="Other">
+          {outils.autresGroupes.map((groupe) => (
+            <LigneOutil
+              key={groupe.id}
+              ancre={`h-acces-outils-${groupe.id}`}
+              nom={groupe.nom}
+              sous={groupe.sous}
+              actif={groupe.actif}
+              desactive={groupe.desactive}
+              surActivation={surActivation(groupe.id)}
+            />
+          ))}
+        </GroupeRegles>
+      )}
       <p className="mt-6 text-[12.5px] text-muted-foreground">Changes apply in the next conversation.</p>
       <PliEcran resume={`Not for this app (${HORS_APPLICATION.length})`} ancre="h-acces-outils-hors-application">
         {HORS_APPLICATION.map((groupe) => (
@@ -1166,7 +1265,7 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
 // ── Limits ──────────────────────────────────────────────────────────────────────
 
 /** Un interrupteur d'écran : son nom, l'interrupteur à droite. */
-function LigneInterrupteur({ nom, actif, ancre, surActivation, desactive }: {
+export function LigneInterrupteur({ nom, actif, ancre, surActivation, desactive }: {
   nom: string;
   actif: boolean;
   ancre: string;
@@ -1494,7 +1593,7 @@ const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
   objectifs: (outils) => ({ titre: "Goals & reminders", corps: <EcranObjectifs outils={outils} /> }),
   "autres-hermes": (outils) => ({ titre: "Agent profiles", corps: <EcranAgentProfiles outils={outils} /> }),
   emporter: (outils) => ({ titre: "Import & export", corps: <EcranImportExport outils={outils} /> }),
-  "maj-moteur": (outils) => ({ titre: "Engine update", corps: <EcranMajMoteur outils={outils} /> }),
+  "maj-moteur": (outils) => ({ titre: "Engine update", corps: outils.carteMoteur ?? <EcranMajMoteur outils={outils} /> }),
   connexion: (outils) => ({ titre: "Engine connection", corps: <EcranConnexion outils={outils} /> }),
   etapes: (outils) => ({ titre: "Engine steps", corps: <EcranEtapes outils={outils} /> }),
   "terminal-fichiers": (outils) => ({ titre: "Terminal & files", corps: <EcranTerminalFichiers outils={outils} /> }),

@@ -39,12 +39,20 @@ export function libelleRetour(
 export function useRetourEnHaut(entree: string, rechercheOuverte: boolean) {
   const dejaOuverte = useRef(false);
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    remonterEnHaut();
   }, [entree]);
   useEffect(() => {
-    if (rechercheOuverte && !dejaOuverte.current) window.scrollTo({ top: 0 });
+    if (rechercheOuverte && !dejaOuverte.current) remonterEnHaut();
     dejaOuverte.current = rechercheOuverte;
   }, [rechercheOuverte]);
+}
+
+/** La fenêtre, puis le conteneur d'un dialogue : dans un `Dialog` Radix la fenêtre est verrouillée
+ *  et ne défile plus — le panneau défile à sa place (l'attribut est posé par le dialogue). Sur la
+ *  page d'aperçu, rien ne le porte : seul le premier appel a un effet. */
+function remonterEnHaut() {
+  window.scrollTo({ top: 0 });
+  document.querySelector("[data-defilement-parametres]")?.scrollTo({ top: 0 });
 }
 
 /** L'état de navigation des Paramètres et ses gestes. La source est lue à chaque rendu : ses
@@ -80,6 +88,13 @@ export function useNavigationParametres(source: SourceParametres, boutonRetour: 
     effacerRecherche: recherche.effacer,
     ouvrirLaVoie: (cible) => ouvrirLaVoie(cible, source.etat),
   });
+  /** L'ancre demandée par le dernier voyage (loupe, renvoi) : une entrée dessinée par un composant
+   *  la reçoit (`SourceParametres.composants`) pour poser l'élément qui la portera. */
+  const [ancreDemandee, setAncreDemandee] = useState<string | undefined>(undefined);
+  function allerA(cible: Cible) {
+    setAncreDemandee(cible.ancre);
+    voyage.allerA(cible);
+  }
   // La liste des réglages modifiés (§40) : ouverte depuis la ligne du bas.
   const listeEcarts = useListeEcarts();
   const ecarts = source.ecarts(entree, ecran);
@@ -113,7 +128,7 @@ export function useNavigationParametres(source: SourceParametres, boutonRetour: 
    *  s'ouvre, la ligne se met en vue et s'éclaire ; la fiche qu'il nomme s'ouvre comme un écran
    *  (`cibleDuRenvoi`). */
   function vers(ligne: string, cible: CibleRenvoi) {
-    return () => voyage.allerA(cibleDuRenvoi(ligne, cible, source.cherchables));
+    return () => allerA(cibleDuRenvoi(ligne, cible, source.cherchables));
   }
 
   function fermerEcran() {
@@ -137,6 +152,7 @@ export function useNavigationParametres(source: SourceParametres, boutonRetour: 
   /** Le rail ouvre une entrée : elle remplace le contenu du volet, plis fermés. */
   function choisirEntree(id: string) {
     setEntree(id);
+    setAncreDemandee(undefined);
     recherche.effacer();
     listeEcarts.effacer();
     setPli("");
@@ -181,7 +197,7 @@ export function useNavigationParametres(source: SourceParametres, boutonRetour: 
   /** Un réglage modifié choisi dans sa liste : le voyage de la recherche mène à sa ligne. */
   function allerAuModifie(cible: Cible) {
     listeEcarts.effacer();
-    voyage.allerA(cible);
+    allerA(cible);
   }
 
   // Un écran ouvert prend le focus ; en revenant, il le rend à sa porte.
@@ -239,7 +255,7 @@ export function useNavigationParametres(source: SourceParametres, boutonRetour: 
     pli: source.titreDePli,
   });
   const vue: VueListe | null = vueListe({
-    recherche: { ...recherche, choisir: voyage.allerA },
+    recherche: { ...recherche, choisir: allerA },
     modifies: {
       ouverte: listeEcarts.ouverte,
       resultats: ecarts,
@@ -253,6 +269,7 @@ export function useNavigationParametres(source: SourceParametres, boutonRetour: 
     entree,
     pli,
     setPli,
+    ancreDemandee,
     ecran,
     outils,
     ecranOuvert,
@@ -268,4 +285,19 @@ export function useNavigationParametres(source: SourceParametres, boutonRetour: 
     retour,
     retablir,
   };
+}
+
+/** L'état de la navigation, tel que le hook le rend : un dialogue qui garde Échap (Radix l'attrape
+ *  au document avant React) le lit pour remonter d'un cran — loupe, écarts, écran — avant de fermer. */
+export type EtatParametres = ReturnType<typeof useNavigationParametres>;
+
+/** Publie l'état de navigation dans la ref d'un dialogue, à chaque rendu — dans un effet, jamais
+ *  pendant le rendu (règle react-hooks/refs). Sans ref (la page d'aperçu), rien ne se passe. */
+export function usePublicationNavigation(
+  nav: EtatParametres,
+  navigationRef: RefObject<EtatParametres | null> | undefined
+) {
+  useEffect(() => {
+    if (navigationRef) navigationRef.current = nav;
+  }, [nav, navigationRef]);
 }

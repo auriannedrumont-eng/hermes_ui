@@ -8,6 +8,7 @@
 // Seule exception, « Comptes » : le catalogue des 61 services est réel
 // (donnees-comptes.ts) ; ses comptes connectés sont fictifs.
 import type { EtatLecture, Exception } from "./donnees-types";
+import type { EtatEcran } from "./donnees-ajouts";
 import { CATALOGUE_COMPTES, COMPTES_EXEMPLES, MOTS_ETAT, type Compte } from "./donnees-comptes";
 
 /** L'ordre d'utilisation des clés d'un fournisseur (ProviderStrategy). */
@@ -57,6 +58,8 @@ export type FournisseurDonnees = Commun & {
   testOk: string;
   /** Modèles que le moteur sert avec une clé acceptée. */
   modeles: string[];
+  /** Combien le moteur en sert, quand la source ne donne que le compte (ProviderView.modelCount). */
+  nombreModeles?: number;
   /** Clé déjà confiée au moteur (son fichier de secrets) : elle se remplace, elle ne
    *  se retire pas ; son adresse vit là-bas. */
   moteur?: boolean;
@@ -402,8 +405,8 @@ function etatFournisseur(objet: FournisseurDonnees, etat: EtatLecture): EtatVu {
   if (objet.sansCle) return etatServeurLocal(objet);
   const cles = clesDe(objet, etat);
   if (cles.some((cle) => cle.etat === "ok")) {
-    return objet.modeles.length > 0
-      ? { mots: `${pluriel(cles.length, "key")} · ${pluriel(objet.modeles.length, "model")}`, connecte: true }
+    return nombreModelesDe(objet) > 0
+      ? { mots: `${pluriel(cles.length, "key")} · ${pluriel(nombreModelesDe(objet), "model")}`, connecte: true }
       : { mots: "No models", exception: "action", connecte: false };
   }
   return etatPorteCles(cles, "Untested", "Fix needed");
@@ -416,6 +419,10 @@ function etatModelesLocaux(etat: EtatLecture): EtatVu {
     ? { mots: "Engine installed", connecte: false }
     : { mots: `${pluriel(telecharges.length, "model")} on this machine`, connecte: true };
 }
+
+/** Combien de modèles un fournisseur sert : le compte de la source, sinon ceux que l'aperçu
+ *  nomme. */
+export const nombreModelesDe = (objet: FournisseurDonnees) => objet.nombreModeles ?? objet.modeles.length;
 
 /** L'état d'un objet en mots — et sa couleur quand c'est une exception. */
 export function etatDe(objet: ObjetDonnees, etat: EtatLecture): EtatVu {
@@ -446,10 +453,28 @@ export function etatDe(objet: ObjetDonnees, etat: EtatLecture): EtatVu {
 /** L'identifiant d'un service du catalogue « Comptes ». */
 export const idCompte = (slug: string) => `compte:${slug}`;
 
+/** La propriété par laquelle un état dit quelle SOURCE de providers il porte (le panneau
+ *  réel : la sienne, alimentée par le moteur). Absente, c'est l'état de la démonstration et
+ *  ses tables. La loupe et les liens de l'entrée lisent ainsi la vraie liste sans connaître
+ *  la source ; la grille et les parcours (explorateur-providers.tsx) en demandent plus. */
+export const SOURCE_PROVIDERS: unique symbol = Symbol("source-providers");
+export type SourceProvidersLecture = {
+  ecran(): EtatEcran;
+  /** Les objets rangés par maison, chacun avec son état en mots, puis les services du catalogue. */
+  objets(): ObjetVu[];
+  /** Les comptes connectés du catalogue « Comptes ». */
+  comptes(): Compte[];
+  /** Le point du rail de Providers : une clé attend. */
+  alarme(): boolean;
+};
+type EtatPorteur = EtatLecture & { [SOURCE_PROVIDERS]?: SourceProvidersLecture };
+export const sourceProvidersDe = (etat: EtatLecture): SourceProvidersLecture | undefined =>
+  (etat as EtatPorteur)[SOURCE_PROVIDERS];
+
 /** Les comptes connectés : les trois d'exemple, tels que les gestes de l'aperçu les
  *  ont changés (connexion, reconnexion, retrait). */
 export const comptesDe = (etat: EtatLecture): Compte[] =>
-  lueJson<Compte[]>(etat, K.comptes) ?? COMPTES_EXEMPLES;
+  sourceProvidersDe(etat)?.comptes() ?? lueJson<Compte[]>(etat, K.comptes) ?? COMPTES_EXEMPLES;
 
 /** L'état d'un service du catalogue : celui de ses comptes — un actif le connecte ;
  *  sans compte, rien à dire (la teinte atténuée le dit, 285) ; sinon l'état du
@@ -468,6 +493,8 @@ function etatConnecteur(objet: ConnecteurDonnees, etat: EtatLecture): EtatVu {
  *  retirés, rangés par maison — chaque objet avec son état en mots —, puis les 61
  *  services du catalogue « Comptes ». */
 export function objetsProviders(etat: EtatLecture): ObjetVu[] {
+  const source = sourceProvidersDe(etat);
+  if (source) return source.objets();
   const ajoutes = lueListe(etat, K.ajouts).map((id) => lueJson<ObjetDonnees>(etat, K.objet(id)));
   const connecteurs: ObjetDonnees[] = CATALOGUE_COMPTES.map((service) => ({
     id: idCompte(service.slug),
@@ -488,7 +515,7 @@ const cleAttendue = (cle: CleFournisseur) => cle.etat !== "ok";
 /** Le point du rail de Providers : une clé attend — à tester, refusée ou épuisée. Un service
  *  proposé sans clé ni un chat à connecter ne demande rien : rien ne les a encore demandés. */
 export const alarmeProviders = (etat: EtatLecture): boolean =>
-  objetsProviders(etat).some((objet) => {
+  sourceProvidersDe(etat)?.alarme() ?? objetsProviders(etat).some((objet) => {
     const donnees = objet.donnees;
     if (donnees.sorte === "fournisseur" && !donnees.sansCle) return clesDe(donnees, etat).some(cleAttendue);
     if (donnees.sorte === "service") return clesDe(donnees, etat).some(cleAttendue);

@@ -47,6 +47,8 @@ import {
   cleRetire,
   cleFiltreSujet,
   clesTexte,
+  compteModifies,
+  annonceUpdates,
   enregistreDe,
   etatEcran,
   nomSujet,
@@ -56,8 +58,10 @@ import {
   utilisationsDe,
   type EtatEcran,
   type SkillApercu,
+  type SourceSkillsLecture,
 } from "./donnees-ajouts";
 import { lueChaine } from "./donnees-providers";
+import { sourceSkillsDe as sourcePortePar } from "./donnees-ajouts";
 
 const TOTAL = 236;
 
@@ -125,6 +129,101 @@ function volume(etat: EtatPartage, maison: { cle: string; compte: number }): num
     SKILLS_INSTALLES.filter((s) => deLaMaison(s) && desinstalle(etat, s)).length
   );
 }
+
+/** Ce qu'une SOURCE de skills fournit à la grille et aux fiches : la démonstration lit ses
+ *  tables et écrit dans l'état de la page ; l'application passe la sienne — les listes du
+ *  moteur et ses gestes, même signature. Les gestes qui parlent rendent la note du bas du
+ *  volet (ou de la zone de texte) : l'écran ne connaît pas le moteur. */
+export type SourceSkills = SourceSkillsLecture & {
+  /** Ce que l'en-tête dit : « N installed ». */
+  installes(): number;
+  /** Combien la grille montre sous « All », hors désinstallés. */
+  tous(): number;
+  /** Les sujets du filtre « Topic », dans l'ordre des catégories. */
+  sujets(): string[];
+  /** Combien de tuiles une maison compte, filtre fermé. */
+  volume(maison: { cle: string; compte: number }): number;
+  /** Un skill que la grille ne montre plus : désinstallé d'un geste local de l'aperçu. */
+  retire(skill: SkillApercu): boolean;
+  actif(skill: SkillApercu): boolean;
+  /** « Enabled ». */
+  basculer(skill: SkillApercu, actif: boolean): void;
+  /** « Uninstall… » confirmé : rend la note du bas du volet. */
+  desinstaller(skill: SkillApercu): string;
+  /** « Open folder » : rend la note du bas du volet. */
+  ouvrirDossier(skill: SkillApercu): string;
+  /** Le texte d'un skill : l'original (null quand la source ne le connaît pas, ou qu'aucun
+   *  geste ne le remet), l'enregistré, le brouillon, et s'il est modifié par l'utilisatrice. */
+  texte(skill: SkillApercu): {
+    originale: string | null;
+    enregistre: string;
+    brouillon: string;
+    modifieParVous: boolean;
+  };
+  poserBrouillon(skill: SkillApercu, texte: string): void;
+  /** « Cancel » : le brouillon redevient l'enregistré. */
+  annuler(skill: SkillApercu): void;
+  /** « Save » et « Restore original » : rendent la note sous la zone. */
+  enregistrer(skill: SkillApercu, texte: string): string;
+  remettre(skill: SkillApercu): string;
+  /** « Réessayer » après une erreur de liste : rend la note. */
+  reessayer(): string;
+};
+
+/** La source de la démonstration : l'échantillon et les ajouts de l'aperçu, les gestes écrits
+ *  dans l'état de la page — rien ne sort. */
+export function sourceSkillsDApercu(etat: EtatPartage): SourceSkills {
+  return {
+    liste: () => skillsTous(etat),
+    ecran: () => etatEcran(etat),
+    modifies: () => compteModifies(etat),
+    annonceUpdates: () => annonceUpdates(etat),
+    installes: () => TOTAL + ajoutes(etat).length - partis(etat),
+    tous: () => TOTAL - partis(etat),
+    sujets: () => {
+      const presences = new Set(SKILLS_INSTALLES.map((s) => s.categorie));
+      return CATEGORIES_SKILL.filter((c) => presences.has(c));
+    },
+    volume: (maison) => volume(etat, maison),
+    retire: (s) => desinstalle(etat, s),
+    actif: (s) => (etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif,
+    basculer: (s, actif) => etat.changer(cleActif(s.nom), actif),
+    desinstaller: (s) => {
+      etat.changer(cleRetire(s.nom), true);
+      return `${s.nom} uninstalled — its folder goes to the Recycle Bin.`;
+    },
+    ouvrirDossier: (s) => `The folder for ${s.nom} is open in the file explorer.`,
+    texte: (s) => {
+      const enregistre = enregistreDe(s, etat);
+      return {
+        originale: s.moteur || s.origine === "Catalogue" ? texteSkill(s) : null,
+        enregistre,
+        brouillon: (etat.lire(clesTexte(s.nom).brouillon) as string | undefined) ?? enregistre,
+        modifieParVous: false,
+      };
+    },
+    poserBrouillon: (s, texte) => etat.changer(clesTexte(s.nom).brouillon, texte),
+    annuler: (s) => etat.changer(clesTexte(s.nom).brouillon, enregistreDe(s, etat)),
+    enregistrer: (s, texte) => {
+      etat.changer(clesTexte(s.nom).texte, texte);
+      return "Saved — takes effect in the next conversation.";
+    },
+    remettre: (s) => {
+      etat.changer(clesTexte(s.nom).texte, texteSkill(s));
+      etat.changer(clesTexte(s.nom).brouillon, texteSkill(s));
+      return "Original version restored.";
+    },
+    reessayer: () => {
+      etat.changer(cleEtatApercu, "normal");
+      return "List reloaded — 236 skills.";
+    },
+  };
+}
+
+/** La source d'une grille ou d'une fiche : celle qu'on lui passe, sinon celle que l'état porte
+ *  (SOURCE_SKILLS, donnees-ajouts.ts — l'application réelle), sinon la démonstration. */
+export const sourceSkillsDe = (etat: EtatPartage, source?: SourceSkills): SourceSkills =>
+  source ?? (sourcePortePar(etat) as SourceSkills | undefined) ?? sourceSkillsDApercu(etat);
 
 /** Un filtre en pastille : un nom, son volume ; celui en cours prend la teinte de la marque. */
 export function Filtre({
@@ -417,12 +516,12 @@ export function SectionsTuiles({
 const filtreEnCours = (sujet: string) => sujet !== "Toutes";
 
 /** Les tuiles d'une liste de skills, dans l'ordre de la grille. */
-function tuilesDe(liste: SkillApercu[], etat: EtatPartage, porteVers: PorteVers) {
+function tuilesDe(liste: SkillApercu[], source: SourceSkills, porteVers: PorteVers) {
   return liste.map((s) => (
     <Tuile
       key={s.nom}
       skill={s}
-      actif={(etat.lire(cleActif(s.nom)) as boolean | undefined) ?? s.actif}
+      actif={source.actif(s)}
       surOuverture={() => porteVers(`skills:fiche:${s.nom}`).porte()}
     />
   ));
@@ -440,14 +539,14 @@ const rangProvenance = (provenance: string) => {
 function groupesDe(
   maison: (typeof ORIGINES)[number],
   liste: SkillApercu[],
-  etat: EtatPartage,
+  source: SourceSkills,
   porteVers: PorteVers
 ): GroupeTuiles[] | undefined {
   if (maison.cle === "Projets") {
     const projets = [...new Set(liste.map((s) => s.projet ?? "No project"))].sort((a, b) => a.localeCompare(b, "fr"));
     return projets.map((projet) => ({
       nom: projet,
-      tuiles: tuilesDe(liste.filter((s) => (s.projet ?? "No project") === projet), etat, porteVers),
+      tuiles: tuilesDe(liste.filter((s) => (s.projet ?? "No project") === projet), source, porteVers),
     }));
   }
   if (maison.cle === "Catalogue") {
@@ -455,7 +554,7 @@ function groupesDe(
     provenances.sort((a, b) => rangProvenance(a) - rangProvenance(b));
     return provenances.map((provenance) => ({
       nom: provenance,
-      tuiles: tuilesDe(liste.filter((s) => (s.provenance ?? "Unknown source") === provenance), etat, porteVers),
+      tuiles: tuilesDe(liste.filter((s) => (s.provenance ?? "Unknown source") === provenance), source, porteVers),
     }));
   }
   return undefined;
@@ -467,6 +566,7 @@ function groupesDe(
 function sectionSkill(
   maison: (typeof ORIGINES)[number],
   visibles: SkillApercu[],
+  source: SourceSkills,
   etat: EtatPartage,
   porteVers: PorteVers,
   filtre: boolean
@@ -474,15 +574,15 @@ function sectionSkill(
   const plie = maison.replie && !filtre && etat.lire(cleDepliee(maison.cle)) !== true;
   const limite = (etat.lire(cleLimite(maison.cle)) as number | undefined) ?? PAR_PAGE;
   const deLaMaison = visibles.filter((s) => s.origine === maison.cle);
-  const groupes = groupesDe(maison, deLaMaison, etat, porteVers);
+  const groupes = groupesDe(maison, deLaMaison, source, porteVers);
   return {
     nom: maison.nom,
-    tuiles: groupes ? [] : tuilesDe(deLaMaison, etat, porteVers),
+    tuiles: groupes ? [] : tuilesDe(deLaMaison, source, porteVers),
     groupes,
     // Le compte à côté de l'étiquette : ce qu'une maison repliée cache se sait sans
     // l'ouvrir, comme un pli de l'onglet Hermes dit sa valeur (298) — le même nombre
     // que sa pastille ; sous un filtre, celui des résultats.
-    compte: filtre ? deLaMaison.length : volume(etat, maison),
+    compte: filtre ? deLaMaison.length : source.volume(maison),
     plie,
     // Repliée, le clic la déplie ; dépliée, le clic la replie.
     surPliage: () => etat.changer(cleDepliee(maison.cle), plie),
@@ -498,6 +598,8 @@ export type OutilsGrille = {
   porteVers: PorteVers;
   confirmer: (message: string) => void;
   moteurEteint: boolean;
+  /** La source des listes et des gestes ; sans elle, celle que l'état porte, sinon la démonstration. */
+  source?: SourceSkills;
 };
 
 /** L'en-tête de la grille des skills, selon l'état : complet — compte, « Upload », pastilles —,
@@ -505,7 +607,7 @@ export type OutilsGrille = {
  *  de la phrase du vide). */
 function EnTeteSkills({
   ecran,
-  etat,
+  source,
   porteVers,
   origine,
   surOrigine,
@@ -515,7 +617,7 @@ function EnTeteSkills({
   affiches,
 }: {
   ecran: EtatEcran;
-  etat: EtatPartage;
+  source: SourceSkills;
   porteVers: PorteVers;
   origine: string;
   surOrigine: (valeur: string) => void;
@@ -540,7 +642,7 @@ function EnTeteSkills({
     <EnTeteGrille>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="min-w-0 flex-1 text-[12.5px] text-muted-foreground tabular-nums">
-          {ecran !== "chargement" && `${affiches} shown · ${TOTAL + ajoutes(etat).length - partis(etat)} installed`}
+          {ecran !== "chargement" && `${affiches} shown · ${source.installes()} installed`}
         </span>
         {porteUpload}
       </div>
@@ -551,8 +653,8 @@ function EnTeteSkills({
           etiquette="Show"
           valeur={origine}
           options={[
-            { valeur: "Toutes", nom: `All (${TOTAL - partis(etat)})` },
-            ...ORIGINES.map((o) => ({ valeur: o.cle, nom: `${o.nom} (${volume(etat, o)})` })),
+            { valeur: "Toutes", nom: `All (${source.tous()})` },
+            ...ORIGINES.map((o) => ({ valeur: o.cle, nom: `${o.nom} (${source.volume(o)})` })),
           ]}
           surChoix={surOrigine}
         />
@@ -570,12 +672,12 @@ function EnTeteSkills({
       <div className="mt-4 hidden flex-wrap items-center gap-x-7 gap-y-3 sm:flex">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`${ETIQUETTE} mr-1`}>Show</span>
-          <Filtre nom="All" compte={TOTAL - partis(etat)} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
+          <Filtre nom="All" compte={source.tous()} enCours={origine === "Toutes"} surChoix={() => surOrigine("Toutes")} />
           {ORIGINES.map((o) => (
             <Filtre
               key={o.cle}
               nom={o.nom}
-              compte={volume(etat, o)}
+              compte={source.volume(o)}
               enCours={origine === o.cle}
               surChoix={() => surOrigine(o.cle)}
             />
@@ -600,6 +702,7 @@ const ERREUR_SKILLS =
  *  liste qui reste — sinon les sections. */
 function CorpsSkills({
   ecran,
+  source,
   etat,
   porteVers,
   sujet,
@@ -608,6 +711,7 @@ function CorpsSkills({
   surReessai,
 }: {
   ecran: EtatEcran;
+  source: SourceSkills;
   etat: EtatPartage;
   porteVers: PorteVers;
   sujet: string;
@@ -637,7 +741,7 @@ function CorpsSkills({
         titres={origine === "Toutes"}
         vide="No matching skills."
         sections={ORIGINES.map((maison) =>
-          sectionSkill(maison, visibles, etat, porteVers, filtreEnCours(sujet))
+          sectionSkill(maison, visibles, source, etat, porteVers, filtreEnCours(sujet))
         )}
       />
     </>
@@ -649,31 +753,30 @@ function CorpsSkills({
  *  « All ». Ses filtres vivent dans l'état de la page : la loupe du rail les remet quand
  *  elle mène à une tuile (recherche-tuiles.ts), et ils tiennent d'une fiche à l'autre. Une
  *  grille d'ENTRÉE ne prend pas le focus à l'ouverture : il reste au rail. */
-export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
+export function GrilleSkills({ etat, porteVers, confirmer, source: sourceDonnee }: OutilsGrille) {
+  const source = sourceSkillsDe(etat, sourceDonnee);
   const origine = lueChaine(etat, cleFiltreOrigine, "Toutes");
   const sujet = lueChaine(etat, cleFiltreSujet, "Toutes");
-  const ecran = etatEcran(etat);
+  const ecran = source.ecran();
 
   const visibles = useMemo(
     () =>
-      skillsTous(etat)
-        .filter((s) => !desinstalle(etat, s))
+      source
+        .liste()
+        .filter((s) => !source.retire(s))
         .filter((s) => (origine === "Toutes" || s.origine === origine) && (sujet === "Toutes" || s.categorie === sujet))
         .sort(parUtilisation),
-    [origine, sujet, etat]
+    [origine, sujet, source]
   );
 
-  /** Les sujets de l'échantillon, par volume réel. */
-  const sujets = useMemo(() => {
-    const presences = new Set(SKILLS_INSTALLES.map((s) => s.categorie));
-    return CATEGORIES_SKILL.filter((c) => presences.has(c));
-  }, []);
+  /** Les sujets de la source, par volume réel. */
+  const sujets = useMemo(() => source.sujets(), [source]);
 
   return (
     <div>
       <EnTeteSkills
         ecran={ecran}
-        etat={etat}
+        source={source}
         porteVers={porteVers}
         origine={origine}
         surOrigine={(valeur) => etat.changer(cleFiltreOrigine, valeur)}
@@ -685,15 +788,13 @@ export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
       <div className="mt-4">
         <CorpsSkills
           ecran={ecran}
+          source={source}
           etat={etat}
           porteVers={porteVers}
           sujet={sujet}
           origine={origine}
           visibles={visibles}
-          surReessai={() => {
-            etat.changer(cleEtatApercu, "normal");
-            confirmer("List reloaded — 236 skills.");
-          }}
+          surReessai={() => confirmer(source.reessayer())}
         />
       </div>
     </div>
@@ -703,15 +804,20 @@ export function GrilleSkills({ etat, porteVers, confirmer }: OutilsGrille) {
 // ── La fiche d'un skill et ses gestes (fin de explorateur-skills.tsx, DESIGN-EPURE §57) ──
 /** Ce qu'une fiche de skill reçoit : l'état de la page, la note du bas du volet, le geste
  *  qui referme la fiche sur la grille — et le moteur éteint : ses gestes d'écriture attendent. */
-type OutilsSkill = { etat: EtatPartage; confirmer: (message: string) => void; fermer: () => void; moteurEteint: boolean };
+type OutilsSkill = {
+  etat: EtatPartage;
+  confirmer: (message: string) => void;
+  fermer: () => void;
+  moteurEteint: boolean;
+  /** La source des gestes de la fiche ; sans elle, celle que l'état porte, sinon la démonstration. */
+  source?: SourceSkills;
+};
 
 /** Le texte d'un skill, éditable SUR PLACE : le brouillon, ses gestes (GestesTexte), et
  *  la note du dernier geste — sous la zone, au ras des gestes, effacée à la frappe. */
 function TexteSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
-  const cles = clesTexte(skill.nom);
-  const originale = texteSkill(skill);
-  const enregistre = enregistreDe(skill, outils.etat);
-  const brouillon = (outils.etat.lire(cles.brouillon) as string | undefined) ?? enregistre;
+  const source = sourceSkillsDe(outils.etat, outils.source);
+  const { originale, enregistre, brouillon, modifieParVous } = source.texte(skill);
   const [note, setNote] = useState<string | null>(null);
   return (
     <div className="mt-6 border-t border-border pt-6">
@@ -725,7 +831,7 @@ function TexteSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) 
         id="texte-du-skill"
         value={brouillon}
         onChange={(e) => {
-          outils.etat.changer(cles.brouillon, e.target.value);
+          source.poserBrouillon(skill, e.target.value);
           setNote(null);
         }}
         spellCheck={false}
@@ -733,10 +839,11 @@ function TexteSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) 
       />
       <GestesTexte
         skill={skill}
-        etat={outils.etat}
+        source={source}
         originale={originale}
         enregistre={enregistre}
         brouillon={brouillon}
+        modifieParVous={modifieParVous}
         note={note}
         surNote={setNote}
         inerte={outils.moteurEteint}
@@ -753,27 +860,29 @@ function TexteSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) 
  *  éteint, « Enregistrer » et « Remettre d'origine » attendent : le brouillon, lui, se corrige. */
 function GestesTexte({
   skill,
-  etat,
+  source,
   originale,
   enregistre,
   brouillon,
+  modifieParVous,
   note,
   surNote,
   inerte,
 }: {
   skill: SkillApercu;
-  etat: EtatPartage;
-  originale: string;
+  source: SourceSkills;
+  originale: string | null;
   enregistre: string;
   brouillon: string;
+  modifieParVous: boolean;
   note: string | null;
   surNote: (note: string | null) => void;
   inerte: boolean;
 }) {
-  const cles = clesTexte(skill.nom);
   const [demande, setDemande] = useState(false);
   const modifie = brouillon !== enregistre;
-  const remettrePossible = Boolean(skill.moteur || skill.origine === "Catalogue") && brouillon !== originale;
+  // Remettre se propose quand l'utilisatrice a modifié le skill, ou quand une origine connue diffère.
+  const remettrePossible = modifieParVous || (originale !== null && brouillon !== originale);
   if (demande) {
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2.5">
@@ -782,10 +891,8 @@ function GestesTexte({
           libelle="Restore"
           surAnnulation={() => setDemande(false)}
           surConfirmation={() => {
-            etat.changer(cles.texte, originale);
-            etat.changer(cles.brouillon, originale);
             setDemande(false);
-            surNote("Original version restored.");
+            surNote(source.remettre(skill));
           }}
         />
       </div>
@@ -804,7 +911,7 @@ function GestesTexte({
           </Button>
         )}
         {modifie && (
-          <Button variant="outline" onClick={() => etat.changer(cles.brouillon, enregistre)}>
+          <Button variant="outline" onClick={() => source.annuler(skill)}>
             Cancel
           </Button>
         )}
@@ -812,10 +919,7 @@ function GestesTexte({
           <Button
             variant="primary"
             disabled={inerte}
-            onClick={() => {
-              etat.changer(cles.texte, brouillon);
-              surNote("Saved — takes effect in the next conversation.");
-            }}
+            onClick={() => surNote(source.enregistrer(skill, brouillon))}
           >
             Save
           </Button>
@@ -830,6 +934,7 @@ function GestesTexte({
  *  demande sur place, puis la fiche se referme sur la grille sans sa tuile — la note vient
  *  après, sinon le retour l'efface. Moteur éteint, « Uninstall… » attend. */
 function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
+  const source = sourceSkillsDe(outils.etat, outils.source);
   const [demande, setDemande] = useState(false);
   if (demande) {
     return (
@@ -839,9 +944,9 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
           libelle="Uninstall"
           surAnnulation={() => setDemande(false)}
           surConfirmation={() => {
-            outils.etat.changer(cleRetire(skill.nom), true);
+            const note = source.desinstaller(skill);
             outils.fermer();
-            outils.confirmer(`${skill.nom} uninstalled — its folder goes to the Recycle Bin.`);
+            outils.confirmer(note);
           }}
         />
       </div>
@@ -851,7 +956,7 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
     <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border pt-6">
       <Button
         variant="outline"
-        onClick={() => outils.confirmer(`The folder for ${skill.nom} is open in the file explorer.`)}
+        onClick={() => outils.confirmer(source.ouvrirDossier(skill))}
       >
         Open folder
       </Button>
@@ -877,13 +982,14 @@ function sourceDe(skill: SkillApercu): string {
  *  Moteur, qui se désactive seulement). Le chemin du dossier s'écrit en entier : c'est la
  *  chose qu'on vient lire. */
 export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
+  const source = sourceSkillsDe(outils.etat, outils.source);
   const lignes = [
     ["Source", sourceDe(skill)],
     ["Topic", nomSujet(skill.categorie)],
     ["Folder", skill.dossier],
     ["Uses", utilisationsDe(skill.utilisations)],
   ] as const;
-  const actif = (outils.etat.lire(cleActif(skill.nom)) as boolean | undefined) ?? skill.actif;
+  const actif = source.actif(skill);
   return (
     <div>
       <p className="text-sm leading-relaxed text-muted-foreground">{skill.resume}</p>
@@ -900,7 +1006,7 @@ export function FicheSkill({ skill, ...outils }: { skill: SkillApercu } & Outils
         <Switch
           checked={actif}
           disabled={outils.moteurEteint}
-          onCheckedChange={(v) => outils.etat.changer(cleActif(skill.nom), v)}
+          onCheckedChange={(v) => source.basculer(skill, v)}
           aria-label={actif ? `Disable ${skill.nom}` : `Enable ${skill.nom}`}
         />
       </div>

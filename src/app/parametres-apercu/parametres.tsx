@@ -2,22 +2,28 @@
 // Le panneau des Paramètres : le cadre, le rail, la loupe, le volet, les notes du bas — et la
 // navigation. Il demande tout ce qu'il dessine à sa source (source.ts) ; l'aperçu d'exemple en
 // construit une (page.tsx), le panneau réel construira la sienne.
-import { useMemo, useRef, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { ChevronLeft } from "lucide-react";
 import { classesDuCadre, NotesVolet, pageLargePour, RailParametres, SelecteurSections } from "./coquille";
+import type { EntreeDonnees } from "./donnees-types";
 import { cleEcart, LigneEcart } from "./ecarts-origine";
 import { EntreeOuverte, EntreeTitre } from "./entrees";
-import { useNavigationParametres } from "./navigation";
+import { useNavigationParametres, usePublicationNavigation, type EtatParametres } from "./navigation";
 import { LoupeRecherche, ResultatsRecherche } from "./recherche-reglages";
 import type { SourceParametres } from "./source";
+
+export type { EtatParametres };
 
 export function Parametres({
   source,
   piedDePage,
+  navigationRef,
 }: {
   source: SourceParametres;
   /** Ce qui se dessine sous les notes du volet (le pied de l'aperçu, sur les grilles à état). */
   piedDePage?: (pageLarge: boolean) => ReactNode;
+  /** Reçoit l'état de navigation à chaque rendu, dans un effet — jamais pendant le rendu. */
+  navigationRef?: RefObject<EtatParametres | null>;
 }) {
   // Le bouton « ‹ Retour » : Échap et le focus passent par lui (posé par le hook, lu par lui).
   const boutonRetour = useRef<HTMLButtonElement | null>(null);
@@ -28,6 +34,8 @@ export function Parametres({
   );
   const pageLarge = pageLargePour(nav.entree, source.grilles);
   const cadre = classesDuCadre(pageLarge);
+  // L'état de navigation, pour le dialogue qui garde Échap (components/settings/settings-panel.tsx).
+  usePublicationNavigation(nav, navigationRef);
 
   return (
     <main className={cadre.page}>
@@ -89,20 +97,7 @@ export function Parametres({
               confirmation: nav.confirmation,
             })
           ) : (
-            <>
-              <EntreeTitre
-                entree={entreeParId[nav.entree]}
-                etat={source.etat}
-                porteVers={nav.outils.porteVers}
-              />
-              <EntreeOuverte
-                {...nav.outils}
-                entree={entreeParId[nav.entree]}
-                pli={nav.pli}
-                surPli={nav.setPli}
-                grille={source.grilles[nav.entree]}
-              />
-            </>
+            <CorpsEntree source={source} nav={nav} entreeParId={entreeParId} />
           )}
 
           {/* Ce qui attend et les renvois se disent ici, jamais sur une ligne — l'écart à la
@@ -125,5 +120,37 @@ export function Parametres({
         </div>
       </div>
     </main>
+  );
+}
+
+/** Le corps de l'entrée ouverte : son titre, puis ses plis de données — ou, pour une entrée dessinée
+ *  par un composant (Presets, les anciennes entrées pendant la transition : `source.composants`), ce
+ *  composant, avec les outils, le pli demandé et l'ancre demandée par la loupe. */
+function CorpsEntree({
+  source,
+  nav,
+  entreeParId,
+}: {
+  source: SourceParametres;
+  nav: EtatParametres;
+  /** Les entrées de données de la source, par id (la table du panneau). */
+  entreeParId: Record<string, EntreeDonnees>;
+}) {
+  const Composant = source.composants?.[nav.entree];
+  return (
+    <>
+      <EntreeTitre entree={entreeParId[nav.entree]} etat={source.etat} porteVers={nav.outils.porteVers} />
+      {Composant ? (
+        <Composant outils={nav.outils} pli={nav.pli} surPli={nav.setPli} ancre={nav.ancreDemandee} />
+      ) : (
+        <EntreeOuverte
+          {...nav.outils}
+          entree={entreeParId[nav.entree]}
+          pli={nav.pli}
+          surPli={nav.setPli}
+          grille={source.grilles[nav.entree]}
+        />
+      )}
+    </>
   );
 }

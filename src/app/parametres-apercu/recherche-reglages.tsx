@@ -20,6 +20,7 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CibleRenvoi, EntreeDonnees, EtatLecture, GroupeEcran, LigneDonnee, LigneEcran } from "./donnees-types";
 import { ETIQUETTE, normaliser } from "./explorateur-skills";
+import { cleDeLigne } from "./etat-reglages";
 import { PLIS_HERMES, type CibleHermes } from "./recherche-hermes";
 
 /** L'écran d'où l'on vient quand une porte s'ouvre depuis un écran. */
@@ -147,7 +148,7 @@ function ciblesDesPlis(entree: EntreeDonnees, cibles: Cible[]): void {
             entree: entree.id,
             pli: replie ? pli.id : undefined,
             chemin: [entree.titre, pli.titre],
-            ancre: ancreLigne(cleDe(pli.id, gi, rang)),
+            ancre: ancreLigne(cleDeLigne(ligne, pli.id, gi, rang)),
           });
         });
     });
@@ -189,7 +190,7 @@ function ciblesDesEcrans(
         .map((ligne, indice) => ({ ligne, indice }))
         .filter(({ ligne }) => indexable(ligne))
         .forEach(({ ligne, indice }) => {
-          cibles.push({ ...commun, nom: ligne.nom, alias: ligne.alias, ancre: ancreLigne(cleDe(ecran.id, gi, indice)) });
+          cibles.push({ ...commun, nom: ligne.nom, alias: ligne.alias, ancre: ancreLigne(cleDeLigne(ligne, ecran.id, gi, indice)) });
         });
       (groupe.sousGroupes ?? []).forEach((sous, si) => {
         sous.lignes
@@ -200,7 +201,7 @@ function ciblesDesEcrans(
               ...commun,
               nom: ligne.nom,
               alias: ligne.alias,
-              ancre: ancreLigne(cleDe(ecran.id, gi, "sous", si, indice)),
+              ancre: ancreLigne(cleDeLigne(ligne, ecran.id, gi, "sous", si, indice)),
             });
           });
       });

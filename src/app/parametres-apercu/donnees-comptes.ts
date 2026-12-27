@@ -8,14 +8,17 @@
 
 import type { Exception } from "./donnees-types";
 
-/** L'état d'un compte connecté, tel que le moteur le dit. */
-export type EtatCompte = "actif" | "en-attente" | "a-reconnecter";
+/** L'état d'un compte connecté, tel que le moteur le dit (`EtatCompte`, chat-protocol) —
+ *  « revoque » et « inactif » sont les deux états que l'aperçu n'avait pas encore vus. */
+export type EtatCompte = "actif" | "en-attente" | "a-reconnecter" | "revoque" | "inactif";
 
 /** L'état en mots, et sa couleur quand c'est une exception. */
 export const MOTS_ETAT: Record<EtatCompte, { mots: string; exception?: Exception }> = {
   actif: { mots: "Active" },
   "en-attente": { mots: "Pending", exception: "action" },
   "a-reconnecter": { mots: "Needs reconnecting", exception: "erreur" },
+  revoque: { mots: "Revoked" },
+  inactif: { mots: "Inactive" },
 };
 
 /** Les huit catégories du catalogue, dites en français. */
@@ -97,8 +100,10 @@ export const CATALOGUE_COMPTES: Connecteur[] = [
   { slug: "wispr_flow_mcp", nom: "Wispr Flow", description: "Use Wispr Flow through Hermes", categorie: "Developer" },
 ];
 
-/** Un compte connecté : son service, son libellé, son état. */
-export type Compte = { slug: string; libelle: string; etat: EtatCompte };
+/** Un compte connecté : son service, son libellé, son état — et l'identifiant de la connexion
+ *  côté moteur, quand la source le connaît (CompteConnexion.id) : la reconnexion et le retrait
+ *  le reprennent ; les comptes d'exemple n'en ont pas. */
+export type Compte = { slug: string; libelle: string; etat: EtatCompte; id?: string };
 
 /** Trois comptes d'exemple, un par état — de quoi voir la règle des teintes. */
 export const COMPTES_EXEMPLES: Compte[] = [

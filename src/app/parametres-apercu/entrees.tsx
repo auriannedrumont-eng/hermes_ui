@@ -11,16 +11,16 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { nombre, Etiquette, Liste, CORPS_LIGNE, Ligne, LigneObjet, COULEUR_EXCEPTION, valeurDe, PliPorte, Pli, Choix, Compteur } from "./primitives";
-import { lue, cleDe, normaliser, type EtatReglages } from "./etat-reglages";
+import { lue, cleDe, cleDeLigne, normaliser, type EtatReglages } from "./etat-reglages";
 import type { OutilsEntree, OutilsLigne } from "./source";
 import { BoutonSave } from "./ecrans-hermes";
 import { estReglee, estModifiee } from "./ecarts-origine";
 import { ancrePli, ancreLigne, ANCRE_TITRE_ENTREE } from "./recherche-reglages";
-import type { Exception, Valeur, EtatLecture, CibleRenvoi, ElementListe, LigneAjout, LigneEcran, GroupeDonnee, GroupeEcran, PliDonnee, BoutonPied, EcranDonnee, LienEcran, EntreeDonnees } from "./donnees-types";
+import type { Exception, Valeur, EtatLecture, CibleRenvoi, ElementListe, LigneAjout, LigneEcran, GroupeDonnee, GroupeEcran, PliDonnee, BoutonPied, EcranDonnee, LienEcran, EntreeDonnees, OptionChoix } from "./donnees-types";
 import type { OutilsGrille } from "./explorateur-skills";
 
 /** Les options d'un menu : une liste, ou ce que l'état en laisse (une voix sans le modèle de l'autre). */
-export function optionsDe(ligne: Extract<LigneEcran, { kind: "choix" }>, etat: EtatLecture): string[] {
+export function optionsDe(ligne: Extract<LigneEcran, { kind: "choix" }>, etat: EtatLecture): OptionChoix[] {
   return typeof ligne.options === "function" ? ligne.options(etat) : ligne.options;
 }
 
@@ -58,6 +58,7 @@ export const salirSiRegle = (outils: OutilsLigne, ligne: LigneEcran) => {
 export function surBouton(outils: OutilsLigne, ligne: Extract<LigneEcran, { kind: "bouton" }>) {
   if (ligne.apres) outils.etat.changer(`${outils.cle}:fait`, true);
   if (ligne.marque) outils.etat.changer(ligne.marque, true);
+  ligne.action?.(outils.etat, outils);
   if (ligne.confirme) outils.confirmer(ligne.confirme);
 }
 
@@ -218,6 +219,31 @@ export function LigneReglage({
     case "texte":
       // Plusieurs lignes : une zone de texte, qui reste la seule chose à droite de sa ligne.
       if ((ligne.lignes ?? 1) > 1) {
+        const texte = lue(etat, cle, ligne.valeur);
+        if (ligne.max === undefined && !ligne.reset) {
+          return (
+            <Ligne
+              ancre={ancre}
+              nom={ligne.nom}
+              inerte={sourd}
+              modifie={modifie}
+              sous={ligne.note}
+              commande={
+                <Textarea
+                  rows={ligne.lignes}
+                  value={texte}
+                  onChange={(e) => surChangement(outils, ligne, e.target.value)}
+                  placeholder={ligne.placement}
+                  aria-label={ligne.nom}
+                  disabled={sourd}
+                  className="w-[420px] max-sm:basis-full max-sm:w-full"
+                />
+              }
+            />
+          );
+        }
+        // Bornée : la saisie s'arrête à `max`, le compte se lit sous la zone, et « Reset » rend
+        // l'origine — par le chemin d'un changement, attendant et sale comme lui.
         return (
           <Ligne
             ancre={ancre}
@@ -226,15 +252,36 @@ export function LigneReglage({
             modifie={modifie}
             sous={ligne.note}
             commande={
-              <Textarea
-                rows={ligne.lignes}
-                value={lue(etat, cle, ligne.valeur)}
-                onChange={(e) => surChangement(outils, ligne, e.target.value)}
-                placeholder={ligne.placement}
-                aria-label={ligne.nom}
-                disabled={sourd}
-                className="w-[420px] max-sm:basis-full max-sm:w-full"
-              />
+              <div className="w-[420px] max-sm:basis-full max-sm:w-full">
+                <Textarea
+                  rows={ligne.lignes}
+                  value={texte}
+                  maxLength={ligne.max}
+                  onChange={(e) => surChangement(outils, ligne, e.target.value)}
+                  placeholder={ligne.placement}
+                  aria-label={ligne.nom}
+                  disabled={sourd}
+                  className="w-full"
+                />
+                <div className="mt-1 flex items-center justify-end gap-4 text-[11px] text-muted-foreground">
+                  {ligne.max !== undefined && (
+                    <span className="tabular-nums">
+                      {nombre(texte.length)} / {nombre(ligne.max)}
+                    </span>
+                  )}
+                  {ligne.reset && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      disabled={sourd || !modifie}
+                      onClick={() => surChangement(outils, ligne, ligne.origine ?? ligne.valeur)}
+                      className="h-auto px-0 py-0 text-[11px] font-semibold"
+                    >
+                      Reset
+                    </Button>
+                  )}
+                </div>
+              </div>
             }
           />
         );
@@ -252,6 +299,7 @@ export function LigneReglage({
               aria-label={ligne.nom}
               placeholder={ligne.placement}
               value={lue(etat, cle, ligne.valeur)}
+              maxLength={ligne.max}
               disabled={sourd}
               onChange={(e) => surChangement(outils, ligne, e.target.value)}
               className={ligne.court ? "h-8 w-24 text-right tabular-nums" : "h-8 w-72 max-sm:basis-full max-sm:w-full"}
@@ -470,7 +518,7 @@ export function LignesGroupe({
         <LigneReglage
           key={indice}
           ligne={ligne}
-          cle={cleDe(prefixe, indice)}
+          cle={cleDeLigne(ligne, prefixe, indice)}
           ecran={ecran}
           inerte={estInerte(lignes.map(({ ligne: l }) => l), ligne, prefixe, outils.etat, indice) || attendLeMoteur(ligne, outils)}
           {...outils}
@@ -623,7 +671,7 @@ export function marquerFait(ecran: EcranDonnee, etat: EtatReglages, fait = true)
   ecran.groupes.forEach((groupe, gi) => {
     groupe.lignes.forEach((ligne, li) => {
       if (ligne.kind !== "bouton" || !ligne.apres) return;
-      etat.changer(`${cleDe(ecran.id, gi, li)}:fait`, fait);
+      etat.changer(`${cleDeLigne(ligne, ecran.id, gi, li)}:fait`, fait);
       if (ligne.marque) etat.changer(ligne.marque, fait);
     });
   });
@@ -639,7 +687,8 @@ export const noteDe = (bouton: BoutonPied, etat: EtatLecture) =>
 export function fairePied(bouton: BoutonPied, ecran: EcranDonnee, outils: OutilsEntree) {
   if (bouton.tout) marquerFait(ecran, outils.etat);
   if (bouton.marque) outils.etat.changer(bouton.marque, true);
-  bouton.action?.(outils.etat, ecran);
+  bouton.action?.(outils.etat, ecran, outils);
+  if (bouton.ouvre) outils.ouvrir(bouton.ouvre);
   if (bouton.attend) outils.enregistrer(bouton.attend, ecran.id);
 }
 
@@ -658,7 +707,7 @@ export function surPied(bouton: BoutonPied, ecran: EcranDonnee, outils: OutilsEn
 export function empreinteDe(ecran: EcranDonnee, etat: EtatReglages): string {
   return JSON.stringify(
     ecran.groupes.flatMap((groupe, gi) =>
-      groupe.lignes.map((_ligne, li) => etat.lire(cleDe(ecran.id, gi, li)))
+      groupe.lignes.map((ligne, li) => etat.lire(cleDeLigne(ligne, ecran.id, gi, li)))
     )
   );
 }
@@ -739,20 +788,20 @@ export function estInerte(
   const rangGouverneur = lignes.findIndex((l) => l.nom === ligne.selon && l.kind === "interrupteur");
   const gouverneur = rangGouverneur >= 0 ? lignes[rangGouverneur] : undefined;
   if (!gouverneur || gouverneur.kind !== "interrupteur" || rangGouverneur === rang) return false;
-  return !lue(etat, cleDe(prefixe, rangGouverneur), gouverneur.valeur);
+  return !lue(etat, cleDeLigne(gouverneur, prefixe, rangGouverneur), gouverneur.valeur);
 }
 
 /** Toutes les lignes d'un pli avec leur clé, groupes compris : l'interrupteur qui règne sur une ligne
  *  peut vivre dans un autre groupe (« Debate », étape d'Auto, sans « Preliminary debate »). */
 export function freresDuPli(pli: PliDonnee) {
   return pli.groupes.flatMap((groupe, gi) =>
-    groupe.lignes.map((ligne, rang) => ({ ligne, cle: cleDe(pli.id, gi, rang) }))
+    groupe.lignes.map((ligne, rang) => ({ ligne, cle: cleDeLigne(ligne, pli.id, gi, rang) }))
   );
 }
 
 /** Les lignes d'un groupe visibles dans l'état : une ligne conditionnelle (`si`) cachée garde son rang et sa clé. */
 export function lignesVisibles(lignes: GroupeDonnee["lignes"], prefixe: string, etat: EtatLecture) {
-  return lignes.map((ligne, rang) => ({ ligne, cle: cleDe(prefixe, rang) })).filter(({ ligne }) => montree(ligne, etat));
+  return lignes.map((ligne, rang) => ({ ligne, cle: cleDeLigne(ligne, prefixe, rang) })).filter(({ ligne }) => montree(ligne, etat));
 }
 
 /** L'interrupteur nommé, s'il vit dans le pli : sa clé et sa valeur d'origine. */

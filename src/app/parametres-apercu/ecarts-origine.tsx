@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { EntreeDonnees, LigneEcran, Valeur } from "./donnees-types";
 import { ancreLigne, cleDe, type Cible } from "./recherche-reglages";
+import { cleDeLigne } from "./etat-reglages";
 
 /** Les lignes qui retiennent une valeur : des réglages — ni une commande, ni une porte, ni un ajout. */
 const KINDS_REGLAGES = new Set<LigneEcran["kind"]>([
@@ -41,14 +42,14 @@ export const estReglee = (ligne: LigneEcran): ligne is LigneReglee =>
   KINDS_REGLAGES.has(ligne.kind) && !ligne.formulaire;
 
 /** Les réglages des entrées dessinées depuis leurs données, à la clé que leur ligne donne à
- *  leur état : `cleDe(pli.id, groupe, rang)` ; dans un écran `cleDe(ecran.id, groupe, rang)`,
- *  ses sous-groupes compris. */
+ *  leur état : la sienne (`cle`, une clé réelle) sinon `cleDe(pli.id, groupe, rang)` ; dans un écran
+ *  `cleDe(ecran.id, groupe, rang)`, ses sous-groupes compris. */
 export function regleursDesEntrees(entrees: EntreeDonnees[]): Map<string, Regleur> {
   const regleurs = new Map<string, Regleur>();
   const retenir = (prefixe: string, lignes: readonly LigneEcran[]) => {
     lignes.forEach((ligne, rang) => {
       if (!estReglee(ligne)) return;
-      const cle = cleDe(prefixe, rang);
+      const cle = cleDeLigne(ligne, prefixe, rang);
       regleurs.set(ancreLigne(cle), { cle, ancre: ancreLigne(cle), ligne });
     });
   };
