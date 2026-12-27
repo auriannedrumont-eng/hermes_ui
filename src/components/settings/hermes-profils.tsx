@@ -33,7 +33,7 @@ export function annonceProfils(moteur: { profils: ProfilMoteur[]; courant: strin
 function sousProfil(p: ProfilMoteur): string | undefined {
   const parts: string[] = [];
   if (p.modele) parts.push(p.modele);
-  if (p.competences !== null) parts.push(`${p.competences} skill${p.competences > 1 ? "s" : ""}`);
+  if (p.competences !== null) parts.push(`${p.competences} skill${p.competences === 1 ? "" : "s"}`);
   return parts.length ? parts.join(" · ") : undefined;
 }
 
