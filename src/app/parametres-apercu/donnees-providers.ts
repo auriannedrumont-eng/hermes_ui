@@ -122,11 +122,11 @@ const MODELES_NVIDIA = [
 const MODELES_NOUS = ["hermes-4-70b", "hermes-4-405b", "hermes-4"];
 
 export const ID_NAVIGATEUR = "providers:navigateur";
-export const ID_LOCAUX = "providers:locaux";
 
-/** Ce que la grille montre : quatre fournisseurs, deux services, trois chats du web,
- *  les modèles de la machine — et, à part, les 61 services du catalogue « Comptes ».
- *  Chaque état réel y est une fois. */
+/** Ce que la grille montre : quatre fournisseurs, deux services, trois chats du web
+ *  — et, à part, les 61 services du catalogue « Comptes ». Chaque état réel y est une
+ *  fois. La tuile « Models on this machine » (les modèles du moteur local) n'y est plus :
+ *  le service n'a aucune route pour elle, le panneau réel ne la dessine jamais. */
 export const OBJETS: ObjetDonnees[] = [
   {
     id: "providers:openrouter",
@@ -222,13 +222,6 @@ export const OBJETS: ObjetDonnees[] = [
     sorte: "chat",
     famille: "chat",
     pret: false,
-  },
-  {
-    id: ID_LOCAUX,
-    nom: "Models on this machine",
-    resume: "The Hermes local engine — the models it runs on this machine.",
-    sorte: "hub",
-    famille: "local",
   },
 ];
 

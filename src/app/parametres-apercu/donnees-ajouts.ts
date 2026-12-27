@@ -372,7 +372,7 @@ const creerSkill = (etat: EtatPage) => {
 export const nomCree = (etat: EtatLecture) => texte(etat, CLE_NOM);
 
 // ── Updates : ce que la mise à jour change ailleurs ────────────────────────
-/** La mise à jour a été faite (« Update », « Update all ») ; « Roll back » l'efface. */
+/** La mise à jour a été faite (« Update », « Update all »). */
 export const cleMajFaite = "skills:maj:faite";
 
 /** L'annonce du lien « Updates » : rien sans skill installé ; « Up to date » après la mise à
@@ -384,17 +384,6 @@ export function annonceUpdates(etat: EtatLecture): { valeur?: string; exception?
   return etat.lire(cleMajFaite) === true ? { valeur: "Up to date" } : { valeur: "1 available", exception: "action" };
 }
 export const majDisponible = (etat: EtatLecture) => annonceUpdates(etat).exception === "action";
-
-/** « Roll back to the previous version » : la mise à jour redevient disponible, chaque
- *  commande de l'écran revient. */
-const retablirMaj = (etat: EtatPage, ecran: EcranDonnee) => {
-  etat.changer(cleMajFaite, false);
-  ecran.groupes.forEach((groupe, gi) =>
-    groupe.lignes.forEach((ligne, li) => {
-      if (ligne.kind === "bouton" && ligne.apres) etat.changer(`${cleDe(ecran.id, gi, li)}:fait`, false);
-    })
-  );
-};
 
 export const SKILLS: EntreeDonnees = {
   id: "skills",
@@ -508,13 +497,6 @@ export const SKILLS: EntreeDonnees = {
         },
       ],
       pied: [
-        {
-          libelle: "Roll back to the previous version…",
-          variante: "contour",
-          si: (etat) => etat.lire(cleMajFaite) === true,
-          action: retablirMaj,
-          apres: "Previous version restored.",
-        },
         { libelle: "Update all", variante: "plein", tout: true, marque: cleMajFaite, apres: "230 skills up to date." },
       ],
     },
