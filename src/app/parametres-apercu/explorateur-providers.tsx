@@ -1220,17 +1220,12 @@ function Modeles({
       </Section>
     );
   }
+  // Le compte seul : le service ne relaie pas les noms des modèles servis (07 §5, lot 4d).
   return (
     <Section libelle="Models">
       <p className="text-sm">
         {pluriel(n, "model")} served by Hermes
       </p>
-      {objet.modeles.length > 0 && (
-        <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-          {objet.modeles.slice(0, 5).join(" · ")}
-          {n > 5 ? ` · and ${n - 5} more` : ""}
-        </p>
-      )}
     </Section>
   );
 }

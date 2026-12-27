@@ -18,25 +18,18 @@ export const PLIS_HERMES = [
   "privacy",
   "limites",
   "automation",
-  "commandes",
   "profiles",
   "engine",
 ];
 
 /** Les titres des écrans qu'Hermes dessine lui-même (page.tsx, `ecranRendu`). */
 export const TITRES_ECRANS_HERMES: Record<string, string> = {
-  experts: "Advanced parameters",
   auxiliaires: "Auxiliary models",
   delegues: "Subagents",
   repli: "Fallback models",
-  personnalite: "Personality & style",
   regles: "Rules & blocklist",
-  coffre: "Saved logins",
   taches: "Scheduled jobs",
-  objectifs: "Goals & reminders",
   "autres-hermes": "Agent profiles",
-  emporter: "Import & export",
-  "regles-dossier": "Project instructions",
   "terminal-fichiers": "Terminal & files",
   "recherche-web": "Web search",
   "acces-outils": "Tool access",
@@ -59,13 +52,9 @@ export const CIBLES_HERMES: CibleHermes[] = [
   // ── Model ─────────────────────────────────────────────────────────────
   { nom: "Main model", pli: "model", ancre: "h-model-modele-de-conversation" },
   { nom: "Reasoning effort", pli: "model", ancre: "h-model-effort-de-raisonnement" },
-  { nom: "Advanced parameters", pli: "model", ancre: "h-model-parametres-experts" },
   { nom: "Auxiliary models", pli: "model", ancre: "h-model-modeles-auxiliaires" },
   { nom: "Subagents", pli: "model", ancre: "h-model-agents-delegues" },
   { nom: "Fallback models", pli: "model", ancre: "h-model-modeles-de-repli" },
-  { nom: "Temperature", pli: "model", ecran: "experts", ancre: "h-experts-temperature" },
-  { nom: "Max response tokens", pli: "model", ecran: "experts", ancre: "h-experts-plafond-de-reponse" },
-  { nom: "Seed", pli: "model", ecran: "experts", ancre: "h-experts-graine" },
   // Les tâches auxiliaires : une ligne chacune, l'ancre par son rang (page.tsx).
   { nom: "Conversation title", pli: "model", ecran: "auxiliaires", ancre: "h-auxiliaires-0" },
   { nom: "Automatic compression", pli: "model", ecran: "auxiliaires", ancre: "h-auxiliaires-1" },
@@ -81,12 +70,6 @@ export const CIBLES_HERMES: CibleHermes[] = [
 
   // ── Instructions ──────────────────────────────────────────────────────
   { nom: "Custom instructions", pli: "instructions", ancre: "h-instructions-texte" },
-  { nom: "Personality & style", pli: "instructions", ancre: "h-instructions-personnalite-et-ton" },
-  { nom: "Personality", pli: "instructions", ecran: "personnalite", ancre: "h-personnalite-texte" },
-  { nom: "Project instructions", pli: "instructions", ancre: "h-instructions-regles-du-dossier" },
-  { nom: "Folders", pli: "instructions", ecran: "regles-dossier", ancre: "h-regles-dossier-dossiers" },
-  { nom: "Hermes projects", pli: "instructions", ecran: "regles-dossier", ancre: "h-regles-dossier-hermes" },
-  { nom: "Showcase site", pli: "instructions", ecran: "regles-dossier", ancre: "h-regles-dossier-showcase" },
 
   // ── Memory & context ──────────────────────────────────────────────────
   { nom: "Memory", pli: "memoire", ancre: "h-memoire-texte" },
@@ -105,7 +88,6 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Where commands run", pli: "capabilities", ecran: "terminal-fichiers", ancre: "h-terminal-fichiers-lieu" },
   { nom: "Command timeout", pli: "capabilities", ecran: "terminal-fichiers", ancre: "h-terminal-fichiers-delai" },
   { nom: "Tool access", pli: "capabilities", ancre: "h-capabilities-tool-access" },
-  { nom: "Toolset in use", pli: "capabilities", ecran: "acces-outils", ancre: "h-acces-outils-profil" },
   // Les groupes d'outils de l'écran « Tool access » : une ligne chacun, l'ancre par son groupe
   // (donnees-acces-outils.ts) ; les deux plis repliés de l'écran, par leur titre.
   ...GROUPES_OUTILS.map((g) => ({ nom: g.nom, pli: "capabilities", ecran: "acces-outils", ancre: g.ancre })),
@@ -114,7 +96,6 @@ export const CIBLES_HERMES: CibleHermes[] = [
 
   // ── Permissions ───────────────────────────────────────────────────────
   { nom: "Command approval", pli: "permissions", ancre: "h-permissions-approbation-des-commandes" },
-  { nom: "Approval requests in the conversation", pli: "permissions", ancre: "h-permissions-demandes-d-approbation-dans-le-fil" },
   { nom: "Rules & blocklist", pli: "permissions", ancre: "h-permissions-regles-et-blocs" },
   { nom: "Always allow", pli: "permissions", ecran: "regles", ancre: "h-regles-toujours-autoriser" },
   { nom: "Always refuse", pli: "permissions", ecran: "regles", ancre: "h-regles-toujours-refuser" },
@@ -130,10 +111,6 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Delete old snapshots automatically", pli: "permissions", ecran: "checkpoints", ancre: "h-points-de-retour-nettoyer" },
   { nom: "Keep snapshots for (days)", pli: "permissions", ecran: "checkpoints", ancre: "h-points-de-retour-retention" },
   { nom: "Cleanup at most every (hours)", pli: "permissions", ecran: "checkpoints", ancre: "h-points-de-retour-intervalle" },
-  { nom: "Saved logins", pli: "permissions", ancre: "h-permissions-connexions-enregistrees" },
-  { nom: "Hermes vault", pli: "permissions", ecran: "coffre", ancre: "h-coffre-vault-hermes" },
-  { nom: "1Password", pli: "permissions", ecran: "coffre", ancre: "h-coffre-onepassword" },
-  { nom: "Bitwarden", pli: "permissions", ecran: "coffre", ancre: "h-coffre-bitwarden" },
 
   // ── Privacy ───────────────────────────────────────────────────────────
   { nom: "Personal data", pli: "privacy", ancre: "h-vie-privee-donnees" },
@@ -186,33 +163,12 @@ export const CIBLES_HERMES: CibleHermes[] = [
   { nom: "Preflight check", pli: "automation", ecran: "taches", ancre: "h-taches-preflight" },
   { nom: "Scheduled runs may create jobs", pli: "automation", ecran: "taches", ancre: "h-taches-planifier" },
   { nom: "Runs at once", pli: "automation", ecran: "taches", ancre: "h-taches-parallele" },
-  { nom: "Goals & reminders", pli: "automation", ancre: "h-automation-objectifs-et-rappels" },
-  { nom: "Goal", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-goal" },
-  { nom: "New goal", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-nouveau" },
-  { nom: "Turn limit", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-limite" },
-  { nom: "Reminders", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-rappels" },
-  { nom: "New reminder", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-nouveau-rappel" },
-  { nom: "Every", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-cadence" },
-  { nom: "Stop after", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-arret-fois" },
-  { nom: "Stop when", pli: "automation", ecran: "objectifs", ancre: "h-objectifs-arret-quand" },
   { nom: "Time zone", pli: "automation", ancre: "h-automation-fuseau-horaire" },
-
-  // ── Quick commands ───────────────────────────────────────────────────
-  { nom: "Your commands", pli: "commandes", ancre: "h-commandes-liste" },
-  { nom: "New command", pli: "commandes", ancre: "h-commandes-nouvelle" },
-  { nom: "Name", pli: "commandes", ancre: "h-commandes-nom" },
-  { nom: "Type", pli: "commandes", ancre: "h-commandes-genre" },
-  { nom: "Command", pli: "commandes", ancre: "h-commandes-commande" },
 
   // ── Profiles ──────────────────────────────────────────────────────────
   { nom: "Agent profiles", pli: "profiles", ancre: "h-profiles-autres-hermes" },
   { nom: "Profiles", pli: "profiles", ecran: "autres-hermes", ancre: "h-profils-liste" },
   { nom: "New profile", pli: "profiles", ecran: "autres-hermes", ancre: "h-profils-nouveau" },
-  { nom: "Import & export", pli: "profiles", ancre: "h-profiles-emporter-ou-restaurer" },
-  { nom: "Profile archive", pli: "profiles", ecran: "emporter", ancre: "h-emporter-archive" },
-  { nom: "Restore an archive", pli: "profiles", ecran: "emporter", ancre: "h-emporter-restaurer" },
-  { nom: "Codex CLI", pli: "profiles", ecran: "emporter", ancre: "h-emporter-codex" },
-  { nom: "Claude Code", pli: "profiles", ecran: "emporter", ancre: "h-emporter-claude" },
 
   // ── Engine ────────────────────────────────────────────────────────────
   { nom: "Engine version", pli: "engine", ancre: "h-engine-version-du-moteur" },

@@ -22,6 +22,11 @@ import { libelleModele, lignesConsignes, optionsModeles, optionsVoixCompare, typ
 
 const MAIN = ORIGINE.modele;
 
+/** Défaut du registre pour `hermes.modes.councilMembers` (`src/lib/settings.ts` : default 3) —
+ *  `COUNCIL_MEMBERS_MIN` (2) n'est que le plancher du compteur. L'aperçu montre 3 membres par
+ *  défaut ; prendre le plancher comme origine marquait à tort un conseil à 3 comme « modifié ». */
+const CONSEIL_MEMBRES_DEFAUT = 3;
+
 const ANNONCE_CONSIGNE = "{angle} = the advisor's stance · {tours} = the number of debate turns";
 const NOTE_CONSEIL = "Read-only: members answer without being able to change anything — only the chair writes the final response.";
 const LETTRES = ["A", "B", "C", "D", "E"] as const;
@@ -120,7 +125,7 @@ function pliDebat(c: ContexteEntrees): PliDonnee {
 }
 
 function pliConseil(c: ContexteEntrees): PliDonnee {
-  const membres = (etat: { lire(cle: string): unknown }) => nombre(etat, K.membres, COUNCIL_MEMBERS_MIN);
+  const membres = (etat: { lire(cle: string): unknown }) => nombre(etat, K.membres, CONSEIL_MEMBRES_DEFAUT);
   const lignesMembres: LigneDonnee[] = LETTRES.map((lettre, indice) => ({
     ...ligneModele(c, `Member ${lettre}`, cleVoix("council", `membre-${lettre.toLowerCase()}`)),
     si: (etat) => indice < membres(etat),
@@ -132,7 +137,7 @@ function pliConseil(c: ContexteEntrees): PliDonnee {
     groupes: [
       {
         lignes: [
-          { kind: "compteur", nom: "Default members", cle: K.membres, valeur: COUNCIL_MEMBERS_MIN, min: COUNCIL_MEMBERS_MIN, max: COUNCIL_MEMBERS_MAX, origine: COUNCIL_MEMBERS_MIN, alias: ["Council members"] },
+          { kind: "compteur", nom: "Default members", cle: K.membres, valeur: CONSEIL_MEMBRES_DEFAUT, min: COUNCIL_MEMBERS_MIN, max: COUNCIL_MEMBERS_MAX, origine: CONSEIL_MEMBRES_DEFAUT, alias: ["Council members"] },
         ],
         note: NOTE_CONSEIL,
       },

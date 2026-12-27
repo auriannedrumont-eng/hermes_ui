@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EcranCorps, PiedEcran } from "./entrees";
 import { useEtatReglages } from "./etat-reglages";
 import type { OutilsEntree, EcranRendu, SourceParametres } from "./source";
-import { EXPERTS_PAR_DEFAUT, expertsModifiesDe, EcranExperts, EcranAuxiliaires, EcranDelegues, EcranRepli, type EtatModele, type MajModele, type ListesHermes } from "./ecrans-hermes-modele";
+import { EcranAuxiliaires, EcranDelegues, EcranRepli, type EtatModele, type MajModele, type ListesHermes } from "./ecrans-hermes-modele";
 import { EntreeHermes } from "./entree-hermes";
 import { pageLargePour } from "./coquille";
 import { Parametres } from "./parametres";
@@ -55,19 +55,14 @@ const TITRES_PLIS: Record<string, string> = {
   privacy: "Privacy",
   limites: "Limits",
   automation: "Automation",
-  commandes: "Quick commands",
   profiles: "Profiles",
   engine: "Engine",
 };
 
 const ECRANS_A_DESSINER: Record<string, string> = {
-  personnalite: "Personality & style",
   regles: "Rules & blocklist",
-  coffre: "Saved logins",
   taches: "Scheduled jobs",
-  objectifs: "Goals & reminders",
   "autres-hermes": "Agent profiles",
-  emporter: "Import & export",
   connexion: "Engine connection",
   etapes: "Engine steps",
   "maj-moteur": "Engine update",
@@ -269,19 +264,14 @@ const ETAT_MODELE_EXEMPLE: EtatModele = {
   effort: "Medium",
   seuil: [80],
   apprentissage: true,
-  approbation: "demander",
   fuseau: "Europe/Paris",
   repli: [],
   choixRepli: undefined,
-  temperature: [EXPERTS_PAR_DEFAUT.temperature],
-  plafond: EXPERTS_PAR_DEFAUT.plafond,
-  graine: EXPERTS_PAR_DEFAUT.graine,
   auxiliaires: {},
   modeleAgents: MODELES[0],
   parallele: 10,
   niveaux: 1,
   delaiAgent: "No cap",
-  autoApprobation: false,
 };
 
 /** Les listes d'options de ces réglages : les tables d'exemple de la page. */
@@ -300,8 +290,6 @@ export default function ParametresApercu() {
   const etat = useEtatReglages();
   // La même liste pour la loupe et pour les renvois : elle porte aussi les tuiles des grilles.
   const cherchables = ciblesCherchables(CIBLES, ORDRE_RAIL, etat);
-  // Les trois réglages experts, écrits à la main, déclarent leur écart à la page.
-  const expertsModifies = expertsModifiesDe(etatModele);
 
   const changerModele = (maj: MajModele) =>
     setEtatModele((m) => ({ ...m, ...(typeof maj === "function" ? maj(m) : maj) }));
@@ -323,17 +311,11 @@ export default function ParametresApercu() {
     };
   }
 
-  /** Les quatre écrans d'Hermes dessinés dans la page délèguent à leurs composants
+  /** Les trois écrans d'Hermes dessinés dans la page délèguent à leurs composants
    *  (ecrans-hermes-modele.tsx) ; les autres écrans viennent d'ecranParDefaut. */
   function ecranRendu(id: string, outils: OutilsEntree): EcranRendu {
     const outilsModele = { modele: etatModele, changer: changerModele, salir: outils.salir };
     switch (id) {
-      case "experts":
-        return {
-          titre: "Advanced parameters",
-          corps: <EcranExperts {...outilsModele} />,
-          pied: <BoutonSave enAttente={outils.enAttente("experts")} surEnregistrement={() => outils.enregistrer("session", "experts")} />,
-        };
       case "auxiliaires":
         return {
           titre: "Auxiliary models",
@@ -356,18 +338,6 @@ export default function ParametresApercu() {
         return ecranParDefaut(id, outils, outilsHermesDe(outils));
     }
   }
-
-  /** Les trois réglages experts, écrits à la main : leur origine est connue de la page. */
-  const expertsHorsDonnees = {
-    entree: HERMES.id,
-    remettre: () => {
-      changerModele({
-        temperature: [EXPERTS_PAR_DEFAUT.temperature],
-        plafond: EXPERTS_PAR_DEFAUT.plafond,
-        graine: EXPERTS_PAR_DEFAUT.graine,
-      });
-    },
-  };
 
   /** La source d'exemple : les tables de l'aperçu, son état, ses gestes. */
   const source: SourceParametres = {
@@ -398,19 +368,9 @@ export default function ParametresApercu() {
     ),
     ecranDe: ecranRendu,
     ecarts: (entree, ecran) =>
-      ecartsDeLaPortee(CIBLES, ancresModifiees(REGLEURS, etat, expertsModifies), entree, ecran),
-    remettreOrigine: (ecarts) => {
-      // Les experts écrits à la main reprennent leur origine et l'attente oublie leur écran.
-      let oubliees: string[] = [];
-      const cles = remettreOrigine(ecarts, REGLEURS, etat, {
-        entree: expertsHorsDonnees.entree,
-        remettre: () => {
-          expertsHorsDonnees.remettre();
-          oubliees = ["experts"];
-        },
-      });
-      return [...cles, ...oubliees];
-    },
+      ecartsDeLaPortee(CIBLES, ancresModifiees(REGLEURS, etat, []), entree, ecran),
+    remettreOrigine: (ecarts) =>
+      remettreOrigine(ecarts, REGLEURS, etat, { entree: HERMES.id, remettre: () => {} }),
   };
 
   const ecranApercu = etatEcran(etat);

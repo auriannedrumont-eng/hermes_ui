@@ -17,7 +17,6 @@ import type {
   ValeurCle,
 } from "@/lib/chat-types";
 import type { EtatModele } from "@/app/parametres-apercu/ecrans-hermes-modele";
-import { EXPERTS_PAR_DEFAUT } from "@/app/parametres-apercu/ecrans-hermes-modele";
 import {
   ETAT_HERMES_VIDE,
   LIMITES_PAR_DEFAUT,
@@ -66,6 +65,10 @@ export type SourcesEtatReel = {
   groupes: readonly GroupeOutil[] | null;
   taches: readonly TachePlanifiee[] | null;
   profils: { profils: readonly ProfilMoteur[]; courant: string | null } | null;
+  /** Où tourne le moteur : l'hôte et le port seuls — « 127.0.0.1:9140 » ou le poste distant. */
+  adresse: string;
+  /** La dernière vérification, dans les mots de l'aperçu (« checked today at 09:37 ») ; null si inconnue. */
+  verifieeLe?: string | null;
   instructions: string;
   memoire: string;
   compression: boolean;
@@ -205,16 +208,11 @@ export function etatHermesReel(s: SourcesEtatReel): EtatHermes {
       retention: nombreTexte(v["checkpoints.retention_days"], POINTS_DE_RETOUR_PAR_DEFAUT.retention),
       intervalle: nombreTexte(v["checkpoints.min_interval_hours"], POINTS_DE_RETOUR_PAR_DEFAUT.intervalle),
     },
-    // Aucune porte du service pour ces quatre-là (05 §4) : l'adaptateur masque leurs lignes.
-    commandes: [],
-    objectif: null,
-    rappels: [],
     profils,
-    sessionsImportees: 0,
-    adresse: "",
+    adresse: s.adresse,
     versions: { installee: s.version.installee ?? "", precedente: s.version.precedente },
     majMoteur: s.version.majMoteur,
-    verifieeLe: null,
+    verifieeLe: s.verifieeLe ?? null,
   };
 }
 
@@ -249,19 +247,14 @@ export function etatModeleReel(s: SourcesModeleReel, lignes: readonly LigneModel
     effort: s.effort ? LIBELLES_EFFORT[s.effort] ?? s.effort : "",
     seuil: [s.seuil],
     apprentissage: s.apprentissage,
-    approbation: "",
     fuseau: s.fuseau,
     repli: (s.repli ?? []).map((r) => ligneDe(lignes, r.provider, r.model)),
     choixRepli: s.choixRepli,
-    temperature: [EXPERTS_PAR_DEFAUT.temperature],
-    plafond: EXPERTS_PAR_DEFAUT.plafond,
-    graine: EXPERTS_PAR_DEFAUT.graine,
     auxiliaires,
     modeleAgents: d ? ligneDe(lignes, d.provider, d.model) : MEME_CONVERSATION,
     parallele: d ? d.maxConcurrentChildren : 1,
     niveaux: d ? d.maxSpawnDepth : 1,
     delaiAgent: d ? libelleDelai(d.childTimeoutSeconds) : libelleDelai(0),
-    autoApprobation: d ? d.subagentAutoApprove : false,
   };
 }
 

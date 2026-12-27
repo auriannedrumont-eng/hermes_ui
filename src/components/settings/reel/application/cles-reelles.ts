@@ -41,6 +41,11 @@ export const VUE = {
   typeDocuments: "donnees:documents:type",
   rechercheDocuments: "donnees:documents:recherche",
   nomPreset: "presets:nouveau:nom",
+  /**
+   * Clé de vue de l'écran « Favorite models » : déplier le catalogue entier (les six premiers
+   * modèles sont montrés d'abord, comme les six rangées de l'aperçu). Rien ne s'écrit.
+   */
+  favorisTout: "conversations:modeles-favoris:tous",
 } as const;
 
 /** Les ids de l'aperçu : les plis de Conversations et de Data & Privacy, leurs écrans. */
@@ -48,7 +53,6 @@ export const ID = {
   dossierDeTravail: "conversations:dossier-de-travail",
   nouvellesConversations: "conversations:nouvelles-conversations",
   modelesEtPrompts: "conversations:modeles-et-prompts",
-  historique: "conversations:historique",
   favoris: "conversations:modeles-favoris",
   presets: "conversations:presets",
   presetNouveau: "conversations:presets:nouveau",

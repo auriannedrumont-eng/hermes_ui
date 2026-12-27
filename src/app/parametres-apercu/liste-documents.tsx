@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import type { EtatComplement } from "./donnees-types";
 import {
   HORS_PROJET,
+  VUE_DOCUMENTS,
   cleSuppression,
   depassees,
   groupesVisibles,
@@ -24,6 +25,7 @@ import {
   sansDocuments,
   type DocumentGenere,
   type GroupeDocuments,
+  type TriDocuments,
 } from "./documents-generes";
 import { COULEUR_EXCEPTION } from "./primitives";
 
@@ -223,7 +225,18 @@ function GroupeDocument({
   );
 }
 
-/** La liste par projet, avec la suppression à l'unité, le nettoyage par projet et l'annulation de 7 s. */
+/** Normalisation sans accents pour la recherche, comme la page réelle. */
+const sansAccents = (texte: string) => texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Les trois tris de l'écran : la taille (le défaut), la date, le nom — ceux de la page réelle. */
+const TRIER: Record<TriDocuments, (a: DocumentGenere, b: DocumentGenere) => number> = {
+  taille: (a, b) => b.octets - a.octets || a.nom.localeCompare(b.nom),
+  date: (a, b) => b.date.localeCompare(a.date),
+  nom: (a, b) => a.nom.localeCompare(b.nom) || b.version - a.version,
+};
+
+/** La liste par projet, avec la suppression à l'unité, le nettoyage par projet et l'annulation de 7 s.
+ *  Les lignes de l'écran donnent le tri, le type et la recherche : la liste les lit dans l'état. */
 export function ListeDocuments({ etat }: { etat: EtatComplement }) {
   const [ouvert, setOuvert] = useState<string | null>(HORS_PROJET);
   const [message, setMessage] = useState<MessageDocuments | null>(null);
@@ -234,7 +247,18 @@ export function ListeDocuments({ etat }: { etat: EtatComplement }) {
   }, [message]);
   if (sansDocuments(etat)) return null;
 
-  const groupes = groupesVisibles(etat);
+  const tri = (etat.lire(VUE_DOCUMENTS.tri) as TriDocuments | undefined) ?? "taille";
+  const type = (etat.lire(VUE_DOCUMENTS.type) as string | undefined) ?? "All";
+  const recherche = sansAccents(String(etat.lire(VUE_DOCUMENTS.recherche) ?? ""));
+  const filtre = type !== "All" || recherche !== "";
+  const groupes = groupesVisibles(etat)
+    .map((g) => ({
+      ...g,
+      documents: g.documents
+        .filter((d) => (type === "All" || d.kind === type) && (!recherche || sansAccents(d.nom).includes(recherche)))
+        .sort(TRIER[tri] ?? TRIER.taille),
+    }))
+    .filter((g) => !filtre || g.documents.length > 0);
   const retirer = (documents: DocumentGenere[]) => documents.forEach((d) => etat.changer(cleSuppression(d), true));
   const restaurer = (documents: DocumentGenere[]) => documents.forEach((d) => etat.changer(cleSuppression(d), false));
   const supprimer = (g: GroupeDocuments, d: DocumentGenere) => {
@@ -262,16 +286,25 @@ export function ListeDocuments({ etat }: { etat: EtatComplement }) {
 
   return (
     <CadreListeDocuments
-      enfants={groupes.map((g) => (
-        <GroupeDocument
-          key={nomDe(g)}
-          groupe={g}
-          deroule={ouvert === nomDe(g)}
-          surDeroule={() => setOuvert((v) => (v === nomDe(g) ? null : nomDe(g)))}
-          surSuppression={(d) => supprimer(g, d)}
-          surNettoyage={() => nettoyer(g)}
-        />
-      ))}
+      enfants={
+        groupes.length === 0 ? (
+          // Une recherche ou un filtre ne laisse rien : la page réelle le dit, elle ne montre pas de cadre vide.
+          <p role="status" className="px-3 py-4 text-center text-[12.5px] text-muted-foreground">
+            No files match these filters.
+          </p>
+        ) : (
+          groupes.map((g) => (
+            <GroupeDocument
+              key={nomDe(g)}
+              groupe={g}
+              deroule={ouvert === nomDe(g)}
+              surDeroule={() => setOuvert((v) => (v === nomDe(g) ? null : nomDe(g)))}
+              surSuppression={(d) => supprimer(g, d)}
+              surNettoyage={() => nettoyer(g)}
+            />
+          ))
+        )
+      }
       bandeau={message && <BandeauMessageDocuments message={message} />}
     />
   );

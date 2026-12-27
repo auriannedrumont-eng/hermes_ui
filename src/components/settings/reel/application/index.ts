@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ouDefaut, onSettingsChanged, readClientSetting } from "@/lib/settings";
 import type { ChatProfile } from "@/lib/profiles";
 import { useChatProfiles } from "@/hooks/use-profiles";
-import type { ModelOption, Project } from "@/lib/chat-types";
+import { isStorageCleanable, type ModelOption, type Project } from "@/lib/chat-types";
 import type { EcranDonnee, EntreeDonnees } from "@/app/parametres-apercu/donnees-types";
 import { ciblesDesEntrees } from "@/app/parametres-apercu/recherche-reglages";
 import { ancresModifiees, ecartsDeLaPortee, regleursDesEntrees, remettreOrigine } from "@/app/parametres-apercu/ecarts-origine";
@@ -76,7 +76,22 @@ export function useSourceApplication(opts: OptionsSourceApplication = {}): Sourc
   const resumeInventaire = useMemo(() => {
     const entrees = inventaire.entrees;
     if (!entrees) return null;
-    return { nb: entrees.length, octets: entrees.reduce((n, e) => n + e.size, 0), types: [...new Set(entrees.map((e) => e.kind))].sort() };
+    // Le poids que le nettoyage des versions dépassées libérerait : la même règle que la page
+    // réelle (une version n'est nettoyable que si une plus récente existe et qu'elle n'est pas épinglée).
+    const derniere = new Map<string, number>();
+    for (const e of entrees) {
+      const cle = `${e.conversationId}\u0000${e.key}`;
+      derniere.set(cle, Math.max(derniere.get(cle) ?? 0, e.version));
+    }
+    const cleanable = entrees
+      .filter((e) => isStorageCleanable(e, derniere.get(`${e.conversationId}\u0000${e.key}`) ?? e.version))
+      .reduce((n, e) => n + e.size, 0);
+    return {
+      nb: entrees.length,
+      octets: entrees.reduce((n, e) => n + e.size, 0),
+      types: [...new Set(entrees.map((e) => e.kind))].sort(),
+      cleanable,
+    };
   }, [inventaire.entrees]);
 
   const entrees = useMemo<EntreeDonnees[]>(

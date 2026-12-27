@@ -31,7 +31,6 @@ import {
   ID_NAVIGATEUR,
   idCompte,
   pluriel,
-  SOURCE_PROVIDERS,
   type ChatDonnees,
   type CleFournisseur,
   type ConnecteurDonnees,
@@ -46,9 +45,7 @@ import {
 } from "@/app/parametres-apercu/donnees-providers";
 import type { Compte, EtatCompte } from "@/app/parametres-apercu/donnees-comptes";
 import type { EtatEcran } from "@/app/parametres-apercu/donnees-ajouts";
-import { GrilleProviders, type Ajout, type SourceProviders } from "@/app/parametres-apercu/explorateur-providers";
-import type { OutilsGrille } from "@/app/parametres-apercu/explorateur-skills";
-import { useEtatSource } from "./etat-source";
+import type { Ajout, SourceProviders } from "@/app/parametres-apercu/explorateur-providers";
 
 // ── États : clé, compte, écran ─────────────────────────────────────────────────
 
@@ -505,15 +502,15 @@ export function useSourceProviders(
   }, [api, webchat, comptes, moteurEteint, adresses]);
 }
 
-// ── La grille montée par le panneau réel ──────────────────────────────────────
+// ── La partielle « ajouts » monte la grille et les écrans ─────────────────────
 
-/** La grille de Providers réelle : la même bibliothèque que l'aperçu, montée sur la source
- *  ci-dessus et un état qui la porte (SOURCE_PROVIDERS) — le geste du modèle de GrilleSkillsReelle. */
-export function GrilleProvidersReelle({ porteVers, confirmer, moteurEteint }: OutilsGrille) {
+/** Les hooks de Providers réels (lot 4d) : fournisseurs, clés, chats du web et comptes, puis la
+ *  source de la grille et des fiches. Une seule instance par panneau : `index.ts` la partage
+ *  entre la grille, l'écran « Add provider or service » et la fiche d'un objet. */
+export function useProvidersReelles(moteurEteint: boolean) {
   const api = useProviders();
   const webchat = useWebchat();
   const comptes = useComptes();
   const source = useSourceProviders(api, webchat, comptes, moteurEteint);
-  const etat = useEtatSource(source, SOURCE_PROVIDERS);
-  return <GrilleProviders etat={etat} porteVers={porteVers} confirmer={confirmer} />;
+  return { api, webchat, comptes, source };
 }

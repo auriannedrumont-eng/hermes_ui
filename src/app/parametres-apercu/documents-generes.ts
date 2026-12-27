@@ -18,6 +18,16 @@ export type DocumentGenere = {
 };
 export type GroupeDocuments = { projet: string | null; documents: DocumentGenere[] };
 
+/** Les clés de vue de l'écran « Generated documents » : la recherche, le tri, le filtre par type
+ *  sont des lignes de l'écran ; la liste les lit dans l'état. */
+export const VUE_DOCUMENTS = {
+  recherche: "donnees:documents:recherche",
+  tri: "donnees:documents:tri",
+  type: "donnees:documents:type",
+} as const;
+/** Les trois tris de la page réelle : la taille (par défaut), la date, le nom. */
+export type TriDocuments = "taille" | "date" | "nom";
+
 /** Le nom du groupe hors projet, celui de la vraie page. */
 export const HORS_PROJET = "No project";
 

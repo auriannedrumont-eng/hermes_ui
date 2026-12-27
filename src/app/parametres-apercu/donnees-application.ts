@@ -4,29 +4,38 @@
 // (design/parametres-v7/ARBORESCENCE-PARAMETRES-v4.md) : aucun réglage perdu,
 // mais sur la ligne « nom + une chose à droite ». Un réglage n'a qu'une maison,
 // celle que lui donne l'arbre v4. Données fictives.
-import type { EntreeDonnees, EtatLecture, Exception, LigneDonnee, LigneEcran } from "./donnees-types";
+import type { EntreeDonnees, EtatLecture, Exception, LigneDonnee } from "./donnees-types";
+import { DEFAULT_PROMPTS } from "@/lib/modes";
 import { DEMANDEE, FilUpdate, RECHARGEE, TERMINEE } from "./fil-update";
 import { etatEcran } from "./donnees-ajouts";
-import { inventaire, recuperable, sansDocuments } from "./documents-generes";
+import { VUE_DOCUMENTS, inventaire, recuperable, sansDocuments } from "./documents-generes";
 import { ListeDocuments } from "./liste-documents";
 
 const MODELES = ["hermes-4-70b", "hermes-4-405b", "glm-5.4", "glm-4.7"];
+/** Les six premiers modèles du catalogue réel (`models:list`, ordre du service) — l'aperçu des
+ *  favoris montre ces six rangées, comme le vrai écran ; l'application en a davantage (seul le
+ *  haut de la liste est comparé, le reste est « d'un seul côté »). */
+const MODELES_FAVORIS = [
+  "anthropic/claude-fable-5.2",
+  "anthropic/claude-opus-5.6",
+  "anthropic/claude-sonnet-5.6",
+  "anthropic/claude-haiku-5.5",
+  "openai/gpt-6.3-astra",
+  "openai/gpt-6.2-astra",
+];
+/** La note de l'état vide de l'écran Presets — le mot pour mot de l'application (`PRESETS_VIDE`,
+ *  `reel/application/entree-conversations.ts`). */
+const PRESETS_VIDE = 'No presets — set up the chat the way you like, then "Create a preset" to keep it at hand.';
 
 // ── Conversations ─────────────────────────────────────────────────────────
-// Les groupes nommés d'UI-SECTIONS §5, plus le pli « Nouvelles conversations »
-// (arbre : Defaults). Arbre : Composer, Voice, Prompt library, Defaults,
-// Favorite models, Presets, Projects & folders, History, Artifacts.
-// Découpe du 18/12 (303, DESIGN-EPURE §38) : « Dossiers et historique » (8 lignes,
-// 4 sujets) devient trois plis — Dossier de travail, Historique, Documents ; le
-// classement des premières conversations rejoint « Nouvelles conversations » ;
-// les deux lignes de saisie rejoignent « Barre d'envoi » ; le pli « Voix » ne
-// garde que la voix et ajoute la dictée (arbre : Voice — dictée, lecture à voix
-// haute) ; les chiffres d'usage quittent le pli des réglages pour un écran, sur
-// une porte. Puis (305) : le dossier de travail en tête — c'est le contexte de tout le
-// reste — et neuf libellés obscurs renommés (DESIGN-EPURE §38).
-// L'écart à la valeur d'origine (§40) : deux exemples visibles dès l'ouverture, dans
-// « Historique » — l'ordre des conversations par nom, les conversations éphémères allumées.
-// Ni l'une ni l'autre ne touche à l'archivage : la valeur du bloc fermé reste vraie.
+// Trois plis gardent une porte réelle (06 §1.1) : le dossier de travail
+// (hermes.conversations.defaultProject), le mode des nouvelles conversations
+// (hermes.modes.defaultMode), et « Models & prompts » — les favoris
+// (hermes.models.favorites), la bibliothèque de prompts (renvoi vers Hermes ›
+// Instructions, 06 §7.2) et les presets (hermes.profiles). Les plis sans
+// donnée réelle ni porte — Composer, Voice, During a turn, History, Documents,
+// Usage statistics — sont retirés de l'aperçu (règle du lot 6 : l'aperçu perd
+// ce qui n'a pas de porte).
 export const CONVERSATIONS: EntreeDonnees = {
   id: "conversations",
   titre: "Conversations",
@@ -34,13 +43,19 @@ export const CONVERSATIONS: EntreeDonnees = {
     {
       id: "conversations:dossier-de-travail",
       titre: "Working folder",
-      valeur: "None",
+      valeur: "No folder",
       groupes: [
         {
           lignes: [
-            { kind: "texte", nom: "Folder location", valeur: "", placement: "No folder" },
-            { kind: "valeur", nom: "Folder rules (AGENTS.md)", valeur: "Missing" },
-            { kind: "bouton", nom: "Create the rules file", libelle: "Create", apres: "Created" },
+            // Un menu des dossiers réels : sans dossier choisi, la note dit ce qui bloque.
+            {
+              kind: "choix",
+              nom: "Folder location",
+              valeur: "No folder",
+              options: ["No folder", "Hermes projects", "Showcase site"],
+              placement: "No folder",
+              note: "Until a folder is chosen, the first conversation is blocked.",
+            },
           ],
         },
       ],
@@ -51,113 +66,21 @@ export const CONVERSATIONS: EntreeDonnees = {
       valeur: "Chat",
       groupes: [
         {
-          lignes: [
-            { kind: "choix", nom: "Mode for new conversations", valeur: "Chat", options: ["Chat", "Plan", "Code", "Compare", "Debate", "Council", "Auto"] },
-            { kind: "interrupteur", nom: "Steps above the response", valeur: true },
-            { kind: "interrupteur", nom: "Model for each step", valeur: true },
-            { kind: "choix", nom: "Project for the first conversation", valeur: "Hermes projects", options: ["Hermes projects", "Showcase site", "Ask"] },
-          ],
-        },
-      ],
-    },
-    {
-      id: "conversations:barre-envoi",
-      titre: "Composer",
-      valeur: "Web, mic, image, agents",
-      groupes: [
-        {
-          lignes: [
-            { kind: "interrupteur", nom: "Web button", valeur: true },
-            { kind: "interrupteur", nom: "Mic button", valeur: true },
-            { kind: "interrupteur", nom: "Image button", valeur: true },
-            { kind: "interrupteur", nom: "Agents button", valeur: true },
-            { kind: "segmente", nom: "Enter key", valeur: "Enter: send", options: ["Enter: send", "Enter: new line"] },
-            { kind: "interrupteur", nom: "Collapse long pasted text", valeur: true },
-            { kind: "interrupteur", nom: "Slash commands from the engine", valeur: true },
-          ],
-        },
-      ],
-    },
-    {
-      id: "conversations:voix",
-      titre: "Voice",
-      valeur: "System voice",
-      groupes: [
-        {
-          lignes: [
-            { kind: "choix", nom: "Read-aloud voice", valeur: "System voice", options: ["System voice", "Other…"] },
-            { kind: "interrupteur", nom: "Automatic read-aloud", valeur: false },
-            { kind: "interrupteur", nom: "Voice dictation", valeur: true },
-            { kind: "valeur", nom: "Wake word", valeur: "Coming soon" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "conversations:pendant-un-tour",
-      titre: "During a turn",
-      valeur: "Queue",
-      groupes: [
-        {
-          lignes: [
-            { kind: "segmente", nom: "Send during a turn", valeur: "Queue", options: ["Queue", "Interrupt", "Redirect"] },
-            { kind: "interrupteur", nom: "Quick question", valeur: true },
-            { kind: "interrupteur", nom: "Background task", valeur: true },
-          ],
+          lignes: [{ kind: "choix", nom: "Mode for new conversations", valeur: "Chat", options: ["Chat", "Plan", "Code", "Compare", "Debate", "Council", "Auto"] }],
         },
       ],
     },
     {
       id: "conversations:modeles-et-prompts",
       titre: "Models & prompts",
-      valeur: "3 favorites · 2 prompts",
+      valeur: "3 favorites · 3 presets",
       groupes: [
         {
           lignes: [
             { kind: "porte", nom: "Favorite models", valeur: "3 pinned", ecran: "conversations:modeles-favoris" },
-            { kind: "porte", nom: "Prompt library", valeur: "2 prompts", ecran: "conversations:prompts" },
+            // La bibliothèque de prompts du système vit dans Hermes › Instructions : la ligne y renvoie (06 §7.2).
+            { kind: "renvoi", nom: "Prompt library", cible: "Hermes › Instructions", entree: "hermes", ancre: "pli-hermes:instructions" },
             { kind: "porte", nom: "Presets", valeur: "3 presets", ecran: "conversations:presets" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "conversations:historique",
-      titre: "History",
-      valeur: "No automatic archiving",
-      groupes: [
-        {
-          lignes: [
-            { kind: "choix", nom: "Conversation order", valeur: "Name (A → Z)", origine: "Recent", options: ["Recent", "Name (A → Z)"] },
-            { kind: "interrupteur", nom: "Automatic archiving", valeur: false },
-            { kind: "choix", nom: "Archive after", valeur: "90 days", options: ["30 days", "90 days", "1 year"], selon: "Automatic archiving" },
-            { kind: "interrupteur", nom: "Ephemeral conversations by default", valeur: true, origine: false },
-          ],
-        },
-      ],
-    },
-    {
-      id: "conversations:documents",
-      titre: "Documents",
-      valeur: "Panel and preview on",
-      groupes: [
-        {
-          lignes: [
-            { kind: "interrupteur", nom: "Open the documents panel", valeur: true },
-            { kind: "interrupteur", nom: "Preview documents", valeur: true },
-          ],
-        },
-      ],
-    },
-    {
-      id: "conversations:statistiques",
-      titre: "Usage statistics",
-      valeur: "148 messages",
-      groupes: [
-        {
-          lignes: [
-            { kind: "segmente", nom: "Period", valeur: "7 days", options: ["7 days", "30 days"] },
-            { kind: "porte", nom: "Usage figures", valeur: "12 sessions · 148 messages", ecran: "conversations:chiffres-usage" },
           ],
         },
       ],
@@ -167,70 +90,83 @@ export const CONVERSATIONS: EntreeDonnees = {
     {
       id: "conversations:modeles-favoris",
       titre: "Favorite models",
-      note: "Up to three",
       groupes: [
         {
           libelle: "Pinned at the top of the picker",
-          lignes: [
-            { kind: "interrupteur", nom: MODELES[0], valeur: true },
-            { kind: "interrupteur", nom: MODELES[1], valeur: true },
-            { kind: "interrupteur", nom: MODELES[2], valeur: true },
-            { kind: "interrupteur", nom: MODELES[3], valeur: false },
-            { kind: "interrupteur", nom: "deepseek-v4.1-flash", valeur: false },
-            { kind: "interrupteur", nom: "qwen-4-flash", valeur: false },
-          ],
-        },
-      ],
-    },
-    {
-      id: "conversations:prompts",
-      titre: "Prompt library",
-      groupes: [
-        {
-          lignes: [
-            {
-              kind: "ajout",
-              nom: "Add a prompt",
-              placement: "Prompt title",
-              libelle: "Add",
-              etat: "Never used",
-              vide: "No prompts",
-              elements: [
-                { nom: "Strict code review", etat: "Used yesterday" },
-                { nom: "Plain-language writing", etat: "Used on Dec 2" },
-              ],
-            },
-          ],
+          lignes: MODELES_FAVORIS.map((nom, indice) => ({ kind: "interrupteur" as const, nom, valeur: indice < 3 })),
         },
       ],
     },
     {
       id: "conversations:presets",
       titre: "Presets",
+      note: PRESETS_VIDE,
       groupes: [
         {
           lignes: [
-            { kind: "bouton", nom: "Default · hermes-4-70b · Medium · web", libelle: "Apply", confirme: "Preset \"Default\" applied." },
-            { kind: "bouton", nom: "Evening code · hermes-4-405b · High · no web", libelle: "Apply", confirme: "Preset \"Evening code\" applied." },
-            { kind: "bouton", nom: "Writing · glm-5.4 · no effort · web", libelle: "Apply", confirme: "Preset \"Writing\" applied." },
+            { kind: "valeur", nom: "Presets", valeur: "None", formulaire: true },
+          ],
+        },
+      ],
+      pied: [{ libelle: "Create a preset", variante: "plein", ouvre: "conversations:presets:nouveau" }],
+    },
+    {
+      id: "conversations:presets:fiche:default",
+      titre: "Default",
+      resume: "hermes-4-70b · effort medium · approval on request · web on",
+      groupes: [
+        {
+          lignes: [
+            { kind: "bouton", nom: "Not applied", libelle: "Apply", confirme: 'Preset "Default" applied — takes effect on the next turn.' },
+            { kind: "bouton", nom: "Duplicate", libelle: "Duplicate", confirme: 'Preset duplicated: "Default (copy)".' },
+            { kind: "bouton", nom: "Delete", libelle: "Delete", confirme: 'Preset "Default" deleted.' },
+          ],
+        },
+      ],
+    },
+    {
+      id: "conversations:presets:fiche:evening-code",
+      titre: "Evening code",
+      resume: "hermes-4-405b · effort high · auto approval · web off",
+      groupes: [
+        {
+          lignes: [
+            { kind: "bouton", nom: "Not applied", libelle: "Apply", confirme: 'Preset "Evening code" applied — takes effect on the next turn.' },
+            { kind: "bouton", nom: "Duplicate", libelle: "Duplicate", confirme: 'Preset duplicated: "Evening code (copy)".' },
+            { kind: "bouton", nom: "Delete", libelle: "Delete", confirme: 'Preset "Evening code" deleted.' },
+          ],
+        },
+      ],
+    },
+    {
+      id: "conversations:presets:fiche:writing",
+      titre: "Writing",
+      resume: "glm-5.4 · approval on request · web on",
+      groupes: [
+        {
+          lignes: [
+            { kind: "bouton", nom: "Not applied", libelle: "Apply", confirme: 'Preset "Writing" applied — takes effect on the next turn.' },
+            { kind: "bouton", nom: "Duplicate", libelle: "Duplicate", confirme: 'Preset duplicated: "Writing (copy)".' },
+            { kind: "bouton", nom: "Delete", libelle: "Delete", confirme: 'Preset "Writing" deleted.' },
+          ],
+        },
+      ],
+    },
+    {
+      id: "conversations:presets:nouveau",
+      titre: "Create a preset",
+      note: '"Create" captures the current settings; "Apply" puts them back instantly.',
+      groupes: [
+        {
+          lignes: [
+            { kind: "texte", nom: "Name", valeur: "", placement: "Preset name", max: 60, formulaire: true },
+            { kind: "valeur", nom: "Will be captured", valeur: "hermes-4-70b · effort medium · approval on request · web on", formulaire: true },
           ],
         },
       ],
       pied: [
-        { libelle: "Duplicate…", variante: "contour", apres: "Preset duplicated." },
-        { libelle: "Create a preset", variante: "plein", apres: "Preset created from the current settings." },
-      ],
-    },
-    {
-      id: "conversations:chiffres-usage",
-      titre: "Usage figures",
-      groupes: [
-        {
-          lignes: [
-            { kind: "valeur", nom: "Sessions", valeur: "12" },
-            { kind: "valeur", nom: "Messages", valeur: "148" },
-          ],
-        },
+        { libelle: "Cancel", variante: "contour", ouvre: "conversations:presets" },
+        { libelle: "Create", variante: "plein", ouvre: "conversations:presets", apres: "Preset created from the current settings." },
       ],
     },
   ],
@@ -246,10 +182,15 @@ const OPTIONS_MODELE: string[] = [MODELE_PAR_DEFAUT, ...MODELES, "Web AI chat"];
 const OPTIONS_VOIX: string[] = [MODELE_PAR_DEFAUT, ...MODELES];
 const cleModele = (mode: string) => `modes:${mode}:0:0`;
 const cleConsigne = (mode: string) => `modes:${mode}:0:1`;
+/** Le plafond réel d'une consigne (MAX_MODE_PROMPT_CHARS, lib/modes) : le compte « N / 4,000 » et « Reset ». */
+const PLAFOND_CONSIGNE = 4_000;
+/** Les exemples de consignes de l'aperçu SONT les défauts réels de `lib/modes` : le compte
+ *  « N / 4,000 » lit la longueur du texte, donc un exemple plus court affichait un autre nombre
+ *  (écart TEXTE au relevé c7-2d). Les lire dans `DEFAULT_PROMPTS` les garde à jour d'un seul endroit. */
 const CONSIGNES: Record<"chat" | "plan" | "code", string> = {
-  chat: "",
-  plan: "Propose a numbered plan before any action. Wait for my approval before changing anything.",
-  code: "Read the file before editing it. Run the tests after each change and show the result.",
+  chat: DEFAULT_PROMPTS["chat.main"],
+  plan: DEFAULT_PROMPTS["plan.main"],
+  code: DEFAULT_PROMPTS["code.main"],
 };
 /** L'annonce d'un mode simple : son modèle, et « Custom instructions » quand une consigne existe —
  *  la même règle pour Chat, Plan et Code (« Main model · Custom instructions », « Web AI chat »). */
@@ -293,7 +234,7 @@ export const MODES: EntreeDonnees = {
         {
           lignes: [
             { kind: "choix", nom: "Mode model", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_MODELE, alias: ["Default mode models"] },
-            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.chat, placement: "E.g.: reply in French, briefly", lignes: 3 },
+            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.chat, placement: "E.g.: reply in French, briefly", lignes: 3, max: PLAFOND_CONSIGNE, reset: true },
           ],
         },
       ],
@@ -306,7 +247,7 @@ export const MODES: EntreeDonnees = {
         {
           lignes: [
             { kind: "choix", nom: "Mode model", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_MODELE, alias: ["Default mode models"] },
-            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.plan, lignes: 3 },
+            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.plan, lignes: 3, max: PLAFOND_CONSIGNE, reset: true },
           ],
         },
       ],
@@ -319,7 +260,7 @@ export const MODES: EntreeDonnees = {
         {
           lignes: [
             { kind: "choix", nom: "Mode model", valeur: MODELE_PAR_DEFAUT, options: OPTIONS_MODELE, alias: ["Default mode models"] },
-            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.code, lignes: 3 },
+            { kind: "texte", nom: "Mode instructions", valeur: CONSIGNES.code, lignes: 3, max: PLAFOND_CONSIGNE, reset: true },
           ],
         },
       ],
@@ -333,7 +274,7 @@ export const MODES: EntreeDonnees = {
           lignes: [
             { kind: "choix", nom: "Voice A", valeur: "hermes-4-405b", options: optionsVoixCompare("modes:comparer:0:1", "hermes-4-70b"), alias: ["Models A and B", "Default voice models"] },
             { kind: "choix", nom: "Voice B", valeur: "hermes-4-70b", options: optionsVoixCompare("modes:comparer:0:0", "hermes-4-405b"), alias: ["Default voice models"] },
-            { kind: "texte", nom: "Shared instructions", valeur: "", placement: "Optional", lignes: 3 },
+            { kind: "texte", nom: "Shared instructions", valeur: "", placement: "Optional", lignes: 3, max: PLAFOND_CONSIGNE, reset: true },
           ],
         },
       ],
@@ -364,8 +305,10 @@ export const MODES: EntreeDonnees = {
             {
               kind: "texte",
               nom: "Voice instructions",
-              valeur: "One statement per turn, {angle}, {tours} turns in total.",
+              valeur: DEFAULT_PROMPTS["debate.conseiller"],
               lignes: 3,
+              max: PLAFOND_CONSIGNE,
+              reset: true,
               note: "{angle} = the advisor's stance · {tours} = the number of debate turns",
             },
           ],
@@ -389,7 +332,7 @@ export const MODES: EntreeDonnees = {
           ],
         },
         {
-          lignes: [{ kind: "texte", nom: "Voice instructions", valeur: "", placement: "Optional", lignes: 3 }],
+          lignes: [{ kind: "texte", nom: "Voice instructions", valeur: DEFAULT_PROMPTS["council.membre"], placement: "Optional", lignes: 3, max: PLAFOND_CONSIGNE, reset: true }],
         },
       ],
     },
@@ -416,10 +359,10 @@ export const MODES: EntreeDonnees = {
         {
           libelle: "Step instructions",
           lignes: [
-            { kind: "texte", nom: "Debate", valeur: "Frame the need in three short questions before proposing.", lignes: 3, selon: "Preliminary debate" },
-            { kind: "texte", nom: "Plan", valeur: "", placement: "Optional", lignes: 3 },
-            { kind: "texte", nom: "Code", valeur: "", placement: "Optional", lignes: 3 },
-            { kind: "texte", nom: "Test", valeur: "", placement: "Optional", lignes: 3 },
+            { kind: "texte", nom: "Debate", valeur: DEFAULT_PROMPTS["auto.debat"], lignes: 3, max: PLAFOND_CONSIGNE, reset: true, selon: "Preliminary debate" },
+            { kind: "texte", nom: "Plan", valeur: DEFAULT_PROMPTS["auto.plan"], placement: "Optional", lignes: 3, max: PLAFOND_CONSIGNE, reset: true },
+            { kind: "texte", nom: "Code", valeur: DEFAULT_PROMPTS["auto.code"], placement: "Optional", lignes: 3, max: PLAFOND_CONSIGNE, reset: true },
+            { kind: "texte", nom: "Test", valeur: DEFAULT_PROMPTS["auto.test"], placement: "Optional", lignes: 3, max: PLAFOND_CONSIGNE, reset: true },
           ],
         },
       ],
@@ -537,25 +480,16 @@ export const GENERAL: EntreeDonnees = {
 };
 
 // ── Data & Privacy ──────────────────────────────────────────────────────
-// Arbre v4 : Storage, Export & delete, Shared links, Data sharing. À plat
-// comme Appearance et General : trois lignes se lisent sans clic. Un réglage
-// sans source ne se dessine pas (DESIGN-EPURE §62) : le partage de diagnostic
-// et la télémétrie (le diagnostic de l'application se copie, rien ne s'envoie),
-// les préférences de l'application (aucun export, import ou remise à zéro), la
-// liste des liens publics (un lien se crée et se révoque depuis l'en-tête d'une
-// conversation ; aucune liste n'existe). Sources : la page Storage réelle (la
-// liste par projet, la corbeille à l'unité, le nettoyage PAR projet, l'annulation de
-// 7 secondes) et ses données réelles — documents-generes.ts, lus dans la base de
-// l'interface le 23/12 (DESIGN-EPURE §67) ; et l'export d'une conversation —
-// Markdown, JSON ou PDF — dans son menu.
-const CONVERSATIONS_EXEMPLES = ["Pricing page rewrite", "Roadmap draft", "Support macro", "Release notes"];
-const supprimee = (etat: EtatLecture, titre: string) => etat.lire(`donnees:supprime:${titre}`) === true;
-/** Sans conversation à montrer : premier démarrage, vide, ou tout a été supprimé par le geste. */
-const aucune = (etat: EtatLecture) => sansDocuments(etat) || CONVERSATIONS_EXEMPLES.every((titre) => supprimee(etat, titre));
-const desConversations = (etat: EtatLecture) => !aucune(etat);
-/** Ce que montre la liste tant qu'aucun geste ne l'a pas déplacée. */
-const PREMIERE = CONVERSATIONS_EXEMPLES[0];
-
+// À plat comme Appearance et General : les lignes se lisent sans clic. Un
+// réglage sans source ne se dessine pas (DESIGN-EPURE §62) : le partage de
+// diagnostic, la télémétrie, les préférences de l'application et la liste des
+// liens publics (un lien se crée et se révoque depuis l'en-tête d'une
+// conversation ; aucune liste n'existe). « Export or delete » n'a pas de porte
+// dans les Paramètres — l'export et la suppression vivent dans le menu d'une
+// conversation — : la ligne et son écran sont retirés (règle du lot 6).
+// L'écran « Generated documents » dessine l'inventaire réel : ses compteurs,
+// la recherche, le tri et le filtre par type en lignes (lot 6), puis la liste
+// par projet (documents-generes.ts, lue dans la base le 23/12).
 export const DONNEES: EntreeDonnees = {
   id: "donnees",
   titre: "Data & Privacy",
@@ -571,8 +505,6 @@ export const DONNEES: EntreeDonnees = {
             // « Storage » est le nom de la page réelle : la loupe le cherche, l'écran garde le sien.
             // Les vrais fichiers se cherchent depuis la loupe : ils mènent à leur écran.
             { kind: "porte", nom: "Generated documents", alias: ["Storage", "invaders-neon.html", "2048-neon.html", "compteur-clics.html"], valeur: inventaire, ecran: "donnees:documents" },
-            { kind: "porte", nom: "Export or delete", alias: ["Export a conversation", "Delete a conversation"], valeur: (etat) => (aucune(etat) ? "No conversations yet" : undefined), ecran: "donnees:exporter-ou-supprimer" },
-            { kind: "valeur", nom: "Public links", valeur: "From a conversation's header", alias: ["Public link", "Revoke"] },
             // Le réglage de vie privée du moteur vit dans Hermes › Privacy (DESIGN-EPURE §71) : le nom de l'entrée tient sa promesse.
             { kind: "renvoi", nom: "Privacy settings", cible: "Hermes › Privacy", entree: "hermes", ancre: "pli-hermes:privacy" },
           ],
@@ -593,51 +525,35 @@ export const DONNEES: EntreeDonnees = {
             { kind: "valeur", nom: "Inventory", valeur: inventaire },
             // Rien à récupérer quand tout est en dernière version : la ligne se retire.
             { kind: "valeur", nom: "Recoverable by cleaning up", valeur: recuperable, si: (etat) => !sansDocuments(etat) && recuperable(etat) !== "0 B" },
+            // La barre de la page réelle : recherche, tri, filtre par type — des clés de vue que la liste lit.
+            { kind: "texte", nom: "Search files", cle: VUE_DOCUMENTS.recherche, valeur: "", placement: "Search files…", formulaire: true },
+            {
+              kind: "choix",
+              nom: "Sort versions",
+              cle: VUE_DOCUMENTS.tri,
+              valeur: "taille",
+              options: [
+                { valeur: "taille", libelle: "Size" },
+                { valeur: "date", libelle: "Date" },
+                { valeur: "nom", libelle: "Name" },
+              ],
+              formulaire: true,
+            },
+            {
+              kind: "choix",
+              nom: "File type",
+              cle: VUE_DOCUMENTS.type,
+              valeur: "All",
+              options: [
+                { valeur: "All", libelle: "All" },
+                { valeur: "html", libelle: "HTML" },
+              ],
+              formulaire: true,
+            },
           ],
         },
         // La liste par projet, dessinée à la main : les vrais fichiers, la corbeille à l'unité, l'annulation (DESIGN-EPURE §67).
         { lignes: [], complement: ListeDocuments },
-      ],
-    },
-    {
-      id: "donnees:exporter-ou-supprimer",
-      titre: "Export or delete",
-      groupes: [
-        {
-          lignes: [
-            // Sans conversation (premier démarrage, vide), l'écran le dit : la liste d'exemples ne se montre pas.
-            { kind: "valeur", nom: "Conversations", valeur: "None yet", si: aucune },
-            {
-              kind: "choix",
-              nom: "Conversation",
-              valeur: PREMIERE,
-              options: (etat) => CONVERSATIONS_EXEMPLES.filter((titre) => !supprimee(etat, titre)),
-              si: desConversations,
-              formulaire: true,
-            },
-            { kind: "segmente", nom: "Format", valeur: "Markdown", options: ["Markdown", "JSON", "PDF"], si: desConversations, formulaire: true },
-            // L'export télécharge depuis le navigateur : il n'attend pas le moteur.
-            { kind: "bouton", nom: "Export", libelle: "Export…", confirme: "Conversation exported.", si: desConversations },
-          ],
-        },
-      ],
-      pied: [
-        {
-          libelle: "Delete…",
-          variante: "contour",
-          ecrit: true,
-          apres: "Conversation deleted.",
-          si: desConversations,
-          action: (etat, ecran) => {
-            // La liste ne retient son choix qu'après un geste : sans lui, c'est la première conversation.
-            const cle = `${ecran.id}:0:1`;
-            const titre = etat.lire(cle) ?? PREMIERE;
-            if (typeof titre !== "string") return;
-            etat.changer(`donnees:supprime:${titre}`, true);
-            const reste = CONVERSATIONS_EXEMPLES.filter((t) => t !== titre && !supprimee(etat, t));
-            if (reste.length > 0) etat.changer(cle, reste[0]);
-          },
-        },
       ],
     },
   ],
@@ -652,12 +568,16 @@ export const DONNEES: EntreeDonnees = {
 // (desktop/runtime/sante.json). Sans source, retirés (DESIGN-EPURE §63) :
 // « Installed version » (l'application ne montre pas sa version),
 // « Automatic check » et « Check frequency » (la vérification automatique des
-// 6 h est celle du MOTEUR, déjà dans Hermes › Engine), « Update history »
-// (aucun journal de versions n'existe). Le fil en direct d'une mise à jour et
-// l'état « Interrupted » restent à bâtir (§63).
+// 6 h est celle du MOTEUR, déjà dans Hermes › Engine). Portes retirées au lot 3d :
+// « What's new » et « Update history » — `system:update-log` est le journal du
+// lanceur, pas un journal de versions (le lanceur n'écrit ni avant ni après) ;
+// l'aperçu perd ce qui n'a pas de porte réelle. L'état de repos (Normal) est
+// « Up to date », l'état réel de l'application servie (le dépôt local est en
+// avance sur GitHub : `available` est nul).
 const VERIFIEE = "systeme:application:verifiee";
-/** À jour : au premier démarrage, ou après « Reload the page ». */
-const aJour = (etat: EtatLecture) => etat.lire(RECHARGEE) === true || etatEcran(etat) === "premier-demarrage";
+/** À jour : au repos (état Normal de l'aperçu), au premier démarrage, ou après « Reload the page ». */
+const aJour = (etat: EtatLecture) =>
+  etat.lire(RECHARGEE) === true || etatEcran(etat) === "normal" || etatEcran(etat) === "premier-demarrage";
 /** « Update » posé, le fil court (fil-update.tsx) : il pose TERMINEE quand la mise à jour est finie. */
 const enCours = (etat: EtatLecture) => !aJour(etat) && etat.lire(DEMANDEE) === true && etat.lire(TERMINEE) !== true;
 const installee = (etat: EtatLecture) => !aJour(etat) && etat.lire(TERMINEE) === true;
@@ -681,19 +601,6 @@ const CONTROLES: [string, string][] = [
   ["Hermes agent", "certified"],
   ["Checks responding", "4/4"],
 ];
-
-/** Ce que la mise à jour apporte : les commits entre les deux révisions — le lanceur connaît
- *  `$before` et `$upstream` (hermes-ui.ps1), l'application lit `git log` entre les deux. Ici les
- *  quatre vrais envois du 23/12 (371 à 374), sujets traduits de leur français d'origine. */
-const CHANGEMENTS: [string, string][] = [
-  ["Settings preview — Data & Privacy: first pass — nothing fake on screen, flat entry on the real Storage, what writes waits (371)", "Dec 23, 01:32"],
-  ["Docs — Data & Privacy: critique and first pass, journal 371 and 372, section 62, lexicon, POSITION.md (372)", "Dec 23, 02:00"],
-  ["Settings preview — System: first pass — the two real cards, one state and one button per state, nothing fake on screen (373)", "Dec 23, 02:20"],
-  ["Docs — System: critique and first pass, journal 373 and 374, section 63, lexicon, POSITION.md (374)", "Dec 23, 02:26"],
-];
-/** Une mise à jour a été installée dans cet aperçu (le fil a fini) : la carte dit ce qui est entré.
- *  Au premier démarrage, rien ne l'a été aujourd'hui — le changelog parle de « cette version ». */
-const installeAujourdhui = (etat: EtatLecture) => etat.lire(TERMINEE) === true;
 
 export const SYSTEME: EntreeDonnees = {
   id: "systeme",
@@ -741,22 +648,6 @@ export const SYSTEME: EntreeDonnees = {
               marque: VERIFIEE,
               si: aJour,
             },
-            // Le changelog : les commits entre les deux révisions, avant et après l'installation (DESIGN-EPURE §65).
-            {
-              kind: "porte",
-              nom: "What's new",
-              valeur: (etat) => (installeAujourdhui(etat) ? "4 changes installed today at 09:13" : aJour(etat) ? "4 changes in this version" : "4 changes to install"),
-              ecran: "systeme:nouveautes",
-              si: (etat) => !enCours(etat),
-            },
-            {
-              kind: "porte",
-              nom: "Update history",
-              alias: ["changelog", "versions"],
-              valeur: (etat) => (installeAujourdhui(etat) ? "2 updates" : "1 update"),
-              ecran: "systeme:historique",
-              si: (etat) => !enCours(etat),
-            },
           ],
           // Le fil en direct : sous la ligne « Update », de la demande au verdict (DESIGN-EPURE §64).
           complement: FilUpdate,
@@ -781,31 +672,7 @@ export const SYSTEME: EntreeDonnees = {
       ],
     },
   ],
-  ecrans: [
-    {
-      id: "systeme:nouveautes",
-      titre: "What's new in this update",
-      resume: "One line per change this update brings, oldest first.",
-      groupes: [
-        { lignes: CHANGEMENTS.map(([texte, date]): LigneEcran => ({ kind: "valeur", nom: texte, valeur: date, entier: true })) },
-      ],
-    },
-    {
-      id: "systeme:historique",
-      titre: "Update history",
-      resume: "Each update the little program installed on this machine.",
-      groupes: [
-        {
-          lignes: [
-            // La seule mise à jour datée que le lanceur a gardée (desktop/runtime/maj-sauvegarde-20261123-173402).
-            // Pas de « · » dans un nom : la couverture le lit comme un diacritique (U+00B7) et le retire.
-            { kind: "valeur", nom: "Update installed — your local changes were set aside, changes not recorded", valeur: "Nov 23, 17:34", entier: true },
-            { kind: "valeur", nom: "Update installed — 4 changes, see What's new", valeur: "Today at 09:13", entier: true, si: installeAujourdhui },
-          ],
-        },
-      ],
-    },
-  ],
+  ecrans: [],
   ecransNonDessines: {},
 };
 

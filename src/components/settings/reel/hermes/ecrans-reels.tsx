@@ -39,6 +39,7 @@ export const ECRANS_REELS: readonly string[] = [
   "vie-privee-reseau",
   "taches",
   "autres-hermes",
+  "connexion",
   "maj-moteur",
   "etapes",
 ];
@@ -54,7 +55,7 @@ export type ContexteEcran = {
   models: ModelOption[];
 };
 
-/** L'écran réel d'Hermes par son id : la bibliothèque, les quatre écrans du pli Model, les tarifs. */
+/** L'écran réel d'Hermes par son id : la bibliothèque, les trois écrans du pli Model, les tarifs. */
 export function ecranReel(id: string, ctx: ContexteEcran): EcranRendu {
   const { outils, outilsEcran, etatModele, changerModele, listes } = ctx;
   const outilsModele = { modele: etatModele, changer: changerModele, salir: outils.salir };

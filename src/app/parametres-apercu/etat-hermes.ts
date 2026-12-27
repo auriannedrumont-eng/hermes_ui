@@ -5,8 +5,6 @@
 import { GROUPES_OUTILS, OUTILS_ACTIFS_PAR_DEFAUT } from "./donnees-acces-outils";
 
 export type Tache = { nom: string; quand: string; actif: boolean };
-export type Rappel = { texte: string; cadence: string; fois: string; jusqua: string };
-export type Objectif = { texte: string; limite: string };
 export type Profil = { nom: string; actif: boolean };
 export type Regles = { permis: string[]; refuses: string[]; sites: string[]; masques: boolean };
 /** La recherche web : deux toolsets du moteur — `search` (chercher seul) ou `web`
@@ -146,12 +144,6 @@ export type ReglagesTaches = {
   parallele: string;
 };
 
-/** Une commande rapide (`quick_commands`) : `/nom` qu'une coquille ou un alias vers une autre
- *  commande sert, sans appeler le modèle. */
-export type CommandeRapide =
-  | { nom: string; type: "exec"; command: string }
-  | { nom: string; type: "alias"; target: string };
-
 export type Versions = { installee: string; precedente: string | null };
 /** La mise à jour du moteur : au repos (une version publiée ou non), ou son fil en cours —
  *  mise à jour ou retour arrière ; le fil joue, puis rend la main. */
@@ -164,8 +156,6 @@ export type EtatHermes = {
   memoire: string;
   /** « Automatic compression » : éteint, le seuil dessous est inerte. */
   compression: boolean;
-  /** SOUL.md enregistré : le texte d'origine tant que rien n'est personnalisé. */
-  personnalite: string;
   /** « Tool access » : les groupes d'outils activés — la liste que le moteur enregistre et relit à chaque nouvelle conversation. */
   outils: string[];
   web: RechercheWeb;
@@ -176,12 +166,10 @@ export type EtatHermes = {
   taches: Tache[];
   reglagesTaches: ReglagesTaches;
   pointsDeRetour: PointsDeRetour;
-  commandes: CommandeRapide[];
-  objectif: Objectif | null;
-  rappels: Rappel[];
   profils: Profil[];
-  sessionsImportees: number;
   adresse: string;
+  /** Le code d'accès d'une passerelle distante, le temps d'un geste (jamais lu chez le moteur). */
+  codeAcces: string;
   versions: Versions;
   majMoteur: MajMoteur;
   /** La dernière vérification, comme la vraie carte la dit (« checked today at 09:37 ») ; null avant toute vérification. */
@@ -254,18 +242,11 @@ export const ETAPES = [
   { heure: "13:40", libelle: "Update", version: "v0.20.0" },
 ];
 
-/** Le texte d'origine de SOUL.md : l'identité par défaut du moteur (`default_soul.py`). */
-export const SOUL_PAR_DEFAUT = `You are Hermes Agent, built by Nous Research. Be direct: match the length of your reply to the weight of the ask — a one-line question gets a one-line answer, and finished work gets a short report of what changed, what's verified, and what's left, never a replay of the process. No filler ("Great question," "I'd be happy to"), no restating the request back, no re-summarizing what you already said, no narrating tool calls the user can see. Plain claims over adjectives; when unsure, say so plainly. Agree because it's right, not because the user said it. Depth is earned — give it when the user asks for detail, teaches, or the stakes demand it, not by default.`;
-
-/** La borne de la zone : celle de « Custom instructions » ; le moteur n'en fixe pas pour SOUL.md. */
-export const SOUL_MAX = 12000;
-
 /** L'état au repos d'une installation neuve : ce que les portes annoncent avant tout geste. */
 export const ETAT_HERMES_VIDE: EtatHermes = {
   instructions: "",
   memoire: "",
   compression: true,
-  personnalite: SOUL_PAR_DEFAUT,
   outils: [...OUTILS_ACTIFS_PAR_DEFAUT],
   web: { active: true, lirePages: true },
   terminal: { actif: true, lieu: "Local", image: IMAGE_DOCKER, hote: "", delai: "3 min" },
@@ -275,12 +256,9 @@ export const ETAT_HERMES_VIDE: EtatHermes = {
   taches: [],
   reglagesTaches: REGLAGES_TACHES_PAR_DEFAUT,
   pointsDeRetour: POINTS_DE_RETOUR_PAR_DEFAUT,
-  commandes: [],
-  objectif: null,
-  rappels: [],
   profils: [{ nom: "default", actif: true }],
-  sessionsImportees: 0,
   adresse: ADRESSE_MOTEUR,
+  codeAcces: "",
   versions: { installee: VERSION_INSTALLEE, precedente: null },
   majMoteur: "repos",
   verifieeLe: null,
@@ -298,25 +276,14 @@ export function annonceTaches(taches: Tache[]): string {
   return enPause === 0 ? pluriel(taches.length, "job") : `${pluriel(taches.length - enPause, "job")} · ${nombre(enPause)} paused`;
 }
 
-/** Le pli « Quick commands » : le nombre de commandes, ou le mot du vide. */
-export function annonceCommandes(commandes: CommandeRapide[]): string {
-  return commandes.length === 0 ? "None" : pluriel(commandes.length, "command");
-}
-
 /** La porte « Checkpoints » : éteints au repos. */
 export function annoncePointsDeRetour(p: PointsDeRetour): string {
   return p.actif ? "On" : "Off";
 }
 
-export function annonceObjectifs(objectif: Objectif | null, rappels: Rappel[]): string {
-  const parts = joindre([objectif ? "1 goal" : "", rappels.length ? pluriel(rappels.length, "reminder") : ""]);
-  return parts || "None in this conversation";
-}
-
-/** Le pli Automation : ce qui tourne tout seul, tâches et rappels (l'objectif est dit par sa porte). */
-export function annonceAutomation(taches: Tache[], rappels: Rappel[]): string {
-  const parts = joindre([taches.length ? pluriel(taches.length, "job") : "", rappels.length ? pluriel(rappels.length, "reminder") : ""]);
-  return parts || "None scheduled";
+/** Le pli Automation : ce qui tourne tout seul, les tâches planifiées. */
+export function annonceAutomation(taches: Tache[]): string {
+  return taches.length ? pluriel(taches.length, "job") : "None scheduled";
 }
 
 /** La génération d'images n'a pas de clé dans l'aperçu : elle ne compte pas comme éteinte. */
@@ -425,10 +392,6 @@ export function annonceRegles(r: Regles): string {
   return r.masques ? base : `${base} · secrets shown`;
 }
 
-export function annoncePersonnalite(texte: string): string {
-  return texte === SOUL_PAR_DEFAUT ? "Default" : "Custom";
-}
-
 export function annonceInstructions(texte: string): string {
   return texte.trim() ? "Custom" : "Default";
 }
@@ -445,11 +408,6 @@ export function annonceMemoire(texte: string, apprentissage: boolean, compressio
 
 export function annonceProfilActif(profils: Profil[]): string {
   return profils.find((p) => p.actif)?.nom ?? "default";
-}
-
-/** Les sessions des autres agents : trouvées sur la machine (exemples), importées par le geste. */
-export function annonceImport(importees: number): string {
-  return importees > 0 ? `${pluriel(importees, "session")} imported` : "1 session found";
 }
 
 export function annonceMiseAJour(v: Versions): string {
@@ -488,10 +446,6 @@ export const avecRetourMoteur = (e: EtatHermes): MajHermes => ({
  *  « Update available » au repos, comme la ligne du pli ; ni le fil en cours, ni « Up to date ». */
 export const alarmeHermes = (e: EtatHermes): boolean =>
   e.majMoteur === "repos" && e.versions.installee !== VERSION_PUBLIEE;
-
-export function annonceExperts(modifies: number): string {
-  return modifies === 0 ? "Default" : `${pluriel(modifies, "setting")} changed`;
-}
 
 export function annonceSubagents(parallele: number): string {
   return `Up to ${nombre(parallele)} in parallel`;
@@ -552,6 +506,3 @@ export function retireRegle(liste: string[], valeur: string): string[] {
   return liste.filter((x) => x !== valeur);
 }
 
-export function basculeProfil(profils: Profil[], nom: string): Profil[] {
-  return profils.map((p) => ({ ...p, actif: p.nom === nom }));
-}

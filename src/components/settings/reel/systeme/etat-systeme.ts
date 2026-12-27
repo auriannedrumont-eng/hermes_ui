@@ -57,10 +57,14 @@ export function libelleVerification(iso: string | null): string | null {
   return memeJour ? `today at ${heure}` : `on ${d.toLocaleDateString("en-US", { day: "numeric", month: "short" })} at ${heure}`;
 }
 
-/** Le verdict de la carte : l'erreur d'abord, puis les deux révisions comparées. */
+/** Le verdict de la carte : l'erreur d'abord, puis les deux révisions comparées quand elles
+ *  existent. Une vérification passée sans nouvelle version (`checkedAt` posé, `available` nul)
+ *  est « à jour » : le service ne renvoie `available` que s'il diffère de l'installé. */
 export function etatDeMaj(maj: EtatMaj): MajEtat {
   if (maj.error) return "erreur";
   if (maj.installed && maj.available) return maj.installed === maj.available ? "ajour" : "disponible";
+  if (maj.installed && maj.checkedAt && !maj.available) return "ajour";
+  if (maj.checkedAt && !maj.error && !maj.available) return "ajour";
   return "inconnu";
 }
 
@@ -190,24 +194,43 @@ export function useEtatSysteme(): EtatSysteme {
       if (typeof snapshot.text !== "string") return;
       appliquerJournal(snapshot.text, snapshot.mtimeMs);
     };
+    const onHello = (payload: unknown) => {
+      const p = (payload ?? {}) as { update?: ReponseVerification | null };
+      if (!p.update) return;
+      appliquerEtat({
+        installed: p.update.installed,
+        available: p.update.available,
+        checkedAt: p.update.checkedAt,
+        error: p.update.error,
+      });
+    };
     const onConnect = () => relireJournal();
     socket.on("system:update-state", onEtat);
+    socket.on("hello", onHello);
     socket.on("system:update-log:changed", onJournal);
     socket.on("connect", onConnect);
     return () => {
       socket.off("system:update-state", onEtat);
+      socket.off("hello", onHello);
       socket.off("system:update-log:changed", onJournal);
       socket.off("connect", onConnect);
     };
   }, [appliquerEtat, appliquerJournal, relireJournal]);
 
-  // Au montage : le manifeste du lanceur et le journal frais (même borné à 8 s, comme S/sante-card).
+  // Au montage : l'état partagé de mise à jour (le hello du service porte
+  // installed/available/checkedAt/error — le même que system:update-state), le manifeste du lanceur
+  // et le journal frais (même borné à 8 s, comme S/sante-card).
   useEffect(() => {
+    void emitAck<{ update?: ReponseVerification | null }>("hello").then((info) => {
+      const u = info?.update;
+      if (!u) return;
+      appliquerEtat({ installed: u.installed, available: u.available, checkedAt: u.checkedAt, error: u.error });
+    });
     void emitAck<{ manifeste?: SanteManifeste | null }>("system:sante-manifeste").then((res) => {
       if (res?.manifeste) setManifeste(res.manifeste);
     });
     relireJournal();
-  }, [relireJournal]);
+  }, [appliquerEtat, relireJournal]);
 
   const fil = useMemo(() => (majLog !== null ? parseFil(majLog, traduireLigneApp) : []), [majLog]);
   const majEtat = etatDeMaj(maj);

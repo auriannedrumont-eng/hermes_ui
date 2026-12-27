@@ -21,7 +21,9 @@ export interface SanteManifeste {
   maillons: { service: string; interface: string; passerelle: string; agent: string };
 }
 
-const chemin = join(import.meta.dir, "..", "..", "..", "desktop", "runtime", "sante.json");
+// mini-services/hermes-chat/sante.ts → deux niveaux au-dessus = la racine du projet (un
+// troisième « .. » menait à F:\desktop\runtime\sante.json, absent : le manifeste restait null).
+const chemin = join(import.meta.dir, "..", "..", "desktop", "runtime", "sante.json");
 let cache: { doc: SanteManifeste | null; lu: number } = { doc: null, lu: 0 };
 
 /** Lit le manifeste du dernier démarrage (recache si le fichier a changé).
@@ -30,7 +32,7 @@ export function readSanteManifeste(): SanteManifeste | null {
   try {
     const mtime = statSync(chemin).mtimeMs;
     if (mtime !== cache.lu) {
-      cache = { doc: JSON.parse(readFileSync(chemin, "utf8")) as SanteManifeste, lu: mtime };
+      cache = { doc: JSON.parse(readFileSync(chemin, "utf8").replace(/^\uFEFF/, "")) as SanteManifeste, lu: mtime };
     }
     return cache.doc;
   } catch {

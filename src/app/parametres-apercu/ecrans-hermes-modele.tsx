@@ -1,17 +1,11 @@
 "use client";
-// Les quatre écrans du pli Model d'Hermes, écrits à la main : Advanced parameters, Auxiliary models,
+// Les trois écrans du pli Model d'Hermes, écrits à la main : Auxiliary models,
 // Subagents, Fallback models. Leur état (EtatModele) vit chez la source — la page d'exemple ou le
 // panneau réel ; ils reçoivent `changer` et `salir`, comme les écrans d'Hermes reçoivent les leurs
 // par OutilsEcran. Leurs commandes du bas (BoutonSave) restent chez qui les sert.
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import { Liste, Ligne, Choix, Compteur } from "./primitives";
-import type { EcartDeclare } from "./ecarts-origine";
-
-export const EXPERTS_PAR_DEFAUT = { temperature: 0.7, plafond: 4096, graine: "" };
 
 /** L'état des réglages d'Hermes écrits à la main dans les plis et les écrans du modèle — ni dans
  *  `EtatHermes` ni dans l'état plat : la source le tient (l'aperçu d'exemple le tient de ses
@@ -21,19 +15,14 @@ export type EtatModele = {
   effort: string;
   seuil: number[];
   apprentissage: boolean;
-  approbation: string;
   fuseau: string;
   repli: string[];
   choixRepli: string | undefined;
-  temperature: number[];
-  plafond: number;
-  graine: string;
   auxiliaires: Record<string, string>;
   modeleAgents: string;
   parallele: number;
   niveaux: number;
   delaiAgent: string;
-  autoApprobation: boolean;
 };
 
 /** Ce que `changer` prend : les valeurs à changer, ou une fonction qui les déduit de l'état. */
@@ -49,95 +38,7 @@ export type OutilsModele = {
   modele: EtatModele;
   changer: (maj: MajModele) => void;
   salir: (id: string) => void;
-  /** Lot 2 de l'appariement : une ligne que le réel ne dessine pas (sa porte n'existe pas
-   *  chez le service). L'aperçu ne le passe pas : chaque ligne se dessine. */
-  masquee?: (ancre: string) => boolean;
 };
-
-/** Les trois réglages experts, écrits à la main : leur origine est connue de la page. */
-export function expertsModifiesDe(modele: EtatModele): EcartDeclare[] {
-  return [
-    { ancre: "h-experts-temperature", modifie: modele.temperature[0] !== EXPERTS_PAR_DEFAUT.temperature },
-    { ancre: "h-experts-plafond-de-reponse", modifie: modele.plafond !== EXPERTS_PAR_DEFAUT.plafond },
-    { ancre: "h-experts-graine", modifie: modele.graine !== EXPERTS_PAR_DEFAUT.graine },
-  ];
-}
-
-export const nbModifies = (l: { modifie: boolean }[]) => l.filter((m) => m.modifie).length;
-
-/** Advanced parameters : les trois réglages experts, écrits à la main (leurs ancres vivent
- *  aussi dans la page : `expertsModifiesDe`). */
-export function EcranExperts({ modele, changer, salir, note }: OutilsModele & { note?: string }) {
-  const expertsModifies = expertsModifiesDe(modele);
-  return (
-    <>
-    <Liste>
-      <Ligne
-        ancre="h-experts-temperature"
-        nom="Temperature"
-        modifie={expertsModifies[0].modifie}
-        commande={
-          <div className="flex w-[220px] items-center gap-3 max-sm:basis-full max-sm:w-full">
-            <Slider
-              value={modele.temperature}
-              onValueChange={(v) => {
-                changer({ temperature: v });
-                salir("experts");
-              }}
-              min={0}
-              max={2}
-              step={0.1}
-              aria-label="Temperature"
-            />
-            <span className="w-9 text-right tabular-nums">
-              {modele.temperature[0].toLocaleString("en-US", {
-                minimumFractionDigits: 1,
-                maximumFractionDigits: 1,
-              })}
-            </span>
-          </div>
-        }
-      />
-      <Ligne
-        ancre="h-experts-plafond-de-reponse"
-        nom="Max response tokens"
-        modifie={expertsModifies[1].modifie}
-        commande={
-          <Compteur
-            valeur={modele.plafond}
-            min={512}
-            max={32768}
-            pas={512}
-            libelle="Max response tokens"
-            surChangement={(v) => {
-              changer({ plafond: v });
-              salir("experts");
-            }}
-          />
-        }
-      />
-      <Ligne
-        ancre="h-experts-graine"
-        nom="Seed"
-        modifie={expertsModifies[2].modifie}
-        commande={
-          <Input
-            aria-label="Seed"
-            placeholder="none"
-            value={modele.graine}
-            onChange={(e) => {
-              changer({ graine: e.target.value });
-              salir("experts");
-            }}
-            className="h-8 w-40"
-          />
-        }
-      />
-    </Liste>
-    {note && <p className="mt-4 text-[12.5px] text-muted-foreground">{note}</p>}
-    </>
-  );
-}
 
 /** Auxiliary models : un modèle par tâche auxiliaire ; la liste des tâches vient de la source. */
 export function EcranAuxiliaires({ modele, changer, salir, modeles, taches, defaut }: OutilsModele & { modeles: string[]; taches: string[]; defaut?: string }) {
@@ -164,8 +65,8 @@ export function EcranAuxiliaires({ modele, changer, salir, modeles, taches, defa
   );
 }
 
-/** Subagents : le modèle des agents, les limites et l'approbation automatique de leurs gestes. */
-export function EcranDelegues({ modele, changer, salir, modeles, masquee, optionsDelai }: OutilsModele & { modeles: string[]; optionsDelai?: string[] }) {
+/** Subagents : le modèle des agents et leurs limites. */
+export function EcranDelegues({ modele, changer, salir, modeles, optionsDelai }: OutilsModele & { modeles: string[]; optionsDelai?: string[] }) {
   return (
     <Liste>
       <Ligne
@@ -230,22 +131,6 @@ export function EcranDelegues({ modele, changer, salir, modeles, masquee, option
           />
         }
       />
-      {masquee?.("h-delegues-approbation-automatique") ? null : (
-      <Ligne
-        ancre="h-delegues-approbation-automatique"
-        nom="Auto-approval"
-        commande={
-          <Switch
-            aria-label="Auto-approval"
-            checked={modele.autoApprobation}
-            onCheckedChange={(v) => {
-              changer({ autoApprobation: v });
-              salir("delegues");
-            }}
-          />
-        }
-      />
-      )}
     </Liste>
   );
 }

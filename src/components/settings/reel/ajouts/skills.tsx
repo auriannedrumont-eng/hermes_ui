@@ -9,14 +9,12 @@ import { useSkills, type SkillsApi } from "@/hooks/use-skills";
 import {
   CATEGORIES_SKILL,
   ORIGINES,
-  SOURCE_SKILLS,
   type EtatEcran,
   type SkillApercu,
 } from "@/app/parametres-apercu/donnees-ajouts";
-import { GrilleSkills, type OutilsGrille, type SourceSkills } from "@/app/parametres-apercu/explorateur-skills";
+import type { SourceSkills } from "@/app/parametres-apercu/explorateur-skills";
 import type { SkillProvenance } from "@/lib/chat-types";
 import type { SkillView } from "@/lib/chat-types";
-import { useEtatSource } from "./etat-source";
 
 /** L'origine que la grille de l'aperçu connaît : « À toi », « Catalogue », « Moteur ». */
 const ORIGINE_DE: Record<SkillProvenance, string> = {
@@ -58,6 +56,19 @@ export function useSourceSkills(api: SkillsApi, moteurEteint: boolean): SourceSk
     if (api.modifies === null) void api.lireModifies();
   }, [api]);
 
+  // Une lecture de la liste qui a échoué (le chien de garde de 8 s de `emitAck` a expiré pendant
+  // que le moteur servait la lecture réseau du catalogue) ne doit pas laisser la grille sur
+  // « erreur » pour toujours : le panneau se lit au montage, la liste se relit donc toutes les
+  // 4 s tant que le service ne répond pas — `setError(true)` sur un état déjà vrai ne relance
+  // pas de rendu, d'où l'intervalle (un seul `setTimeout` ne se réarmerait pas).
+  const listeEnErreur = api.error;
+  const relireListe = api.refresh;
+  useEffect(() => {
+    if (!listeEnErreur) return;
+    const minuteur = window.setInterval(() => relireListe(), 4000);
+    return () => window.clearInterval(minuteur);
+  }, [listeEnErreur, relireListe]);
+
   const liste = useMemo(() => api.skills.map(versApercu), [api.skills]);
   const ecran = etatDeLecran(api, moteurEteint);
 
@@ -91,7 +102,6 @@ export function useSourceSkills(api: SkillsApi, moteurEteint: boolean): SourceSk
         return "";
       },
       // Aucun geste réel n'ouvre un dossier : la ligne reste, la note le dit (07 §5).
-      ouvrirDossier: () => "This app can't open a folder yet.",
       texte: (skill) => {
         charger(skill.nom);
         const enregistre = contenus[skill.nom] ?? "";
@@ -122,10 +132,11 @@ export function useSourceSkills(api: SkillsApi, moteurEteint: boolean): SourceSk
   return source;
 }
 
-/** La grille pleine largeur de Skills, dans le contrat des grilles de la bibliothèque. */
-export function GrilleSkillsReelle({ porteVers, confirmer, moteurEteint }: OutilsGrille) {
-  const api = useSkills(true, confirmer);
+/** Les hooks de Skills réels de la partielle « ajouts » (lot 4d) : la liste et les gestes du
+ *  service (`useSkills`), puis la source de la grille et des fiches. La grille et les écrans sont
+ *  montés par `index.ts` sur cet état-là : une seule instance de `useSkills` dans le panneau. */
+export function useSkillsReelles(moteurEteint: boolean, dire: (message: string) => void) {
+  const api = useSkills(true, dire);
   const source = useSourceSkills(api, moteurEteint);
-  const etat = useEtatSource(source, SOURCE_SKILLS);
-  return <GrilleSkills etat={etat} porteVers={porteVers} confirmer={confirmer} moteurEteint={moteurEteint} source={source} />;
+  return { api, source };
 }

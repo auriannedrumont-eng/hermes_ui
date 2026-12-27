@@ -15,17 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { FAMILLES_OUTILS, GROUPES_OUTILS, HORS_APPLICATION, PROFILS_OUTILS, PROFIL_EN_USAGE } from "./donnees-acces-outils";
+import { FAMILLES_OUTILS, GROUPES_OUTILS, HORS_APPLICATION, PROFILS_OUTILS } from "./donnees-acces-outils";
 import type { CibleRenvoi } from "./donnees-types";
-import { Confirmation } from "./explorateur-skills";
-import { PanneauMoteur } from "./panneau-moteur";
+import { PanneauMoteur, type SourcePanneauMoteur } from "./panneau-moteur";
 import {
   ADRESSE_MOTEUR,
   ETAPES,
-
-  SOUL_MAX,
-  SOUL_PAR_DEFAUT,
-  annonceProfilActif,
   avecListe,
   avecLimites,
   avecOutil,
@@ -34,15 +29,12 @@ import {
   avecRegles,
   avecTerminal,
   avecViePrivee,
-  basculeProfil,
   messageDiagnostic,
   retireRegle,
-  type CommandeRapide,
   type EtatHermes,
   type ListeDeRegles,
   type MajHermes,
   type PointsDeRetour,
-  type Rappel,
   avecWeb,
 } from "./etat-hermes";
 
@@ -75,20 +67,17 @@ export type OutilsEcran = {
   valeurDe?: (ancre: string) => string | undefined;
   /** Où mène la ligne « Service key » : l'entrée Providers du réel, sans ancre garantie. */
   cibleCleWeb?: CibleRenvoi;
-  /** Une ligne (par son ancre) que le réel ne dessine pas : sa porte n'existe pas chez le service. */
-  masquee?: (ancre: string) => boolean;
   /** L'historique réel du carnet du moteur (`agent:journal`), à la place des étapes d'aperçu. */
   etapes?: { heure: string; libelle: string; version?: string | null; verdict?: "ok" | "echec" | "info" }[];
   /** Le message de diagnostic réel ; null = aucun problème détecté, rien à copier. */
   diagnostic?: string | null;
   /** Copie réelle du message dans le presse-papiers. */
   copierDiagnostic?: (texte: string) => void;
-  /** La vraie carte moteur, à la place du panneau d'aperçu (Engine update). */
-  carteMoteur?: ReactNode;
+  /** Les données réelles du panneau moteur de l'aperçu (Engine update) : version publiée,
+   *  notes de la release, fil en cours, geste de « Check again ». */
+  sourceMoteur?: SourcePanneauMoteur;
   /** Un prérequis lu chez le moteur (« Missing key ») : la ligne le dit, l'interrupteur attend. */
   prerequisDe?: (id: string) => string | undefined;
-  /** Des groupes d'outils que le moteur rend et que la table d'aperçu ne nomme pas. */
-  autresGroupes?: { id: string; nom: string; actif: boolean; desactive?: boolean; sous?: string }[];
   /** Les lieux et les délais que le moteur accepte, à la place de ceux de l'aperçu. */
   lieuxTerminal?: string[];
   delaisCommande?: string[];
@@ -101,8 +90,6 @@ export type OutilsEcran = {
 };
 
 export type EcranApercu = { titre: string; corps: ReactNode; pied?: ReactNode };
-
-const nombre = (n: number) => n.toLocaleString("en-US");
 
 // ── Briques communes (mêmes classes que les lignes de page.tsx) ───────────────────
 
@@ -335,95 +322,6 @@ function GroupeListeRegles({
   );
 }
 
-// ── Instructions ──────────────────────────────────────────────────────────────────
-
-/** Personality & style — le fichier SOUL.md du moteur : édité sur place, enregistré à la
- *  prochaine session ; « Reset to default » n'apparaît qu'au repos, quand un texte
- *  personnalisé est enregistré, et se demande sur place (un geste qui efface). */
-function EcranPersonnalite({ outils }: { outils: OutilsEcran }) {
-  const { etat, changer, enregistrer } = outils;
-  const [brouillon, setBrouillon] = useState(etat.personnalite);
-  const [demande, setDemande] = useState(false);
-  const modifie = brouillon !== etat.personnalite;
-  const personnalise = etat.personnalite !== SOUL_PAR_DEFAUT;
-  function sauverTexte(texte: string) {
-    changer({ personnalite: texte });
-    enregistrer("session", "personnalite");
-  }
-  return (
-    <div className="max-w-[760px]">
-      <div id="h-personnalite-texte">
-        <label htmlFor="personnalite-soul" className="text-sm font-medium">
-          Personality
-        </label>
-        <Textarea
-          id="personnalite-soul"
-          value={brouillon}
-          maxLength={SOUL_MAX}
-          onChange={(e) => {
-            setBrouillon(e.target.value);
-            setDemande(false);
-          }}
-          rows={10}
-          spellCheck={false}
-          className="mt-2"
-        />
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-          {/* Le fichier du moteur se nomme : qui veut l'éditer à la main sait où il vit. */}
-          <span className="text-[12.5px] text-muted-foreground tabular-nums">
-            {nombre(brouillon.length)} / {nombre(SOUL_MAX)} · SOUL.md
-          </span>
-          {modifie && (
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setBrouillon(etat.personnalite)}>
-                Cancel
-              </Button>
-              <Button variant="primary" size="sm" onClick={() => sauverTexte(brouillon)}>
-                Save
-              </Button>
-            </div>
-          )}
-          {!modifie && personnalise && !demande && (
-            <Button variant="outline" size="sm" onClick={() => setDemande(true)}>
-              Reset to default
-            </Button>
-          )}
-        </div>
-        {!modifie && demande && (
-          <div className="mt-2 flex flex-wrap items-center gap-2.5">
-            <Confirmation
-              message="Reset the personality to default?"
-              libelle="Reset"
-              surAnnulation={() => setDemande(false)}
-              surConfirmation={() => {
-                setDemande(false);
-                sauverTexte(SOUL_PAR_DEFAUT);
-              }}
-            />
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Project instructions — les fichiers de règles de dossier (AGENTS.md, lus par le moteur
- *  au début de chaque conversation qui travaille dans ce dossier ; /init en écrit un).
- *  Ici on les LIT : le dossier se nomme, pour qu'on puisse l'ouvrir soi-même. */
-function EcranReglesDossier() {
-  return (
-    <div className="max-w-[760px]">
-      <GroupeRegles libelle="Folders" ancre="h-regles-dossier-dossiers">
-        <LigneValeur ancre="h-regles-dossier-hermes" nom="Hermes projects" sous="C:\Users\you\Projects\hermes-projects" valeur="AGENTS.md" />
-        <LigneValeur ancre="h-regles-dossier-showcase" nom="Showcase site" sous="C:\Users\you\Projects\showcase-site" valeur="AGENTS.md" />
-      </GroupeRegles>
-      <p className="mt-6 text-[12.5px] text-muted-foreground">
-        Loaded when a conversation works in the folder. Edit the file in the folder, or ask Hermes with /init.
-      </p>
-    </div>
-  );
-}
-
 // ── Permissions ───────────────────────────────────────────────────────────────────
 
 /** Rules & blocklist — les listes du moteur (`command_allowlist`, `approvals.deny`,
@@ -489,29 +387,6 @@ function EcranRegles({ outils }: { outils: OutilsEcran }) {
           />
         </li>
       </GroupeRegles>
-    </div>
-  );
-}
-
-/** Saved logins — les sources du coffre (`vault.sources`) ; les mots de passe ne se montrent jamais. */
-function EcranCoffre() {
-  return (
-    <div className="max-w-[760px]">
-      <GroupeRegles libelle="Sources">
-        <LigneValeur ancre="h-coffre-vault-hermes" nom="Hermes vault" valeur="Local" />
-        <LigneValeur ancre="h-coffre-onepassword" nom="1Password" valeur="Not installed" />
-        <LigneValeur ancre="h-coffre-bitwarden" nom="Bitwarden" valeur="Not installed" />
-      </GroupeRegles>
-      <GroupeRegles libelle="Credentials">
-        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-          <span className="min-w-0 flex-1 text-muted-foreground max-sm:whitespace-normal">
-            No saved credentials — Hermes offers to save one the first time it fills a form.
-          </span>
-        </li>
-      </GroupeRegles>
-      <p className="mt-6 text-[12.5px] text-muted-foreground">
-        Passwords are never shown; a manager asks for its master password to unlock.
-      </p>
     </div>
   );
 }
@@ -591,214 +466,10 @@ function EcranTaches({ outils }: { outils: OutilsEcran }) {
     </div>
   );
 }
-
-function cadenceDuRappel(r: Rappel): string {
-  return [r.cadence === "" ? "Own pace" : `Every ${r.cadence}`, r.fois === "" ? "" : `${r.fois} times`, r.jusqua === "" ? "" : `until ${r.jusqua}`]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-/** Les rappels d'une conversation — les /loop du moteur (`LoopManager`) : un texte,
- *  un intervalle facultatif (« 5m », « 1h30m » ; vide = au rythme du moteur : 1 min,
- *  doublé jusqu'à 15 min tant que rien ne change), un nombre de fois (« --times »)
- *  et une condition d'arrêt (« --until »). Agit tout de suite. */
-function EcranRappels({ outils }: { outils: OutilsEcran }) {
-  const { etat, changer } = outils;
-  const rappels = etat.rappels;
-  const [rappel, setRappel] = useState("");
-  const [cadence, setCadence] = useState("");
-  const [fois, setFois] = useState("");
-  const [jusqua, setJusqua] = useState("");
-  return (
-    <>
-      <GroupeRegles libelle="Reminders" ancre="h-objectifs-rappels">
-        {rappels.length === 0 ? (
-          <li className={CORPS_LIGNE}>
-            <span className="text-muted-foreground">No reminders in this conversation.</span>
-          </li>
-        ) : (
-          rappels.map((r) => (
-            <li key={r.texte} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-              <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{r.texte}</span>
-              <span className="text-muted-foreground">{cadenceDuRappel(r)}</span>
-              <Button variant="outline" size="sm" onClick={() => changer({ rappels: rappels.filter((x) => x !== r) })}>
-                Stop
-              </Button>
-            </li>
-          ))
-        )}
-      </GroupeRegles>
-      <GroupeRegles libelle="New reminder" ancre="h-objectifs-nouveau-rappel">
-        <ChampTexte nom="Reminder" exemple="What Hermes does on each wake-up" valeur={rappel} surChangement={setRappel} />
-        <LigneChamp
-          nom="Every"
-          exemple="e.g. 5m · 1h30m — empty: Hermes picks the pace"
-          valeur={cadence}
-          ancre="h-objectifs-cadence"
-          surChangement={setCadence}
-        />
-        <LigneChamp nom="Stop after" exemple="e.g. 10 times" valeur={fois} ancre="h-objectifs-arret-fois" surChangement={setFois} />
-        <LigneChamp nom="Stop when" exemple="e.g. the tests pass" valeur={jusqua} ancre="h-objectifs-arret-quand" surChangement={setJusqua} />
-        <LigneGeste
-          prete={rappel.trim() !== ""}
-          libelle="Start"
-          surGeste={() => {
-            changer({ rappels: [...rappels, { texte: rappel.trim(), cadence: cadence.trim(), fois: fois.trim(), jusqua: jusqua.trim() }] });
-            setRappel("");
-            setCadence("");
-            setFois("");
-            setJusqua("");
-          }}
-        />
-      </GroupeRegles>
-      <p className="mt-6 text-[12.5px] text-muted-foreground">
-        Without an interval, Hermes starts at 1m and slows to 15m while nothing changes.
-      </p>
-    </>
-  );
-}
-
-/** Goals & reminders — l'objectif d'une conversation (`/goal` du moteur : relances jusqu'à
- *  la limite de tours, `goals.max_turns` = 20 par défaut) ; au repos aucun, comme la
- *  porte. L'objectif vit dans cette conversation. */
-function EcranObjectifs({ outils }: { outils: OutilsEcran }) {
-  const { etat, changer } = outils;
-  const objectif = etat.objectif;
-  const [texte, setTexte] = useState("");
-  const [limite, setLimite] = useState("20");
-  return (
-    <div className="max-w-[760px]">
-      <GroupeRegles libelle="Goal" ancre="h-objectifs-goal">
-        {objectif === null ? (
-          <li className={CORPS_LIGNE}>
-            <span className="text-muted-foreground">No goal in this conversation.</span>
-          </li>
-        ) : (
-          <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-            <span className="min-w-0 flex-1 max-sm:break-words">{objectif.texte}</span>
-            <span className="text-muted-foreground">Active · {objectif.limite} turns max</span>
-            <Button variant="outline" size="sm" onClick={() => changer({ objectif: null })}>
-              Clear
-            </Button>
-          </li>
-        )}
-      </GroupeRegles>
-      <GroupeRegles libelle="New goal" ancre="h-objectifs-nouveau">
-        <ChampTexte nom="Goal" exemple="What Hermes must get done, verifiable" valeur={texte} surChangement={setTexte} />
-        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`} id="h-objectifs-limite" tabIndex={-1}>
-          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Turn limit</span>
-          <Input
-            aria-label="Turn limit"
-            inputMode="numeric"
-            value={limite}
-            onChange={(e) => setLimite(e.target.value.replace(/[^0-9]/g, ""))}
-            className="h-8 w-24 text-right tabular-nums"
-          />
-        </li>
-        <LigneGeste
-          prete={texte.trim() !== ""}
-          libelle="Start"
-          surGeste={() => {
-            changer({ objectif: { texte: texte.trim(), limite } });
-            setTexte("");
-          }}
-        />
-      </GroupeRegles>
-      <EcranRappels outils={outils} />
-    </div>
-  );
-}
-
-// ── Quick commands ───────────────────────────────────────────────────────────────
-
-/** Le genre d'une commande rapide, choisi au formulaire. */
-type GenreCommande = CommandeRapide["type"];
-
-/** Une commande de la liste : son nom, ce qu'elle lance, et son retrait. */
-function LigneCommande({ commande, surRetrait }: { commande: CommandeRapide; surRetrait: () => void }) {
-  const lance = commande.type === "exec" ? `Shell · ${commande.command}` : `Alias · ${commande.target}`;
-  return (
-    <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-      <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{commande.nom}</span>
-      <span className="min-w-0 truncate text-muted-foreground max-sm:basis-full">{lance}</span>
-      <Button variant="ghost" size="sm" aria-label={`Remove ${commande.nom}`} onClick={surRetrait}>
-        Remove
-      </Button>
-    </li>
-  );
-}
-
-/** « New command » : le nom, le genre, la commande ou la cible, puis le geste. */
-function NouvelleCommande({ surAjout }: { surAjout: (commande: CommandeRapide) => void }) {
-  const [nom, setNom] = useState("");
-  const [genre, setGenre] = useState<GenreCommande>("exec");
-  const [cible, setCible] = useState("");
-  const prete = nom.trim().replace(/^\/+/, "") !== "" && cible.trim() !== "";
-  return (
-    <GroupeRegles libelle="New command" ancre="h-commandes-nouvelle">
-      <LigneChamp nom="Name" exemple="e.g. status" valeur={nom} ancre="h-commandes-nom" surChangement={setNom} />
-      <li id="h-commandes-genre" tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
-        <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Type</span>
-        <ToggleGroup type="single" size="sm" value={genre} onValueChange={(v) => v && setGenre(v as GenreCommande)} aria-label="Type">
-          <ToggleGroupItem value="exec">Shell command</ToggleGroupItem>
-          <ToggleGroupItem value="alias">Alias</ToggleGroupItem>
-        </ToggleGroup>
-      </li>
-      {genre === "exec" ? (
-        <LigneChamp nom="Command" exemple="systemctl status hermes-agent" valeur={cible} ancre="h-commandes-commande" surChangement={setCible} />
-      ) : (
-        <LigneChamp nom="Target" exemple="/gateway restart" valeur={cible} ancre="h-commandes-commande" surChangement={setCible} />
-      )}
-      <LigneGeste
-        prete={prete}
-        libelle="Add command"
-        surGeste={() => {
-          const propre = `/${nom.trim().replace(/^\/+/, "")}`;
-          surAjout(
-            genre === "exec"
-              ? { nom: propre, type: "exec", command: cible.trim() }
-              : { nom: propre, type: "alias", target: cible.trim() }
-          );
-          setNom("");
-          setCible("");
-        }}
-      />
-    </GroupeRegles>
-  );
-}
-
-/** Quick commands — les commandes `/nom` du moteur (`quick_commands` : une coquille de 30 s
- *  au plus, sans le modèle, ou un alias vers une autre commande). Le CLI lit la liste à son
- *  démarrage, la passerelle à chaque commande ; le chat de cette app les lance comme le terminal
- *  ((417), d'après la lecture du moteur — aucune commande rapide n'est configurée ici).
- *  Corps du pli « Quick commands », sans écran. */
-export function CommandesRapides({ outils }: { outils: OutilsEcran }) {
-  const { etat, changer } = outils;
-  const commandes = etat.commandes;
-  return (
-    <div className="max-w-[760px]">
-      <GroupeRegles libelle="Your commands" ancre="h-commandes-liste">
-        {commandes.length === 0 && (
-          <li className={CORPS_LIGNE}>
-            <span className="text-muted-foreground">No quick commands.</span>
-          </li>
-        )}
-        {commandes.map((c) => (
-          <LigneCommande key={c.nom} commande={c} surRetrait={() => changer({ commandes: commandes.filter((x) => x.nom !== c.nom) })} />
-        ))}
-      </GroupeRegles>
-      <NouvelleCommande surAjout={(commande) => changer({ commandes: [...commandes.filter((x) => x.nom !== commande.nom), commande] })} />
-      <p className="mt-6 text-[12.5px] text-muted-foreground">
-        Type /name in Hermes&apos; terminal, desktop and messaging chats and in this app&apos;s chat; the engine runs it without the model — 30 seconds at most for a shell command. An alias points to another slash command; a command with the same name replaces the old one.
-      </p>
-    </div>
-  );
-}
-
 // ── Profiles ──────────────────────────────────────────────────────────────────────
 
-/** Agent profiles — les profils du moteur (`profiles.list`, `profiles.create`,
- *  `/api/profiles/active`) : un Hermes par profil. Basculer relance le moteur (note du bas). */
+/** Agent profiles — les profils du moteur (`profiles.list`, `profiles.create`) : un Hermes par
+ *  profil. Le profil actif se lit ; aucun bouton ne le change ici (le service n'a pas la route). */
 function EcranAgentProfiles({ outils }: { outils: OutilsEcran }) {
   const { etat, changer, confirmer } = outils;
   const profils = etat.profils;
@@ -809,13 +480,7 @@ function EcranAgentProfiles({ outils }: { outils: OutilsEcran }) {
         {profils.map((p) => (
           <li key={p.nom} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
             <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">{p.nom}</span>
-            {p.actif ? (
-              <span className="text-muted-foreground">Active</span>
-            ) : outils.masquee?.("h-profils-use") ? null : (
-              <Button variant="outline" size="sm" onClick={() => changer({ profils: basculeProfil(profils, p.nom) })}>
-                Use
-              </Button>
-            )}
+            {p.actif && <span className="text-muted-foreground">Active</span>}
           </li>
         ))}
       </GroupeRegles>
@@ -831,57 +496,6 @@ function EcranAgentProfiles({ outils }: { outils: OutilsEcran }) {
             setNom("");
           }}
         />
-      </GroupeRegles>
-      <p className="mt-6 text-[12.5px] text-muted-foreground">Switching profiles restarts the engine.</p>
-    </div>
-  );
-}
-
-/** Import & export — l'archive de profil (commandes export / import du moteur) et les
- *  sessions des autres agents trouvées sur la machine (`session.foreign.list` :
- *  Claude Code, Codex CLI). Les issues sont des exemples d'aperçu. */
-function EcranImportExport({ outils }: { outils: OutilsEcran }) {
-  const { etat, changer, confirmer } = outils;
-  const importees = etat.sessionsImportees;
-  return (
-    <div className="max-w-[760px]">
-      <GroupeRegles libelle="Profile archive" ancre="h-emporter-archive">
-        <li className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
-          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Export profile</span>
-          <span className="text-muted-foreground">{annonceProfilActif(etat.profils)}</span>
-          <Button variant="outline" size="sm" onClick={() => confirmer("Archive exported.")}>
-            Export
-          </Button>
-        </li>
-        <li id="h-emporter-restaurer" tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
-          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Restore an archive</span>
-          <Button variant="outline" size="sm" onClick={() => confirmer("Pick a profile archive file.")}>
-            Choose a file…
-          </Button>
-        </li>
-      </GroupeRegles>
-      <GroupeRegles libelle="Sessions from other agents" ancre="h-emporter-sessions">
-        <li id="h-emporter-codex" tabIndex={-1} className={`${CORPS_LIGNE} ${FILET_LIGNE} ${ANCRE_LIGNE}`}>
-          <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">Codex CLI</span>
-          <span className="text-muted-foreground">
-            {importees > 0 ? `${nombre(importees)} session${importees > 1 ? "s" : ""} imported` : "Found on this machine · 1 session"}
-          </span>
-          <Button variant="outline" size="sm" onClick={() => confirmer("Session preview.")}>
-            Preview
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={importees > 0}
-            onClick={() => {
-              changer({ sessionsImportees: importees + 1 });
-              confirmer("Session imported.");
-            }}
-          >
-            Import
-          </Button>
-        </li>
-        <LigneValeur ancre="h-emporter-claude" nom="Claude Code" valeur="No sessions found" />
       </GroupeRegles>
     </div>
   );
@@ -899,6 +513,7 @@ function EcranMajMoteur({ outils }: { outils: OutilsEcran }) {
       changer={outils.changer}
       confirmer={outils.confirmer}
       moteurEteint={outils.moteurEteint}
+      {...outils.sourceMoteur}
     />
   );
 }
@@ -923,7 +538,7 @@ function EcranConnexion({ outils }: { outils: OutilsEcran }) {
               variant="outline"
               size="sm"
               onClick={() => {
-                changer({ adresse: ADRESSE_MOTEUR });
+                changer({ adresse: ADRESSE_MOTEUR, codeAcces: "" });
                 confirmer("Gateway disconnected — back to the default (local agent).");
               }}
             >
@@ -953,7 +568,7 @@ function EcranConnexion({ outils }: { outils: OutilsEcran }) {
             size="sm"
             disabled={cible === ""}
             onClick={() => {
-              changer({ adresse: cible });
+              changer({ adresse: cible, codeAcces: code });
               setUrl("");
               setCode("");
               confirmer(`Connected to ${cible}.`);
@@ -986,8 +601,8 @@ function EcranEtapes({ outils }: { outils: OutilsEcran }) {
             <span className="text-muted-foreground">No step recorded yet.</span>
           </li>
         )}
-        {lignes.map((l) => (
-          <li key={`${l.heure} ${l.libelle}`} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
+        {lignes.map((l, indice) => (
+          <li key={`${l.heure} ${l.libelle} ${indice}`} className={`${CORPS_LIGNE} ${FILET_LIGNE}`}>
             <span className="flex-none font-mono text-[11px] tabular-nums text-muted-foreground">{l.heure}</span>
             <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">
               {l.libelle}
@@ -1046,7 +661,6 @@ function EcranRechercheWeb({ outils }: { outils: OutilsEcran }) {
           <Switch aria-label="Read pages" checked={w.lirePages} disabled={!w.active} onCheckedChange={(v) => sur({ lirePages: v })} />
         </li>
       </GroupeRegles>
-      {outils.masquee?.("h-recherche-web-cle") ? null : (
       <GroupeRegles libelle="Key" ancre="h-recherche-web-cle-groupe">
         <LigneRenvoi
           nom="Service key"
@@ -1055,7 +669,6 @@ function EcranRechercheWeb({ outils }: { outils: OutilsEcran }) {
           surRenvoi={() => renvoi("Service key", outils.cibleCleWeb ?? { entree: "providers", ancre: "porte-providers:fiche:providers:tavily" })}
         />
       </GroupeRegles>
-      )}
       <p className="mt-6 text-[12.5px] text-muted-foreground">Changes apply in the next conversation.</p>
     </div>
   );
@@ -1198,17 +811,12 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
   };
   return (
     <div className="max-w-[760px]">
-      {outils.masquee?.("h-acces-outils-profil") ? null : (
-      <GroupeRegles libelle="Toolset">
-        <LigneValeur nom="Toolset in use" valeur={PROFIL_EN_USAGE} ancre="h-acces-outils-profil" />
-      </GroupeRegles>
-      )}
       {FAMILLES_OUTILS.map((famille) => (
         <GroupeRegles key={famille} libelle={famille}>
           {GROUPES_OUTILS.filter((g) => g.famille === famille).map((groupe) => {
             const maison = groupe.prerequis?.maison ?? groupe.maison;
             const ecran = maison?.ecran;
-            const prerequis = groupe.prerequis?.texte ?? prerequisDe(groupe.id);
+            const prerequis = prerequisDe(groupe.id) ?? groupe.prerequis?.texte;
             return (
               <LigneOutil
                 key={groupe.id}
@@ -1232,21 +840,6 @@ function EcranAccesOutils({ outils }: { outils: OutilsEcran }) {
           })}
         </GroupeRegles>
       ))}
-      {outils.autresGroupes && outils.autresGroupes.length > 0 && (
-        <GroupeRegles libelle="Other">
-          {outils.autresGroupes.map((groupe) => (
-            <LigneOutil
-              key={groupe.id}
-              ancre={`h-acces-outils-${groupe.id}`}
-              nom={groupe.nom}
-              sous={groupe.sous}
-              actif={groupe.actif}
-              desactive={groupe.desactive}
-              surActivation={surActivation(groupe.id)}
-            />
-          ))}
-        </GroupeRegles>
-      )}
       <p className="mt-6 text-[12.5px] text-muted-foreground">Changes apply in the next conversation.</p>
       <PliEcran resume={`Not for this app (${HORS_APPLICATION.length})`} ancre="h-acces-outils-hors-application">
         {HORS_APPLICATION.map((groupe) => (
@@ -1581,19 +1174,14 @@ function EcranPointsDeRetour({ outils }: { outils: OutilsEcran }) {
 }
 
 const ECRANS: Record<string, (outils: OutilsEcran) => EcranApercu> = {
-  personnalite: (outils) => ({ titre: "Personality & style", corps: <EcranPersonnalite outils={outils} /> }),
-  "regles-dossier": () => ({ titre: "Project instructions", corps: <EcranReglesDossier /> }),
   regles: (outils) => ({
     titre: "Rules & blocklist",
     corps: <EcranRegles outils={outils} />,
     pied: <BoutonSave enAttente={outils.enAttente("regles")} surEnregistrement={() => outils.enregistrer("redemarrage", "regles")} />,
   }),
-  coffre: () => ({ titre: "Saved logins", corps: <EcranCoffre /> }),
   taches: (outils) => ({ titre: "Scheduled jobs", corps: <EcranTaches outils={outils} /> }),
-  objectifs: (outils) => ({ titre: "Goals & reminders", corps: <EcranObjectifs outils={outils} /> }),
   "autres-hermes": (outils) => ({ titre: "Agent profiles", corps: <EcranAgentProfiles outils={outils} /> }),
-  emporter: (outils) => ({ titre: "Import & export", corps: <EcranImportExport outils={outils} /> }),
-  "maj-moteur": (outils) => ({ titre: "Engine update", corps: outils.carteMoteur ?? <EcranMajMoteur outils={outils} /> }),
+  "maj-moteur": (outils) => ({ titre: "Engine update", corps: <EcranMajMoteur outils={outils} /> }),
   connexion: (outils) => ({ titre: "Engine connection", corps: <EcranConnexion outils={outils} /> }),
   etapes: (outils) => ({ titre: "Engine steps", corps: <EcranEtapes outils={outils} /> }),
   "terminal-fichiers": (outils) => ({ titre: "Terminal & files", corps: <EcranTerminalFichiers outils={outils} /> }),

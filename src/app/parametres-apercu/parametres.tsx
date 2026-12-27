@@ -116,7 +116,9 @@ export function Parametres({
             }
           />
 
-          {piedDePage?.(pageLarge)}
+          {/* Emplacement du pied, tenu par l'hôte (aperçu : sélecteur de démo ; application : état
+              du moteur). La mesure « aperçu contre application » l'écarte (data-pied-de-page). */}
+          <div data-pied-de-page>{piedDePage?.(pageLarge)}</div>
         </div>
       </div>
     </main>

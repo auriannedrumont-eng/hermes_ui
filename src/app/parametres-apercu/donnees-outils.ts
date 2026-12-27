@@ -1,7 +1,7 @@
 // Tools & extensions — l'entrée « outils » du panneau réel (un nom ou une adresse :
 // Hermes trouve et installe), rouverte dans l'aperçu pour que le report ne la perde
 // pas (retirée au lot 281 : « ça vit dans Outils et extensions »). À plat comme
-// General : en tête « What Hermes can do », du panneau réel, dont les quatre lignes sont
+// General : en tête « What Hermes can do », du panneau réel, dont les trois lignes sont
 // des liens vers l'entrée où le réglage vit ; un titre qui ouvre l'écran des dépôts et
 // serveurs ajoutés ; fermés en bas, les réglages du moteur que le panneau réel ne montre
 // pas encore — serveurs MCP, plugins, hooks — lus dans hermes_cli/config_defaults.py du
@@ -226,21 +226,13 @@ export const OUTILS: EntreeDonnees = {
     {
       id: "outils:capacites",
       titre: "What Hermes can do",
-      valeur: "4 links",
+      valeur: "3 links",
       entete: true,
       groupes: [
         {
           lignes: [
             { kind: "renvoi", nom: "Web search", cible: "Hermes › Web search", entree: "hermes", ancre: "h-recherche-web-interrupteur" },
             { kind: "renvoi", nom: "Image analysis", cible: "Hermes › Tool access", entree: "hermes", ancre: "h-acces-outils-vision" },
-            {
-              kind: "renvoi",
-              nom: "Voice — dictation and read-aloud",
-              cible: "Conversations › Voice",
-              entree: "conversations",
-              ancre: "pli-conversations:conversations:voix",
-              entier: true,
-            },
             { kind: "renvoi", nom: "Skills", cible: "Skills", entree: "skills" },
           ],
         },
@@ -264,6 +256,7 @@ export const OUTILS: EntreeDonnees = {
       avance: true,
       groupes: [
         {
+          note: "When a conversation opens, Hermes looks for the servers added above: how long it waits for them on the first turn, and how many it connects at once (0 = unlimited). Applies to new conversations.",
           lignes: [
             {
               kind: "compteur",
@@ -297,6 +290,7 @@ export const OUTILS: EntreeDonnees = {
       avance: true,
       groupes: [
         {
+          note: "Plugins extend Hermes with tools of their own. These lines are read when Hermes starts: they take effect after it restarts. The two timeouts apply at once.",
           lignes: [
             {
               kind: "compteur",

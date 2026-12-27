@@ -11,8 +11,9 @@
 // Rien n'est recopié de l'aperçu : les composants sont importés, les valeurs sont
 // lues. Une donnée absente s'écrit « … » et n'ouvre aucune porte.
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Delegation, GroupeOutil, ModeleRepli, ValeurCle } from "@/lib/chat-types";
+import type { AgentRelease, Delegation, GroupeOutil, ModeleRepli, MotorState, ValeurCle } from "@/lib/chat-types";
 import type { ModelOption } from "@/lib/chat-types";
+import { emitAck } from "@/lib/emit-ack";
 import { onSettingsChanged, readClientSetting, writeClientSetting } from "@/lib/settings";
 import { clampCompactThreshold } from "@/lib/compaction";
 import { useReglagesCles } from "@/hooks/use-reglages-cles";
@@ -20,7 +21,6 @@ import { useReglagesMoteur } from "@/hooks/use-reglages-moteur";
 import { useAutomatisation } from "@/hooks/use-automatisation";
 import { useModelPricing, usePricingState } from "@/hooks/use-pricing";
 import { annonceMoteur as annonceMoteurReel, useEtatMoteur } from "@/components/settings/hermes-moteur";
-import { AgentMotorCard } from "@/components/settings/agent-motor-card";
 import type { SourcePartielle } from "../composer";
 import { useDonneesTransition } from "../transition/contexte";
 import type { EntreeDonnees, EcranDonnee } from "@/app/parametres-apercu/donnees-types";
@@ -36,6 +36,7 @@ import {
 import type { EcranRendu, OutilsEntree } from "@/app/parametres-apercu/source";
 import {
   EntreeHermes,
+  NOTE_INSTRUCTIONS_GATEWAY,
   type EntreeHermesReel,
 } from "@/app/parametres-apercu/entree-hermes";
 import type { OutilsEcran } from "@/app/parametres-apercu/ecrans-hermes";
@@ -45,13 +46,17 @@ import type {
   MajModele,
 } from "@/app/parametres-apercu/ecrans-hermes-modele";
 import {
+  ADRESSE_MOTEUR,
   ETAT_HERMES_VIDE,
   LIMITES_PAR_DEFAUT,
   annonceMemoire,
+  annonceSubagents,
   type EtatHermes,
   type MajHermes,
 } from "@/app/parametres-apercu/etat-hermes";
-import { annonceCapacites as annonceCapacitesReel, annonceAcces as annonceAccesReel, annonceTerminal as annonceTerminalReel } from "@/components/settings/hermes-capacites";
+import { sansMarkdown } from "@/app/parametres-apercu/notes-moteur";
+import type { NotesVersion, SourcePanneauMoteur } from "@/app/parametres-apercu/panneau-moteur";
+import { annonceCapacites as annonceCapacitesReel, annonceAcces as annonceAccesReel } from "@/components/settings/hermes-capacites";
 import { annoncePermissions as annoncePermissionsReel } from "@/components/settings/hermes-permissions";
 import { annonceViePrivee as annonceViePriveeReel } from "@/components/settings/hermes-vie-privee";
 import { annonceLimites as annonceLimitesReel } from "@/components/settings/hermes-limites";
@@ -87,7 +92,6 @@ import {
   type SourcesModeleReel,
 } from "./etat-reel";
 import { ECRANS_REELS, ecranReel } from "./ecrans-reels";
-import { GROUPES_OUTILS } from "@/app/parametres-apercu/donnees-acces-outils";
 
 /** Les nôtres — le module d'état n'importe pas le hook : la fusion est ici, relue de `etat-reel`. */
 export { fuseauDe };
@@ -112,13 +116,12 @@ const TITRE_DU_PLI: Record<string, string> = {
   privacy: "Privacy",
   limites: "Limits",
   automation: "Automation",
-  commandes: "Quick commands",
   profiles: "Profiles",
   engine: "Engine",
 };
 
-/** Les plis que le réel dessine : tous sauf « Quick commands » (aucune porte du service). */
-const PLIS_REELS = Object.keys(TITRE_DU_PLI).filter((id) => id !== "commandes");
+/** Les plis que le réel dessine : les dix que l'aperçu montre. */
+const PLIS_REELS = Object.keys(TITRE_DU_PLI);
 
 /** Le budget de tours, l'effort : l'échelle générique de l'aperçu quand le modèle n'impose pas la sienne. */
 const EFFORTS_GENERIQUES = ["Off", "Low", "Medium", "High", "Max"];
@@ -130,20 +133,6 @@ const APPROBATIONS: Readonly<Record<string, { nom: string; sous: string }>> = {
   smart: { nom: "Smart", sous: "Automatically assess actions and ask when needed" },
   off: { nom: "Off", sous: "Run without approval prompts" },
 };
-
-/** Les lignes qu'aucune porte réelle n'alimente : l'adaptateur ne les dessine pas. */
-const LIGNES_MASQUEES: ReadonlySet<string> = new Set([
-  "commandes",
-  "h-model-parametres-experts",
-  "h-instructions-personnalite-et-ton",
-  "h-instructions-regles-du-dossier",
-  "h-permissions-demandes-d-approbation-dans-le-fil",
-  "h-permissions-connexions-enregistrees",
-  "h-automation-objectifs-et-rappels",
-  "h-profiles-emporter-ou-restaurer",
-  "h-acces-outils-profil",
-  "h-profils-use",
-]);
 
 /** Les écrans du modèle réellement adossés (avec leurs titres, ceux de l'aperçu). */
 const ECRANS_D_ADOSSES: Record<string, string> = {
@@ -162,10 +151,77 @@ const ECRANS_D_ADOSSES: Record<string, string> = {
 const majDe = (op: "update" | "rollback" | undefined): EtatHermes["majMoteur"] =>
   op === "update" ? "miseAJour" : op === "rollback" ? "retour" : "repos";
 
+/** L'adresse du moteur telle que l'aperçu la montre : l'hôte et le port seuls — sans le
+ *  schéma, sans le chemin de la passerelle (`/api/ws`) ni la barre finale. */
+function adresseDuMoteur(e: MotorState | null): string {
+  const brut = (e?.gatewayUrl ?? "")
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+    .replace(/[/?#].*$/, "");
+  return brut || ADRESSE_MOTEUR;
+}
+
+/** La date publiée d'une release, dans les mots de l'aperçu (« Released December 19, 2026 »). */
+function dateDePublication(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : `Released ${d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`;
+}
+
+/** Les notes d'une release, dites proprement comme l'aperçu les montre (notes-moteur.ts) :
+ *  la date, le résumé, la suite des lignes et le lien de la release. */
+function notesDeRelease(r: AgentRelease | null): NotesVersion | null {
+  if (!r || !r.notes) return null;
+  const lignes = r.notes.split(/\r?\n/).map(sansMarkdown).filter(Boolean);
+  const iDate = lignes.findIndex((l) => /^Release Date:/i.test(l));
+  const iResume = iDate >= 0 ? iDate + 1 : 1;
+  const resume = lignes[iResume] ?? lignes[0] ?? "";
+  if (!resume) return null;
+  const date = iDate >= 0 ? lignes[iDate].replace(/^Release Date:\s*/i, "Released ") : dateDePublication(r.publishedAt);
+  return { date, resume, reste: lignes.slice(iResume + 1), lien: r.url ?? "" };
+}
+
+/** Les mots du journal du moteur : le service les nomme en français, l'écran les dit en anglais. */
+const MOTS_DES_ETAPES: Readonly<Record<string, string>> = {
+  version: "New version noted",
+  maj: "Update",
+  controle: "Check",
+  retour: "Rollback",
+};
+
+/** Les mêmes mots, par libellé : un type inconnu mais un libellé français connu reste traduit. */
+const MOTS_DES_LIBELLES: Readonly<Record<string, string>> = {
+  "Le moteur Hermes a changé de version": "New version noted",
+  "Nouvelle version notée": "New version noted",
+  "Contrôle automatique de l'interface": "Check",
+  "Mise à jour du moteur Hermes": "Update",
+  "Retour arrière": "Rollback",
+};
+
 const heureDe = (at: string): string => {
   const d = new Date(at);
   return Number.isNaN(d.getTime()) ? at : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 };
+
+/** La dernière vérification, dite comme la vraie carte (« checked today at 09:37 ») : la
+ *  phrase « Up to date » de l'aperçu la reprend après la version (`verifieeLe`). */
+const HEURE_LOCALE = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit" });
+const DATE_HEURE_LOCALE = new Intl.DateTimeFormat("en-US", {
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+function verifieeLeDe(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const memeJour = new Date().toDateString() === d.toDateString();
+  return memeJour
+    ? `checked today at ${HEURE_LOCALE.format(d)}`
+    : `checked on ${DATE_HEURE_LOCALE.format(d)}`;
+}
 
 export type SourceHermesOptions = {
   /** Force l'état « moteur éteint » ; par défaut, celui que donne `engineGateway`. */
@@ -216,6 +272,8 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
         groupes,
         taches,
         profils,
+        adresse: adresseDuMoteur(etatMoteur.etat),
+        verifieeLe: verifieeLeDe(etatMoteur.etat?.checkedAt),
         instructions,
         memoire,
         compression,
@@ -300,6 +358,17 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       if (maj.compression !== undefined && maj.compression !== etat.compression) {
         writeClientSetting("hermes.compaction.auto", maj.compression);
       }
+      // « Update Hermes » et « roll back » sont des gestes du moteur (`agent:*`), pas un état local.
+      if (maj.majMoteur !== undefined) {
+        if (maj.majMoteur === "miseAJour") void emitAck("agent:update-request");
+        if (maj.majMoteur === "retour") void emitAck("agent:rollback-request");
+        return;
+      }
+      // « Connect this gateway » et « Disconnect this gateway » passent par `gateway:set`.
+      if (maj.adresse !== undefined) {
+        void donnees.onConnectGateway?.(maj.adresse === ADRESSE_MOTEUR ? "" : maj.adresse, maj.codeAcces || undefined);
+        return;
+      }
       const apres = appliquer(etat, maj);
       appliquerEcritures(
         ecrituresDe(etat, apres, {
@@ -309,7 +378,7 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
         })
       );
     },
-    [etat, valeurs, groupes, taches, appliquerEcritures, setBrouillonInstructions, setBrouillonMemoire]
+    [etat, valeurs, groupes, taches, appliquerEcritures, setBrouillonInstructions, setBrouillonMemoire, donnees]
   );
 
   const changerModele = useCallback(
@@ -356,7 +425,6 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
           const delai = DELAIS.find((x) => x.libelle === m.delaiAgent);
           if (delai) patch.childTimeoutSeconds = delai.valeur;
         }
-        if (m.autoApprobation !== undefined) patch.subagentAutoApprove = m.autoApprobation;
         if (Object.keys(patch).length > 0) void moteur.ecrireDelegation(patch);
       }
       if (m.repli !== undefined) {
@@ -379,14 +447,7 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
     [etatModele, lignes, modeleOption, tachesAux, moteur, reglages, donnees.memoryApi, setChoixRepli]
   );
 
-  // ── Les listes réelles pour les écrans ──────────────────────────────────────
-  const autresGroupes = useMemo(
-    () =>
-      (groupes ?? [])
-        .filter((g) => !GROUPES_OUTILS.some((o) => o.id === g.name))
-        .map((g) => ({ id: g.name, nom: g.label, actif: g.enabled, desactive: !g.configured, sous: !g.configured ? "Missing key" : undefined })),
-    [groupes]
-  );
+  // ── Le prérequis d'une ligne (une clé manquante), comme la ligne du pli le dit ──
   const prerequisDe = useCallback(
     (id: string): string | undefined => {
       const g = groupes?.find((x) => x.name === id);
@@ -400,8 +461,8 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
     () =>
       etatMoteur.journal.map((e) => ({
         heure: heureDe(e.at),
-        libelle: e.label,
-        version: e.version ?? null,
+        libelle: MOTS_DES_ETAPES[e.type] ?? MOTS_DES_LIBELLES[e.label] ?? e.label,
+        version: e.version ? (e.version.startsWith("v") ? e.version : `v${e.version}`) : null,
         verdict: e.resultat,
       })),
     [etatMoteur.journal]
@@ -412,6 +473,21 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
     const cause = (e as unknown as { gatewayCause?: string | null }).gatewayCause ?? null;
     if (!e.error && !cause) return null;
     return [e.installed ?? "", e.error ?? "", cause ?? ""].filter(Boolean).join(" · ");
+  }, [etatMoteur.etat]);
+
+  // ── Le panneau « Engine update » de l'aperçu, avec les données de la release ──
+  const sourceMoteur: SourcePanneauMoteur = useMemo(() => {
+    const e = etatMoteur.etat;
+    const release = e?.release ?? null;
+    return {
+      // Sans release lue chez GitHub, la version publiée est celle qui est installée : pas de
+      // fausse mise à jour annoncée, pas de notes d'exemple.
+      versionPubliee: release?.tag ?? e?.installed ?? "",
+      notes: notesDeRelease(release),
+      surVerification: () => {
+        void emitAck("agent:check-request");
+      },
+    };
   }, [etatMoteur.etat]);
 
   // ── Les valeurs que la bibliothèque ne peut pas déduire de l'état ──────────
@@ -426,8 +502,9 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       return x.enabled ? "On" : x.configured ? "Off" : "Missing key";
     };
     // Model
-    v["h-model-modeles-auxiliaires"] = moteur.auxiliaires ? resumeAuxiliaires(moteur.auxiliaires) : "…";
-    v["h-model-agents-delegues"] = moteur.delegation ? resumeSubagents(moteur.delegation) : "…";
+    const nbAux = moteur.auxiliaires ? tachesTriees(moteur.auxiliaires.taches).length : null;
+    v["h-model-modeles-auxiliaires"] = nbAux === null ? "…" : `${nbAux} task${nbAux > 1 ? "s" : ""}`;
+    v["h-model-agents-delegues"] = moteur.delegation ? annonceSubagents(moteur.delegation.maxConcurrentChildren) : "…";
     v["h-model-modeles-de-repli"] = moteur.repli ? resumeRepli(moteur.repli) : "…";
     // Capabilities
     v["pli-hermes:capabilities"] = annonceCapacitesReel(g);
@@ -436,7 +513,6 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       v["h-capabilities-analyse-d-images"] = "…";
       v["h-capabilities-generation-d-images"] = "…";
       v["h-capabilities-navigateur"] = "…";
-      v["h-capabilities-terminal-et-fichiers"] = "…";
       v["h-capabilities-tool-access"] = "…";
     } else {
       const web = gDe("web");
@@ -451,7 +527,7 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       v["h-capabilities-analyse-d-images"] = etatGroupe("vision", "Not in this Hermes");
       v["h-capabilities-generation-d-images"] = etatGroupe("image_gen", "Not in this Hermes");
       v["h-capabilities-navigateur"] = etatGroupe("browser", "Not in this Hermes");
-      v["h-capabilities-terminal-et-fichiers"] = annonceTerminalReel(g);
+      // « Terminal & files » se dit par `annonceTerminal(hermes.etat.terminal)` : le lieu réel.
       v["h-capabilities-tool-access"] = annonceAccesReel(g);
     }
     // Instructions & memory
@@ -511,11 +587,6 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       : {};
   }, [valeurs]);
 
-  const masquee = useCallback(
-    (cible: string): boolean => LIGNES_MASQUEES.has(cible),
-    []
-  );
-
   // ── Les écrans dessinés par la bibliothèque, avec les vrais outils ───────────
   const outilsEcranDe = useCallback(
     (outils: OutilsEntree): OutilsEcran => ({
@@ -531,19 +602,14 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       ouvrir: (id) => outils.porteVers(id).porte(),
       valeurDe: (ancre) => lignesValeurs[ancre],
       cibleCleWeb: { entree: "providers" },
-      masquee,
       etapes,
       diagnostic,
       copierDiagnostic: (texte) => {
         void navigator.clipboard?.writeText(texte);
         outils.confirmer("Message copied.");
       },
-      carteMoteur: createElement(AgentMotorCard, {
-        connected: donnees.connected,
-        onConnectGateway: donnees.onConnectGateway,
-      }),
+      sourceMoteur,
       prerequisDe,
-      autresGroupes,
       lieuxTerminal: Object.values(LIEUX),
       delaisCommande: [...DELAIS_COMMANDE],
       creerTache: (t) => void auto.creerTache(t),
@@ -553,7 +619,7 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       },
       creerProfil: (nom) => void auto.creerProfil(nom),
     }),
-    [etat, changerHermes, lignesValeurs, masquee, etapes, diagnostic, donnees, prerequisDe, autresGroupes, auto]
+    [etat, changerHermes, lignesValeurs, etapes, diagnostic, sourceMoteur, prerequisDe, auto]
   );
 
   /** Un écran n'a de porte que si ce qu'il lit est là : sinon l'adaptateur ne l'ouvre pas. */
@@ -588,11 +654,15 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
           return moteur.repli !== null;
         case "tarifs":
           return pricingLoaded || Object.keys(pricing).length > 0;
+        case "maj-moteur":
+        case "connexion":
+        case "etapes":
+          return etatMoteur.etat !== null;
         default:
           return ECRANS_REELS.includes(id);
       }
     },
-    [groupes, lues, taches, profils, moteur.auxiliaires, moteur.delegation, moteur.repli, pricingLoaded, pricing]
+    [groupes, lues, taches, profils, moteur.auxiliaires, moteur.delegation, moteur.repli, pricingLoaded, pricing, etatMoteur.etat]
   );
 
   const ecranDe = useCallback(
@@ -627,16 +697,11 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
     ({ outils, pli, surPli, confirmation }) => {
       const outilsEcran = outilsEcranDe(outils);
       const reel: EntreeHermesReel = {
-        masquee,
         valeurs: lignesValeurs,
         sous,
-        lectureSeule: ["h-permissions-approbation-des-commandes"],
-        sansRenvoi: ["h-capabilities-generation-d-images"],
         effetDe: (id) => (id === "instructions" || id === "memoire" ? "message" : undefined),
         seuilBornes: [50, 95],
-        noteInstructions: donnees.engineGateway
-          ? "Has no effect on the connected Hermes agent — see the agent profile configuration (C6)."
-          : undefined,
+        noteInstructions: donnees.engineGateway ? NOTE_INSTRUCTIONS_GATEWAY : undefined,
         placementModele: "Service model",
       };
       return createElement(EntreeHermes, {
@@ -652,7 +717,7 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
         reel,
       });
     },
-    [outilsEcranDe, masquee, lignesValeurs, sous, donnees.engineGateway, etatModele, changerModele, listes]
+    [outilsEcranDe, lignesValeurs, sous, donnees.engineGateway, etatModele, changerModele, listes]
   );
 
   // ── L'entrée du rail (les 10 plis réels, les écrans adossés) ────────────────
@@ -676,16 +741,14 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
 
   // ── La loupe : les cibles réelles, sans les lignes masquées ni les écrans absents ─
   const cherchables: Cible[] = useMemo(() => {
-    const brutes: CibleHermes[] = CIBLES_HERMES.filter((c) => !masquee(c.ancre)).filter(
+    const brutes: CibleHermes[] = CIBLES_HERMES.filter(
       (c) => !c.ecran || (ECRANS_REELS.includes(c.ecran) && pretPour(c.ecran))
     );
     const cibles = ciblesHermes(brutes, {
       plis: TITRE_DU_PLI,
       ecrans: ECRANS_D_ADOSSES,
     }).filter((c) => {
-      // Les plis masqués (Quick commands) ne sont pas des cibles.
-      if (c.pli && masquee(c.pli)) return false;
-      // Un pli sans porte réelle non plus.
+      // Un pli sans porte réelle n'est pas une cible.
       if (!c.pli && c.ancre?.startsWith("pli-hermes:")) return false;
       return true;
     });
@@ -701,7 +764,7 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       });
     }
     return cibles;
-  }, [masquee, pretPour]);
+  }, [pretPour]);
 
   // ── L'état plat : les vraies clés Hermes et les réglages client ─────────────
   const etatPlat: EtatReglages = useMemo(
@@ -784,7 +847,7 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       ecranDe,
       cherchables,
       titreDeEntree: (id) => (id === "hermes" ? VERSION_TITRE : ""),
-      titreDePli: (id) => (masquee(id) ? undefined : TITRE_DU_PLI[id]),
+      titreDePli: (id) => TITRE_DU_PLI[id],
       titreDeEcran: (id) => ECRANS_D_ADOSSES[id],
       alerteDe: () => false,
       alerteHermes: alerteMaj,
@@ -800,7 +863,6 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
       etatPlat,
       ecranDe,
       cherchables,
-      masquee,
       opts.moteurArrete,
       alerteMaj,
       donnees.engineGateway,
@@ -810,20 +872,6 @@ export function useSourceHermes(opts: SourceHermesOptions = {}): SourcePartielle
 }
 
 // ── Ce que la ligne fermée annonce, dans les mots du réel (hermes-modele.tsx) ──
-
-function resumeAuxiliaires(aux: NonNullable<SourcesModeleReel["auxiliaires"]>): string {
-  const t = tachesTriees(aux.taches);
-  const autre = (x: { provider: string; model: string }) => x.model !== "" || x.provider !== "auto";
-  return t.every((x) => !autre(x))
-    ? `${t.length} tasks · same as conversation`
-    : `${t.filter(autre).length} of ${t.length} use another model`;
-}
-
-function resumeSubagents(d: Delegation): string {
-  return `${d.maxConcurrentChildren} parallel · ${d.maxSpawnDepth} ${d.maxSpawnDepth === 1 ? "level" : "levels"} · ${
-    d.childTimeoutSeconds === 0 ? "No cap" : `${d.childTimeoutSeconds} s`
-  }`;
-}
 
 function resumeRepli(r: readonly ModeleRepli[]): string {
   return r.length === 0 ? "None" : `${r.length} ${r.length === 1 ? "model" : "models"}`;

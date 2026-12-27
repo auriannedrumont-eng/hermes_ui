@@ -32,12 +32,13 @@ export function optionsModeles(modeles: ModelOption[]): OptionChoix[] {
 }
 
 /** Une voix de Compare ne prend pas le modèle de l'autre (la règle de l'aperçu ; le vrai volet ne
- *  la vérifie pas — elle vit ici). */
+ *  la vérifie pas — elle vit ici). « Main model » reste toujours offert : deux voix au défaut
+ *  pointent le même modèle, et un menu dont la valeur n'est plus une option n'affiche rien. */
 export const optionsVoixCompare =
   (modeles: ModelOption[], cleAutre: string) =>
   (etat: { lire(cle: string): unknown }): OptionChoix[] => {
     const autre = (etat.lire(cleAutre) as string | undefined) ?? MAIN;
-    return optionsModeles(modeles).filter((o) => valeurDOption(o) !== autre);
+    return optionsModeles(modeles).filter((o) => valeurDOption(o) === MAIN || valeurDOption(o) !== autre);
   };
 
 // ── Les consignes ────────────────────────────────────────────────────────

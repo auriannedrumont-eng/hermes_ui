@@ -63,7 +63,7 @@ import {
 import { lueChaine } from "./donnees-providers";
 import { sourceSkillsDe as sourcePortePar } from "./donnees-ajouts";
 
-const TOTAL = 236;
+const TOTAL = 230;
 
 // L'état d'aperçu des grilles (cleEtatApercu, etatEcran, testsInactifs, estParcours) vit dans
 // donnees-ajouts.ts : la fiche d'un catalogue et le lien « Updates » le lisent sans passer par ici.
@@ -150,8 +150,6 @@ export type SourceSkills = SourceSkillsLecture & {
   basculer(skill: SkillApercu, actif: boolean): void;
   /** « Uninstall… » confirmé : rend la note du bas du volet. */
   desinstaller(skill: SkillApercu): string;
-  /** « Open folder » : rend la note du bas du volet. */
-  ouvrirDossier(skill: SkillApercu): string;
   /** Le texte d'un skill : l'original (null quand la source ne le connaît pas, ou qu'aucun
    *  geste ne le remet), l'enregistré, le brouillon, et s'il est modifié par l'utilisatrice. */
   texte(skill: SkillApercu): {
@@ -192,7 +190,6 @@ export function sourceSkillsDApercu(etat: EtatPartage): SourceSkills {
       etat.changer(cleRetire(s.nom), true);
       return `${s.nom} uninstalled — its folder goes to the Recycle Bin.`;
     },
-    ouvrirDossier: (s) => `The folder for ${s.nom} is open in the file explorer.`,
     texte: (s) => {
       const enregistre = enregistreDe(s, etat);
       return {
@@ -215,7 +212,7 @@ export function sourceSkillsDApercu(etat: EtatPartage): SourceSkills {
     },
     reessayer: () => {
       etat.changer(cleEtatApercu, "normal");
-      return "List reloaded — 236 skills.";
+      return "List reloaded — 230 skills.";
     },
   };
 }
@@ -393,8 +390,8 @@ type GroupeTuiles = { nom: string; tuiles: ReactNode[] };
 type SectionTuiles = {
   nom: string;
   tuiles: ReactNode[];
-  /** Des sous-groupes sous un petit titre — le projet d'un skill « Par projet », sa
-   *  provenance « Importé » — au lieu d'une liste à plat. */
+  /** Des sous-groupes sous un petit titre — la provenance d'un skill « Importé » — au lieu
+   *  d'une liste à plat. */
   groupes?: GroupeTuiles[];
   /** Sous « Tout » : la maison est repliée sur son étiquette. */
   plie?: boolean;
@@ -533,22 +530,16 @@ const rangProvenance = (provenance: string) => {
   return rang < 0 ? PROVENANCES.length : rang;
 };
 
-/** Les sous-groupes d'une maison (DESIGN-EPURE §24, lot 5) : un par projet sous « Par
- *  projet », par nom ; un par provenance sous « Importé », l'officiel d'abord. Les autres
- *  maisons restent à plat. Un groupe sans tuile ne se montre pas. */
+/** Les sous-groupes d'une maison (DESIGN-EPURE §24, lot 5) : un par provenance sous
+ *  « Importé », l'officiel d'abord. Les autres maisons restent à plat. Un groupe sans tuile
+ *  ne se montre pas. Le sous-groupe « Par projet » est parti au lot 4d avec la maison :
+ *  le moteur ne donne aucun dossier de travail aux sessions (07 §5). */
 function groupesDe(
   maison: (typeof ORIGINES)[number],
   liste: SkillApercu[],
   source: SourceSkills,
   porteVers: PorteVers
 ): GroupeTuiles[] | undefined {
-  if (maison.cle === "Projets") {
-    const projets = [...new Set(liste.map((s) => s.projet ?? "No project"))].sort((a, b) => a.localeCompare(b, "fr"));
-    return projets.map((projet) => ({
-      nom: projet,
-      tuiles: tuilesDe(liste.filter((s) => (s.projet ?? "No project") === projet), source, porteVers),
-    }));
-  }
   if (maison.cle === "Catalogue") {
     const provenances = [...new Set(liste.map((s) => s.provenance ?? "Unknown source"))];
     provenances.sort((a, b) => rangProvenance(a) - rangProvenance(b));
@@ -929,10 +920,11 @@ function GestesTexte({
   );
 }
 
-/** Les gestes d'un skill, en bas de sa fiche : « Ouvrir le dossier », et « Désinstaller… »
- *  (pas pour le Moteur, qui se désactive seulement). Désinstaller efface : le geste se
- *  demande sur place, puis la fiche se referme sur la grille sans sa tuile — la note vient
- *  après, sinon le retour l'efface. Moteur éteint, « Uninstall… » attend. */
+/** Les gestes d'un skill, en bas de sa fiche : « Désinstaller… » (pas pour le Moteur, qui se
+ *  désactive seulement). Désinstaller efface : le geste se demande sur place, puis la fiche
+ *  se referme sur la grille sans sa tuile — la note vient après, sinon le retour l'efface.
+ *  Moteur éteint, « Uninstall… » attend. « Open folder » est parti au lot 4d : le service
+ *  n'a pas de route qui ouvre un dossier (07 §5, à bâtir). */
 function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill) {
   const source = sourceSkillsDe(outils.etat, outils.source);
   const [demande, setDemande] = useState(false);
@@ -954,12 +946,6 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
   }
   return (
     <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border pt-6">
-      <Button
-        variant="outline"
-        onClick={() => outils.confirmer(source.ouvrirDossier(skill))}
-      >
-        Open folder
-      </Button>
       {!skill.moteur && (
         <Button variant="outline" disabled={outils.moteurEteint} onClick={() => setDemande(true)}>
           Uninstall…
@@ -969,10 +955,9 @@ function GestesSkill({ skill, ...outils }: { skill: SkillApercu } & OutilsSkill)
   );
 }
 
-/** La source d'un skill en une ligne : sa maison, le projet s'il en a un, la provenance de
- *  ce qui vient du catalogue (« Imported — Official »). */
+/** La source d'un skill en une ligne : sa maison, la provenance de ce qui vient du
+ *  catalogue (« Imported — Official »). */
 function sourceDe(skill: SkillApercu): string {
-  if (skill.projet) return `By project — ${skill.projet}`;
   if (skill.provenance) return `Imported — ${skill.provenance}`;
   return ORIGINES.find((o) => o.cle === skill.origine)?.source ?? skill.origine;
 }

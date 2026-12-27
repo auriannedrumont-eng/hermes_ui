@@ -44,7 +44,7 @@ export const GROUPES_OUTILS: GroupeOutils[] = [
   { id: "image_gen", nom: "Image generation", famille: "See & create", allume: false, ancre: "h-acces-outils-image-gen", prerequis: { texte: "Missing key", maison: PROVIDERS } },
   { id: "video", nom: "Video analysis", famille: "See & create", allume: false, ancre: "h-acces-outils-video", prerequis: { texte: "Needs a video-capable model" } },
   { id: "video_gen", nom: "Video generation", famille: "See & create", allume: false, ancre: "h-acces-outils-video-gen", prerequis: { texte: "Needs a video generation provider", maison: PROVIDERS } },
-  { id: "tts", nom: "Voice — read-aloud", famille: "See & create", allume: true, ancre: "h-acces-outils-tts", maison: { libelle: "Conversations › Voice", entree: "conversations", ancre: "pli-conversations:conversations:voix" } },
+  { id: "tts", nom: "Voice — read-aloud", famille: "See & create", allume: true, ancre: "h-acces-outils-tts" },
   // ── Act on the computer ──────────────────────────────────────────────
   { id: "browser", nom: "Browser", famille: "Act on the computer", allume: true, ancre: "h-acces-outils-browser" },
   { id: "computer_use", nom: "Computer use", famille: "Act on the computer", allume: true, ancre: "h-acces-outils-computer-use" },

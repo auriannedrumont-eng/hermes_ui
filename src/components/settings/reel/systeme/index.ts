@@ -8,7 +8,10 @@
 // Le fil en direct est celui de la bibliothèque (`FilUpdate`), nourri des phrases réelles du
 // journal (`traduireLigneApp`). Sans source réelle, deux choses de l'aperçu ne sont pas dessinées
 // en réel (07 §3.3) : « What's new » et « Update history » (le lanceur n'écrit ni `avant` ni
-// `après`). La carte moteur, la passerelle et les écrans d'Engine vivent dans Hermes › Engine
+// `après`) — et ces deux portes ont été retirées de l'aperçu au lot 3d (l'aperçu perd ce qui n'a
+// pas de porte réelle) ; l'écran vide se dit maintenant 0/0. Les libellés français du manifeste de
+// santé sont traduits à l'affichage (`traduire-sante.ts`). La carte moteur, la passerelle et les
+// écrans d'Engine vivent dans Hermes › Engine
 // (`ecrans-hermes.tsx`, `panneau-moteur.tsx`) — une autre partielle (lot 2) ; leurs composants de
 // bibliothèque sont prêts (`PanneauMoteur` + `fils` / `surVerification`).
 import { useCallback, useMemo, useState } from "react";
@@ -19,6 +22,7 @@ import { ciblesDesEntrees } from "@/app/parametres-apercu/recherche-reglages";
 import { ancresModifiees, ecartsDeLaPortee, regleursDesEntrees, remettreOrigine } from "@/app/parametres-apercu/ecarts-origine";
 import { useDonneesTransition } from "../transition/contexte";
 import { libelleVerification, useEtatSysteme, type SanteManifeste } from "./etat-systeme";
+import { traduireCauseAgent, traduireEtatAgent, traduireNotePrerequis, traduireNomPrerequis } from "./traduire-sante";
 import { faireFilReel } from "./fil-reel";
 
 /** La partielle : `Partial` du contrat de la bibliothèque, sans le menu (qui lui appartient). */
@@ -226,11 +230,13 @@ export function useSourceSysteme(): SourcePartielle {
     if (manifeste) {
       const prerequis: LigneDonnee[] = manifeste.prerequis.map((p) => ({
         kind: "valeur",
-        nom: p.nom,
-        valeur: p.note ? p.note : p.ok ? "OK" : "Failed",
+        nom: traduireNomPrerequis(p.nom),
+        valeur: p.note ? traduireNotePrerequis(p.note) : p.ok ? "OK" : "Failed",
       }));
       const maillonsActifs = Object.values(manifeste.maillons).filter((m) => m.startsWith("répond")).length;
-      const agentValeur = manifeste.agent.cause ? `${manifeste.agent.etat} — ${manifeste.agent.cause}` : manifeste.agent.etat;
+      const etatAgent = traduireEtatAgent(manifeste.agent.etat);
+      const causeAgent = traduireCauseAgent(manifeste.agent.cause);
+      const agentValeur = causeAgent ? `${etatAgent} — ${causeAgent}` : etatAgent;
       const heure = heureDemarrage(manifeste.horodatage);
       plis.push({
         id: "systeme:demarrage",

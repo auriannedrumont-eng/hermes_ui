@@ -18,7 +18,7 @@ import { OUTILS } from "./donnees-outils";
 // L'entrée s'ouvre sur sa GRILLE comme Providers — un seul chemin pour le même genre
 // d'entrée (DESIGN-EPURE §24) : « Skill catalog » est la porte en haut à droite de la grille,
 // les autres écrans tiennent sur une ligne de liens à droite du titre. Plus de liste
-// devant 236 objets : « Installés » n'était qu'un clic de plus. Chaque tuile s'OUVRE
+// devant 230 objets : « Installés » n'était qu'un clic de plus. Chaque tuile s'OUVRE
 // sur sa fiche (explorateur-skills.tsx). « Avancé » est un écran derrière son lien :
 // un pli sous soixante rangées de tuiles ne se trouve pas.
 
@@ -60,10 +60,8 @@ export const estParcours = (ecran: EtatEcran) => ecran === "vide" || ecran === "
 export type SkillApercu = {
   nom: string;
   resume: string;
-  /** « À toi », « Projets », « Catalogue », « Moteur ». */
+  /** « À toi », « Catalogue », « Moteur ». */
   origine: string;
-  /** Le projet, pour un skill de projet. */
-  projet?: string;
   categorie: string;
   /** Le dossier sous le dossier des skills, tel qu'il apparaîtrait sur le disque. */
   dossier: string;
@@ -85,12 +83,6 @@ export const SKILLS_INSTALLES: SkillApercu[] = [
   { nom: "veille-actualites", resume: "Monitor a few sources and produce a dated summary.", origine: "À toi", categorie: "research", dossier: "research/veille-actualites", utilisations: 4, actif: true },
   { nom: "plan-editorial", resume: "Maintain a publishing calendar and suggest topics.", origine: "À toi", categorie: "creative", dossier: "creative/plan-editorial", utilisations: 1, actif: false },
   { nom: "brouillons", resume: "Rough notes dumped in as they come, to sort out someday.", origine: "À toi", categorie: "Sans catégorie", dossier: "brouillons", utilisations: 2, actif: true },
-  { nom: "suivi-des-taches", resume: "Keep a project's task list and its progress up to date.", origine: "Projets", projet: "Hermes projects", categorie: "productivity", dossier: "productivity/suivi-des-taches", utilisations: 15, actif: true },
-  { nom: "notes-de-version", resume: "Write a readable release note from the commits.", origine: "Projets", projet: "Hermes projects", categorie: "software-development", dossier: "software-development/notes-de-version", utilisations: 7, actif: true },
-  { nom: "pages-wordpress", resume: "Create and fix the pages of the showcase site.", origine: "Projets", projet: "Showcase site", categorie: "web", dossier: "web/pages-wordpress", utilisations: 3, actif: true },
-  { nom: "textes-du-site", resume: "Write the site copy in a single voice.", origine: "Projets", projet: "Showcase site", categorie: "creative", dossier: "creative/textes-du-site", utilisations: 3, actif: true },
-  { nom: "import-des-factures", resume: "Read PDF invoices and fill in the sales tracking.", origine: "Projets", projet: "Sales tracking", categorie: "productivity", dossier: "productivity/import-des-factures", utilisations: 2, actif: true },
-  { nom: "releve-des-prix", resume: "Record the prices of a product list and flag discrepancies.", origine: "Projets", projet: "Price monitoring", categorie: "research", dossier: "research/releve-des-prix", utilisations: 5, actif: true },
   { nom: "excalidraw", resume: "Draw diagrams by hand.", origine: "Catalogue", provenance: "Official", categorie: "creative", dossier: "creative/excalidraw", utilisations: 0, actif: true },
   { nom: "llama-cpp", resume: "Run a local model in GGUF format.", origine: "Catalogue", provenance: "Official", categorie: "mlops", dossier: "mlops/inference/llama-cpp", utilisations: 1, actif: true },
   { nom: "huggingface-hub", resume: "Search, download and publish models.", origine: "Catalogue", provenance: "Community", categorie: "mlops", dossier: "mlops/huggingface-hub", utilisations: 1, actif: true },
@@ -120,12 +112,13 @@ export const CATEGORIES_SKILL = [
   "Sans catégorie",
 ];
 
-/** Les quatre maisons d'un skill : leur nom À L'ÉCRAN (vocabulaire app friendly, 11/12),
+/** Les trois maisons d'un skill : leur nom À L'ÉCRAN (vocabulaire app friendly, 11/12),
  *  ce que dit la fiche, et leur volume réel. La clé reste celle des données. Un seul mot
- *  pour ce que Hermes fournit : « Built-in » — le groupe, la fiche et sa note. */
+ *  pour ce que Hermes fournit : « Built-in » — le groupe, la fiche et sa note. La maison
+ *  « By project » de l'aperçu est partie au lot 4d : le moteur ne donne aucun dossier de
+ *  travail aux sessions, donc aucun skill de projet (07 §5). */
 export const ORIGINES = [
   { cle: "À toi", nom: "My skills", source: "My skills", compte: 162, replie: false },
-  { cle: "Projets", nom: "By project", source: "By project", compte: 6, replie: false },
   // « Importé » (le catalogue d'où l'on tire un skill) et « Intégrés » se regardent
   // rarement : leurs maisons s'ouvrent repliées sous « Tout » (DESIGN-EPURE §24, lot 3).
   { cle: "Catalogue", nom: "Imported", source: "Imported", compte: 4, replie: true },
@@ -270,11 +263,22 @@ type SkillCatalogue = {
   fichiers: string;
 };
 
+// Douze entrées, comme les douze « featured » que `GET /api/skills/hub/sources` met en avant
+// (27/12) : l'écran du catalogue a la même longueur des deux côtés. Les noms et résumés restent
+// ceux de l'aperçu — aucun n'est déjà installé dans SKILLS_INSTALLES.
 const CATALOGUE_SKILLS: SkillCatalogue[] = [
   { nom: "notion", resume: "Read, create and search Notion pages and databases.", source: "Official", categorie: "productivity", fichiers: "2 files" },
   { nom: "obsidian", resume: "Read, search and write in an Obsidian vault.", source: "Official", categorie: "note-taking", fichiers: "4 files" },
   { nom: "himalaya", resume: "Send and read your email from the terminal.", source: "Community", categorie: "", fichiers: "5 files" },
   { nom: "google-workspace", resume: "Gmail, Calendar and Drive from the command line.", source: "Official", categorie: "productivity", fichiers: "6 files" },
+  { nom: "github", resume: "Work with pull requests, issues and code reviews.", source: "Official", categorie: "github", fichiers: "5 files" },
+  { nom: "maps", resume: "Geocode, find places and trace routes.", source: "Community", categorie: "web", fichiers: "2 files" },
+  { nom: "youtube-content", resume: "Turn a transcript into a summary, a thread or a blog post.", source: "Community", categorie: "media", fichiers: "4 files" },
+  { nom: "songsee", resume: "Read spectrograms and audio features.", source: "Community", categorie: "media", fichiers: "3 files" },
+  { nom: "comfyui", resume: "Generate images, video and audio with diffusion workflows.", source: "Community", categorie: "creative", fichiers: "3 files" },
+  { nom: "airtable", resume: "Read, create and update Airtable records.", source: "Official", categorie: "productivity", fichiers: "2 files" },
+  { nom: "polymarket", resume: "Query markets, prices and order books.", source: "Community", categorie: "research", fichiers: "2 files" },
+  { nom: "manim-video", resume: "Animate mathematical and technical explanations.", source: "Community", categorie: "creative", fichiers: "4 files" },
 ];
 
 /** Le sujet choisi sur la fiche du catalogue (la ligne « Topic », deuxième du groupe). */
@@ -511,7 +515,7 @@ export const SKILLS: EntreeDonnees = {
           action: retablirMaj,
           apres: "Previous version restored.",
         },
-        { libelle: "Update all", variante: "plein", tout: true, marque: cleMajFaite, apres: "236 skills up to date." },
+        { libelle: "Update all", variante: "plein", tout: true, marque: cleMajFaite, apres: "230 skills up to date." },
       ],
     },
     {

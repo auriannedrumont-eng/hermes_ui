@@ -2,9 +2,9 @@
 // travail (hermes.conversations.defaultProject, les dossiers réels), le mode des nouvelles
 // conversations (hermes.modes.defaultMode), et « Models & prompts » avec ses écrans : les modèles
 // favoris (hermes.models.favorites) et les presets (hermes.profiles), qui quittent le menu du rail.
-// Les autres plis de l'aperçu n'ont pas de donnée réelle (règles AGENTS.md, boutons de la barre
-// d'envoi, voix, pendant un tour, historique, documents, statistiques) : ils ne se dessinent pas ;
-// leurs écrans gardent un titre pour la loupe.
+// Les plis de l'aperçu sans donnée réelle (barre d'envoi, voix, pendant un tour, historique,
+// documents, statistiques) sont retirés de l'aperçu (règle du lot 6) ; la bibliothèque de prompts
+// est un renvoi vers Hermes › Instructions, où elle vit réellement.
 import type { ChatProfile } from "@/lib/profiles";
 import { profileSummary } from "@/lib/profiles";
 import { CONVERSATION_MODES, resolveMode } from "@/lib/modes";
@@ -55,12 +55,41 @@ function noteDuDossier(c: ContexteEntrees): string | undefined {
 const annoncePresets = (c: ContexteEntrees) =>
   !c.charges.presets ? NON_CHARGE : c.erreurs.presets ? "Not loaded" : c.presets.length === 0 ? "None" : plural(c.presets.length, "preset");
 
+/** Le nombre de modèles montrés d'abord dans « Favorite models » : les six rangées de l'aperçu. */
+const FAVORIS_VISIBLES = 6;
+
 function ecranFavoris(c: ContexteEntrees): EcranDonnee {
+  // Le catalogue réel a 139 modèles au relevé (c7-2d) : la liste montre d'abord les six premiers
+  // (même dessin que l'aperçu, même hauteur de volet), puis « Show all » la déplie tout entière —
+  // aucun modèle n'est caché sans recours.
   const lignes: LigneEcran[] = !c.charges.modeles
     ? [{ kind: "valeur", nom: "Models", valeur: "Loading models…", formulaire: true }]
     : c.modeles.length === 0
       ? [{ kind: "valeur", nom: "Models", valeur: "None", formulaire: true }]
-      : c.modeles.map((m) => ({ kind: "interrupteur", nom: m.label, cle: cleFavori(m.id), valeur: false, origine: ORIGINE.favori }));
+      : [
+          ...c.modeles.map((m, rang) => ({
+            kind: "interrupteur" as const,
+            nom: m.label,
+            cle: cleFavori(m.id),
+            valeur: false,
+            origine: ORIGINE.favori,
+            si: (etat: { lire(cle: string): unknown }) => rang < FAVORIS_VISIBLES || etat.lire(VUE.favorisTout) === true,
+          })),
+          {
+            kind: "bouton",
+            nom: "All models",
+            libelle: `Show all ${c.modeles.length} models`,
+            action: (etat) => etat.changer(VUE.favorisTout, true),
+            si: (etat) => etat.lire(VUE.favorisTout) !== true,
+          },
+          {
+            kind: "bouton",
+            nom: "All models",
+            libelle: "Show fewer",
+            action: (etat) => etat.changer(VUE.favorisTout, false),
+            si: (etat) => etat.lire(VUE.favorisTout) === true,
+          },
+        ];
   return {
     id: ID.favoris,
     titre: "Favorite models",
@@ -209,6 +238,8 @@ export function entreeConversations(c: ContexteEntrees): EntreeDonnees {
           {
             lignes: [
               { kind: "porte", nom: "Favorite models", ecran: ID.favoris, valeur: (etat) => plural(lireFavoris(etat.lire(K.favoris)).length, "pinned") },
+              // La bibliothèque de prompts vit dans Hermes › Instructions : la ligne y renvoie (06 §7.2).
+              { kind: "renvoi", nom: "Prompt library", cible: "Hermes › Instructions", entree: "hermes", ancre: "pli-hermes:instructions" },
               { kind: "porte", nom: "Presets", ecran: ID.presets, valeur: () => annoncePresets(c) },
             ],
           },
@@ -216,12 +247,8 @@ export function entreeConversations(c: ContexteEntrees): EntreeDonnees {
       },
     ],
     ecrans: [ecranFavoris(c), ecranPresets(c), ecranNouveauPreset(c), ...c.presets.map((p) => ecranFichePreset(c, p))],
-    ecransNonDessines: {
-      "conversations:prompts": "Prompt library",
-      "conversations:historique": "History",
-      "conversations:documents": "Documents",
-      "conversations:statistiques": "Statistics",
-      "conversations:chiffres-usage": "Usage figures",
-    },
+    // Les écrans de l'aperçu sans porte réelle (bibliothèque de prompts, historique, documents,
+    // statistiques, chiffres d'usage) sont retirés de l'aperçu : il n'y a plus d'écran à déclarer.
+    ecransNonDessines: {},
   };
 }
