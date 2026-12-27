@@ -10,7 +10,8 @@
 //     alerte, une seule fois (cron/scheduler_preflight.py) ;
 //   • cron.allow_agent_scheduling : ouvre aux conversations les outils cron du
 //     moteur (cron/scheduler.py) ; éteint, seul cet écran les pilote ;
-//   • cron.max_parallel_jobs : les courses en parallèle ; vide = son défaut ;
+//   • cron.max_parallel_jobs : les courses en parallèle à chaque tour de
+//     l'horloge ; vide ou 0 = sans limite (hermes_cli/config_defaults.py) ;
 //   • timezone : relu à chaque calcul d'heure ; vide = celui de la machine ;
 //   • goals.max_turns : la boucle /goal se met en pause d'elle-même quand son
 //     budget de tours est épuisé (hermes_cli/goals.py).
@@ -131,12 +132,28 @@ export function HermesAutomatisation({ auto, reglages }: { auto: Automatisation;
             />
             <Input
               aria-label="When"
-              placeholder="When: every monday 9am · every 2h · 30m"
+              placeholder="When"
+              list="hermes-quand-exemples"
               value={quand}
               maxLength={120}
               onChange={(e) => setQuand(e.target.value)}
               className="h-8"
             />
+            {/* Les formes que le moteur entend (cron/jobs.py, parse_schedule) :
+                mots simples (« every monday 9am », « weekdays at 9am »), un
+                intervalle (« 30m », « every 2h »), une expression cron à cinq
+                champs ou une date unique. Le champ les propose en liste. */}
+            <datalist id="hermes-quand-exemples">
+              <option value="every monday 9am" />
+              <option value="weekdays at 9am" />
+              <option value="every 2h" />
+              <option value="30m" />
+              <option value="0 9 * * *" />
+            </datalist>
+            <p className="-mt-1 text-xs text-muted-foreground">
+              Plain words or a cron expression — the field lists examples. A date alone (2026-12-31 09:00) runs the
+              job once.
+            </p>
             <Textarea
               aria-label="Do"
               placeholder="Do: what Hermes does at each run"
@@ -185,7 +202,7 @@ export function HermesAutomatisation({ auto, reglages }: { auto: Automatisation;
         <LigneCle
           cle="cron.max_parallel_jobs"
           reglages={reglages}
-          sous="How many jobs may run at the same time. Empty = Hermes' default."
+          sous="How many jobs may run at the same time. No cap = all of them at once."
         />
         <LigneCle
           cle="timezone"
