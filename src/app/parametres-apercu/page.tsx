@@ -13,7 +13,7 @@
 // quand un réglage attend. Un réglage qui s'écarte de sa valeur d'origine porte un
 // point gris dans la marge de sa ligne ; la ligne du bas dit l'écart, ouvre leur liste
 // et les rétablit (ecarts-origine.tsx, DESIGN-EPURE §40).
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Brain, Clock, Cpu, FileText, HardDrive, Palette, Server, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EcranCorps, PiedEcran } from "./entrees";
@@ -22,12 +22,12 @@ import type { OutilsEntree, EcranRendu, SourceParametres } from "./source";
 import { EcranAuxiliaires, EcranDelegues, EcranRepli, type EtatModele, type MajModele, type ListesHermes } from "./ecrans-hermes-modele";
 import { EntreeHermes } from "./entree-hermes";
 import { pageLargePour } from "./coquille";
-import { Parametres } from "./parametres";
+import { Parametres, type EtatParametres } from "./parametres";
 import { BoutonSave, ecranDeHermes, type OutilsEcran } from "./ecrans-hermes";
 import { regleursDesEntrees, ancresModifiees, ecartsDeLaPortee, remettreOrigine } from "./ecarts-origine";
 import { ciblesDesEntrees, ciblesHermes, type Cible } from "./recherche-reglages";
 import { ciblesCherchables } from "./recherche-tuiles";
-import { ETAT_HERMES_VIDE, alarmeHermes, type EtatHermes, type MajHermes } from "./etat-hermes";
+import { ADRESSE_MOTEUR, ETAT_HERMES_VIDE, alarmeHermes, avecPasserelle, type EtatHermes, type MajHermes } from "./etat-hermes";
 import type { EtatLecture, EcranDonnee, EntreeDonnees } from "./donnees-types";
 import { cleEtatApercu, etatEcran, testsInactifs, skillDe, majDisponible, ENTREES_AJOUTS, type EtatEcran } from "./donnees-ajouts";
 import { alarmeSysteme, ENTREES_APPLICATION } from "./donnees-application";
@@ -199,15 +199,30 @@ const ETATS_APERCU: { cle: EtatEcran; nom: string }[] = [
   { cle: "premier-demarrage", nom: "First startup" },
 ];
 
-/** Le pied de l'aperçu : sa note, et — sur les deux grilles à état — le sélecteur d'état. */
+/** L'outil « Gateway » du pied de l'aperçu, montré sur l'écran Engine connection seulement : « Local »
+ *  est l'adresse du moteur (aucun bouton) ; « Remote » est une passerelle distante d'exemple, qui
+ *  montre « Disconnect this gateway » — le bouton n'existe que pour une passerelle distante. */
+type PasserelleApercue = "local" | "remote";
+const PASSERELLES_APERCU: { cle: PasserelleApercue; nom: string }[] = [
+  { cle: "local", nom: "Local" },
+  { cle: "remote", nom: "Remote" },
+];
+
+/** Le pied de l'aperçu : sa note, le sélecteur d'état des grilles, celui de la passerelle. */
 function PiedApercu({
   avecEtats,
   ecran,
   surChoix,
+  avecPasserelle,
+  passerelle,
+  surPasserelle,
 }: {
   avecEtats: boolean;
   ecran: EtatEcran;
   surChoix: (valeur: EtatEcran) => void;
+  avecPasserelle: boolean;
+  passerelle: PasserelleApercue;
+  surPasserelle: (valeur: PasserelleApercue) => void;
 }) {
   return (
     <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -223,6 +238,23 @@ function PiedApercu({
               {ETATS_APERCU.map((etatPossible) => (
                 <SelectItem key={etatPossible.cle} value={etatPossible.cle}>
                   {etatPossible.nom}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {avecPasserelle && (
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-muted-foreground">Gateway:</span>
+          <Select value={passerelle} onValueChange={(valeur) => surPasserelle(valeur as PasserelleApercue)}>
+            <SelectTrigger size="sm" aria-label="Preview gateway" className="h-7 w-[180px] text-[11px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PASSERELLES_APERCU.map((passerellePossible) => (
+                <SelectItem key={passerellePossible.cle} value={passerellePossible.cle}>
+                  {passerellePossible.nom}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -287,6 +319,23 @@ export default function ParametresApercu() {
   const [etatModele, setEtatModele] = useState<EtatModele>(ETAT_MODELE_EXEMPLE);
   // L'état des écrans d'Hermes dessinés à la main : une seule maison, lue par les portes du pli.
   const [hermes, setHermes] = useState<EtatHermes>(ETAT_HERMES_VIDE);
+  // L'écran ouvert dans la bibliothèque : la navigation la garde, `Parametres` la publie dans
+  // cette ref à chaque rendu — son écriture la recopie dans l'état de la page, pour que le pied
+  // de l'aperçu ne montre le sélecteur de passerelle que sur l'écran Engine connection.
+  const [ecranOuvert, setEcranOuvert] = useState<string | null>(null);
+  const navigationRef = useMemo(() => {
+    let publiee: EtatParametres | null = null;
+    return {
+      get current() {
+        return publiee;
+      },
+      set current(nav: EtatParametres | null) {
+        publiee = nav;
+        const ecran = nav?.ecran ?? null;
+        setEcranOuvert((precedent) => (precedent === ecran ? precedent : ecran));
+      },
+    };
+  }, []);
   const etat = useEtatReglages();
   // La même liste pour la loupe et pour les renvois : elle porte aussi les tuiles des grilles.
   const cherchables = ciblesCherchables(CIBLES, ORDRE_RAIL, etat);
@@ -374,15 +423,21 @@ export default function ParametresApercu() {
   };
 
   const ecranApercu = etatEcran(etat);
+  // La passerelle annoncée se déduit de l'état de l'aperçu : locale (l'adresse du moteur) ou distante.
+  const passerelleApercue: PasserelleApercue = hermes.adresse === ADRESSE_MOTEUR ? "local" : "remote";
 
   return (
     <Parametres
       source={source}
+      navigationRef={navigationRef}
       piedDePage={(pageLarge) => (
         <PiedApercu
           avecEtats={pageLarge}
           ecran={ecranApercu}
           surChoix={(valeur) => etat.changer(cleEtatApercu, valeur)}
+          avecPasserelle={ecranOuvert === "connexion"}
+          passerelle={passerelleApercue}
+          surPasserelle={(valeur) => changerHermes(avecPasserelle(valeur === "remote"))}
         />
       )}
     />

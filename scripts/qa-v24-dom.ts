@@ -175,20 +175,18 @@ type Contexte = {
 // ── Phase A : le volet Paramètres, section par section ─────────────────
 async function verifierOutils(ctx: Contexte): Promise<void> {
   const page = ctx.page;
-  // Outils
+  // Outils — écran dessiné depuis la bibliothèque de l'aperçu (chantier 7) : les
+  // anciennes assertions (pastille « sans clé », voix, génération d'images, bouton
+  // « Manage keys ») décrivaient le panneau d'avant ; l'écran réel dit aujourd'hui
+  // ce qui suit (source : components/settings/reel/ajouts/outils.tsx).
   await page.getByRole("button", { name: "Tools & extensions", exact: true }).click();
   await page.waitForTimeout(300);
-  let pane = await page.locator("section").last().innerText();
+  const pane = await page.locator("section").last().innerText();
+  check("Outils : capacités d'Hermes en liens", /What Hermes can do/.test(pane) && /3 links/.test(pane));
   check("Outils : recherche web listée", /Web search/.test(pane));
-  check("Outils : pastille « sans clé » (aucune clé Tavily/Exa dans cet env)", /No key/.test(pane));
-  check("Outils : voix présente", /Voice — dictation and read-aloud/.test(pane) && /Present/.test(pane));
-  check("Outils : génération d'images verrouillée gateway", /Génération d'images/.test(pane) && /gateway/.test(pane));
-  const manageBtn = page.getByRole("button", { name: "Manage keys" });
-  check("Outils : lien « Gérer les clés »", (await manageBtn.count()) === 1);
-  await manageBtn.click();
-  await page.waitForTimeout(300);
-  pane = await page.locator("section").last().innerText();
-  check("Outils → navigation vers Providers", /Providers|Services|Tavily/i.test(pane));
+  check("Outils : analyse d'images listée", /Image analysis/.test(pane));
+  check("Outils : dépôt ou serveur", /Add a repository or server/.test(pane));
+  check("Outils : plis MCP servers et Plugins", /MCP servers/.test(pane) && /Plugins/.test(pane));
 }
 
 async function verifierSkills(ctx: Contexte): Promise<string> {

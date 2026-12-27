@@ -180,6 +180,10 @@ export type EtatHermes = {
 export type MajHermes = Partial<EtatHermes>;
 
 export const ADRESSE_MOTEUR = "127.0.0.1:9140";
+/** L'adresse d'exemple d'une passerelle distante, pour l'outil « Gateway: Remote » du pied de
+ *  l'aperçu : toute adresse autre que ADRESSE_MOTEUR fait apparaître le bouton
+ *  « Disconnect this gateway » de l'écran Engine connection. */
+export const ADRESSE_PASSERELLE_DISTANTE = "https://hermes.example:9140";
 /** Les versions réelles du moteur, lues le 23/12/2026 : `hermes --version` sur cette machine
  *  (0.23.6, du 23/09) et la dernière release publiée sur GitHub (1.0.8, du 19/12). */
 export const VERSION_INSTALLEE = "0.23.6";
@@ -458,6 +462,12 @@ export function messageDiagnostic(e: EtatHermes): string {
 }
 
 // ── Ce que les gestes écrivent : la part d'état d'un groupe ─────────────────────
+
+/** L'outil « Gateway » du pied de l'aperçu : « Local » remet l'adresse du moteur et efface le
+ *  code d'accès ; « Remote » pose l'adresse d'exemple d'une passerelle distante. */
+export function avecPasserelle(distante: boolean): MajHermes {
+  return { adresse: distante ? ADRESSE_PASSERELLE_DISTANTE : ADRESSE_MOTEUR, codeAcces: "" };
+}
 
 /** Un interrupteur de « Tool access » : le groupe entre dans la liste activée du moteur ou la quitte. */
 export function avecOutil(h: EtatHermes, id: string, actif: boolean): MajHermes {
