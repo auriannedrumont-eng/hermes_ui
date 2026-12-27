@@ -9,11 +9,13 @@ import { Sparkle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { groupesDuRail, TitreFamille } from "@/components/settings/rail-familles";
+import { LoupeReglages } from "@/components/settings/loupe-reglages";
 import type { SectionId } from "@/components/settings/entrees";
 
 export function RailSections({
   section,
   choisir,
+  ouvrirBloc,
   extUpdate,
   updateAvailable,
   serverVersion,
@@ -22,6 +24,8 @@ export function RailSections({
   section: SectionId;
   /** Ouvre une entrée : elle remplace le contenu, dans sa contenance. */
   choisir: (id: SectionId) => void;
+  /** La loupe : ouvre Hermes sur l'un de ses blocs (un résultat de recherche). */
+  ouvrirBloc: (bloc: string) => void;
   /** Une extension a une mise à jour disponible (point sur « Outils & extensions »). */
   extUpdate: boolean;
   /** v0.3.3 — révision disponible sur GitHub : badge orange sur « Système ». */
@@ -43,6 +47,8 @@ export function RailSections({
         </span>
         <b className="text-[14px] font-bold tracking-tight">Settings</b>
       </div>
+      {/* La loupe (DESIGN-EPURE §39, §87) : sous la marque, dans la colonne. */}
+      <LoupeReglages choisir={choisir} ouvrirBloc={ouvrirBloc} />
       {/* Fenêtre très basse : les entrées défilent, la marque et le pied restent. */}
       <div className="flex flex-col gap-0.5 max-[1100px]:flex-row max-[1100px]:gap-1 min-[1100px]:min-h-0 min-[1100px]:overflow-y-auto">
         {groupesDuRail().map((groupe) => (

@@ -261,6 +261,7 @@ export function SettingsPanel({
       <RailSections
         section={section}
         choisir={goto}
+        ouvrirBloc={(bloc) => goto("hermes", bloc)}
         extUpdate={extUpdate}
         updateAvailable={updateAvailable}
         serverVersion={serverVersion}
