@@ -35,6 +35,8 @@ export function AppearancePane() {
     hidden: readClientSetting<boolean>("fork.sidebar.hidden") ?? false,
     gauge: readClientSetting<boolean>("fork.context.gauge") !== false,
     showReasoning: readClientSetting<boolean>("fork.ui.showReasoning") !== false,
+    showFlow: readClientSetting<boolean>("hermes.modes.showFlow") !== false,
+    showModels: readClientSetting<boolean>("hermes.modes.showModels") !== false,
   };
 
   return (
@@ -57,6 +59,22 @@ export function AppearancePane() {
       </div>
 
       <Section libelle="In the conversation">
+        {/* Les deux réglages d'affichage des modes vivent ici depuis le
+            chantier 5 (DESIGN-EPURE §59, §86) : ce que l'écran montre. */}
+        <SettingRow label="Steps in the conversation">
+          <Switch
+            aria-label="Steps in the conversation"
+            checked={values.showFlow}
+            onCheckedChange={(on) => write("hermes.modes.showFlow", on)}
+          />
+        </SettingRow>
+        <SettingRow label="Models in the steps">
+          <Switch
+            aria-label="Models in the steps"
+            checked={values.showModels}
+            onCheckedChange={(on) => write("hermes.modes.showModels", on)}
+          />
+        </SettingRow>
         <SettingRow label={getSettingDef("fork.ui.showReasoning")!.label}>
           <Switch
             aria-label="Show reasoning"

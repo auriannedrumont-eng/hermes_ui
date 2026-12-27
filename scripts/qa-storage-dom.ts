@@ -75,13 +75,13 @@ try {
   // Ouvrir Paramètres → Stockage (la page vit dans le volet, rail de sections)
   await page.locator('button[aria-label*="Settings"i]').first().click();
   await page.waitForTimeout(900);
-  await page.locator('button:has-text("Storage")').first().click();
+  await page.locator('button:has-text("Data & Privacy")').first().click();
   await page.waitForTimeout(2000);
 
   // ── Feuille Compteurs + en-tête de page ─────────────────────────────────
   const pane = page.locator('section[aria-label="Generated documents storage"]');
   ok("section Stockage rendue (aria-label intact)", (await pane.count()) === 1);
-  ok("titre h1 « Stockage »", (await pane.locator("h1").innerText()) === "Storage");
+  ok("titre h1 « Data & Privacy »", (await pane.locator("h1").innerText()) === "Data & Privacy");
   const corps = await page.locator("body").innerText();
   ok(
     "bandeau compteurs présent (feuille Compteurs)",

@@ -42,18 +42,18 @@ export const SECTIONS = [
   // Application. « Storage » précède « System » : il devient Data & Privacy au
   // report (chantier 5), juste avant System, comme sur la maquette.
   // Lot 5 (audit) : deux entrées ne portent jamais la même icône.
-  // Report de la maquette (§78, chantier 1 lot 2) : « General » se partage en
-  // trois — Appearance (ce que l'écran montre), Conversations (où elles
-  // naissent, comment elles se lisent), General (notifications, raccourcis).
-  { id: "interface", icon: Monitor, label: "General", famille: "application" },
-  { id: "appearance", icon: Palette, label: "Appearance", famille: "application" },
+  // Report de la maquette (§78, chantier 1 lot 2 ; §86, chantier 5) : la famille
+  // Application suit l'ordre et les noms de l'aperçu — Conversations (puis
+  // Presets, ses favoris et ses prompts), Modes, Appearance, General, Data &
+  // Privacy (l'ancienne « Storage »), System.
   { id: "conversations", icon: Clock, label: "Conversations", famille: "application" },
   { id: "profils", icon: UserRound, label: "Presets", famille: "application" },
-  { id: "modes", icon: MessagesSquare, label: "Chat modes", famille: "application" },
-  // v0.3.0 : la gestion de l'espace disque déménage des Paramètres vers
-  // une page dédiée « Stockage » — entrée au MÊME niveau que Système
-  // (spec §2.1 : une page dédiée appelle une entrée dédiée, pas un sous-onglet).
-  { id: "stockage", icon: Archive, label: "Storage", famille: "application" },
+  { id: "modes", icon: MessagesSquare, label: "Modes", famille: "application" },
+  { id: "appearance", icon: Palette, label: "Appearance", famille: "application" },
+  { id: "interface", icon: Monitor, label: "General", famille: "application" },
+  // v0.3.0 : la gestion de l'espace disque vit dans les Paramètres ; depuis le
+  // chantier 5, l'entrée dit ce qu'elle porte : les données et leur sort.
+  { id: "stockage", icon: Archive, label: "Data & Privacy", famille: "application" },
   { id: "systeme", icon: Settings2, label: "System", famille: "application" },
 ] as const;
 

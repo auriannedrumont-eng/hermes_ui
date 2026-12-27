@@ -20,7 +20,6 @@ import {
   ChevronDown,
   Code2,
   Columns2,
-  Layers,
   MessagesSquare,
   ScrollText,
   Users,
@@ -30,13 +29,6 @@ import { cn } from "@/lib/utils";
 import { InfoTip } from "@/components/shared/info-tip";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { emitAck } from "@/lib/emit-ack";
 import { useToast } from "@/hooks/use-toast";
@@ -60,7 +52,6 @@ import {
   DEFAULT_PROMPTS,
   DEFAULT_VOICES,
   MAX_MODE_PROMPT_CHARS,
-  MODES,
   VOICE_CHARS_DEFAULT,
   VOICE_CHARS_KEY,
   VOICE_CHARS_MAX,
@@ -800,58 +791,6 @@ function BandeauConsignes({
   );
 }
 
-/** Carte « Général » : mode des nouvelles conversations, déroulé, modèles. */
-function CarteGeneral(ctx: ContexteModes) {
-  const { defaults } = ctx;
-  return (
-      <ModeCard icon={Layers} title="General" sub="what every new conversation uses">
-        <Row
-          label="Mode for new conversations"
-          desc="The starting mode for a new conversation — Chat to simply talk."
-        >
-          <Select
-            value={defaults.defaultMode}
-            onValueChange={(v) => writeClientSetting("hermes.modes.defaultMode", v)}
-          >
-            <SelectTrigger
-              aria-label="Mode for new conversations"
-              className="h-8 w-[190px] rounded-lg bg-card px-3 text-[12.5px] font-medium hover:border-hermes"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {MODES.map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.label} — {m.desc}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Row>
-        <Row
-          label="Steps in the conversation"
-          desc="Debate turns, council members and Auto steps appear in the conversation, above the response."
-        >
-          <Switch
-            aria-label="Steps in the conversation"
-            checked={defaults.showFlow}
-            onCheckedChange={(on) => writeClientSetting("hermes.modes.showFlow", on)}
-          />
-        </Row>
-        <Row
-          label="Models in the steps"
-          desc="Each voice shows its model; when off, models are only visible in &quot;who's working&quot;."
-        >
-          <Switch
-            aria-label="Models in the steps"
-            checked={defaults.showModels}
-            onCheckedChange={(on) => writeClientSetting("hermes.modes.showModels", on)}
-          />
-        </Row>
-      </ModeCard>
-  );
-}
-
 /** Carte « Chat » : modèle du mode et consigne. */
 function CarteChat(ctx: ContexteModes) {
   const { defaults, models, setModeModelDefault, promptsLoaded, promptValue, promptDirty, editPrompt, resetPrompt } = ctx;
@@ -1291,9 +1230,9 @@ export function ModesSection({
 
   return (
     <section>
-      <h1 className="text-[19px] font-bold tracking-tight">Chat modes</h1>
+      <h1 className="text-[19px] font-bold tracking-tight">Modes</h1>
       <p className="mt-1 mb-3 max-w-[560px] text-[12.5px] leading-relaxed text-muted-foreground">
-        One card per mode, in picker order: settings, voices and
+        One card per mode, in picker order: voices and
         models, then the instructions — what the mode adds to each message.
         A conversation can always change these settings from the send box:
         it decides how the next message is handled.
@@ -1307,9 +1246,6 @@ export function ModesSection({
         connected={connected}
         onRetry={consignes.retryPrompts}
       />
-
-      {/* ── Général — ce que toute nouvelle conversation utilise ──────── */}
-      <CarteGeneral {...contexte} />
 
       {/* ── Chat ─────────────────────────────────────────────────────── */}
       <CarteChat {...contexte} />

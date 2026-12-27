@@ -255,7 +255,7 @@ export const HERMES_SETTINGS: SettingDef[] = [
     default: "{}",
     label: "Default voice models",
     description:
-      "One model per voice (advisors, members, steps, columns A/B) — JSON; internal, edited in the Chat modes section.",
+      "One model per voice (advisors, members, steps, columns A/B) — JSON; internal, edited in the Modes section.",
     scope: "client",
     category: "Hermes agent",
   },
@@ -265,7 +265,7 @@ export const HERMES_SETTINGS: SettingDef[] = [
     default: "{}",
     label: "Default mode models",
     description:
-      "One model per mode (Chat, Plan, Code) — JSON; internal, edited in the Chat modes section.",
+      "One model per mode (Chat, Plan, Code) — JSON; internal, edited in the Modes section.",
     scope: "client",
     category: "Hermes agent",
   },

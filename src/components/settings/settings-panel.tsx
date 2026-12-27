@@ -209,7 +209,7 @@ export function SettingsPanel({
   const panneaux: Record<SectionIdVolet, ReactNode> = {
     interface: <GeneralPane />,
     appearance: <AppearancePane />,
-    conversations: <ConversationsPane projects={projects} />,
+    conversations: <ConversationsPane projects={projects} onNavigate={goto} />,
     modes: <ModesSection models={models} connected={connected} />,
     outils: (
       <ToolsExtensionsSection
