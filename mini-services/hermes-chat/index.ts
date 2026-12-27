@@ -58,6 +58,7 @@ import { registerAgentMotorHandlers } from "./handlers/agent-motor";
 import { registerSkillsHandlers } from "./handlers/skills";
 import { registerHermesReglagesHandlers } from "./handlers/hermes-reglages";
 import { registerHermesReglagesClesHandlers } from "./handlers/hermes-reglages-cles";
+import { registerHermesAutomatisationHandlers } from "./handlers/hermes-automatisation";
 import { registerComptesHandlers } from "./handlers/comptes";
 import { startAgentMotorWatchdog } from "./agent-motor";
 import { probeMotorSessionsOnce } from "./motor-sessions";
@@ -806,6 +807,7 @@ io.on("connection", (socket) => {
   registerSkillsHandlers(socket);
   registerHermesReglagesHandlers(socket);
   registerHermesReglagesClesHandlers(socket);
+  registerHermesAutomatisationHandlers(socket);
   registerComptesHandlers(socket);
   registerStorageHandlers(socket);
 

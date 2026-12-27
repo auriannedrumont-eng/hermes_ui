@@ -21,6 +21,9 @@ export * from "../../mini-services/hermes-chat/shared/chat-protocol";
 // (27/12, Hermes lot 2) — les clés de configuration du moteur que l'entrée
 // Hermes lit et écrit (Permissions, Privacy, Limits) et ses groupes d'outils.
 export * from "../../mini-services/hermes-chat/shared/cles-hermes";
+// (27/12, Hermes lot 3) — les formes d'Automation et de Profiles : les tâches
+// planifiées, les profils du moteur, les sessions d'autres agents.
+export * from "../../mini-services/hermes-chat/shared/automatisation-hermes";
 export { resolveMode, CONVERSATION_MODES } from "../../mini-services/hermes-chat/shared/chat-protocol";
 // (26/12, commandes) — la règle « / » = commande (shared/commande.ts) : la
 // barre d'envoi s'en sert pour son indice, le service pour router le tour.

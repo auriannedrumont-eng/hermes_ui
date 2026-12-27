@@ -12,7 +12,7 @@ import { repondre } from "./reponse";
 import { cibleMoteur } from "./providers-engine";
 import type { EngineTarget } from "../engine-providers";
 import type { Lecture } from "../engine-skills";
-import { cleConnue, cleEcrivable, CLE_HERMES, type ValeurCle } from "../shared/cles-hermes";
+import { cleConnue, cleEcrivable, CLE_HERMES, fuseauValide, type ValeurCle } from "../shared/cles-hermes";
 import {
   ecrireCle,
   ecrireListe,
@@ -76,6 +76,12 @@ export function cleValide(payload: unknown): { cle: string; valeur: ValeurCle } 
   if ("texte" in forme) {
     if (typeof valeur !== "string" || valeur.length > forme.texte.max) {
       return { error: `${regle.libelle}: a text of ${forme.texte.max} characters at most is expected` };
+    }
+    // Un fuseau est connu de la machine (ou vide = celui de la machine). La
+    // porte du moteur n'en juge pas : une valeur inconnue y retombe en silence
+    // sur le fuseau de la machine — l'écran n'en dirait rien.
+    if (cle === "timezone" && !fuseauValide(valeur)) {
+      return { error: "Time zone: a known zone name is expected (example: Europe/Paris), or nothing for this computer's zone." };
     }
     return { cle, valeur: valeur.trim() };
   }

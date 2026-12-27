@@ -1,6 +1,7 @@
 // Les clés de configuration du moteur que l'entrée Hermes lit et écrit (report
-// de la maquette, chantier 3 lot 2 — DESIGN-EPURE §82) : permissions, vie
-// privée, limites. Une seule table pour le service (qui juge un geste : clé
+// de la maquette, chantier 3 lots 2 et 3 — DESIGN-EPURE §82 et §83) :
+// permissions, vie privée, limites, automation. Une seule table pour le
+// service (qui juge un geste : clé
 // connue, forme, bornes) et pour l'écran (qui nomme la ligne) : le nom est
 // celui du moteur, point par point. Rien ici ne vit : chaque valeur est LUE
 // chez le moteur (GET /api/config), chaque geste écrit UNE clé (PUT /api/config).
@@ -162,6 +163,20 @@ export const CLE_HERMES: Record<string, CleHermes> = {
   "worktrees.archive_retention_days": { libelle: "Archive retention (days)", forme: entier(0, 3650), zero: "forever" },
   "worktrees.max_total_gb": { libelle: "Size budget (GB)", forme: decimal(0, 10_000, 0.5), zero: "off" },
   "worktrees.install_state_retention_days": { libelle: "Missing checkout records (days)", forme: entier(0, 3650), zero: "never" },
+
+  // ── Automation ───────────────────────────────────────────────────────────
+  // Lot 3 (DESIGN-EPURE §83). Les tâches planifiées ne sont pas des clés :
+  // le moteur les rend par sa porte `cron.manage` (engine-hermes-automatisation).
+  // `cron.max_parallel_jobs` : null ou 0 = sans limite chez le moteur.
+  "cron.catch_up_missed": { libelle: "Catch up missed runs", forme: B },
+  "cron.preflight": { libelle: "Preflight check", forme: B },
+  "cron.allow_agent_scheduling": { libelle: "Scheduled runs may create jobs", forme: B },
+  "cron.max_parallel_jobs": { libelle: "Runs at once", forme: entier(1, 64), nul: true, vide: "No cap", zero: "No cap" },
+  // Le seul réglage des objectifs qui soit une clé : les objectifs eux-mêmes
+  // vivent dans une conversation (« /goal »), pas dans les Paramètres.
+  "goals.max_turns": { libelle: "Goal turn limit", forme: entier(1, 1000) },
+  // Racine de la configuration du moteur ; vide = le fuseau de la machine.
+  timezone: { libelle: "Time zone", forme: { texte: { max: 64 } }, vide: "System time zone" },
 };
 
 /** La clé est-elle connue de la table ? */
@@ -169,8 +184,43 @@ export function cleConnue(cle: string): cle is keyof typeof CLE_HERMES {
   return Object.prototype.hasOwnProperty.call(CLE_HERMES, cle);
 }
 
-/** Les clés des trois blocs, en une liste. */
-export const CLES_HERMES: string[] = [...CLES_PERMISSIONS, ...CLES_VIE_PRIVEE, ...CLES_LIMITES];
+/** Les clés du bloc Automation (lot 3). */
+export const CLES_AUTOMATION = [
+  "cron.catch_up_missed",
+  "cron.preflight",
+  "cron.allow_agent_scheduling",
+  "cron.max_parallel_jobs",
+  "goals.max_turns",
+  "timezone",
+] as const;
+
+/** La forme d'un nom de fuseau (IANA : « Europe/Paris », « Etc/GMT+5 ») — le
+ *  repli quand la machine ne dit pas sa liste. */
+const FORME_FUSEAU = /^([A-Za-z][A-Za-z0-9_+-]*)(\/([A-Za-z0-9_+-]+))*$/;
+
+/** Les fuseaux que cette machine connaît (les ~445 noms canoniques d'Intl) ;
+ *  vide = liste indisponible, la forme seule juge. Le moteur ne juge pas la
+ *  clé `timezone` : une valeur inconnue retombe en silence sur celle de la
+ *  machine — c'est le service qui ferme cette porte. */
+export const FUSEAUX: readonly string[] =
+  typeof Intl !== "undefined" && typeof (Intl as unknown as { supportedValuesOf?: unknown }).supportedValuesOf === "function"
+    ? (Intl as unknown as { supportedValuesOf: (cle: string) => string[] }).supportedValuesOf("timeZone")
+    : [];
+
+/** Un fuseau est valide : vide (= celui de la machine) ou connu de la machine. */
+export function fuseauValide(valeur: string): boolean {
+  const v = valeur.trim();
+  if (!v) return true;
+  return FUSEAUX.length > 0 ? FUSEAUX.includes(v) : FORME_FUSEAU.test(v);
+}
+
+/** Les clés des quatre blocs, en une liste. */
+export const CLES_HERMES: string[] = [
+  ...CLES_PERMISSIONS,
+  ...CLES_VIE_PRIVEE,
+  ...CLES_LIMITES,
+  ...CLES_AUTOMATION,
+];
 
 /** Les clés qu'un geste a le droit d'écrire : connues, et non en lecture seule. */
 export function cleEcrivable(cle: string): boolean {
