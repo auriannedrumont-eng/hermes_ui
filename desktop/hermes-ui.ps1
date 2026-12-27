@@ -2472,8 +2472,48 @@ function Do-Start {
                 }
             }
         } catch { }
-        if ($lanceurPerime) {
-            Log ("REPRISE EN MAIN : un lanceur perime tourne encore (pid {0}, son script est plus recent sur disque) — arret de l'ancien lanceur et de sa pile, puis redemarrage avec le code a jour." -f $lpid)
+        # Build perime (dette du 27/12) : la pile vit, mais le dossier porte une
+        # revision plus recente que le build servi. Un second double-clic ne
+        # reconstruisait rien (« Pile deja demarree » + focus) et l'ancienne
+        # interface restait servie sans le dire. Regle : si le diff
+        # build-rev..HEAD touche l'interface (src/, mini-services/, manifeste
+        # ou config de build), meme reprise que le lanceur perime — l'ancien
+        # part avec sa pile, le demarrage a froid reconstruit (Ensure-Build).
+        # Un commit de docs seul realigne le marqueur sans rien arreter.
+        $buildPerime = $false
+        $revPerimee = ''
+        if (-not $lanceurPerime) {
+            $revFichier = Join-Path $Root '.next\build-rev'
+            if ((Test-Path (Join-Path $Root '.next\standalone\server.js')) -and (Test-Path $revFichier)) {
+                $revServie = ''
+                try { $revServie = [string](Get-Content $revFichier -ErrorAction SilentlyContinue | Select-Object -First 1) } catch { }
+                if ($revServie) { $revServie = $revServie.Trim() }
+                $revDossier = Get-RepoRevision
+                if ($revServie -and $revDossier -and ($revServie -ne $revDossier)) {
+                    $vue = $revServie.Substring(0, [Math]::Min(7, $revServie.Length))
+                    $actuelle = $revDossier.Substring(0, [Math]::Min(7, $revDossier.Length))
+                    $toucheInterface = $true
+                    $diff = Invoke-Git @('diff', '--name-only', "$revServie..HEAD")
+                    if ($diff.Code -eq 0) {
+                        $noms = @($diff.Text -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+                        $toucheInterface = [bool]($noms | Where-Object { $_ -match '^(src/|mini-services/|package\.json$|package-lock\.json$|bun\.lock$|next\.config\.|postcss\.config\.|tsconfig\.json$)' })
+                    }
+                    if ($toucheInterface) {
+                        $buildPerime = $true
+                        $revPerimee = "$vue -> $actuelle"
+                    } else {
+                        Set-Content -Path $revFichier -Value $revDossier -Encoding ASCII
+                        Log ("• build a jour pour le code : depuis {0}, seuls des documents ont change (dossier en {1}) — marqueur realigne, aucune reconstruction." -f $vue, $actuelle)
+                    }
+                }
+            }
+        }
+        if ($lanceurPerime -or $buildPerime) {
+            if ($buildPerime) {
+                Log ("REPRISE EN MAIN : build perime ({0}) — l'interface servie date d'une autre revision ; arret de l'ancien lanceur et de sa pile, puis redemarrage avec reconstruction." -f $revPerimee)
+            } else {
+                Log ("REPRISE EN MAIN : un lanceur perime tourne encore (pid {0}, son script est plus recent sur disque) — arret de l'ancien lanceur et de sa pile, puis redemarrage avec le code a jour." -f $lpid)
+            }
             try { Stop-Process -Id $lpid -Force -ErrorAction SilentlyContinue } catch { }
             # Le Job Object noyau du lanceur tue l'arbre entier avec lui ;
             # on laisse Windows souffler avant le nettoyage ci-dessous.
