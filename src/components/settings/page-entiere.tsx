@@ -24,8 +24,9 @@ export type NavigationPage = {
   ouvrir: (id: string) => void;
   /** Referme l'écran ouvert. La note appartient à la vue : elle s'efface. */
   retour: () => void;
-  /** Échap : remonte d'un cran quand un écran est ouvert ; sinon le dialogue
-   *  se ferme (Radix), comme « ‹ Retour ». */
+  /** Échap : referme d'abord la liste de la loupe (le dialogue reste) ;
+   *  remonte d'un cran quand un écran est ouvert ; sinon le dialogue se
+   *  ferme (Radix), comme « ‹ Retour ». */
   surEscape: (e: KeyboardEvent) => void;
   /** La note du bas du pied : ce qu'un geste vient de faire ; s'efface seule. */
   note: string | null;
@@ -72,14 +73,20 @@ export function useNavigationPage(section: SectionId): NavigationPage {
   }, []);
   const dire = useCallback((message: string) => setNote(message), []);
   const surEscape = useCallback(
-    (e: KeyboardEvent) => {
-      if (!ecran) return;
-      e.preventDefault();
-      retour();
-    },
+    (e: KeyboardEvent) => escapeDuDialogue(e, ecran, retour),
     [ecran, retour]
   );
   return { ecran, ouvrir, retour, surEscape, note, dire };
+}
+
+/** Échap pour le dialogue : la liste de la loupe d'abord (le dialogue reste ;
+ *  Radix écoute Échap au document, avant React — la liste se reconnaît au
+ *  DOM, et le champ l'efface de son côté), puis le cran d'un écran ouvert. */
+function escapeDuDialogue(e: KeyboardEvent, ecran: string | null, retour: () => void) {
+  if (document.getElementById("loupe-reglages")) return e.preventDefault();
+  if (!ecran) return;
+  e.preventDefault();
+  retour();
 }
 
 /** L'en-tête d'une page : le retour (« ‹ Retour » au chat, « ‹ Providers » à
