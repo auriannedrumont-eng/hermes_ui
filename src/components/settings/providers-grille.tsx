@@ -9,7 +9,7 @@
 // démarrage, le parcours guidé prend l'écran.
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Search, Upload } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,6 +20,7 @@ import {
   ETIQUETTE,
   Filtre,
   GrilleSquelette,
+  MenuEtroit,
   SectionsTuiles,
   normaliser,
 } from "@/components/settings/grille-commun";
@@ -184,28 +185,46 @@ export function GrilleProviders({
             size="sm"
             onClick={() => nav.ouvrir(ID_UPLOAD)}
           >
-            <Upload aria-hidden="true" className="size-3.5" />
-            Upload
+            <Plus aria-hidden="true" className="size-3.5" />
+            Add provider or service
           </Button>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className={`${ETIQUETTE} mr-1`}>Show</span>
-          <Filtre
-            nom="All"
-            compte={objets.length}
-            enCours={afficher === "Toutes"}
-            surChoix={() => surAfficher("Toutes")}
-          />
-          {FAMILLES.map((famille) => (
+          {/* À partir de sm, les pastilles ; sous 640 px, un menu à étiquette
+              dans le déclencheur (DESIGN-EPURE §74). */}
+          <div className="hidden flex-wrap items-center gap-2 sm:flex">
+            <span className={`${ETIQUETTE} mr-1`}>Show</span>
             <Filtre
-              key={famille.cle}
-              nom={famille.nom}
-              compte={objets.filter((objet) => objet.famille === famille.cle).length}
-              enCours={afficher === famille.cle}
-              surChoix={() => surAfficher(famille.cle)}
+              nom="All"
+              compte={objets.length}
+              enCours={afficher === "Toutes"}
+              surChoix={() => surAfficher("Toutes")}
             />
-          ))}
+            {FAMILLES.map((famille) => (
+              <Filtre
+                key={famille.cle}
+                nom={famille.nom}
+                compte={objets.filter((objet) => objet.famille === famille.cle).length}
+                enCours={afficher === famille.cle}
+                surChoix={() => surAfficher(famille.cle)}
+              />
+            ))}
+          </div>
+          <div className="flex w-full items-center gap-2 sm:hidden">
+            <MenuEtroit
+              etiquette="Show"
+              valeur={afficher}
+              options={[
+                { valeur: "Toutes", nom: `All ${objets.length}` },
+                ...FAMILLES.map((famille) => ({
+                  valeur: famille.cle,
+                  nom: `${famille.nom} ${objets.filter((objet) => objet.famille === famille.cle).length}`,
+                })),
+              ]}
+              surChoix={(valeur) => surAfficher(valeur as typeof afficher)}
+            />
+          </div>
         </div>
       </EnTeteGrille>
       <div className="mt-4">
@@ -227,7 +246,7 @@ export function GrilleProviders({
               titres={afficher === "Toutes"}
               vide={
                 objets.length === 0
-                  ? "No providers yet — \"Upload\" adds one."
+                  ? 'No providers yet — "Add provider or service" adds one.'
                   : "No results."
               }
               sections={FAMILLES.map((famille) => {

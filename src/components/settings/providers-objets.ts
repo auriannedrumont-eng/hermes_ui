@@ -235,7 +235,7 @@ export const filtrerObjets = (objets: ObjetGrille[], affichage: Affichage, terme
 /** Le titre d'un écran ouvert : « Upload », ou le nom de son objet ; rien
  *  pour un écran que la grille ne connaît plus (objet retiré). */
 export function titreEcran(id: string, objets: ObjetGrille[]): string | null {
-  if (id === ID_UPLOAD) return "Upload";
+  if (id === ID_UPLOAD) return "Add provider or service";
   return objets.find((objet) => objet.id === id)?.nom ?? null;
 }
 
