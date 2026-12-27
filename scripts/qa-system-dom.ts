@@ -109,10 +109,12 @@ try {
   ok("garde-fou de silence absent au repos", !corpsPane.includes("No news for"));
   ok("bandeau updateError absent au repos", !corpsPane.includes("The service didn't respond (8 s)"));
 
-  // ── Carte 2 : AgentMotorCard rendue sous la carte application ───────────
+  // ── Carte 2 : depuis le lot 3 (DESIGN-EPURE §83), la carte du moteur vit
+  //    dans Hermes › Engine ; System dit où elle est et ne la montre plus.
   ok(
-    "carte Hermes rendue (AgentMotorCard inchangée)",
-    (await pane.locator('h2:has-text("Hermes")').count()) >= 1,
+    "carte Hermes absente de System, renvoi rendu (lot 3)",
+    corpsPane.includes("Hermes, the engine, updates from its own block") &&
+      (await pane.locator('h2:has-text("Hermes")').count()) === 0,
   );
 
   // ── Sonde RÉELLE via le bouton « Vérifier maintenant » (état « à jour »

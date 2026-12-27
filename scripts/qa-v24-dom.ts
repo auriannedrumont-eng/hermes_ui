@@ -227,16 +227,16 @@ async function verifierCarteHermes(ctx: Contexte, pane: string): Promise<void> {
 
 async function verifierProfils(ctx: Contexte): Promise<void> {
   const page = ctx.page;
-  // Profils — repartir d'une liste vide côté service (idempotence du QA :
+  // Presets (ex-« Profils », lot 3) — repartir d'une liste vide côté service (idempotence du QA :
   // un run interrompu peut laisser des profils derrière lui).
   await emit("settings:set", { key: "hermes.profiles", value: "[]" });
-  await page.getByRole("button", { name: "Profiles", exact: true }).click();
+  await page.getByRole("button", { name: "Presets", exact: true }).click();
   await page.waitForTimeout(300);
   let pane = await page.locator("section").last().innerText();
-  check("Profils : état vide au départ", /No profiles/.test(pane));
-  await page.getByRole("button", { name: "Create a profile" }).click();
+  check("Presets : état vide au départ", /No presets/.test(pane));
+  await page.getByRole("button", { name: "Create a preset" }).click();
   await page.waitForTimeout(200);
-  await page.getByLabel("Profile name").fill("QA Profil");
+  await page.getByLabel("Preset name").fill("QA Profil");
   check("Profils : aperçu « Sera capturé »", /Will be captured/.test(await page.locator("section").last().innerText()));
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.waitForTimeout(500);
@@ -259,7 +259,7 @@ async function verifierProfils(ctx: Contexte): Promise<void> {
   await page.waitForTimeout(2000);
   await page.locator('button[aria-label="Open Settings"]').click();
   await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Profiles", exact: true }).click();
+  await page.getByRole("button", { name: "Presets", exact: true }).click();
   await page.waitForTimeout(400);
   check("Profils : liste servie par le service (reload)", /QA Profil/.test(await page.locator("section").last().innerText()));
   // Nettoyage : dupliquer puis tout supprimer

@@ -137,13 +137,13 @@ function libTests() {
   const s1 = profileSummary(parsed[0]);
   check(
     "résumé : modèle · effort · permissions · web",
-    /glm-4\.6/.test(s1) && /effort low/.test(s1) && /web activé/.test(s1),
+    /glm-4\.6/.test(s1) && /effort low/.test(s1) && /web on/.test(s1),
     s1
   );
   const empty: ChatProfile = { id: "e", name: "vide", createdAt: "", values: {} };
   check(
     "résumé d'un profil vide : reste informatif (jamais « défaut » mensonger)",
-    /approbation à la demande/.test(profileSummary(empty)) && /web coupé/.test(profileSummary(empty)),
+    /approval on request/.test(profileSummary(empty)) && /web off/.test(profileSummary(empty)),
     profileSummary(empty),
   );
 }
