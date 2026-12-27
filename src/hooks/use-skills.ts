@@ -30,6 +30,11 @@ import type {
  *  (catalogue, recherche, fiche, mises à jour : 3 à 15 s mesurées, DESIGN-EPURE
  *  §33) — le chien de garde de 8 s rendrait `null` (faux « service muet »). */
 const LENT = 40_000;
+/** L'acquittement de `skills:list` : le service plafonne la lecture chez le
+ *  moteur à 15 s (LISTE_MS, engine-skills.ts), plus une marge pour l'aller-
+ *  retour. Le chien de garde par défaut (8 s, emit-ack) rendait `null` avant
+ *  la réponse et laissait l'écran en erreur (07 §7.2). */
+const LISTE = 20_000;
 /** Les commandes du moteur (list-modified : 3 à 4 s de démarrage). */
 const COMMANDE = 25_000;
 
@@ -147,9 +152,9 @@ function lancerMiseAJour(nom: string | undefined, setAction: (valeur: string | n
 export function useSkills(visible: boolean, dire: (message: string) => void) {
   const [skills, setSkills] = useState<SkillView[]>([]);
   const [loaded, setLoaded] = useState(false);
-  // La liste a-t-elle été REFUSÉE — le service n'a pas acquitté dans les 8 s,
-  // ou le moteur ne répond pas. Sans cet état, un écran muet restait sur
-  // « chargement » sans jamais le dire (même règle que use-providers).
+  // La liste a-t-elle été REFUSÉE — le service n'a pas acquitté dans le délai
+  // (`LISTE`, 20 s), ou le moteur ne répond pas. Sans cet état, un écran muet
+  // restait sur « chargement » sans jamais le dire (même règle que use-providers).
   const [error, setError] = useState(false);
   // Incrémenté à chaque liste relue : la fiche relit le texte d'un skill quand
   // un geste a pu le changer (remettre à son texte d'origine, par exemple).
@@ -181,11 +186,13 @@ export function useSkills(visible: boolean, dire: (message: string) => void) {
     setSkills(next);
   }, []);
 
-  const refresh = useCallback(() => {
-    void appel<{ skills?: SkillView[] }>("skills:list").then((res) =>
-      appliquerListe(res, { setError, setIfChanged, setLoaded })
-    );
-  }, [setIfChanged]);
+  const refresh = useCallback(
+    () =>
+      appel<{ skills?: SkillView[] }>("skills:list", undefined, LISTE).then((res) =>
+        appliquerListe(res, { setError, setIfChanged, setLoaded })
+      ),
+    [setIfChanged]
+  );
 
   const refreshCatalogue = useCallback(() => {
     void appel<{ catalogue?: SkillCatalogResult }>("skills:catalogue", undefined, LENT).then((res) =>
@@ -225,13 +232,16 @@ export function useSkills(visible: boolean, dire: (message: string) => void) {
 
   // La page qui montre la liste se rouvre : la liste se relit — un skill peut
   // naître pendant une conversation (Hermes en crée), et le service n'en
-  // garde aucune copie. Le catalogue et les fournis modifiés suivent, sans
-  // bloquer la grille : l'un et l'autre arrivent quand ils sont prêts.
+  // garde aucune copie. Le catalogue et les fournis modifiés suivent UNE FOIS
+  // la liste acquittée : partis en même temps qu'elle, leur lecture chez le
+  // moteur retardait `skills:list` (07 §7.2) ; ils arrivent après, sans
+  // bloquer la grille.
   useEffect(() => {
     if (!visible) return;
-    refresh();
-    refreshCatalogue();
-    refreshModifies();
+    void refresh().then(() => {
+      refreshCatalogue();
+      refreshModifies();
+    });
   }, [visible, refresh, refreshCatalogue, refreshModifies]);
 
   const basculer = useCallback(

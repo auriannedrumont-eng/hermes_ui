@@ -75,6 +75,12 @@ export type IssueAction = { ok: boolean; detail: string | null };
 /** Les lectures qui vont chercher un paquet sur le réseau (fiche du
  *  catalogue, recherche, mises à jour) : mesurées de 3 à 11 s. */
 const LENT_MS = 35_000;
+/** La liste des skills (GET /api/skills) : le moteur parcourt ses dossiers à
+ *  chaque appel, et une lecture du catalogue en cours peut le retenir. Le
+ *  délai par défaut d'engineFetch (8 s, engine-providers.ts) la coupait avant
+ *  sa réponse ; ce plafond-ci lui laisse le temps, et le hook aligne son
+ *  acquittement dessus (use-skills.ts, `LISTE`). */
+const LISTE_MS = 15_000;
 /** Installer télécharge, vérifie et range : quelques minutes peuvent passer. */
 const DUREE_MAX_MS = 180_000;
 
@@ -117,7 +123,7 @@ function vueSkill(r: Record<string, unknown>): SkillView {
 
 /** Tous les skills chargeables du profil, actifs ou non, par ordre de nom. */
 export async function lireSkills(target: EngineTarget): Promise<Lecture<SkillView[]>> {
-  const res = await engineFetch(target, "/api/skills");
+  const res = await engineFetch(target, "/api/skills", { timeoutMs: LISTE_MS });
   if (!res.ok || !Array.isArray(res.body)) return { ok: false, error: cause(res) };
   const skills = lignes(res.body)
     .filter((r) => texte(r.name))
