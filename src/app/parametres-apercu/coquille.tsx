@@ -208,20 +208,14 @@ export function pageLargePour(entree: string, grilles: Record<string, unknown>):
   return Boolean(grilles[entree]);
 }
 
-/** Le volet est un panneau de 860 px dans une marge de 24 px ; la page entière (Skills,
- *  Providers) prend l'écran bord à bord — sans marge, sans coin arrondi, sans bordure
- *  (chantier 7, 411) : le panneau ne change plus de largeur, il laisse la place à la page. */
-export function classesDuCadre(pageLarge: boolean) {
-  return pageLarge
-    ? {
-        page: "min-h-screen bg-background",
-        cadre: "flex min-h-[820px] w-full overflow-clip bg-card",
-        marge: "",
-      }
-    : {
-        page: "min-h-screen bg-background p-6",
-        cadre:
-          "mx-auto flex min-h-[820px] w-full max-w-[860px] overflow-clip rounded-r-[22px] border border-border bg-card shadow-2xl",
-        marge: "",
-      };
+/** TOUS les panneaux prennent l'écran bord à bord, rail collé au bord gauche — décision de
+ *  l'utilisatrice du 27/12 : la carte de 860 px dans une marge de 24 px (chantier 7, 411)
+ *  est retirée, le volet ne flotte plus dans la page, il l'occupe, quelle que soit l'entrée
+ *  (les grilles larges le faisaient déjà). Sans marge, sans coin arrondi, sans bordure, sans
+ *  ombre ; la hauteur suit le viewport dynamique par `min-h-app-full` (globals.css). */
+export function classesDuCadre() {
+  return {
+    page: "min-h-app-full bg-background",
+    cadre: "flex min-h-app-full w-full overflow-clip bg-card",
+  };
 }

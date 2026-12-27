@@ -3,8 +3,8 @@
 // Volet « Paramètres » — la fenêtre de l'aperçu posée sur le chat (panneau réel, lot 1b).
 // Design de référence : /parametres-apercu (la bibliothèque fait foi pour tout ce qui se voit).
 // Le dialogue (parametres-dialogue.tsx) couvre le chat d'un fond opaque et rend la bibliothèque
-// (<Parametres>, src/app/parametres-apercu) sur la source réelle (reel/source-reelle.tsx) : carte de
-// 860 px, menu de gauche, loupe, notes du bas — exactement l'aperçu. Le contenu des entrées reste
+// (<Parametres>, src/app/parametres-apercu) sur la source réelle (reel/source-reelle.tsx) : cadre plein
+// écran, rail collé au bord gauche, loupe, notes du bas — exactement l'aperçu. Le contenu des entrées reste
 // ancien pendant la transition (lots 2 à 4) ; il lit ses données dans le contexte de la transition,
 // avec les hooks et les props d'avant.
 // Ici, la composition : le rafraîchissement des fournisseurs à l'ouverture, les données des anciennes

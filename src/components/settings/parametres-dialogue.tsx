@@ -4,8 +4,8 @@
 // UN SEUL dialogue Radix — pas une route : le chat reste monté dessous (socket, tour en vol,
 // brouillon), la croix ou Échap le ramène. L'overlay couvre le chat d'un fond opaque, celui de la
 // page de l'aperçu ; le contenu est un conteneur plein écran sans bordure, sans fond, sans marge ni
-// largeur maximale : c'est `<Parametres>` (la bibliothèque) qui dessine la page, la carte de 860 px,
-// le menu, la loupe et le volet, exactement comme /parametres-apercu.
+// largeur maximale : c'est `<Parametres>` (la bibliothèque) qui dessine la page, le cadre plein
+// écran (rail collé au bord gauche), le menu, la loupe et le volet, exactement comme /parametres-apercu.
 // Le focus : à l'ouverture il vient au conteneur (aucun cadre — dans l'aperçu, rien n'est focalisé) ;
 // le piège de Radix et le retour du focus à l'ouverture restent les siens. Échap : Radix l'attrape au
 // document avant React ; `onEscapeKeyDown` décide — loupe, écran ouvert : on remonte d'un cran et le

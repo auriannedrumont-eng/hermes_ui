@@ -33,7 +33,7 @@ export function Parametres({
     [source.entrees]
   );
   const pageLarge = pageLargePour(nav.entree, source.grilles);
-  const cadre = classesDuCadre(pageLarge);
+  const cadre = classesDuCadre();
   // L'état de navigation, pour le dialogue qui garde Échap (components/settings/settings-panel.tsx).
   usePublicationNavigation(nav, navigationRef);
 
@@ -53,7 +53,7 @@ export function Parametres({
 
         {/* L'entrée ouverte — ou l'écran ouvert, à la place de la liste ; la recherche d'un réglage,
             puis la liste des réglages modifiés, prennent leur place le temps de leurs mots */}
-        <div className={`min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px] ${cadre.marge}`}>
+        <div className="min-w-0 flex-1 px-5 pt-6 pb-10 sm:px-[34px]">
           {/* En écran étroit le rail n'a pas la place : la loupe passe au-dessus du menu des sections. */}
           <div className="mb-5 sm:hidden">
             <LoupeRecherche cadre mots={nav.recherche.mots} surMots={nav.recherche.ecrire} />

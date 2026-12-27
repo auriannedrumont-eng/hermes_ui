@@ -696,7 +696,7 @@ export default function HermesWebPage() {
         fetchVersions={chat.fetchArtifactVersions}
       />
 
-      {/* Volet Paramètres v4 (860 px, rail) — Interface, Modèles,
+      {/* Volet Paramètres plein écran, rail collé au bord gauche — Interface, Modèles,
           Fournisseurs, Clés de services, Extensions, Hermes, Outils,
           Skills, Profils, Système… */}
       <SettingsPanel
