@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { emitAck } from "@/lib/emit-ack";
 import { getSocket } from "@/lib/socket";
+import { enAnglais } from "@/lib/providers-anglais";
 import type {
   ExtensionCommit,
   ExtensionView,
@@ -366,8 +367,9 @@ export function providerCardStatus(p: ProviderView): {
   return { tone: "warn", label: "Untested" };
 }
 
-/** Libellé du statut d'une clé. */
+/** Libellé du statut d'une clé. Le service l'écrit en français : traduit ici,
+ *  à l'AFFICHAGE seulement (table fermée, src/lib/providers-anglais.ts). */
 export function keyStatusLabel(status: KeyStatus, statusLabel?: string | null): string | null {
   if (status === "untested") return "Untested";
-  return statusLabel ?? null;
+  return statusLabel == null ? null : enAnglais(statusLabel);
 }

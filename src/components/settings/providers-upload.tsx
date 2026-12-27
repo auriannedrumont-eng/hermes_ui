@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { ProviderCatalogEntry } from "@/lib/chat-types";
+import { enAnglais } from "@/lib/providers-anglais";
 import type { ProvidersApi } from "@/hooks/use-providers";
 import type { NavigationPage } from "@/components/settings/page-entiere";
 import {
@@ -220,7 +221,7 @@ function AjoutFournisseur({ api, ouvrir, dire }: OutilsAjout) {
                 <SelectLabel>Known providers</SelectLabel>
                 {entrees.map((c) => (
                   <SelectItem key={c.name} value={c.name}>
-                    {c.label}
+                    {enAnglais(c.label)}
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -231,7 +232,7 @@ function AjoutFournisseur({ api, ouvrir, dire }: OutilsAjout) {
         </Ligne>
         {etat.entree && (
           <li className="-mx-2 px-2 text-[12.5px] leading-relaxed text-muted-foreground">
-            {etat.entree.tagline}
+            {enAnglais(etat.entree.tagline)}
           </li>
         )}
         <ChampAAjouter
@@ -388,9 +389,9 @@ function ChoixParcours({
             onClick={() => surChoix(entree.name)}
             className={`${CORPS_LIGNE} ${FILET_LIGNE} w-full cursor-pointer text-left transition-colors hover:bg-foreground/5`}
           >
-            <span className="min-w-0 flex-1 truncate">{entree.label}</span>
+            <span className="min-w-0 flex-1 truncate">{enAnglais(entree.label)}</span>
             <span className="ml-3 min-w-0 max-w-[60%] shrink truncate text-[12.5px] text-muted-foreground">
-              {entree.tagline}
+              {enAnglais(entree.tagline)}
             </span>
           </button>
         </li>
@@ -423,7 +424,7 @@ function CleParcours({
   return (
     <div className="mt-4 max-w-[560px]">
       <p className="text-sm">
-        {entree.label} — <span className="text-muted-foreground">{entree.tagline}</span>
+        {enAnglais(entree.label)} — <span className="text-muted-foreground">{enAnglais(entree.tagline)}</span>
       </p>
       {entree.keyless ? (
         <>
@@ -482,7 +483,7 @@ function TestParcours({
 }) {
   return (
     <div className="mt-4 max-w-[560px]">
-      <p className="text-sm">{entree.label}</p>
+      <p className="text-sm">{enAnglais(entree.label)}</p>
       <p className={`mt-2 text-[12.5px] ${verdict.exception ? COULEUR_EXCEPTION[verdict.exception] : "text-muted-foreground"}`}>
         {entree.keyless ? "No key needed — ready." : `Key tested — ${verdict.mots}.`}
       </p>
@@ -620,7 +621,9 @@ export function ParcoursProviders({
           surTerminer={() => {
             terminer();
             dire(
-              entree.keyless ? `${entree.label} added — no key needed.` : `${entree.label} added.`
+              entree.keyless
+                ? `${enAnglais(entree.label)} added — no key needed.`
+                : `${enAnglais(entree.label)} added.`
             );
           }}
         />

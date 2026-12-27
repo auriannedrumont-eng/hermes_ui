@@ -26,6 +26,7 @@ import {
   motsDeLaCle,
   SILENT_SERVICE,
 } from "@/components/settings/providers-objets";
+import { enAnglais } from "@/lib/providers-anglais";
 import {
   FAMILLES,
   ID_NAVIGATEUR,
@@ -181,7 +182,7 @@ function motDeLAjout(res: AjoutCle, etiquette: string, verbe: "Test" | "Check", 
   if (moteur && !moteur.ok) {
     return `Key saved, not yet usable by Hermes — ${moteur.error ?? "the engine didn't accept it"}.`;
   }
-  return `Key "${res.key?.label ?? etiquette}" added — remember to ${verbe === "Check" ? "check" : "test"} it.`;
+  return `Key "${enAnglais(res.key?.label ?? etiquette)}" added — remember to ${verbe === "Check" ? "check" : "test"} it.`;
 }
 
 // ── La source réelle ──────────────────────────────────────────────────────────
@@ -202,8 +203,8 @@ export function useSourceProviders(
     const clesDe = (p: ProviderView): CleFournisseur[] =>
       p.keys.map((cle) => ({
         id: cle.id,
-        masquee: cle.masked,
-        etiquette: cle.label,
+        masquee: enAnglais(cle.masked),
+        etiquette: enAnglais(cle.label),
         etat: ETAT_CLE[cle.status],
         mots: motsDeLaCle(cle),
         bref: brefDe(cle),
@@ -222,7 +223,7 @@ export function useSourceProviders(
       objets: (): ObjetVu[] => {
         const fournisseurs: ObjetVu[] = api.providers.map((p) => {
           const catalogue = entreeDuCatalogue(api.catalog, p.name);
-          const commun = { id: p.id, nom: p.name, resume: catalogue?.tagline ?? "" };
+          const commun = { id: p.id, nom: p.name, resume: enAnglais(catalogue?.tagline ?? "") };
           const etat = etatProvider(p);
           const cles = clesDe(p);
           if (p.kind === "service") {

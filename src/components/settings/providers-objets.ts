@@ -239,5 +239,7 @@ export function titreEcran(id: string, objets: ObjetGrille[]): string | null {
   return objets.find((objet) => objet.id === id)?.nom ?? null;
 }
 
-/** L'état d'une clé en mots : celui de son test, « à tester » sinon. */
+/** L'état d'une clé en mots : celui de son test, « à tester » sinon.
+ *  keyStatusLabel traduit à l'affichage le libellé français du service
+ *  (src/lib/providers-anglais.ts) : rien à faire ici. */
 export const motsDeLaCle = (cle: ProviderKeyView) => keyStatusLabel(cle.status, cle.statusLabel) ?? "";
