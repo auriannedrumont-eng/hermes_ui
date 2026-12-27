@@ -15,6 +15,13 @@ import { ChevronRight } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const ETIQUETTE = "text-[12.5px] font-medium uppercase tracking-wide text-muted-foreground";
 
@@ -83,6 +90,37 @@ export function Confirmation({
 /** Un refus sous un champ : le mot de l'exception, dans sa couleur. */
 export function Refus({ texte }: { texte: string }) {
   return <li className="-mx-2 px-2 text-[12.5px] text-destructive">{texte}</li>;
+}
+
+/** Sous 640 px, un filtre à pastilles se remplace par un menu dont l'étiquette
+ *  vit dans le déclencheur (DESIGN-EPURE §74, corps de l'aperçu repris tel
+ *  quel) : deux menus tiennent sur une ligne de téléphone. */
+export function MenuEtroit({
+  etiquette,
+  valeur,
+  options,
+  surChoix,
+}: {
+  etiquette: string;
+  valeur: string;
+  options: { valeur: string; nom: string }[];
+  surChoix: (valeur: string) => void;
+}) {
+  return (
+    <Select value={valeur} onValueChange={surChoix}>
+      <SelectTrigger aria-label={etiquette} size="sm" className="h-8 min-w-0 flex-1 gap-1 px-2 text-[12.5px]">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{etiquette}</span>
+        <SelectValue className="min-w-0" />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.valeur} value={option.valeur}>
+            {option.nom}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 /** Un filtre en pastille : un nom, son volume ; celui en cours prend la teinte de la marque. */

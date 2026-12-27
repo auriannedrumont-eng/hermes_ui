@@ -16,7 +16,7 @@ export const MAISONS = [
   { cle: "agent", nom: "My skills", source: "My skills", replie: false },
   { cle: "external", nom: "External", source: "External folder", replie: true },
   { cle: "hub", nom: "Imported", source: "Imported", replie: true },
-  { cle: "bundled", nom: "Built-in", source: "Built into Hermes", replie: true },
+  { cle: "bundled", nom: "Built-in", source: "Built-in", replie: true },
 ] as const;
 
 export type Affichage = "Toutes" | Maison;
@@ -210,7 +210,7 @@ export function titreEcran(
 export type SkillOverviewLite = { name: string };
 
 const TITRES: Record<string, string> = {
-  [ID_UPLOAD]: "Upload",
+  [ID_UPLOAD]: "Skill catalog",
   [ID_CREER]: "Create a skill",
   [ID_MISES_A_JOUR]: "Updates",
   [ID_MAINTENANCE]: "Maintenance",

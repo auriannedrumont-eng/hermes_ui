@@ -261,7 +261,7 @@ function GestesSkill({
   if (skill.provenance !== "hub") {
     const mots =
       skill.provenance === "bundled"
-        ? "Bundled with Hermes: it can be disabled but not removed."
+        ? "Built-in: it can be disabled but not removed."
         : "Created here: it can be disabled — the engine doesn't offer to delete it.";
     return (
       <p className="mt-6 border-t border-border pt-5 text-[12.5px] leading-relaxed text-muted-foreground">

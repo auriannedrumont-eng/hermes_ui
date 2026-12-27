@@ -1,17 +1,18 @@
 "use client";
 
 // La grille de Skills — l'entrée même, en page entière (DESIGN-EPURE §25 à
-// §29, panneau réel lot 4 : §34) : une recherche, le compte, la porte
-// « Upload », les pastilles « Afficher », le menu « Sujet », les skills en
-// tuiles par maison. « Importé » et « Intégrés » partent repliés ; sous
-// « Importé », un sous-groupe par provenance ; 50 tuiles par maison, le reste
-// se demande. Les états sont ceux du service : en attente (squelette), refus
-// (« Réessayer »), moteur éteint (une ligne, la liste reste), aucun skill
-// (« Aucun skill installé. », « Upload » seul). La vue (filtres, plis,
-// limites) vit dans la page : ouvrir une fiche puis revenir la rend telle quelle.
+// §29, panneau réel lot 4 : §34 ; vocabulaire §73, filtres du téléphone §74) :
+// une recherche, le compte, la porte « Skill catalog », les pastilles « Show »,
+// le menu « Topic », les skills en tuiles par maison. « Importé » et
+// « Intégrés » partent repliés ; sous « Importé », un sous-groupe par
+// provenance ; 50 tuiles par maison, le reste se demande. Les états sont ceux
+// du service : en attente (squelette), refus (« Réessayer »), moteur éteint
+// (une ligne, la liste reste), aucun skill (« No skills installed. », le
+// catalogue seul). La vue (filtres, plis, limites) vit dans la page : ouvrir
+// une fiche puis revenir la rend telle quelle.
 
 import { useMemo, type ReactNode } from "react";
-import { Search, Upload } from "lucide-react";
+import { Library, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -28,6 +29,7 @@ import {
   ETIQUETTE,
   Filtre,
   GrilleSquelette,
+  MenuEtroit,
   SectionsTuiles,
   normaliser,
 } from "@/components/settings/grille-commun";
@@ -87,6 +89,10 @@ const sujetVersValeur = (cle: string) => (cle === "" ? SUJET_SANS : cle);
 const valeurVersSujet = (valeur: string) =>
   valeur === SUJET_TOUS ? "Toutes" : valeur === SUJET_SANS ? "" : valeur;
 
+/** Un sujet disparu (skill retiré) retombe sur « Tous les sujets ». */
+const sujetEnCours = (valeur: string, sujets: Sujet[]) =>
+  valeur !== "Toutes" && sujets.some((s) => s.cle === valeur) ? valeur : "Toutes";
+
 function MenuSujet({
   valeur,
   sujets,
@@ -97,8 +103,7 @@ function MenuSujet({
   sujets: Sujet[];
   surChoix: (sujet: string) => void;
 }) {
-  // Un sujet disparu (skill retiré) retombe sur « Tous les sujets ».
-  const enCours = valeur !== "Toutes" && sujets.some((s) => s.cle === valeur) ? valeur : "Toutes";
+  const enCours = sujetEnCours(valeur, sujets);
   return (
     <Select
       value={enCours === "Toutes" ? SUJET_TOUS : sujetVersValeur(enCours)}
@@ -119,8 +124,73 @@ function MenuSujet({
   );
 }
 
-/** L'en-tête de la grille : complet — recherche, compte, « Upload », pastilles,
- *  sujet —, sans compte pendant l'attente, ou réduit à « Upload » quand rien
+/** Les filtres de la grille : les pastilles « Show » et le menu « Topic » à
+ *  partir de sm ; sous 640 px, deux menus sur une ligne (DESIGN-EPURE §74). */
+function FiltresSkills({
+  vue,
+  objets,
+  sujets,
+  surVue,
+}: {
+  vue: VueGrille;
+  objets: ObjetSkill[];
+  sujets: Sujet[];
+  surVue: (patch: Partial<VueGrille>) => void;
+}) {
+  const choisir = (afficher: Affichage) => surVue({ afficher });
+  const enCours = sujetEnCours(vue.sujet, sujets);
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
+      <div className="hidden flex-wrap items-center gap-2 sm:flex">
+        <span className={`${ETIQUETTE} mr-1`}>Show</span>
+        <Filtre
+          nom="All"
+          compte={objets.length}
+          enCours={vue.afficher === "Toutes"}
+          surChoix={() => choisir("Toutes")}
+        />
+        {MAISONS.map((maison) => (
+          <Filtre
+            key={maison.cle}
+            nom={maison.nom}
+            compte={compteMaison(objets, maison.cle)}
+            enCours={vue.afficher === maison.cle}
+            surChoix={() => choisir(maison.cle)}
+          />
+        ))}
+      </div>
+      <div className="hidden items-center gap-2 sm:flex">
+        <span className={ETIQUETTE}>Topic</span>
+        <MenuSujet valeur={vue.sujet} sujets={sujets} surChoix={(sujet) => surVue({ sujet })} />
+      </div>
+      {/* Téléphone : les pastilles deviennent deux menus à étiquette dans le
+          déclencheur — la bande collante passe de 243 à 108 px. */}
+      <div className="flex w-full items-center gap-2 sm:hidden">
+        <MenuEtroit
+          etiquette="Show"
+          valeur={vue.afficher}
+          options={[
+            { valeur: "Toutes", nom: `All ${objets.length}` },
+            ...MAISONS.map((maison) => ({
+              valeur: maison.cle,
+              nom: `${maison.nom} ${compteMaison(objets, maison.cle)}`,
+            })),
+          ]}
+          surChoix={(valeur) => choisir(valeur as Affichage)}
+        />
+        <MenuEtroit
+          etiquette="Topic"
+          valeur={enCours === "Toutes" ? SUJET_TOUS : sujetVersValeur(enCours)}
+          options={[{ valeur: SUJET_TOUS, nom: "All topics" }, ...sujets.map((s) => ({ valeur: sujetVersValeur(s.cle), nom: s.nom }))]}
+          surChoix={(valeur) => surVue({ sujet: valeurVersSujet(valeur) })}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** L'en-tête de la grille : complet — recherche, compte, « Skill catalog », les
+ *  filtres —, sans compte pendant l'attente, ou réduit au catalogue quand rien
  *  n'est installé (chercher dans le vide n'avance à rien). */
 function EnTeteSkills({
   api,
@@ -141,23 +211,22 @@ function EnTeteSkills({
   surVue: (patch: Partial<VueGrille>) => void;
   nav: NavigationPage;
 }) {
-  const porteUpload = (
+  const porteCatalogue = (
     <Button id="porte-skills:upload" variant="outline" size="sm" onClick={() => nav.ouvrir("skills:upload")}>
-      <Upload aria-hidden="true" className="size-3.5" />
-      Upload
+      <Library aria-hidden="true" className="size-3.5" />
+      Skill catalog
     </Button>
   );
   if (api.loaded && !api.error && api.skills.length === 0) {
     return (
       <EnTeteGrille>
-        <div className="flex justify-end">{porteUpload}</div>
+        <div className="flex justify-end">{porteCatalogue}</div>
       </EnTeteGrille>
     );
   }
-  const choisir = (afficher: Affichage) => surVue({ afficher });
   return (
     <EnTeteGrille>
-      {/* Étroit (téléphone), le compte et « Upload » passent sous la recherche :
+      {/* Étroit (téléphone), le compte et le catalogue passent sous la recherche :
           sans retour à la ligne, la recherche tombait à 50 px — un carré. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="relative min-w-[200px] flex-1">
@@ -178,32 +247,9 @@ function EnTeteSkills({
             {affiches} shown · {api.skills.length} installed
           </span>
         )}
-        {porteUpload}
+        {porteCatalogue}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`${ETIQUETTE} mr-1`}>Show</span>
-          <Filtre
-            nom="All"
-            compte={objets.length}
-            enCours={vue.afficher === "Toutes"}
-            surChoix={() => choisir("Toutes")}
-          />
-          {MAISONS.map((maison) => (
-            <Filtre
-              key={maison.cle}
-              nom={maison.nom}
-              compte={compteMaison(objets, maison.cle)}
-              enCours={vue.afficher === maison.cle}
-              surChoix={() => choisir(maison.cle)}
-            />
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
-          <span className={ETIQUETTE}>Topic</span>
-          <MenuSujet valeur={vue.sujet} sujets={sujets} surChoix={(sujet) => surVue({ sujet })} />
-        </div>
-      </div>
+      <FiltresSkills vue={vue} objets={objets} sujets={sujets} surVue={surVue} />
     </EnTeteGrille>
   );
 }
