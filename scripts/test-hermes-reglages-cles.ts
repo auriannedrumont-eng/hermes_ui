@@ -25,6 +25,7 @@ import {
   CLE_HERMES,
   CLES_HERMES,
   CLES_AUTOMATION,
+  CLES_OUTILS,
   CLES_LIMITES,
   CLES_PERMISSIONS,
   CLES_VIE_PRIVEE,
@@ -129,12 +130,13 @@ const CORPS_TOOLSETS = [
   console.log("\nHermes — clés du moteur et groupes d'outils (chantier 3 lot 2)");
 
   console.log("\nLa table");
-  // Lot 3 : le bloc Automation se juge par sa propre épreuve
-  // (scripts/test-hermes-automatisation.ts) ; ici, il entre dans la liste unique.
-  const partout = [...CLES_PERMISSIONS, ...CLES_VIE_PRIVEE, ...CLES_LIMITES, ...CLES_AUTOMATION];
-  check("les quatre blocs ne se recouvrent pas", new Set(partout).size === partout.length);
+  // Lot 3 et chantier 4 : les blocs Automation et Tools & extensions se jugent
+  // par leur propre épreuve (scripts/test-hermes-automatisation.ts,
+  // scripts/test-outils-extensions.ts) ; ici, ils entrent dans la liste unique.
+  const partout = [...CLES_PERMISSIONS, ...CLES_VIE_PRIVEE, ...CLES_LIMITES, ...CLES_AUTOMATION, ...CLES_OUTILS];
+  check("les cinq blocs ne se recouvrent pas", new Set(partout).size === partout.length);
   check("chaque clé des blocs est dans la table", partout.every((c) => cleConnue(c)));
-  check("la liste unique est celle des quatre blocs", egal(CLES_HERMES, partout));
+  check("la liste unique est celle des cinq blocs", egal(CLES_HERMES, partout));
   check("chaque ligne a un nom", Object.values(CLE_HERMES).every((r) => r.libelle.length > 3));
   check("une clé inconnue n'est pas connue", !cleConnue("webapp.port") && !cleConnue("model") && !cleConnue("__proto__"));
   check("seules les clés en lecture seule ou de la porte consent ne s'écrivent pas", !cleEcrivable("approvals.mode") && !cleEcrivable("monitoring.install_id") && !cleEcrivable("telemetry.shared_metrics.send") && cleEcrivable("checkpoints.enabled"));

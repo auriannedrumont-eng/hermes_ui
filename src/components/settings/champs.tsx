@@ -10,6 +10,7 @@ import { useId, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Ligne } from "@/components/settings/plis";
 import { CLE_HERMES, type ValeurCle } from "@/lib/chat-types";
@@ -306,6 +307,48 @@ export function ListeEntrees({
 
 // ── La ligne d'UNE clé du moteur, guidée par la table ─────────────────────
 
+/** Un choix fermé chez le moteur : un menu, une option à la fois. Une valeur
+ *  reçue hors options (fixée ailleurs) se montre telle quelle — on peut la
+ *  changer, jamais la masquer. */
+export function Choix({
+  nom,
+  valeur,
+  options,
+  surChoix,
+  desactive = false,
+  sous,
+}: {
+  nom: string;
+  valeur: string;
+  options: { valeur: string; libelle: string }[];
+  surChoix: (valeur: string) => void;
+  desactive?: boolean;
+  sous?: ReactNode;
+}) {
+  const toutes =
+    valeur && !options.some((o) => o.valeur === valeur) ? [...options, { valeur, libelle: valeur }] : options;
+  return (
+    <Ligne
+      nom={nom}
+      sous={sous}
+      commande={
+        <Select value={valeur} onValueChange={surChoix} disabled={desactive}>
+          <SelectTrigger size="sm" className="w-52 max-sm:basis-full" aria-label={nom}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="max-h-[280px]">
+            {toutes.map((o) => (
+              <SelectItem key={o.valeur} value={o.valeur}>
+                {o.libelle}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      }
+    />
+  );
+}
+
 /** La valeur d'une clé sous sa forme ; ce que le moteur n'a pas rendu lisible
  *  se lit vide — jamais deviné. */
 export function booleenDe(v: ValeurCle | undefined): boolean {
@@ -347,10 +390,12 @@ export function LigneCle({
   const v = reglages.valeurs[cle];
   const forme = regle.forme;
   const attente = desactive || reglages.enCours;
+  const libelle = nom ?? regle.libelle;
+  const texteLu = typeof v === "string" ? v : "";
   if (forme === "booleen") {
     return (
       <Interrupteur
-        nom={nom ?? regle.libelle}
+        nom={libelle}
         actif={booleenDe(v)}
         sous={sous}
         desactive={attente}
@@ -361,7 +406,7 @@ export function LigneCle({
   if (forme === "liste") {
     return (
       <ListeEntrees
-        nom={nom ?? regle.libelle}
+        nom={libelle}
         entrees={listeDe(v)}
         exemple={exemple ?? ""}
         desactive={attente}
@@ -373,8 +418,8 @@ export function LigneCle({
   if ("texte" in forme) {
     return (
       <ChampTexte
-        nom={nom ?? regle.libelle}
-        valeur={typeof v === "string" ? v : ""}
+        nom={libelle}
+        valeur={texteLu}
         vide={regle.vide}
         lectureSeule={regle.lectureSeule === true}
         desactive={attente}
@@ -384,10 +429,22 @@ export function LigneCle({
       />
     );
   }
+  if ("choix" in forme) {
+    return (
+      <Choix
+        nom={libelle}
+        valeur={texteLu}
+        options={forme.choix.options}
+        desactive={attente}
+        sous={sous}
+        surChoix={(valeur) => void reglages.ecrireCle(cle, valeur)}
+      />
+    );
+  }
   const bornes = "entier" in forme ? forme.entier : forme.decimal;
   return (
     <ChampNombre
-      nom={nom ?? regle.libelle}
+      nom={libelle}
       valeur={nombreDe(v)}
       min={bornes.min}
       max={bornes.max}

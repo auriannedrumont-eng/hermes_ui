@@ -118,7 +118,9 @@ interface SettingsPanelProps {
     url: string,
     token?: string
   ) => Promise<{ ok: boolean; error?: string }>;
-  /** v2.4 (section Outils) — même calcul que la bascule « Web » du composer. */
+  /** v2.4 (section Outils) — même calcul que la bascule « Web » du composer.
+   *  Plus lu par le volet depuis le report (§84) : l'état de la recherche web
+   *  se lit dans Hermes › Capabilities. Gardé pour les appelants. */
   webSearchAvailable?: boolean;
 }
 
@@ -137,9 +139,13 @@ export function SettingsPanel({
   updateAvailable = null,
   appRevision = null,
   onConnectGateway,
-  webSearchAvailable = false,
 }: SettingsPanelProps) {
   const [section, setSection] = useState<SectionId>("interface");
+  // Le bloc d'Hermes demandé par un lien d'une autre entrée (« Web search » de
+  // Tools & extensions → Capabilities) ; un passage par le rail l'efface.
+  const [blocHermes, setBlocHermes] = useState<string | undefined>(undefined);
+  // L'agent Hermes est branché (mode gateway) : ses gestes s'écrivent chez lui.
+  const engineGateway = connected && mode === "gateway";
   // Les entrées en page entière prennent tout l'écran ; les autres tiennent
   // dans le volet de 860 px (DESIGN-EPURE §30–§31).
   const page = enPageEntiere(section);
@@ -189,8 +195,11 @@ export function SettingsPanel({
   // Navigation interne des Paramètres (liens croisés des sections v2.4) : une
   // entrée en page entière fait prendre à la page tout l'écran, une entrée du
   // volet ramène le volet — liens et rail suivent la même règle.
-  const goto = (id: string) => {
-    if (estSection(id)) setSection(id);
+  const goto = (id: string, bloc?: string) => {
+    if (estSection(id)) {
+      setBlocHermes(bloc);
+      setSection(id);
+    }
   };
 
   // Une entrée, un panneau : la table remplace l'aiguillage (report de la
@@ -204,13 +213,14 @@ export function SettingsPanel({
     modes: <ModesSection models={models} connected={connected} />,
     outils: (
       <ToolsExtensionsSection
-        webSearchAvailable={webSearchAvailable}
         onNavigate={goto}
         api={api}
+        engineOn={engineGateway}
       />
     ),
     hermes: (
       <HermesSection
+        blocInitial={blocHermes}
         presets={promptsApi.presets}
         customInstructions={promptsApi.customInstructions}
         customMaxChars={promptsApi.customMaxChars}
@@ -224,7 +234,7 @@ export function SettingsPanel({
         onSaveMemoryNotes={memoryApi.saveNotes}
         models={models}
         selectedModel={selectedModel}
-        engineGateway={connected && mode === "gateway"}
+        engineGateway={engineGateway}
         connected={connected}
         onNavigateStorage={() => goto("stockage")}
         onConnectGateway={onConnectGateway}
@@ -250,7 +260,7 @@ export function SettingsPanel({
     >
       <RailSections
         section={section}
-        choisir={setSection}
+        choisir={goto}
         extUpdate={extUpdate}
         updateAvailable={updateAvailable}
         serverVersion={serverVersion}

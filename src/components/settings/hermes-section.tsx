@@ -81,6 +81,29 @@ interface HermesSectionProps {
   onNavigateStorage?: () => void;
   /** Carte du moteur (bloc Engine) : branchement d'une gateway distante. */
   onConnectGateway?: (url: string, token?: string) => Promise<{ ok: boolean; error?: string }>;
+  /** Le bloc à ouvrir d'abord, quand une autre entrée mène ici par un lien
+   *  (« Web search » de Tools & extensions → Capabilities). Le volet est
+   *  remonté à chaque changement d'entrée : la demande vaut pour cette venue. */
+  blocInitial?: string;
+}
+
+/** Les blocs de l'entrée, par l'id de leur pli. */
+const BLOCS_HERMES = [
+  "model",
+  "instructions",
+  "memoire",
+  "capacites",
+  "permissions",
+  "vie-privee",
+  "limites",
+  "automation",
+  "profils",
+  "moteur",
+];
+
+/** Le bloc ouvert d'abord : celui qu'un lien demande s'il existe, « Model » sinon. */
+function blocDebut(demande: string | undefined): string {
+  return demande && BLOCS_HERMES.includes(demande) ? demande : "model";
 }
 
 export function HermesSection({
@@ -101,10 +124,12 @@ export function HermesSection({
   connected = true,
   onNavigateStorage,
   onConnectGateway,
+  blocInitial,
 }: HermesSectionProps) {
   // Un seul bloc ouvert ; « Model » à l'ouverture (l'aperçu ouvre replié, sur
-  // un écran déjà dense — ici le bloc tient lieu d'entrée « Models » partie).
-  const [ouvert, setOuvert] = useState("model");
+  // un écran déjà dense — ici le bloc tient lieu d'entrée « Models » partie),
+  // sauf bloc demandé par un lien d'une autre entrée.
+  const [ouvert, setOuvert] = useState(blocDebut(blocInitial));
 
   // Les quatre blocs du lot 2 : lus à l'ouverture de l'entrée et après chaque
   // geste, chez le moteur — un bloc fermé annonce pourtant son état.

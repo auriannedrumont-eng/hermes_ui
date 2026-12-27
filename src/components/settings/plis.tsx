@@ -8,7 +8,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronRight, Minus, Plus } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Minus, Plus } from "lucide-react";
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -67,6 +67,42 @@ export function Liste({ children, libelle }: { children: ReactNode; libelle?: st
     <ul aria-label={libelle} className="mt-1">
       {children}
     </ul>
+  );
+}
+
+/** Le titre d'une liste toujours ouverte (« What Hermes can do — 3 links ») :
+ *  le rang et la classe d'un titre de bloc fermé à côté duquel il se lit,
+ *  sans être un bouton (DESIGN-EPURE §68 — « même rang, même classe »). */
+export function TitreListe({ titre, valeur }: { titre: string; valeur?: string }) {
+  return (
+    <p className={cn(CLASSE_TITRE_PLI, "flex w-full")}>
+      <span className="flex min-w-0 flex-1 items-center gap-x-3 max-sm:flex-wrap">
+        <span className="min-w-0 flex-1 truncate max-sm:basis-auto">{titre}</span>
+        {valeur ? (
+          <span className="min-w-0 max-w-[60%] shrink truncate font-normal text-muted-foreground max-sm:ml-auto max-sm:max-w-none max-sm:shrink-0 max-sm:text-right">
+            {valeur}
+          </span>
+        ) : null}
+      </span>
+    </p>
+  );
+}
+
+/** Le lien vers l'entrée où vit un réglage (DESIGN-EPURE §14) : sa place en
+ *  gris à droite, une flèche ↗ ; un clic ouvre cette entrée — il ne règle rien. */
+export function LienRenvoi({ nom, place, surOuvrir }: { nom: string; place: string; surOuvrir: () => void }) {
+  return (
+    <li className={FILET_LIGNE}>
+      <button
+        type="button"
+        onClick={surOuvrir}
+        className={cn(CORPS_LIGNE, "w-full cursor-pointer rounded-md text-left transition-colors hover:bg-foreground/5")}
+      >
+        <span className="min-w-0 flex-1 max-sm:min-w-[45%]">{nom}</span>
+        <span className="min-w-0 max-w-[60%] shrink truncate text-muted-foreground">{place}</span>
+        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      </button>
+    </li>
   );
 }
 

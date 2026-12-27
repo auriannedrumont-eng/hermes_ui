@@ -62,8 +62,11 @@ function valeurSelonForme(v: unknown, forme: FormeCle): ValeurCle {
   if (forme === "booleen") return typeof v === "boolean" ? v : null;
   if (forme === "liste") return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : null;
   if (typeof forme === "string") return null;
-  if ("texte" in forme) return typeof v === "string" ? v : null;
-  return typeof v === "number" && Number.isFinite(v) ? v : null;
+  // Texte et choix fermé : la valeur du moteur telle quelle — un choix hors
+  //  options s'affiche brut (fixé ailleurs), jamais masqué.
+  if ("texte" in forme || "choix" in forme) return typeof v === "string" ? v : null;
+  // Number.isFinite ne convertit rien : ce qui n'est pas un nombre fini rend null.
+  return Number.isFinite(v) ? (v as number) : null;
 }
 
 /** Les valeurs des clés demandées — les SEULES qui remontent au fil. Une clé

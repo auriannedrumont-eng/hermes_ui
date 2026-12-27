@@ -57,6 +57,26 @@ export function clesValides(payload: unknown): string[] | { error: string } {
   return demandes.cles as string[];
 }
 
+/** Le fuseau, quand la clé est la sienne : connu de la machine, sinon le
+ *  refus (relu côté service — la porte du moteur n'en juge pas). */
+function refusFuseau(cle: string, valeur: string): string | null {
+  if (cle !== "timezone" || fuseauValide(valeur)) return null;
+  return "Time zone: a known zone name is expected (example: Europe/Paris), or nothing for this computer's zone.";
+}
+
+/** Un choix fermé : une des options de la table, telle que la porte l'écrit. */
+function choixValide(
+  cle: string,
+  libelle: string,
+  choix: { options: { valeur: string }[] },
+  valeur: unknown
+): { cle: string; valeur: ValeurCle } | { error: string } {
+  if (typeof valeur !== "string" || !choix.options.some((o) => o.valeur === valeur)) {
+    return { error: `${libelle}: one of the proposed choices is expected` };
+  }
+  return { cle, valeur };
+}
+
 /** Valide un geste sur UNE clé : clé connue et non en lecture seule, valeur
  *  dans la forme de la table (interrupteur, nombre entre deux bornes, court
  *  texte) — null quand la clé peut manquer. Une clé hors table est refusée,
@@ -80,11 +100,12 @@ export function cleValide(payload: unknown): { cle: string; valeur: ValeurCle } 
     // Un fuseau est connu de la machine (ou vide = celui de la machine). La
     // porte du moteur n'en juge pas : une valeur inconnue y retombe en silence
     // sur le fuseau de la machine — l'écran n'en dirait rien.
-    if (cle === "timezone" && !fuseauValide(valeur)) {
-      return { error: "Time zone: a known zone name is expected (example: Europe/Paris), or nothing for this computer's zone." };
-    }
+    const refus = refusFuseau(cle, valeur);
+    if (refus) return { error: refus };
     return { cle, valeur: valeur.trim() };
   }
+  // Un choix fermé : une des options de la table, telle que la porte l'écrit.
+  if ("choix" in forme) return choixValide(cle, regle.libelle, forme.choix, valeur);
   // Un nombre : entier ou à virgule, entre deux bornes.
   if (valeur === null) {
     return regle.nul ? { cle, valeur: null } : { error: `${regle.libelle}: a number is expected` };

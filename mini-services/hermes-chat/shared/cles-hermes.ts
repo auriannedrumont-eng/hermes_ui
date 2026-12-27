@@ -21,7 +21,10 @@ export type FormeCle =
   /** Un nombre à virgule entre deux bornes ; `pas` = le pas du champ. */
   | { decimal: { min: number; max: number; pas: number } }
   /** Un court texte (une adresse, un nom). */
-  | { texte: { max: number } };
+  | { texte: { max: number } }
+  /** Un choix fermé : la valeur du moteur (ce que la porte écrit) et son
+   *  nom à l'écran, pour chaque option. */
+  | { choix: { options: { valeur: string; libelle: string }[] } };
 
 export interface CleHermes {
   /** Le nom de la ligne à l'écran. */
@@ -177,6 +180,35 @@ export const CLE_HERMES: Record<string, CleHermes> = {
   "goals.max_turns": { libelle: "Goal turn limit", forme: entier(1, 1000) },
   // Racine de la configuration du moteur ; vide = le fuseau de la machine.
   timezone: { libelle: "Time zone", forme: { texte: { max: 64 } }, vide: "System time zone" },
+
+  // ── Tools & extensions (chantier 4, lot 1 — DESIGN-EPURE §84) ─────────────
+  // Les clés du moteur que l'entrée montre fermées (« MCP servers »,
+  // « Plugins », « Hooks »), lues dans hermes_cli/config_defaults.py du moteur
+  // cloné dans l'app. Relevé du 27/12 : toutes à leur défaut, rien d'écrit.
+  // Les deux clés de découverte MCP sont lues à l'ouverture d'une conversation ;
+  // les clés de plugins au chargement du moteur (redémarrage), sauf le délai
+  // de rappel des hooks de plugins (lu à chaque appel).
+  mcp_discovery_timeout: { libelle: "First-turn wait for servers (s)", forme: decimal(0, 60, 0.5) },
+  "mcp.discovery_concurrency": { libelle: "Servers connected at once", forme: entier(0, 32), zero: "unlimited" },
+  "plugins.auto_update_check_hours": { libelle: "Update check every (hours)", forme: entier(0, 168), zero: "off" },
+  "plugins.auto_apply": { libelle: "Apply updates without asking", forme: B },
+  "plugins.isolation": {
+    libelle: "Third-party plugins run",
+    forme: {
+      choix: {
+        options: [
+          { valeur: "in_process", libelle: "In the engine process" },
+          { valeur: "host", libelle: "In a separate host" },
+        ],
+      },
+    },
+  },
+  "plugins.clone_timeout_seconds": { libelle: "Clone timeout (s)", forme: entier(10, 3600) },
+  "plugins.load_timeout_seconds": { libelle: "Load timeout (s)", forme: entier(0, 600), zero: "none" },
+  "plugins.hook_callback_timeout": { libelle: "Plugin hook timeout (s)", forme: entier(0, 600), zero: "none" },
+  // Lu quand le moteur enregistre les hooks d'une conversation : avec
+  // « true », une commande neuve y entre sans demande de consentement.
+  hooks_auto_accept: { libelle: "Accept new hook commands without asking", forme: B },
 };
 
 /** La clé est-elle connue de la table ? */
@@ -192,6 +224,19 @@ export const CLES_AUTOMATION = [
   "cron.max_parallel_jobs",
   "goals.max_turns",
   "timezone",
+] as const;
+
+/** Les clés des trois blocs fermés de « Tools & extensions » (chantier 4). */
+export const CLES_OUTILS = [
+  "mcp_discovery_timeout",
+  "mcp.discovery_concurrency",
+  "plugins.auto_update_check_hours",
+  "plugins.auto_apply",
+  "plugins.isolation",
+  "plugins.clone_timeout_seconds",
+  "plugins.load_timeout_seconds",
+  "plugins.hook_callback_timeout",
+  "hooks_auto_accept",
 ] as const;
 
 /** La forme d'un nom de fuseau (IANA : « Europe/Paris », « Etc/GMT+5 ») — le
@@ -220,11 +265,23 @@ export const CLES_HERMES: string[] = [
   ...CLES_VIE_PRIVEE,
   ...CLES_LIMITES,
   ...CLES_AUTOMATION,
+  ...CLES_OUTILS,
 ];
 
 /** Les clés qu'un geste a le droit d'écrire : connues, et non en lecture seule. */
 export function cleEcrivable(cle: string): boolean {
   return cleConnue(cle) && !CLE_HERMES[cle].lectureSeule && cle !== "telemetry.shared_metrics.enabled" && cle !== "telemetry.shared_metrics.send";
+}
+
+// ── Les hooks shell du moteur (chantier 4) ─────────────────────────────────
+
+/** Un hook shell du moteur, tel que GET /api/ops/hooks le rend. */
+export interface HookMoteur {
+  /** L'événement qui le déclenche (« pre_tool_call »…), un de VALID_HOOKS. */
+  evenement: string;
+  commande: string;
+  /** La commande figure dans la liste d'approbation du profil : elle tourne. */
+  approuve: boolean;
 }
 
 // ── Les groupes d'outils (Capabilities) ────────────────────────────────────
