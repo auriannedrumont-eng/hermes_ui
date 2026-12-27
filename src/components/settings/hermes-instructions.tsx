@@ -1,6 +1,6 @@
 // Le bloc « Instructions » de l'entrée Hermes (report de la maquette, chantier 3
 // lot 1 — DESIGN-EPURE §81) : les instructions personnalisées globales (F-19)
-// et la bibliothèque de presets de prompt système (F-11, éditeur intégré). Le
+// et la bibliothèque de prompts système (F-11, éditeur intégré). Le
 // code est celui de la section Hermes d'origine, rangé dans son bloc : rien ne
 // change à l'écran que la forme du bloc.
 "use client";
@@ -15,9 +15,9 @@ import { AddLine, Pastille } from "@/components/settings/bits";
 import { ConfirmDestructiveDialog } from "@/components/shared/confirm-destructive-dialog";
 import type { SystemPromptPreset } from "@/lib/chat-types";
 
-/** Éditeur d'un preset (création ou modification) — ligne dépliable du volet.
+/** Éditeur d'un prompt de la bibliothèque (création ou modification).
  *  `busy` : verrou anti double-clic pendant l'aller-retour service (avant,
- *  deux clics rapides créaient deux presets identiques). */
+ *  deux clics rapides créaient deux prompts identiques). */
 function PresetEditor({
   initial,
   busy = false,
@@ -38,15 +38,15 @@ function PresetEditor({
       <Input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Preset name"
-        aria-label="Preset name"
+        placeholder="Prompt name"
+        aria-label="Prompt name"
         className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-[12.5px] font-semibold outline-none focus-visible:border-hermes/60"
       />
       <Textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        placeholder="Preset instructions…"
-        aria-label="Preset instructions"
+        placeholder="Prompt instructions…"
+        aria-label="Prompt instructions"
         spellCheck={false}
         className="mt-2 min-h-[120px] w-full resize-y rounded-md border border-border bg-background px-3 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus-visible:border-hermes/60"
       />
@@ -224,7 +224,7 @@ export function InstructionsHermes({
         </div>
       </div>
 
-      {/* ── Bibliothèque de presets (F-11) ───────────────────────────── */}
+      {/* ── Bibliothèque de prompts (F-11) ───────────────────────────── */}
       <div className="mt-5">
         <div className="flex items-center justify-between">
           <div>
@@ -235,7 +235,7 @@ export function InstructionsHermes({
             </p>
           </div>
           <AddLine onClick={openCreate} className="flex-none">
-            New preset
+            New prompt
           </AddLine>
         </div>
 
@@ -251,7 +251,7 @@ export function InstructionsHermes({
         <div className="mt-2.5 rounded-xl border border-border px-4 py-1">
           {presets.length === 0 && !creating ? (
             <div className="py-4 text-center text-[12.5px] text-muted-foreground">
-              The library is empty — create a first preset.
+              The library is empty — create a first prompt.
             </div>
           ) : null}
           {presets.map((p, idx) => {
@@ -274,7 +274,7 @@ export function InstructionsHermes({
                     <Button
                       type="button"
                       variant="ghost"
-                      title="Edit this preset"
+                      title="Edit this prompt"
                       aria-label={`Edit ${p.title}`}
                       onClick={() => (isOpen ? closeEditor() : openEditor(p))}
                       className={cn(
@@ -287,7 +287,7 @@ export function InstructionsHermes({
                     <Button
                       type="button"
                       variant="ghost"
-                      title="Delete this preset"
+                      title="Delete this prompt"
                       aria-label={`Delete ${p.title}`}
                       onClick={() => setPendingDelete(p)}
                       className="flex size-[28px] cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive dark:hover:text-destructive"
@@ -310,15 +310,15 @@ export function InstructionsHermes({
         </div>
       </div>
 
-      {/* Garde destructive — suppression d'un preset (irréversible). */}
+      {/* Garde destructive — suppression d'un prompt (irréversible). */}
       <ConfirmDestructiveDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title={`Delete the preset "${pendingDelete?.title ?? ""}"?`}
-        description="The preset is removed from the library. This can't be undone — conversations already saved with this prompt are not changed."
-        confirmLabel="Delete the preset"
+        title={`Delete the prompt "${pendingDelete?.title ?? ""}"?`}
+        description="The prompt is removed from the library. This can't be undone — conversations already saved with it are not changed."
+        confirmLabel="Delete the prompt"
         onConfirm={() => {
           const p = pendingDelete;
           setPendingDelete(null);

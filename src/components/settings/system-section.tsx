@@ -38,7 +38,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pastille } from "@/components/settings/bits";
-import { AgentMotorCard } from "@/components/settings/agent-motor-card";
 import { SanteCard } from "@/components/settings/sante-card";
 import {
   type FilLigne,
@@ -55,8 +54,6 @@ import { getSocket } from "@/lib/socket";
 import { emitAck } from "@/lib/emit-ack";
 
 interface SystemSectionProps {
-  /** État RÉEL de la socket vers le service — la carte Hermes suit ce flux. */
-  connected?: boolean;
   /** Révision disponible (null = à jour) : prop du panneau, même valeur
    *  que le point orange sur l'engrenage. */
   updateAvailable?: string | null;
@@ -64,14 +61,8 @@ interface SystemSectionProps {
    *  contrat du panneau ; la v3 ne l'affiche plus (zéro jargon : plus de
    *  « révision git » à l'écran, l'heure de vérification suffit). */
   appRevision?: string | null;
-  /** Navigation vers la page Stockage. */
-  onNavigateStorage?: () => void;
-  /** Revue 95 : branchement d'une gateway distante (repli « autre poste »
-   *  de la carte Hermes) — câblé depuis SettingsPanel (gateway:set). */
-  onConnectGateway?: (
-    url: string,
-    token?: string
-  ) => Promise<{ ok: boolean; error?: string }>;
+  // Lot 3 (DESIGN-EPURE §83) : la carte du moteur (connected, navigation
+  // Stockage, gateway distante) vit dans Hermes › Engine — ses props aussi.
 }
 
 /** Réponse de system:update-check (contrat du service). */
@@ -769,11 +760,8 @@ function useSynchroUpdateDispo(
 }
 
 export function SystemSection({
-  connected = true,
   updateAvailable = null,
   appRevision: _appRevision = null,
-  onNavigateStorage,
-  onConnectGateway,
 }: SystemSectionProps) {
   const { majEtat, setMajEtat, majMotif, setMajVerifieAt, majVerifieLabel, prodeMajCheck } =
     useVerificationMaj();
@@ -843,9 +831,11 @@ export function SystemSection({
           ) : null}
         </section>
 
-        {/* ══ CARTE 2 — HERMES (le moteur) ═══════════════════════════════
-            Même grammaire que la carte application — agent-motor-card. */}
-        <AgentMotorCard connected={connected} onNavigateStorage={onNavigateStorage} onConnectGateway={onConnectGateway} />
+        {/* ══ HERMES (le moteur) — depuis le lot 3 (DESIGN-EPURE §83), sa carte
+            vit dans Hermes › Engine ; ici, une phrase dit où elle est. */}
+        <p className="text-[12.5px] leading-snug text-muted-foreground">
+          Hermes, the engine, updates from its own block&nbsp;: Settings › Hermes › Engine.
+        </p>
         {/* Refonte (68) : le manifeste du dernier démarrage — la même
             vérité que la fenêtre du lanceur (prérequis ✓/✗, agent, verdict).
             N'existe qu'une fois qu'un lanceur à jour a écrit sante.json. */}

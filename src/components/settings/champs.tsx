@@ -6,7 +6,7 @@
 // moteur a rendue après le geste.
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -158,7 +158,8 @@ export function ChampNombre({
 }
 
 /** Un court texte chez le moteur (une adresse, un identifiant) — ou une ligne
- *  qui ne fait que le montrer (`lectureSeule`). */
+ *  qui ne fait que le montrer (`lectureSeule`). `suggestions` : des valeurs
+ *  que le navigateur propose pendant la saisie (une liste de noms connus). */
 export function ChampTexte({
   nom,
   valeur,
@@ -167,6 +168,7 @@ export function ChampTexte({
   lectureSeule = false,
   desactive = false,
   sous,
+  suggestions,
 }: {
   nom: string;
   valeur: string;
@@ -175,9 +177,11 @@ export function ChampTexte({
   lectureSeule?: boolean;
   desactive?: boolean;
   sous?: ReactNode;
+  suggestions?: readonly string[];
 }) {
   const [reference, setReference] = useState(valeur);
   const [saisie, setSaisie] = useState(valeur);
+  const liste = useId();
   if (reference !== valeur) {
     setReference(valeur);
     setSaisie(valeur);
@@ -198,21 +202,31 @@ export function ChampTexte({
       nom={nom}
       sous={sous}
       commande={
-        <Input
-          value={saisie}
-          placeholder={vide}
-          aria-label={nom}
-          disabled={desactive}
-          onChange={(e) => setSaisie(e.target.value)}
-          onBlur={valider}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              valider();
-            }
-          }}
-          className="h-8 w-full max-w-[340px]"
-        />
+        <>
+          <Input
+            value={saisie}
+            placeholder={vide}
+            aria-label={nom}
+            disabled={desactive}
+            list={suggestions?.length ? liste : undefined}
+            onChange={(e) => setSaisie(e.target.value)}
+            onBlur={valider}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                valider();
+              }
+            }}
+            className="h-8 w-full max-w-[340px]"
+          />
+          {suggestions?.length ? (
+            <datalist id={liste}>
+              {suggestions.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          ) : null}
+        </>
       }
     />
   );
@@ -315,6 +329,7 @@ export function LigneCle({
   sous,
   exemple,
   desactive = false,
+  suggestions,
 }: {
   cle: string;
   reglages: ReglagesCles;
@@ -324,6 +339,8 @@ export function LigneCle({
   /** L'exemple du champ d'ajout d'une liste. */
   exemple?: string;
   desactive?: boolean;
+  /** Des valeurs proposées pendant la saisie d'un texte (les fuseaux connus). */
+  suggestions?: readonly string[];
 }) {
   const regle = CLE_HERMES[cle];
   if (!regle) return null;
@@ -362,6 +379,7 @@ export function LigneCle({
         lectureSeule={regle.lectureSeule === true}
         desactive={attente}
         sous={sous}
+        suggestions={suggestions}
         surChangement={(texte) => void reglages.ecrireCle(cle, texte)}
       />
     );

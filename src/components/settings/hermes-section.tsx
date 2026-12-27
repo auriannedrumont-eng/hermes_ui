@@ -24,6 +24,16 @@
 //   • Limits — courses, boucles, sorties, fichiers de contexte, worktrees
 //     (hermes-limites.tsx).
 // Les quatre sont repliés à l'ouverture (l'aperçu aussi).
+//
+// Lot 3 (DESIGN-EPURE §83) : trois blocs de plus —
+//   • Automation — les tâches planifiées du moteur et leur course
+//     (hermes-automatisation.tsx), lues et écrites chez lui ;
+//   • Profiles — les profils du moteur, l'archive, les sessions des autres
+//     agents (hermes-profils.tsx) ; l'entrée « Profiles » du rail part, et
+//     les presets de l'app gardent leur entrée propre (« Presets ») ;
+//   • Engine — la carte du moteur, TELLE QUELLE, sortie de System
+//     (hermes-moteur.tsx : son titre annonce l'état avant que la carte
+//     soit montée).
 "use client";
 
 import { useEffect, useState } from "react";
@@ -36,7 +46,12 @@ import { HermesCapacites, annonceCapacites } from "@/components/settings/hermes-
 import { HermesPermissions, annoncePermissions } from "@/components/settings/hermes-permissions";
 import { HermesViePrivee, annonceViePrivee } from "@/components/settings/hermes-vie-privee";
 import { HermesLimites, annonceLimites } from "@/components/settings/hermes-limites";
+import { HermesAutomatisation, annonceAutomation } from "@/components/settings/hermes-automatisation";
+import { HermesProfils, annonceProfils } from "@/components/settings/hermes-profils";
+import { AgentMotorCard } from "@/components/settings/agent-motor-card";
+import { annonceMoteur, useEtatMoteur } from "@/components/settings/hermes-moteur";
 import { useReglagesCles } from "@/hooks/use-reglages-cles";
+import { useAutomatisation } from "@/hooks/use-automatisation";
 import type { MemoryState, ModelOption, SystemPromptPreset } from "@/lib/chat-types";
 import { onSettingsChanged } from "@/lib/settings";
 
@@ -59,6 +74,13 @@ interface HermesSectionProps {
   /** true = l'agent Hermes est branché (mode gateway) : instructions et
    *  mémoire partent à l'agent (voir hermes-instructions.tsx). */
   engineGateway: boolean;
+  /** État RÉEL de la socket vers le service : la carte du moteur (bloc
+   *  Engine) et son titre suivent ce flux. */
+  connected?: boolean;
+  /** Carte du moteur (bloc Engine) : navigation vers la page Stockage. */
+  onNavigateStorage?: () => void;
+  /** Carte du moteur (bloc Engine) : branchement d'une gateway distante. */
+  onConnectGateway?: (url: string, token?: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export function HermesSection({
@@ -76,6 +98,9 @@ export function HermesSection({
   models,
   selectedModel,
   engineGateway,
+  connected = true,
+  onNavigateStorage,
+  onConnectGateway,
 }: HermesSectionProps) {
   // Un seul bloc ouvert ; « Model » à l'ouverture (l'aperçu ouvre replié, sur
   // un écran déjà dense — ici le bloc tient lieu d'entrée « Models » partie).
@@ -84,6 +109,10 @@ export function HermesSection({
   // Les quatre blocs du lot 2 : lus à l'ouverture de l'entrée et après chaque
   // geste, chez le moteur — un bloc fermé annonce pourtant son état.
   const reglages = useReglagesCles();
+  // Lot 3 : les tâches et les profils du moteur, même discipline.
+  const auto = useAutomatisation();
+  // Lot 3 : l'état du moteur, pour le titre du bloc Engine.
+  const { etat: etatMoteur, journal: journalMoteur } = useEtatMoteur();
 
   // Le registre change dans un bloc (compression, mémoire) : la valeur
   // annoncée par le bloc fermé se recalcule.
@@ -149,6 +178,15 @@ export function HermesSection({
         </Pli>
         <Pli id="limites" titre="Limits" valeur={annonceLimites(reglages.valeurs)}>
           <HermesLimites reglages={reglages} />
+        </Pli>
+        <Pli id="automation" titre="Automation" valeur={annonceAutomation(auto.taches)}>
+          <HermesAutomatisation auto={auto} reglages={reglages} />
+        </Pli>
+        <Pli id="profils" titre="Profiles" valeur={annonceProfils(auto.moteur)}>
+          <HermesProfils auto={auto} />
+        </Pli>
+        <Pli id="moteur" titre="Engine" valeur={annonceMoteur(etatMoteur, journalMoteur, connected)}>
+          <AgentMotorCard connected={connected} onNavigateStorage={onNavigateStorage} onConnectGateway={onConnectGateway} />
         </Pli>
       </Accordion>
     </section>

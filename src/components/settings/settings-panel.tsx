@@ -225,17 +225,14 @@ export function SettingsPanel({
         models={models}
         selectedModel={selectedModel}
         engineGateway={connected && mode === "gateway"}
+        connected={connected}
+        onNavigateStorage={() => goto("stockage")}
+        onConnectGateway={onConnectGateway}
       />
     ),
     profils: <ProfilesSection />,
     systeme: (
-      <SystemSection
-        connected={connected}
-        appRevision={appRevision}
-        updateAvailable={updateAvailable}
-        onNavigateStorage={() => goto("stockage")}
-        onConnectGateway={onConnectGateway}
-      />
+      <SystemSection appRevision={appRevision} updateAvailable={updateAvailable} />
     ),
     // v0.3.0 : page Stockage — explorateur des documents générés
     // (liste intégrale, groupement client, undo 7 s — spec §4).

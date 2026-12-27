@@ -23,12 +23,13 @@ export const FAMILLES = ["hermes", "addons", "application"] as const;
 export type Famille = (typeof FAMILLES)[number];
 
 export const SECTIONS = [
-  // Hermes. « Profiles » vit dans ce groupe tant qu'Hermes ne l'a pas
-  // absorbé (report, chantier 3, lot 3) : rien ne part avant que sa nouvelle
-  // place marche. « Models » est parti au lot 1 : son contenu vit dans le
-  // bloc « Model » de l'entrée Hermes.
+  // Hermes. « Models » est parti au lot 1 : son contenu vit dans le bloc
+  // « Model » de l'entrée Hermes. « Profiles » est parti au lot 3 (DESIGN-
+  // EPURE §83) : les profils du moteur vivent dans le bloc « Profiles » de
+  // Hermes ; les presets de l'app (ses lots de réglages de conversation) ne
+  // sont pas des profils — ils gardent leur entrée, sous leur nom d'aperçu,
+  // dans l'application, où le chantier 5 les rangera sous Conversations.
   { id: "hermes", icon: Sparkle, label: "Hermes", famille: "hermes" },
-  { id: "profils", icon: UserRound, label: "Profiles", famille: "hermes" },
   // Add-ons.
   // Page entière (DESIGN-EPURE §30) : un navigateur de plusieurs centaines
   // d'objets prend l'écran. « Fournisseurs » et « Clés de services » n'y
@@ -47,6 +48,7 @@ export const SECTIONS = [
   { id: "interface", icon: Monitor, label: "General", famille: "application" },
   { id: "appearance", icon: Palette, label: "Appearance", famille: "application" },
   { id: "conversations", icon: Clock, label: "Conversations", famille: "application" },
+  { id: "profils", icon: UserRound, label: "Presets", famille: "application" },
   { id: "modes", icon: MessagesSquare, label: "Chat modes", famille: "application" },
   // v0.3.0 : la gestion de l'espace disque déménage des Paramètres vers
   // une page dédiée « Stockage » — entrée au MÊME niveau que Système

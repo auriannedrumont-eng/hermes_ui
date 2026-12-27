@@ -1126,6 +1126,23 @@ function libelleEtat(deps: LibelleEtatDeps): string {
   );
 }
 
+/** Le mot de l'état du moteur, pour un titre qui l'annonce sans montrer la
+ *  carte (l'entrée Hermes, lot 3) : la même lecture que la pastille. */
+export function libelleMoteurDepuis(
+  state: MotorState | null,
+  journal: JournalWire[],
+  connected: boolean
+): string | null {
+  if (!state) return null;
+  return libelleEtat({
+    connected,
+    op: state.op ?? null,
+    pbDetecte: problemeDetecte(journal, state.lastControl ?? null, state.op ?? null),
+    release: state.release ?? null,
+    installed: state.installed ?? null,
+  });
+}
+
 interface FilEnteteProps {
   connected: boolean;
   op: MotorOp;

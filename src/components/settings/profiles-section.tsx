@@ -1,6 +1,9 @@
-// Section « Profils » du volet Paramètres v4 (v2.4) — des préréglages
-// complets (modèle, effort, permissions, recherche web, mode expert)
-// applicables en un clic. La LISTE vit côté service (settings,
+// Entrée « Presets » du volet Paramètres (v2.4) — des lots de réglages du
+// chat (modèle, effort, permissions, recherche web, mode expert)
+// applicables en un clic. Depuis le lot 3 (DESIGN-EPURE §83), l'entrée porte
+// son nom d'aperçu : « Profiles » désigne les profils du MOTEUR, dans
+// Hermes ; un preset n'est pas un profil. Le chantier 5 rangera cette
+// entrée sous Conversations, comme sur la maquette. La LISTE vit côté service (settings,
 // hermes.profiles) ; l'application passe par le bus de réglages client
 // (effet immédiat, sans dépendance moteur) — FORK.md §7.4.
 //
@@ -49,14 +52,14 @@ async function persisterProfils(list: ChatProfile[], deps: { toast: ProfilToast 
     });
     if (res === null) {
       toast({
-        title: "Profiles not saved",
+        title: "Presets not saved",
         description: "The service didn't respond (8 s). Try again once the connection is back.",
         variant: "destructive",
       });
       return false;
     }
     if (res.error) {
-      toast({ title: "Profiles not saved", description: res.error, variant: "destructive" });
+      toast({ title: "Presets not saved", description: res.error, variant: "destructive" });
       return false;
     }
     return true;
@@ -91,7 +94,7 @@ async function creerProfil(deps: CreationDeps): Promise<void> {
     if (!ok) return;
     setName("");
     setCreating(false);
-    setFlash(`Profile "${profile.name}" created from the current settings.`);
+    setFlash(`Preset "${profile.name}" created from the current settings.`);
 }
 
 interface DuplicationDeps {
@@ -117,7 +120,7 @@ async function dupliquerProfil(deps: DuplicationDeps): Promise<void> {
     setSaving(true);
     const ok = await persist([...profiles, copy]);
     setSaving(false);
-    if (ok) setFlash(`Profile duplicated: "${copy.name}".`);
+    if (ok) setFlash(`Preset duplicated: "${copy.name}".`);
 }
 
 interface SuppressionDeps {
@@ -140,7 +143,7 @@ async function supprimerProfil(deps: SuppressionDeps): Promise<void> {
     setSaving(false);
     if (!ok) return;
     if (appliedId === p.id) deleteClientSetting(APPLIED_KEY);
-    setFlash(`Profile "${p.name}" deleted.`);
+    setFlash(`Preset "${p.name}" deleted.`);
 }
 
 /** Applique un profil : le bus de réglages client fait l'effet, sans le moteur. */
@@ -148,7 +151,7 @@ function appliquerProfil(p: ChatProfile, deps: { setFlash: Dispatch<SetStateActi
   const { setFlash } = deps;
     applyProfile(p);
     writeClientSetting(APPLIED_KEY, p.id);
-    setFlash(`Profile "${p.name}" applied — takes effect on the next turn.`);
+    setFlash(`Preset "${p.name}" applied — takes effect on the next turn.`);
 }
 
 /** En-tête de la liste : titre, rappel et bouton « Créer un profil ». */
@@ -156,7 +159,7 @@ function EnTeteListe({ onCreer }: { onCreer: () => void }) {
   return (
       <div className="flex items-center justify-between">
         <div className="min-w-0">
-          <h2 className="text-[14px] font-semibold tracking-tight">Your profiles</h2>
+          <h2 className="text-[14px] font-semibold tracking-tight">Your presets</h2>
           <p className="mt-px text-[12.5px] leading-snug text-muted-foreground">
             "Create" captures the current settings; "Apply" puts them back
             instantly.
@@ -166,7 +169,7 @@ function EnTeteListe({ onCreer }: { onCreer: () => void }) {
           onClick={onCreer}
           className="flex-none"
         >
-          Create a profile
+          Create a preset
         </AddLine>
       </div>
   );
@@ -198,7 +201,7 @@ function AlerteService({ error }: { error: unknown }) {
           role="alert"
           className="mt-2.5 rounded-md border border-warning/40 bg-warning/8 px-3 py-2 text-[12.5px] font-medium text-warning"
         >
-          The service didn&apos;t respond — the profile list isn&apos;t loaded. Changes
+          The service didn&apos;t respond — the preset list isn&apos;t loaded. Changes
           are blocked so nothing gets overwritten; they unlock as soon as the
           connection is back.
         </div>
@@ -246,8 +249,8 @@ function FormulaireCreation({
                 }
               }}
               maxLength={60}
-              placeholder="Profile name (e.g. 'Quick writing', 'Deep analysis')"
-              aria-label="Profile name"
+              placeholder="Preset name (e.g. 'Quick writing', 'Deep analysis')"
+              aria-label="Preset name"
               autoFocus
               className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 text-[12.5px] font-semibold outline-none focus-visible:border-hermes/60"
             />
@@ -317,13 +320,13 @@ function ListeProfils({
       <div className="mt-2.5 rounded-xl border border-border px-4 py-1">
         {!loaded && !error ? (
           <div className="py-4 text-center text-[12.5px] text-muted-foreground">
-            Loading profiles…
+            Loading presets…
           </div>
         ) : null}
         {loaded && profiles.length === 0 && !creating ? (
           <div className="py-4 text-center text-[12.5px] text-muted-foreground">
-            No profiles — set up the chat the way you like, then "Create a
-            profile" to keep it at hand.
+            No presets — set up the chat the way you like, then "Create a
+            preset" to keep it at hand.
           </div>
         ) : null}
         {profiles.map((p, i) => {
@@ -383,7 +386,7 @@ function LigneProfil({ p, applied, premier, saving, onApply, onDuplicate, onSupp
                     type="button"
                     variant="primary"
                     onClick={onApply}
-                    title="Apply this profile now"
+                    title="Apply this preset now"
                     className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm bg-hermes-strong px-2.5 text-[12.5px] font-semibold text-hermes-foreground transition-opacity hover:bg-hermes-strong/90"
                   >
                     Apply
@@ -451,7 +454,7 @@ export function ProfilesSection() {
 
   return (
     <section>
-      <h1 className="text-[19px] font-bold tracking-tight">Profiles</h1>
+      <h1 className="text-[19px] font-bold tracking-tight">Presets</h1>
       <p className="mt-1 mb-5 max-w-[520px] text-[12.5px] leading-relaxed text-muted-foreground">
         Complete presets — model, effort, permissions, web search — applied in
         one click.
@@ -496,8 +499,8 @@ export function ProfilesSection() {
           if (!open) setPendingRemove(null);
         }}
         title={`Delete "${pendingRemove?.name ?? ""}"?`}
-        description="The profile is removed from the saved list. This can't be undone — the chat settings are not changed."
-        confirmLabel="Delete the profile"
+        description="The preset is removed from the saved list. This can't be undone — the chat settings are not changed."
+        confirmLabel="Delete the preset"
         onConfirm={() => {
           const p = pendingRemove;
           setPendingRemove(null);
