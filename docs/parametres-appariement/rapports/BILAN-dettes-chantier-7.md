@@ -22,10 +22,10 @@ Faits : 5 soldées, 1 non faisable en l'état (le moteur ne donne pas la donnée
 - `test-source-guards` : 0 échec. `test-settings-registry` : 0 échec.
 - Suite autonome (`bun scripts/run-tests.ts`) : 42/46 passés, 2 ignorés, 2 échecs hors périmètre — `test-agent-resolution` et `test-pool-ghost-streams` échouent sur un verrou Windows (EBUSY) : `hermes-agent/` et `db/hermes-chat.sqlite` sont tenus par la pile vive.
 
-## Ce qui reste ouvert
+## Suite du 28/12/2026
 
-1. Dette 2 — bloquée par le moteur (pas de total dans la réponse ; une route ou un champ chez lui, ou la somme des sources, réglerait l'affichage).
-2. `test-system-prompt-flow` — à jouer sur le vrai moteur.
-3. La référence HTML de l'aperçu doit être refaite (`mode_reference`) avant la prochaine mesure : l'écran de connexion porte un nouveau sélecteur, et la référence enregistrée est déjà antérieure à HEAD.
+1. **Référence HTML refaite et mesure rejouée** (`comparer/20261228-plein-ecran`) : 174 verdicts, 132 mesurables, 114 à zéro écart, 9 vues en écart (les mêmes qu'au bilan, données réelles), 42 non mesurées. Le plein écran ne crée aucun écart. Quatre vues (subagents, tool-access, terminal-files, permissions) étaient sorties en écart parce que le service n'avait pas répondu dans le délai : rejouées, elles sont vertes.
+2. **`test-system-prompt-flow` joué sur le vrai moteur** : pile jetable 3313/3314 (base neuve semée d'un dossier et d'une conversation) branchée sur le moteur 9140. 24 contrôles sur 25 verts. Le seul rouge : « le prompt de conversation oriente la réponse » — le modèle a rendu l'erreur du fournisseur (« Z.AI / GLM rate-limited every one of 3 attempts »). Ce n'est pas un défaut du code ; à rejouer quand le quota Z.AI revient. Le banc exige la semence dossier + conversation avant de courir : sans elle, `conversations:create` est refusé (« la première conversation doit être rangée »).
+3. **Dette 2 — piste chiffrée** : l'index public Hermes (`https://hermes-agent.nousresearch.com/docs/api/skills-index.json`) porte `skill_count` = 2 383 (27/12) ; le moteur le cache dans `data/skills/.hub/index-cache/hermes-index.json`. Options : A (recommandée) le mini-service lit cet index, garde le total 6 h et le met dans la note — « 2,383 skills in the catalog » ; B demander le champ au moteur (dépôt amont, hors de notre main) ; C laisser la note compter les vedettes (12). En attente de décision.
 
 Rapports de lot : `dettes-a-catalogue-skills.md`, `dettes-b-providers-anglais.md`, `dettes-c-defilement-telephone.md`, `dettes-d-passerelle-distante.md`.
