@@ -2,18 +2,22 @@
 
 // Le dialogue des Paramètres — la fenêtre de l'aperçu posée sur le chat (panneau réel, lot 1b).
 // UN SEUL dialogue Radix — pas une route : le chat reste monté dessous (socket, tour en vol,
-// brouillon), la croix ou Échap le ramène. L'overlay couvre le chat d'un fond opaque, celui de la
-// page de l'aperçu ; le contenu est un conteneur plein écran sans bordure, sans fond, sans marge ni
-// largeur maximale : c'est `<Parametres>` (la bibliothèque) qui dessine la page, le cadre plein
-// écran (rail collé au bord gauche), le menu, la loupe et le volet, exactement comme /parametres-apercu.
+// brouillon), la croix ou Échap le ramène. L'overlay est un voile (bg-black/50, comme les autres
+// dialogues de l'application) : le chat reste visible, voilé, dans la moitié droite. Le contenu
+// est un tiroir collé au bord gauche qui prend la moitié de l'écran sur ordinateur (toute la
+// largeur sur téléphone, LARGEUR_PANNEAU dans coquille.tsx) : c'est `<Parametres>` (la
+// bibliothèque) qui dessine la page, le cadre (rail collé au bord gauche), le menu, la loupe et
+// le volet, exactement comme /parametres-apercu, dont la page porte la même largeur.
 // Le focus : à l'ouverture il vient au conteneur (aucun cadre — dans l'aperçu, rien n'est focalisé) ;
 // le piège de Radix et le retour du focus à l'ouverture restent les siens. Échap : Radix l'attrape au
 // document avant React ; `onEscapeKeyDown` décide — loupe, écran ouvert : on remonte d'un cran et le
-// dialogue reste ; sinon il se ferme. Le défilement : Radix verrouille la fenêtre, le conteneur
-// défile à sa place — la bibliothèque y remonte par `data-defilement-parametres`.
+// dialogue reste ; sinon il se ferme. Le défilement : Radix verrouille la fenêtre ; la page du
+// panneau (`main`, marquée `data-defilement-parametres`) défile dans le tiroir comme dans
+// l'aperçu — le dialogue lui-même ne défile pas, et la bibliothèque y remonte par ce marqueur.
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { XIcon } from "lucide-react";
+import { LARGEUR_PANNEAU } from "@/app/parametres-apercu/coquille";
 
 export function ParametresDialogue({
   open,
@@ -32,8 +36,8 @@ export function ParametresDialogue({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        {/* La page de l'aperçu, d'un bout à l'autre : plus rien à voir du chat derrière. */}
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background" />
+        {/* Le voile des autres dialogues de l'application : le chat reste visible, voilé. */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
         <DialogPrimitive.Content
           ref={contenu}
           aria-describedby={undefined}
@@ -42,8 +46,7 @@ export function ParametresDialogue({
             e.preventDefault();
             contenu.current?.focus();
           }}
-          data-defilement-parametres=""
-          className="fixed inset-0 z-50 overflow-y-auto overscroll-contain outline-none"
+          className={`fixed inset-y-0 left-0 z-50 outline-none ${LARGEUR_PANNEAU}`}
         >
           <DialogPrimitive.Title className="sr-only">Settings</DialogPrimitive.Title>
           {children}

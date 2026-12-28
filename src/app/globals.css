@@ -308,10 +308,12 @@
   .min-h-app-full { min-height: 100dvh; }
 }
 
-/* Le panneau des Paramètres défile dans son propre cadre (dialogue plein écran) : même barre que
-   la page — fine, même couleur que celle posée sur `html` (@layer base ci-dessus, où
-   ::-webkit-scrollbar n'agit pas). Sans cette règle le dialogue prend la barre système de 15 px
-   et la carte perd 5 px à 390 (mesure du 27/12 : 327 au lieu de 332, l'aperçu fait foi). */
+/* La page du panneau des Paramètres défile en elle-même (élément `main`, marqué
+   `data-defilement-parametres`, dans l'aperçu comme dans le dialogue ; le dialogue ne défile
+   plus) : même barre que la page — fine, même couleur que celle posée sur `html` (@layer base
+   ci-dessus, où ::-webkit-scrollbar n'agit pas). Sans cette règle la page prend la barre
+   système de 15 px et la carte perd 5 px à 390 (mesure du 27/12 : 327 au lieu de 332,
+   l'aperçu fait foi). */
 [data-defilement-parametres] {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklch, var(--muted-foreground) 28%, transparent) transparent;

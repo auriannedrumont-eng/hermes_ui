@@ -208,14 +208,25 @@ export function pageLargePour(entree: string, grilles: Record<string, unknown>):
   return Boolean(grilles[entree]);
 }
 
-/** TOUS les panneaux prennent l'écran bord à bord, rail collé au bord gauche — décision de
- *  l'utilisatrice du 27/12 : la carte de 860 px dans une marge de 24 px (chantier 7, 411)
- *  est retirée, le volet ne flotte plus dans la page, il l'occupe, quelle que soit l'entrée
- *  (les grilles larges le faisaient déjà). Sans marge, sans coin arrondi, sans bordure, sans
- *  ombre ; la hauteur suit le viewport dynamique par `min-h-app-full` (globals.css). */
+/** La largeur du panneau : la moitié de l'écran sur ordinateur — décision de l'utilisatrice du
+ *  28/12, un tiroir ouvert sur le chat voilé — et toute la largeur sur téléphone (une moitié de
+ *  390 px serait illisible). Le dialogue (parametres-dialogue.tsx) et la page de l'aperçu
+ *  portent tous deux cette classe autour de `<Parametres>` ; le cadre, lui, remplit son
+ *  conteneur. */
+export const LARGEUR_PANNEAU = "w-full sm:w-1/2";
+
+/** Le panneau remplit son conteneur (pleine largeur sur téléphone, moitié sur ordinateur —
+ *  voir `LARGEUR_PANNEAU`) : bord à bord, rail collé au bord gauche, sans marge, sans coin
+ *  arrondi, sans bordure, sans ombre ; la hauteur suit le viewport dynamique par
+ *  `h-app-full` (globals.css). Décision du 27/12 (plein écran) resserrée le 28/12.
+ *
+ *  Le défilement vit dans la page du panneau (`main`, `overflow-y-auto`), pas dans le cadre
+ *  : le dialogue ne défile donc plus lui-même. La page de l'aperçu et le tiroir du dialogue
+ *  ont ainsi le même défileur — même largeur utile quand ça défile (la barre rogne la page
+ *  d'un côté comme de l'autre), sinon 5 à 10 px d'écart entre les deux. */
 export function classesDuCadre() {
   return {
-    page: "min-h-app-full bg-background",
+    page: "h-app-full w-full overflow-y-auto overscroll-contain bg-background",
     cadre: "flex min-h-app-full w-full overflow-clip bg-card",
   };
 }

@@ -38,7 +38,7 @@ export function Parametres({
   usePublicationNavigation(nav, navigationRef);
 
   return (
-    <main className={cadre.page}>
+    <main className={cadre.page} data-defilement-parametres="">
       {/* `overflow-clip` plutôt que `overflow-hidden` : un ancêtre `hidden` devient le
           conteneur de défilement du `sticky` et l'en-tête des grilles ne se fixe plus. */}
       <div className={cadre.cadre}>

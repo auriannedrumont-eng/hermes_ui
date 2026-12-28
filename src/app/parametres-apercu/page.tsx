@@ -21,7 +21,7 @@ import { useEtatReglages } from "./etat-reglages";
 import type { OutilsEntree, EcranRendu, SourceParametres } from "./source";
 import { EcranAuxiliaires, EcranDelegues, EcranRepli, type EtatModele, type MajModele, type ListesHermes } from "./ecrans-hermes-modele";
 import { EntreeHermes } from "./entree-hermes";
-import { pageLargePour } from "./coquille";
+import { LARGEUR_PANNEAU, pageLargePour } from "./coquille";
 import { Parametres, type EtatParametres } from "./parametres";
 import { BoutonSave, ecranDeHermes, type OutilsEcran } from "./ecrans-hermes";
 import { regleursDesEntrees, ancresModifiees, ecartsDeLaPortee, remettreOrigine } from "./ecarts-origine";
@@ -427,19 +427,23 @@ export default function ParametresApercu() {
   const passerelleApercue: PasserelleApercue = hermes.adresse === ADRESSE_MOTEUR ? "local" : "remote";
 
   return (
-    <Parametres
-      source={source}
-      navigationRef={navigationRef}
-      piedDePage={(pageLarge) => (
-        <PiedApercu
-          avecEtats={pageLarge}
-          ecran={ecranApercu}
-          surChoix={(valeur) => etat.changer(cleEtatApercu, valeur)}
-          avecPasserelle={ecranOuvert === "connexion"}
-          passerelle={passerelleApercue}
-          surPasserelle={(valeur) => changerHermes(avecPasserelle(valeur === "remote"))}
-        />
-      )}
-    />
+    /* La moitié de l'écran sur ordinateur, comme le tiroir du panneau réel (LARGEUR_PANNEAU) ;
+       la moitié droite reste le fond de la page — il n'y a pas de chat derrière l'aperçu. */
+    <div className={LARGEUR_PANNEAU}>
+      <Parametres
+        source={source}
+        navigationRef={navigationRef}
+        piedDePage={(pageLarge) => (
+          <PiedApercu
+            avecEtats={pageLarge}
+            ecran={ecranApercu}
+            surChoix={(valeur) => etat.changer(cleEtatApercu, valeur)}
+            avecPasserelle={ecranOuvert === "connexion"}
+            passerelle={passerelleApercue}
+            surPasserelle={(valeur) => changerHermes(avecPasserelle(valeur === "remote"))}
+          />
+        )}
+      />
+    </div>
   );
 }
