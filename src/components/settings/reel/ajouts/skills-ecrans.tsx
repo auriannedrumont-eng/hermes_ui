@@ -8,7 +8,8 @@
 // skills:updates, skills:update(s), skills:curateur, skills:reglages, skills:reglages-set,
 // skills:maintenance-run). Rien n'est inventé : une valeur que le service ne rend pas ne se
 // dessine pas (la liste des fichiers d'un skill du catalogue s'affiche quand `skills:preview` l'a
-// rendue, le total « 107,255 » de l'aperçu n'a pas de source ici — la note compte ce qu'on sait).
+// rendue ; le total du catalogue vient de l'index public Hermes, lu par le service, et la note
+// compte les vedettes quand il n'a pas répondu).
 
 import type { CuratorState, SkillHubPreview, SkillSettingsPatch, SkillSettingsView, SkillUpdateRow } from "@/lib/chat-types";
 import type { SkillsApi } from "@/hooks/use-skills";
@@ -123,11 +124,15 @@ type SkillEntry = { name: string; description: string; source: string; identifie
 export function entreeSkillsReelle(ctx: ContexteSkills): EntreeDonnees {
   const catalogue = ctx.api.catalogue;
   const vedettes: SkillEntry[] = catalogue ? catalogue.featured : [];
-  // La phrase de l'aperçu (« 107,255 skills in the catalog »), avec le nombre que le service
-  // connaît vraiment : les entrées que `skills:catalogue` rend. Le total de l'index du moteur
-  // n'est pas relayé par `SkillCatalogResult` (07 §5, lot 4d) — la note ne l'invente pas.
+  // La phrase de l'aperçu (« 107,255 skills in the catalog ») : le total vient de l'index public
+  // Hermes, que le service lit et garde 6 h (`SkillCatalogResult.total`, la route du moteur n'en
+  // rend aucun). Sans lui (échec réseau), la note compte les vedettes que `skills:catalogue` rend —
+  // elle n'invente pas de chiffre.
+  const total = catalogue?.total;
   const noteCatalogue = catalogue
-    ? `${pluriel(vedettes.length, "skill")} in the catalog`
+    ? total != null
+      ? `${total.toLocaleString("en-US")} skills in the catalog`
+      : `${pluriel(vedettes.length, "skill")} in the catalog`
     : "Reading the catalog…";
   const modifiees = ctx.source.modifies();
 
@@ -136,9 +141,9 @@ export function entreeSkillsReelle(ctx: ContexteSkills): EntreeDonnees {
       id: "skills:decouvrir",
       titre: "Skill catalog",
       recherche: "Name in the catalog",
-      // La note de l'aperçu (« 107,255 skills in the catalog ») compte l'index du moteur, que le
-      // service ne relaie pas : ici, ce que `skills:catalogue` rend vraiment — les vedettes et les
-      // sources.
+      // La note de l'aperçu (« 107,255 skills in the catalog ») est le total de l'index public,
+      // que le service relit (`noteCatalogue`) ; les lignes, elles, sont les vedettes et les
+      // sources de `skills:catalogue`.
       note: noteCatalogue,
       groupes: [
         {

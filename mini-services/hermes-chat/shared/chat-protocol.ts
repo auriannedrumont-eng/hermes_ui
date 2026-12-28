@@ -610,6 +610,10 @@ export interface SkillCatalogResult {
   indexAvailable: boolean;
   featured: SkillHubEntry[];
   installed: SkillHubInstalled[];
+  /** Total de l'index public Hermes (`skill_count` de skills-index.json, lu par le service et
+   *  gardé 6 h) — la route du moteur n'en rend aucun. null/absent : l'index n'a pas répondu,
+   *  l'écran compte alors les vedettes. */
+  total?: number | null;
 }
 
 /** Réponse de `skills:recherche`. */

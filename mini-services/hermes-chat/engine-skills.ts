@@ -255,10 +255,42 @@ function importes(v: unknown): SkillHubInstalled[] {
   });
 }
 
+/** L'index public du catalogue Hermes — celui que le moteur lit pour ses recherches. Sa racine
+ *  porte `skill_count`, le total des skills publiés ; la route du moteur (`/api/skills/hub/sources`)
+ *  n'en rend aucun, d'où cette lecture directe. Gardé 6 h (l'index est reconstruit une fois par
+ *  jour) ; échec réseau → le dernier total connu, ou null (l'écran compte alors les vedettes). */
+const INDEX_PUBLIC_URL = "https://hermes-agent.nousresearch.com/docs/api/skills-index.json";
+const INDEX_PUBLIC_TTL_MS = 6 * 3600 * 1000;
+let totalIndex: { valeur: number; luA: number } | null = null;
+
+async function totalDeLIndexPublic(): Promise<number | null> {
+  if (totalIndex && Date.now() - totalIndex.luA < INDEX_PUBLIC_TTL_MS) return totalIndex.valeur;
+  try {
+    const res = await fetch(INDEX_PUBLIC_URL, { signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) return totalIndex?.valeur ?? null;
+    const corps = (await res.json()) as { skill_count?: unknown; skills?: unknown };
+    const total =
+      typeof corps.skill_count === "number"
+        ? corps.skill_count
+        : Array.isArray(corps.skills)
+          ? corps.skills.length
+          : null;
+    if (total === null) return totalIndex?.valeur ?? null;
+    totalIndex = { valeur: total, luA: Date.now() };
+    return total;
+  } catch {
+    return totalIndex?.valeur ?? null;
+  }
+}
+
 /** Le catalogue tel que le moteur le configure : ses sources, ses skills à la
- *  une (ceux que l'index met en avant), et les skills importés. */
+ *  une (ceux que l'index met en avant), les skills importés, et le total de
+ *  l'index public (lu à part, voir `totalDeLIndexPublic`). */
 export async function lireCatalogue(target: EngineTarget): Promise<Lecture<SkillCatalogResult>> {
-  const res = await engineFetch(target, "/api/skills/hub/sources", { timeoutMs: LENT_MS });
+  const [res, total] = await Promise.all([
+    engineFetch(target, "/api/skills/hub/sources", { timeoutMs: LENT_MS }),
+    totalDeLIndexPublic(),
+  ]);
   const corps = res.body;
   if (!res.ok || !corps || typeof corps !== "object") return { ok: false, error: cause(res) };
   return {
@@ -274,6 +306,7 @@ export async function lireCatalogue(target: EngineTarget): Promise<Lecture<Skill
       indexAvailable: corps.index_available === true,
       featured: lignes(corps.featured).map(entreeHub),
       installed: importes(corps.installed),
+      total,
     },
   };
 }
